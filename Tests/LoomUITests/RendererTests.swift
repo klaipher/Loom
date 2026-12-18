@@ -163,6 +163,7 @@ final class PreviewTests: XCTestCase {
         return try Data(contentsOf: url.appendingPathComponent("Fixtures/demos/" + path))
     }
 
+    @MainActor
     func testPreviewOpensOnlySource() throws {
         LoomCompilation.useInProcessCompiler()
         for name in ["contacts", "dashboard", "premium", "settings", "showcase", "todo"] {
@@ -181,6 +182,7 @@ final class PreviewTests: XCTestCase {
         XCTAssertFalse(LoomFile.canOpen(fileName: "a.html"))
     }
 
+    @MainActor
     func testBrokenFileShowsAnError() throws {
         let window = LoomPreviewWindow.present(Data([0x4c, 0x4f, 0x4f, 0x4d, 9, 9]), fileName: "x.loomb", dark: true)
         XCTAssertTrue(window.contentView is NSTextField)

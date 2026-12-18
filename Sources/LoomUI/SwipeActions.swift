@@ -519,7 +519,7 @@ struct LoomSwipeFrame {
 }
 
 final class LoomSwipeSession {
-    static let noActions: [String: CAAction] = ["position": NSNull(), "bounds": NSNull(), "opacity": NSNull(), "sublayerTransform": NSNull(), "transform": NSNull(), "contents": NSNull(), "backgroundColor": NSNull(), "cornerRadius": NSNull(), "hidden": NSNull()]
+    static let noActions: [String: CAAction & Sendable] = ["position": NSNull(), "bounds": NSNull(), "opacity": NSNull(), "sublayerTransform": NSNull(), "transform": NSNull(), "contents": NSNull(), "backgroundColor": NSNull(), "cornerRadius": NSNull(), "hidden": NSNull()]
     static let frameRate = 120.0
     static let continuationLead = 0.04
 
@@ -626,6 +626,7 @@ final class LoomSwipeSession {
         options.map(\.animationKey) == updated.map(\.animationKey) && options.map(\.destructive) == updated.map(\.destructive)
     }
 
+    @MainActor
     func replaceOptions(_ updated: [LoomSwipeOption], images: (String) -> CGImage?, animatedIcon: LoomRevealIconFactory?, animated shouldAnimate: Bool) {
         dropAnimations()
         for button in buttons { button.slot.removeFromSuperlayer() }
@@ -800,6 +801,10 @@ final class LoomSwipeSession {
         return CGPoint(x: row.position.x - row.anchorPoint.x * row.bounds.width, y: row.position.y - row.anchorPoint.y * row.bounds.height)
     }
 
+    deinit {
+        invalidateTimer()
+    }
+
     func attach() {
         guard let row = row, let parent = row.superlayer else { return }
         if containerFollowsRow {
@@ -819,6 +824,7 @@ final class LoomSwipeSession {
         }
     }
 
+    @MainActor
     func detach() {
         container.removeFromSuperlayer()
         surface?.removeFromSuperlayer()
@@ -830,6 +836,7 @@ final class LoomSwipeSession {
         }
     }
 
+    @MainActor
     func syncNativeViews(_ views: [NSView]) -> Bool {
         let changed = nativePlacements.count != views.count || zip(nativePlacements, views).contains { $0.view !== $1 }
         if changed {
@@ -842,6 +849,7 @@ final class LoomSwipeSession {
         return changed
     }
 
+    @MainActor
     private func placeNativeViews(offset: CGFloat, animation: CAKeyframeAnimation? = nil) {
         for placement in nativePlacements {
             guard let view = placement.view, view.superview != nil else { continue }
@@ -1060,7 +1068,10 @@ final class LoomSwipeSession {
         }
         return Simulation(motion: m, steps: steps, tracks: tracks, iconChanges: iconChanges)
     }
+}
 
+@MainActor
+extension LoomSwipeSession {
     func render(now: CFTimeInterval) {
         updateIcons(motion)
         generation += 1
@@ -1146,15 +1157,11 @@ final class LoomSwipeSession {
         view.restReveal(self)
     }
 
-    func invalidateTimer() {
+    nonisolated func invalidateTimer() {
         if let t = timer { CFRunLoopTimerInvalidate(t) }
         timer = nil
         timerFire = .infinity
         idlePending = false
-    }
-
-    deinit {
-        invalidateTimer()
     }
 
     func applyCurrent() {

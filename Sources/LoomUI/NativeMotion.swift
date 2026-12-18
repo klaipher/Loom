@@ -55,6 +55,7 @@ struct LoomSlide {
     }
 }
 
+@MainActor
 struct LoomNativeMotion {
     let appearKind: Substring
     let exit: Substring?

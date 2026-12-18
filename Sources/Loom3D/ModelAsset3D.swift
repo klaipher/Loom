@@ -67,7 +67,7 @@ public final class ModelTexture3D {
     }
 }
 
-public struct ModelMaterial3D {
+public struct ModelMaterial3D: Sendable {
     public let color: F4
     public let packedColor: UInt32
     public let metalness: UInt8

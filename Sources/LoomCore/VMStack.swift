@@ -65,7 +65,7 @@ struct SafeBuffer<Element>: RandomAccessCollection {
 }
 
 final class VMStack {
-    private static let key = NSString(string: "LoomCore.VMStack")
+    private static let key = "LoomCore.VMStack"
 
     static var current: VMStack {
         let dictionary = Thread.current.threadDictionary

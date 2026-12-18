@@ -1,7 +1,8 @@
 import AppKit
 import LoomCore
 
-final class LoomTokenFieldControl: LoomNativeTextInput {
+@MainActor
+final class LoomTokenFieldControl: @MainActor LoomNativeTextInput {
     private struct Key: Equatable {
         var background: CGColor
         var surface: CGColor
@@ -82,7 +83,7 @@ final class LoomTokenFieldControl: LoomNativeTextInput {
 
     func shake() {}
 
-    static func tokens(_ value: Value) -> [LoomInputToken] {
+    nonisolated static func tokens(_ value: Value) -> [LoomInputToken] {
         (value.asList ?? []).enumerated().map { index, item in
             if case let .record(r) = item {
                 return LoomInputToken(id: Int64(r["id"]?.asInt ?? index), title: r["title"]?.text ?? r["name"]?.text ?? "")
@@ -91,12 +92,12 @@ final class LoomTokenFieldControl: LoomNativeTextInput {
         }
     }
 
-    static func measure(_ element: Element, maxWidth: CGFloat, theme: LoomTheme) -> CGSize {
+    nonisolated static func measure(_ element: Element, maxWidth: CGFloat, theme: LoomTheme) -> CGSize {
         let width = maxWidth.isFinite ? maxWidth : 200
         return CGSize(width: width, height: LoomTokenizedView.height(titles: tokens(element.style.steps).map(\.title), width: width, font: titleFont(theme)))
     }
 
-    private static func titleFont(_ theme: LoomTheme) -> NSFont {
+    private nonisolated static func titleFont(_ theme: LoomTheme) -> NSFont {
         theme.nativeFonts["tokenTitle"] ?? .systemFont(ofSize: 14)
     }
 

@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-public struct Dirty: OptionSet {
+public struct Dirty: OptionSet, Sendable {
     public let rawValue: UInt8
     public init(rawValue: UInt8) { self.rawValue = rawValue }
     public static let paint = Dirty(rawValue: 1)
@@ -1004,7 +1004,7 @@ public final class LoomRuntime {
                 return true
             },
             send: { [weak self] name, values in
-                DispatchQueue.main.async { self?.handle(name, values) }
+                DispatchQueue.main.async { [weak self] in self?.handle(name, values) }
             }
         )
         let cancel = subscribe(args, call) { [weak self] value in
@@ -1244,8 +1244,13 @@ public final class LoomRuntime {
         return next
     }
 
-    private final class SourceToken {
-        var live = true
+    private final class SourceToken: Sendable {
+        private let active = loomLocked(true)
+
+        var live: Bool {
+            get { active.read { $0 } }
+            set { active.update { $0 = newValue } }
+        }
     }
 
     private final class OffMainMainState {
@@ -1567,8 +1572,9 @@ public final class LoomRuntime {
         init(_ style: Style) { self.style = style }
     }
 
+    private lazy var emptyPropPlan = NodePropPlan()
+
     private final class NodePropPlan {
-        static let empty = NodePropPlan()
         let dynamic: [PropPlan]
         let deps: SlotSet
         let selectors: [(slot: Int, key: Operand)]
@@ -1679,7 +1685,7 @@ public final class LoomRuntime {
             }
         }
         let prefix = sharesStaticStyles ? LoomRuntime.staticPrefix(node) : 0
-        let plan = dynamic.isEmpty && prefix == 0 ? NodePropPlan.empty :
+        let plan = dynamic.isEmpty && prefix == 0 ? emptyPropPlan :
             NodePropPlan(dynamic: dynamic, deps: deps, selectors: selectors, usesLocals: usesLocals, mayPaint: mayPaint, staticPrefix: prefix)
         var plans: [NodePropPlan?] = []
         swap(&plans, &propPlans)
@@ -1967,7 +1973,7 @@ public final class LoomRuntime {
         if trust < .app { resetSlotLimits() }
         resolveHost()
         meterEnter()
-        self.root = instantiate(document.root, scope: LocalScope.empty, parent: nil)
+        self.root = instantiate(document.root, scope: LocalScope.make(capacity: 0), parent: nil)
         meterLeave()
         isBuildingInitialTree = false
         var fresh = UpdateResult()
@@ -2078,7 +2084,7 @@ public final class LoomRuntime {
         state.inFlight += 1
         state.lock.unlock()
         _ = dropValue
-        DispatchQueue.main.async { [self] in
+        DispatchQueue.main.async { [self, delivery] in
             applyOffMain(slot: slot, state: state, delivery: delivery, value: value, expected: expected, ticket: ticket, notifyChange: notifyChange, token: token)
         }
     }
@@ -3130,7 +3136,7 @@ public final class LoomRuntime {
     }
 
     private lazy var callSend: (String, [Value]) -> Void = { [weak self] name, values in
-        DispatchQueue.main.async { self?.handle(name, values) }
+        DispatchQueue.main.async { [weak self] in self?.handle(name, values) }
     }
 
     private func listCount(_ slot: Int) -> Int? {
@@ -3642,7 +3648,7 @@ public final class LoomRuntime {
         for index in bodies.indices {
             let branchToken = group?.tokens[index] ?? token
             let call = LoomCall(id: callId, origin: delegate, trust: trust, token: branchToken, send: { [weak self] name, values in
-                DispatchQueue.main.async {
+                DispatchQueue.main.async { [weak self] in
                     guard !branchToken.isCancelled else { return }
                     self?.handle(name, values)
                 }

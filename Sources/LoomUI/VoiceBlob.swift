@@ -126,7 +126,7 @@ final class VoiceBlobAnimationProxy: NSObject, CAAnimationDelegate {
 }
 
 final class VoiceBlobShape {
-    static let noActions: [String: CAAction] = ["position": NSNull(), "bounds": NSNull(), "path": NSNull(), "transform": NSNull(), "fillColor": NSNull(), "hidden": NSNull(), "onOrderIn": NSNull(), "onOrderOut": NSNull(), "sublayers": NSNull()]
+    static let noActions: [String: CAAction & Sendable] = ["position": NSNull(), "bounds": NSNull(), "path": NSNull(), "transform": NSNull(), "fillColor": NSNull(), "hidden": NSNull(), "onOrderIn": NSNull(), "onOrderOut": NSNull(), "sublayers": NSNull()]
     static let morphKey = "blobMorph"
     static let levelKey = "blobLevel"
     static let morphSegments = 4

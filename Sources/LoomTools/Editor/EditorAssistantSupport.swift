@@ -37,6 +37,7 @@ public final class LoomEditorObservation {
     deinit { invalidate() }
 }
 
+@MainActor
 final class EditorAssistantOverlay {
     let caret = NSView()
     let tag = NSTextField(labelWithString: "")

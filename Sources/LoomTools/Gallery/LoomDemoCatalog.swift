@@ -4,9 +4,10 @@ import Foundation
 import ImageIO
 import LoomAssetClient
 import LoomAssetWire
+import LoomCore
 
 public final class LoomDemoCatalog {
-    public struct Snapshot {
+    public struct Snapshot: Sendable {
         public let engine: [LoomGalleryPage]
         public let telegram: [LoomGalleryPage]
 
@@ -20,8 +21,17 @@ public final class LoomDemoCatalog {
     public static let branch = "main"
     public static let shared = LoomDemoCatalog()
 
-    public static var parsesInServices = false
-    public static var decodeImage: ((Data) -> CGImage?)?
+    private static let useServices = loomLocked(false)
+    private static let imageDecoder = loomLocked((@Sendable (Data) -> CGImage?)?.none)
+
+    public static var parsesInServices: Bool {
+        get { useServices.read { $0 } }
+        set { useServices.update { $0 = newValue } }
+    }
+    public static var decodeImage: (@Sendable (Data) -> CGImage?)? {
+        get { imageDecoder.read { $0 } }
+        set { imageDecoder.update { $0 = newValue } }
+    }
 
     struct Manifest: Decodable {
         struct Page: Decodable {
@@ -262,7 +272,7 @@ public final class LoomDemoCatalog {
 
     private func fetch(_ url: URL, limit: Int, accept: String? = nil) -> Data? {
         let semaphore = DispatchSemaphore(value: 0)
-        var result: Data?
+        let result = loomLocked(Data?.none)
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
         request.httpMethod = "GET"
         if let accept { request.setValue(accept, forHTTPHeaderField: "Accept") }
@@ -271,10 +281,11 @@ public final class LoomDemoCatalog {
             guard let file, (response as? HTTPURLResponse)?.statusCode == 200,
                   let size = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.size] as? NSNumber,
                   size.intValue > 0, size.intValue <= limit else { return }
-            result = try? Data(contentsOf: file)
+            let bytes = try? Data(contentsOf: file)
+            result.update { $0 = bytes }
         }.resume()
         semaphore.wait()
-        return result.flatMap { $0.count <= limit ? $0 : nil }
+        return result.read { $0 }.flatMap { $0.count <= limit ? $0 : nil }
     }
 
     private func store(_ data: Data, at path: String, in folder: URL) -> Bool {

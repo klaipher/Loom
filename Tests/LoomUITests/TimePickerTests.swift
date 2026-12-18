@@ -34,6 +34,7 @@ final class TimePickerTests: XCTestCase {
         return (window, view)
     }
 
+    @MainActor
     func picker(_ view: LoomView) throws -> LoomTimePickerView {
         let e = try XCTUnwrap(view.element(id: "t"))
         return try XCTUnwrap((view.nativeControl(for: e) as? LoomTimePickerControl)?.picker)
@@ -52,6 +53,7 @@ final class TimePickerTests: XCTestCase {
         .record(["hours": .int(h), "minutes": .int(m), "seconds": s.map { .int($0) } ?? .null])
     }
 
+    @MainActor
     func testIsANativeFieldInputWithTwoFieldsAndTheLegacyLayout() throws {
         let (w, view) = try make()
         let p = try picker(view)
@@ -70,6 +72,7 @@ final class TimePickerTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testSecondsAddAThirdFieldAndCentreTheMinutes() throws {
         let (w, view) = try make("[\"hours\": 1, \"minutes\": 2, \"seconds\": 3]")
         let p = try picker(view)
@@ -85,6 +88,7 @@ final class TimePickerTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testFocusFillsTheFieldWithAccentAndEscapeResigns() throws {
         let (w, view) = try make()
         let p = try picker(view)
@@ -105,6 +109,7 @@ final class TimePickerTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testTypedDigitsReplaceThenAppendAndMoveRight() throws {
         let (w, view) = try make()
         let p = try picker(view)
@@ -130,6 +135,7 @@ final class TimePickerTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testASecondDigitAfterZeroOrTenReplacesAndStays() throws {
         let (w, view) = try make()
         let p = try picker(view)
@@ -148,6 +154,7 @@ final class TimePickerTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testTabRightAndLeftCycleTheFields() throws {
         let (w, view) = try make("[\"hours\": 1, \"minutes\": 2, \"seconds\": 3]")
         let p = try picker(view)
@@ -168,6 +175,7 @@ final class TimePickerTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testWithoutSecondsLeftFromHoursAndRightFromMinutesWrap() throws {
         let (w, view) = try make()
         let p = try picker(view)
@@ -179,6 +187,7 @@ final class TimePickerTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testAClickFocusesTheFieldUnderThePointer() throws {
         let (w, view) = try make()
         let p = try picker(view)
@@ -196,6 +205,7 @@ final class TimePickerTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testThePickerAlwaysShowsTheScreensTime() throws {
         let (w, view) = try make(keep: false)
         let p = try picker(view)
@@ -213,6 +223,7 @@ final class TimePickerTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testKeypadDigitsAndSecondsAppend() throws {
         let (w, view) = try make("[\"hours\": 1, \"minutes\": 2, \"seconds\": 3]")
         let p = try picker(view)
@@ -238,6 +249,7 @@ final class TimePickerTests: XCTestCase {
         w.sendEvent(NSEvent.mouseEvent(with: .leftMouseUp, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 0)!)
     }
 
+    @MainActor
     func testClicksOutsideTheFieldsDontFocus() throws {
         let (w, view) = try make()
         w.setFrameOrigin(NSPoint(x: -10000, y: -10000))
@@ -259,6 +271,7 @@ final class TimePickerTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testVoiceOverGroupWithWrappingIncrementors() throws {
         let (w, view) = try make("[\"hours\": 23, \"minutes\": 0, \"seconds\": nil]")
         let p = try picker(view)
@@ -293,6 +306,7 @@ final class TimePickerTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testShakeMovesThePickerLayerAsTheLegacyShake() throws {
         let (w, view) = try make()
         let p = try picker(view)
@@ -304,6 +318,7 @@ final class TimePickerTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testThemeChangeRecolours() throws {
         let (w, view) = try make()
         let p = try picker(view)

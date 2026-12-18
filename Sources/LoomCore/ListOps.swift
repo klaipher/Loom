@@ -1,11 +1,21 @@
 import Foundation
 
 public enum LoomListOps {
-    public static var enabled: Bool = ProcessInfo.processInfo.environment["TG_LOOM_LIST_OPS"] != "0"
-    public static var offMain: Bool = ProcessInfo.processInfo.environment["TG_LOOM_OFFMAIN_LIST_OPS"] == "1"
+    private static let listOps = loomLocked(ProcessInfo.processInfo.environment["TG_LOOM_LIST_OPS"] != "0")
+    private static let backgroundOps = loomLocked(ProcessInfo.processInfo.environment["TG_LOOM_OFFMAIN_LIST_OPS"] == "1")
+
+    public static var enabled: Bool {
+        get { listOps.read { $0 } }
+        set { listOps.update { $0 = newValue } }
+    }
+
+    public static var offMain: Bool {
+        get { backgroundOps.read { $0 } }
+        set { backgroundOps.update { $0 = newValue } }
+    }
 }
 
-public enum LoomListOp: Equatable {
+public enum LoomListOp: Equatable, Sendable {
     case insert(at: Int, record: Value)
     case update(key: Value, record: Value, at: Int? = nil)
     case patch(key: Value, fields: [String: Value], at: Int? = nil)
@@ -1007,7 +1017,7 @@ extension ArraySlice {
     }
 }
 
-final class LoomUnfairLock {
+final class LoomUnfairLock: Sendable {
     private let mutex = NSLock()
 
     @inline(__always)

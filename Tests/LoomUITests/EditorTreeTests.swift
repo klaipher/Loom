@@ -5,6 +5,7 @@ import LoomUI
 @testable import LoomTools
 
 final class EditorTreeTests: XCTestCase {
+    @MainActor
     func testRefreshKeepsTheUsersCollapsedBranch() throws {
         _ = NSApplication.shared
         let document = try LoomCompiler.compile("""

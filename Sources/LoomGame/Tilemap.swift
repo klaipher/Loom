@@ -1,7 +1,7 @@
 import Foundation
 import simd
 
-public enum LoomTileCollision: UInt8, Equatable {
+public enum LoomTileCollision: UInt8, Equatable, Sendable {
     case none = 0, solid, oneWay, slopeRight, slopeLeft, custom
 
     var strength: UInt8 {

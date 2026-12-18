@@ -39,6 +39,7 @@ enum LoomMultilineField {
         return CGSize(width: width, height: height)
     }
 
+    @MainActor
     static func configure(_ field: NSTextField, multiline: Bool) {
         field.cell?.usesSingleLineMode = !multiline
         field.cell?.isScrollable = !multiline

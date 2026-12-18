@@ -40,12 +40,27 @@ extension LoomEditorView {
         }
     }
 
+    @MainActor
+    private final class DemoRefreshTarget: NSObject {
+        weak var editor: LoomEditorView?
+
+        @objc func tick(_ timer: Timer) {
+            guard let editor, editor.toolTimer === timer else {
+                timer.invalidate()
+                return
+            }
+            editor.refreshDemoTool()
+        }
+    }
+
     func scheduleToolRefresh() {
         toolTimer?.invalidate()
         toolTimer = nil
         guard browserActive, window != nil,
               tool == .store || tool == .sources || tool == .tasks || tool == .accessibility else { return }
-        let timer = Timer(timeInterval: 0.35, repeats: true) { [weak self] _ in self?.refreshDemoTool() }
+        let target = DemoRefreshTarget()
+        target.editor = self
+        let timer = Timer(timeInterval: 0.35, target: target, selector: #selector(DemoRefreshTarget.tick), userInfo: nil, repeats: true)
         RunLoop.main.add(timer, forMode: .common)
         toolTimer = timer
     }
@@ -534,6 +549,7 @@ extension LoomEditorView {
     }
 }
 
+@MainActor
 private protocol DemoAccessibilityNode: AnyObject {
     func accessibilityRole() -> NSAccessibility.Role?
     func accessibilityLabel() -> String?

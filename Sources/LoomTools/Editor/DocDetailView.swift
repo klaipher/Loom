@@ -443,6 +443,7 @@ final class DocDetailView: NSView {
     }
 }
 
+@MainActor
 final class DocPopover {
     static let width: CGFloat = 400
     static let maxHeight: CGFloat = 340
@@ -516,6 +517,7 @@ final class DocPopover {
     }
 }
 
+@MainActor
 final class SignatureHelpPopover {
     static let maxWidth: CGFloat = 560
 

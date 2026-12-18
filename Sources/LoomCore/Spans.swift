@@ -1,14 +1,14 @@
 import Foundation
 
-public struct LoomRun: Hashable {
-    @usableFromInline final class QuoteBox: Hashable {
-        @usableFromInline var value: LoomQuote
+public struct LoomRun: Hashable, Sendable {
+    @usableFromInline final class QuoteBox: Hashable, Sendable {
+        @usableFromInline let value: LoomQuote
         @usableFromInline init(_ value: LoomQuote) { self.value = value }
         @usableFromInline static func == (a: QuoteBox, b: QuoteBox) -> Bool { a === b || a.value == b.value }
         @usableFromInline func hash(into h: inout Hasher) { h.combine(value) }
     }
 
-    @usableFromInline final class Rare: Hashable {
+    @usableFromInline struct Rare: Hashable, Sendable {
         @usableFromInline var customWeight: String? = nil
         @usableFromInline var color: ColorRef? = nil
         @usableFromInline var background: ColorRef? = nil
@@ -18,35 +18,8 @@ public struct LoomRun: Hashable {
         @usableFromInline var quote: QuoteBox? = nil
         @usableFromInline var backgroundPadding: Double? = nil
 
-        @usableFromInline init() {}
-        @usableFromInline init(copy o: Rare) {
-            customWeight = o.customWeight
-            color = o.color
-            background = o.background
-            link = o.link
-            emoji = o.emoji
-            image = o.image
-            quote = o.quote
-            backgroundPadding = o.backgroundPadding
-        }
-
         @usableFromInline var isDefault: Bool {
             customWeight == nil && color == nil && background == nil && link == nil && emoji == nil && image == nil && quote == nil && backgroundPadding == nil
-        }
-
-        @usableFromInline static func == (a: Rare, b: Rare) -> Bool {
-            a === b || (a.customWeight == b.customWeight && a.color == b.color && a.background == b.background && a.link == b.link && a.emoji == b.emoji && a.image == b.image && a.quote == b.quote && a.backgroundPadding == b.backgroundPadding)
-        }
-
-        @usableFromInline func hash(into h: inout Hasher) {
-            h.combine(customWeight)
-            h.combine(color)
-            h.combine(background)
-            h.combine(link)
-            h.combine(emoji)
-            h.combine(image)
-            h.combine(quote)
-            h.combine(backgroundPadding)
         }
     }
 
@@ -69,7 +42,8 @@ public struct LoomRun: Hashable {
     @usableFromInline var flags: UInt32 = 0
     @usableFromInline var rgbaColor: UInt32 = 0
     @usableFromInline var sizeRaw: Double = 0
-    @usableFromInline var rare: Rare? = nil
+    private(set) var attributes: ContiguousArray<Rare>?
+    var rare: Rare? { attributes?.first }
 
     public var location: Int {
         get { Int(_location) }
@@ -82,22 +56,10 @@ public struct LoomRun: Hashable {
     }
 
     @inline(__always)
-    private mutating func mutateRare(_ f: (Rare) -> Void) {
-        guard rare != nil else {
-            let fresh = Rare()
-            rare = fresh
-            f(fresh)
-            return
-        }
-        if !isKnownUniquelyReferenced(&rare), let existing = rare {
-            let copy = Rare(copy: existing)
-            rare = copy
-            f(copy)
-            return
-        }
-        if let existing = rare {
-            f(existing)
-        }
+    private mutating func mutateRare(_ f: (inout Rare) -> Void) {
+        var storage = attributes.take() ?? [Rare()]
+        f(&storage[0])
+        attributes = storage
     }
 
     @inline(__always)
@@ -254,7 +216,6 @@ public struct LoomRun: Hashable {
     }
 
     private static func sameRare(_ a: Rare?, _ b: Rare?) -> Bool {
-        if a === b { return true }
         switch (a, b) {
         case let (x?, y?): return x == y
         case let (x?, nil): return x.isDefault
@@ -281,7 +242,7 @@ public struct LoomRun: Hashable {
     }
 }
 
-public struct LoomQuote: Hashable {
+public struct LoomQuote: Hashable, Sendable {
     public var id: String
     public var color: ColorRef
     public var secondary: ColorRef? = nil
@@ -305,7 +266,7 @@ public struct LoomQuote: Hashable {
     }
 }
 
-public struct LoomRichText: Hashable {
+public struct LoomRichText: Hashable, Sendable {
     public var string: String
     public var runs: [LoomRun]
 
@@ -344,7 +305,7 @@ public struct LoomRichText: Hashable {
     }
 }
 
-public final class LoomParsedSpans: Hashable {
+public final class LoomParsedSpans: Hashable, Sendable {
     public let string: String
     private let storedRuns: [LoomRun]?
     private let flags: UInt8

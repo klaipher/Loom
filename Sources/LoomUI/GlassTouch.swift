@@ -1,7 +1,7 @@
 import AppKit
 import LoomCore
 
-public struct LoomSpring: Equatable {
+public struct LoomSpring: Equatable, Sendable {
     public let mass: CGFloat
     public let stiffness: CGFloat
     public let damping: CGFloat
@@ -110,6 +110,7 @@ final class LoomGlassTouch {
     }
 
     @discardableResult
+    @MainActor
     func update(_ p: CGPoint, tracking: Bool, animated: Bool) -> Bool {
         guard let e = element else { return false }
         if let external {

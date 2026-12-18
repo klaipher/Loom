@@ -483,6 +483,7 @@ final class InteractionTests: XCTestCase {
         window.close()
     }
 
+    @MainActor
     func testModalMorphHoldsAndRestoresADrawnRowAfterItsLayoutChanges() throws {
         let reduceMotion = LoomModalMorph.reduceMotion
         LoomModalMorph.reduceMotion = { false }

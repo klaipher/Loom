@@ -60,6 +60,7 @@ final class LayerScrollFrameRateTests: XCTestCase {
         XCTAssertNil(LoomFrameClock.fastRange(screenRate: 120, lowPower: true))
     }
 
+    @MainActor
     func testScrollSubscriberRequestsFastRangeAndStopsWhenIdle() throws {
         guard #available(macOS 14.0, *) else { return }
         let (view, e) = try makeView(visible: true)
@@ -80,6 +81,7 @@ final class LayerScrollFrameRateTests: XCTestCase {
         XCTAssertEqual(view.frameClock?.subscriberCount, 0)
     }
 
+    @MainActor
     func testTouchDownHoldsTheFastRateUntilTheFingersLift() throws {
         guard #available(macOS 14.0, *) else { return }
         let (view, e) = try makeView(visible: true)
@@ -102,6 +104,7 @@ final class LayerScrollFrameRateTests: XCTestCase {
         XCTAssertFalse(motion.holdsRate)
     }
 
+    @MainActor
     func testATouchWithoutMovementReleasesTheRateAndTheFrames() throws {
         guard #available(macOS 14.0, *) else { return }
         let (view, e) = try makeView(visible: true)
@@ -121,6 +124,7 @@ final class LayerScrollFrameRateTests: XCTestCase {
         XCTAssertEqual(view.frameClock?.subscriberCount, 0)
     }
 
+    @MainActor
     func testTheFirstMovementAfterTouchDownLandsInTheNextFrame() throws {
         guard #available(macOS 14.0, *) else { return }
         let (view, e) = try makeView(visible: true)
@@ -138,6 +142,7 @@ final class LayerScrollFrameRateTests: XCTestCase {
         XCTAssertEqual(observed, 1)
     }
 
+    @MainActor
     func testTouchDownKeepsTheOldPathWhenTheHoldIsOff() throws {
         guard #available(macOS 14.0, *) else { return }
         LoomLayerScrollMotion.holdsGestureRate = false
@@ -150,6 +155,7 @@ final class LayerScrollFrameRateTests: XCTestCase {
         XCTAssertNil(layer.animation(forKey: LoomLayerScrollMotion.rateHoldKey))
     }
 
+    @MainActor
     func testSteadyWheelDeltasApplyOncePerFrame() throws {
         guard #available(macOS 14.0, *) else { return }
         let (view, e) = try makeView(visible: true)
@@ -167,6 +173,7 @@ final class LayerScrollFrameRateTests: XCTestCase {
         XCTAssertEqual(e.scrollOffset.y, 45)
     }
 
+    @MainActor
     func testAGestureStepDoesNotWaitForTheFirstTickOfANewFrameSubscription() throws {
         guard #available(macOS 14.0, *) else { return }
         let (view, e) = try makeView(visible: true)
@@ -184,6 +191,7 @@ final class LayerScrollFrameRateTests: XCTestCase {
         XCTAssertEqual(e.scrollOffset.y, 20, "once frames tick, steps wait for the next frame")
     }
 
+    @MainActor
     func testWheelCanReverseAwayFromAnEdgeInTheSameFrame() throws {
         guard #available(macOS 14.0, *) else { return }
         let (view, e) = try makeView(visible: true)
@@ -209,6 +217,7 @@ final class LayerScrollFrameRateTests: XCTestCase {
         XCTAssertEqual(observed, 1)
     }
 
+    @MainActor
     func testWheelAppliesImmediatelyWhenFramesCannotRun() throws {
         let (view, e) = try makeView(visible: false)
         let motion = view.layerScrollMotion
@@ -218,6 +227,7 @@ final class LayerScrollFrameRateTests: XCTestCase {
         XCTAssertFalse(motion.isMoving)
     }
 
+    @MainActor
     func testOverscrollSpringRunsOnScrollLink() throws {
         guard #available(macOS 14.0, *) else { return }
         let (view, e) = try makeView(visible: true)

@@ -20,6 +20,7 @@ extension NSEvent {
     }
 }
 
+@MainActor
 extension LoomLayerScrollMotion {
     func absorbSystemMomentum(_ event: NSEvent) -> Bool {
         let momentum = event.momentumPhase

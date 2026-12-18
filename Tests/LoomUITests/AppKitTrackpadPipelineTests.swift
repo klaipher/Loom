@@ -129,19 +129,23 @@ final class AppKitTrackpadPipelineTests: XCTestCase {
         view.scrollWheel(with: try event(dy, phase: phase, at: time), at: CGPoint(x: 100, y: 100))
     }
 
+    @MainActor
     private func advance(_ view: LoomView) {
         clock += frame
         view.layerScrollMotion.tick(frame)
     }
 
+    @MainActor
     func testTheRecordedChainMatchesAppKitWhenEveryEventIsSynchronizedAtOnce() throws {
         try runRecordedChain(framePerEvent: false)
     }
 
+    @MainActor
     func testTheRecordedChainMatchesAppKitWhenEveryEventGetsItsOwnFrame() throws {
         try runRecordedChain(framePerEvent: true)
     }
 
+    @MainActor
     private func runRecordedChain(framePerEvent: Bool) throws {
         let cases = try pipelineCases()
         XCTAssertEqual(cases.count, 25)

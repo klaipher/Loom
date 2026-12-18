@@ -6,6 +6,7 @@ import XCTest
 @testable import LoomTools
 
 final class EditorTreeCellTests: XCTestCase {
+    @MainActor
     func testScrollingRefreshesTheLabelsAndColorsInEachColumn() throws {
         let statements = (0..<48).map { index in
             "Text(\"Entry\").id(\"entry.\(index)\")" + (index.isMultiple(of: 3) ? ".hidden()" : "")

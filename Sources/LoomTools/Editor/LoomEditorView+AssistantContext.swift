@@ -2,7 +2,7 @@ import AppKit
 import LoomCore
 @_spi(LoomTools) import LoomUI
 
-extension LoomEditorView: AssistantContextProviding {
+extension LoomEditorView: @MainActor AssistantContextProviding {
     public func assistantContextTarget(atWindowPoint point: NSPoint) -> AssistantDropTarget? {
         guard let window else { return nil }
         if isBottomPanelVisible && selectedBottomTab == "tests" {

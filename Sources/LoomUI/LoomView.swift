@@ -365,6 +365,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
     var scheduleScrollCompletion: (Double, @escaping () -> Void) -> Void = { duration, work in
         DispatchQueue.main.asyncAfter(deadline: .now() + duration, execute: work)
     }
+    @MainActor
     private final class WindowPointerPress {
         weak var window: NSWindow?
         let windowOrigin: CGPoint?
@@ -1468,17 +1469,18 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
         shapingInFlight = true
         let text = textSystem
         let generation = text.currentGeneration
-        LoomView.shapingQueue.async { [weak self] in
+        LoomView.shapingQueue.async { [weak self, jobs, guesses] in
             text.warm(jobs, generation: generation)
-            var images: [(key: TextRasterizer.Key, image: CGImage, box: TextBox)] = []
+            var pendingImages: [(key: TextRasterizer.Key, image: CGImage, box: TextBox)] = []
             for g in guesses {
                 guard let box = text.cachedBox(g.key, width: g.width, generation: generation), box.spoilers.isEmpty, box.emojis.isEmpty, !box.rastersOnMain, !TextLayer.drawsLive(box, color: g.color, space: g.space) else { continue }
                 let size = CGSize(width: g.padW.map { box.size.width + $0 } ?? g.size.width, height: g.padH.map { box.size.height + $0 } ?? g.size.height)
                 let plan = TextRasterizer.plan(box, color: g.color, size: size, scale: g.scale, inset: g.inset, align: g.align, space: g.space)
                 guard let image = TextRasterizer.raster(plan, box: box, color: g.color, scale: g.scale) else { continue }
-                images.append((plan.key, image, box))
+                pendingImages.append((plan.key, image, box))
             }
-            DispatchQueue.main.async {
+            let images = pendingImages
+            DispatchQueue.main.async { [weak self] in
                 for i in images { TextRasterizer.shared.store(i.key, i.image, box: i.box) }
                 guard let self else { return }
                 self.shapingInFlight = false
@@ -2965,7 +2967,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
     private var pressPoint: CGPoint = .zero
     private var pointer: CGPoint = .zero
 
-    static let pressScaleKey = "loom.pressScale"
+    nonisolated static let pressScaleKey = "loom.pressScale"
 
     @discardableResult
     static func pressScale(_ l: CALayer, _ scale: CGFloat, _ on: Bool, hostBackingScale: CGFloat? = nil) -> Bool {
@@ -3820,7 +3822,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
         let program = runtime.document.exprs
         let text = textSystem
         let generation = text.currentGeneration
-        warmQueue.async {
+        warmQueue.async { [jobs] in
             var keys: [(key: TextKey, widths: [CGFloat])] = []
             for (slots, rows) in jobs {
                 for locals in rows {

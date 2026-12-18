@@ -3,7 +3,7 @@ import ImageIO
 import LoomCore
 import LoomUI
 
-public struct LoomGalleryPage {
+public struct LoomGalleryPage: Sendable {
     public let id: String
     public var section: String
     public let title: String

@@ -3,6 +3,7 @@ import LoomCompiler
 import LoomCore
 @_spi(LoomTools) import LoomUI
 
+@MainActor
 final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
     static let rowHeight: CGFloat = 40
     static let listWidth: CGFloat = 450

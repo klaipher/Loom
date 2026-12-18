@@ -34,6 +34,7 @@ final class ScrollIndicatorsTests: XCTestCase {
         return (view, window)
     }
 
+    @MainActor
     func testIndicatorsAreOnByDefault() throws {
         let (view, window) = try make("")
         defer { window.close() }
@@ -47,6 +48,7 @@ final class ScrollIndicatorsTests: XCTestCase {
         XCTAssertTrue(view.layerScrollMotion.scrollerMouseDown(at: CGPoint(x: 295, y: 50)))
     }
 
+    @MainActor
     func testAHiddenIndicatorIsNeitherDrawnNorHit() throws {
         let (view, window) = try make(".scrollIndicators(false)")
         defer { window.close() }

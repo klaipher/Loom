@@ -21,6 +21,7 @@ public enum LoomFile {
     }
 }
 
+@MainActor
 public final class LoomPreviewWindow {
     private static var open: [NSWindow] = []
 

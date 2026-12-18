@@ -2,6 +2,7 @@ import AppKit
 import LoomCore
 import LoomUI
 
+@MainActor
 final class EditorTree: NSObject, NSOutlineViewDataSource, NSOutlineViewDelegate, NSTabViewDelegate {
     let scroll = NSScrollView()
     let outline = NSOutlineView()

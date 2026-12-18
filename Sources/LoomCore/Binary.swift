@@ -10,7 +10,7 @@ public struct DecodeError: Error, CustomStringConvertible {
     public var description: String { "loom decode error at \(offset): \(message)" }
 }
 
-public struct DecodeLimits {
+public struct DecodeLimits: Sendable {
     public var maxBytes = 16 << 20
     public var maxNodes = 200_000
     public var maxExprs = 200_000

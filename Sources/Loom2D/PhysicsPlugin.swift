@@ -5,11 +5,11 @@ import simd
 import LoomUI
 
 public enum Loom2D {
-    private static var installed = false
-
     public static func install() {
-        guard !installed else { return }
-        installed = true
+        _ = installOnce
+    }
+
+    private static let installOnce: Void = {
         LoomPlugins.register { view, document in
             LoomPhysicsPlugin.applies(to: document) ? LoomPhysicsPlugin(view: view) : nil
         }
@@ -34,7 +34,7 @@ public enum Loom2D {
                 break
             }
         }
-    }
+    }()
 
     public static let maxBodies: [LoomTrust: Int] = [.untrusted: 200, .user: 1000, .app: 4000]
     public static let maxParticles: [LoomTrust: Int] = [.untrusted: 300, .user: 2000, .app: 6000]

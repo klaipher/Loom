@@ -325,7 +325,7 @@ final class RichSpanTests: XCTestCase {
         XCTAssertNotEqual(updatedBox.key, boxB.key)
     }
 
-    func testLoomRunRoundTripsStyleAndCopiesRareOnWrite() {
+    func testLoomRunRoundTripsStyleAndCopiesRareOnWrite() throws {
         var a = LoomRun(location: 3, length: 4)
         a.size = 12.3
         a.weight = "500"
@@ -343,10 +343,18 @@ final class RichSpanTests: XCTestCase {
         XCTAssertEqual(a.color, .rgba(0x01020304))
         XCTAssertTrue(a.strike && a.underline && a.spoiler)
         var b = a
-        XCTAssertTrue(a.rare === b.rare)
+        if #available(macOS 10.14.4, *) {
+            let left = try XCTUnwrap(a.attributes)
+            let right = try XCTUnwrap(b.attributes)
+            XCTAssertTrue(left.span.isIdentical(to: right.span))
+        }
         b.link = "https://example.com/b"
         b.weight = "bold"
-        XCTAssertFalse(a.rare === b.rare)
+        if #available(macOS 10.14.4, *) {
+            let left = try XCTUnwrap(a.attributes)
+            let right = try XCTUnwrap(b.attributes)
+            XCTAssertFalse(left.span.isIdentical(to: right.span))
+        }
         XCTAssertEqual(a.link, "https://example.com/a")
         XCTAssertEqual(a.weight, "500")
         XCTAssertEqual(b.link, "https://example.com/b")

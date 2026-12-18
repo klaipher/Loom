@@ -122,6 +122,7 @@ final class ScrollGestureTests: XCTestCase {
         XCTAssertEqual(number(view, "total"), 2, accuracy: 0.0001)
     }
 
+    @MainActor
     func testDocumentsWithoutOnScrollNeverClaimEventsAndScrollViewsStillScroll() throws {
         let view = try makeView("""
         ScrollView {

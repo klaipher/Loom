@@ -1,6 +1,6 @@
 import Foundation
 
-public enum NodeKind: UInt8, CaseIterable {
+public enum NodeKind: UInt8, CaseIterable, Sendable {
     case vstack, hstack, zstack, text, image, spacer, divider, button, toggle, textField, slider, progress, scroll, list, grid, conditional, forEach, rect, circle, group, wrap, spinner, stepSlider, media, scene3D, particles, segments, fits, bind
     case svg
     case hscroll
@@ -75,7 +75,7 @@ public enum NodeKind: UInt8, CaseIterable {
     public var isScroll: Bool { self == .scroll || self == .hscroll }
 }
 
-public enum PropKey: UInt8, CaseIterable {
+public enum PropKey: UInt8, CaseIterable, Sendable {
     case text, spacing, align, padding, paddingH, paddingV, paddingTop, paddingBottom, paddingLeading, paddingTrailing
     case width, height, minWidth, maxWidth, minHeight, maxHeight, grow
     case background, foreground, cornerRadius, borderColor, borderWidth, opacity, shadow

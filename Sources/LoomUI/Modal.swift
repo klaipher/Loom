@@ -16,7 +16,7 @@ public protocol LoomMorphCornerProviding: AnyObject {
 public protocol LoomFloatingAboveModals: AnyObject {}
 
 public final class LoomModalView: NSView {
-    public struct Options: OptionSet {
+    public struct Options: OptionSet, Sendable {
         public let rawValue: Int
         public init(rawValue: Int) { self.rawValue = rawValue }
 
@@ -708,7 +708,7 @@ public final class LoomModalView: NSView {
         }
         let root = self.root
         let below = contentBelow ? content : nil
-        let finish: () -> Void = { [weak self, weak root, weak below] in
+        let finish: @MainActor @Sendable () -> Void = { [weak self, weak root, weak below] in
             root?.removeFromSuperview()
             below?.removeFromSuperview()
             self?.releaseSource()

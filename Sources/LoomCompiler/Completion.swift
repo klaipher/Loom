@@ -1,8 +1,8 @@
 import Foundation
 import LoomCore
 
-public struct LoomCompletionItem: Equatable {
-    public enum Kind: Equatable {
+public struct LoomCompletionItem: Equatable, Sendable {
+    public enum Kind: Equatable, Sendable {
         case view, component, modifier, token, state, keyword, function, string, value
         case pure, action, source, async, library, timer, type, field, enumCase
 

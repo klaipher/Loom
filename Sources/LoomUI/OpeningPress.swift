@@ -14,6 +14,7 @@ final class LoomOpeningPress {
     private var deactivation: NSObjectProtocol?
     var onRelease: ((NSPoint, Bool) -> Void)?
 
+    @MainActor
     private init(event: NSEvent, source: LoomView, window: NSWindow) {
         self.event = event
         self.source = source
@@ -21,6 +22,7 @@ final class LoomOpeningPress {
         self.start = window.convertPoint(toScreen: event.locationInWindow)
     }
 
+    @MainActor
     static func dispatch(_ event: NSEvent, from source: LoomView, activate: () -> Void) {
         let previous = dispatching
         tracking?.finish(at: nil)
@@ -39,6 +41,7 @@ final class LoomOpeningPress {
         return nil
     }
 
+    @MainActor
     static func event(for source: LoomView) -> NSEvent? {
         guard let press = tracking, press.source === source, press.window === source.window else { return nil }
         return press.event

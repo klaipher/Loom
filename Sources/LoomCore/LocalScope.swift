@@ -1,6 +1,4 @@
 public final class LocalScope: RandomAccessCollection {
-    static let empty = make(capacity: 0)
-
     private var values: ContiguousArray<Value>
     private var used: Int
 

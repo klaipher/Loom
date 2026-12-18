@@ -7,18 +7,24 @@ public enum LoomEditorWindowStyle {
     public static let trafficLightInset: CGFloat = 78
 
     public static func configure(_ window: NSWindow) {
-        window.styleMask.insert(.fullSizeContentView)
-        window.titleVisibility = .hidden
-        window.titlebarAppearsTransparent = true
-        window.isMovableByWindowBackground = false
-        window.colorSpace = .sRGB
+        window.configureEditorStyle()
+    }
+}
+
+extension NSWindow {
+    func configureEditorStyle() {
+        styleMask.insert(.fullSizeContentView)
+        titleVisibility = .hidden
+        titlebarAppearsTransparent = true
+        isMovableByWindowBackground = false
+        colorSpace = .sRGB
         if #available(macOS 11.0, *) {
-            window.toolbarStyle = .unified
-            if window.toolbar == nil {
-                let toolbar = NSToolbar(identifier: NSToolbar.Identifier("LoomUnifiedHeader"))
-                toolbar.showsBaselineSeparator = false
-                toolbar.displayMode = .iconOnly
-                window.toolbar = toolbar
+            toolbarStyle = .unified
+            if toolbar == nil {
+                let header = NSToolbar(identifier: NSToolbar.Identifier("LoomUnifiedHeader"))
+                titlebarSeparatorStyle = .none
+                header.displayMode = .iconOnly
+                toolbar = header
             }
         }
     }

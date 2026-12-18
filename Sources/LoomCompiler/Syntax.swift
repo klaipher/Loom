@@ -231,7 +231,7 @@ struct Lexer {
     }
 }
 
-indirect enum ExprAST {
+indirect enum ExprAST: Sendable {
     case literal(Value)
     case ident(String, Location)
     case binding(String, Location)
@@ -249,7 +249,7 @@ indirect enum ExprAST {
     case awaitCall(name: String, args: [ExprAST], timeout: ExprAST?, loc: Location)
 }
 
-indirect enum StmtAST {
+indirect enum StmtAST: Sendable {
     case assign(String, ExprAST, Location)
     case compound(String, BinaryOp, ExprAST, Location)
     case toggle(String, Location)
@@ -288,7 +288,7 @@ struct Modifier {
     var views: [ViewAST]? = nil
 }
 
-indirect enum ViewAST {
+indirect enum ViewAST: Sendable {
     case call(name: String, args: [Arg], children: [ViewAST]?, trailingAction: [StmtAST]?, modifiers: [Modifier], loc: Location)
     case conditional(ExprAST, [ViewAST], [ViewAST]?)
     case forEach(item: String, index: String?, items: ExprAST, key: ExprAST?, body: [ViewAST], modifiers: [Modifier], loc: Location)

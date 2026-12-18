@@ -1,6 +1,6 @@
 import LoomCore
 
-indirect enum LoomType: Equatable, CustomStringConvertible {
+indirect enum LoomType: Equatable, CustomStringConvertible, Sendable {
     case named(String)
     case list(LoomType)
     case dictionary(LoomType, LoomType)

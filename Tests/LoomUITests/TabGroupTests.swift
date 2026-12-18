@@ -163,6 +163,7 @@ final class TabGroupTests: XCTestCase {
         XCTAssertTrue(log(view).contains("s2d;"))
     }
 
+    @MainActor
     func testCancellingASelectionDragRestoresTheSelectedTab() throws {
         let view = try makeView()
         view.mouseDown(with: event(view, .leftMouseDown, item(0), at: clock))
@@ -180,12 +181,14 @@ final class TabGroupTests: XCTestCase {
         XCTAssertEqual(log(view), "")
     }
 
+    @MainActor
     func testPressesOutsideTheCapsuleCornersFallThrough() throws {
         let view = try makeView()
         XCTAssertFalse(plugin(view)?.hits(CGPoint(x: 1, y: 101)) ?? true)
         XCTAssertTrue(plugin(view)?.hits(item(1)) ?? false)
     }
 
+    @MainActor
     func testThePreviewedTabGrowsWithoutTheLensAndNotUnderReduceMotion() throws {
         let view = try makeView()
         view.mouseDown(with: event(view, .leftMouseDown, item(1), at: clock))
@@ -199,6 +202,7 @@ final class TabGroupTests: XCTestCase {
         view.mouseUp(with: event(view, .leftMouseUp, item(2), at: clock))
     }
 
+    @MainActor
     func testTheSelectionFollowsTheStateSetByTheScreen() throws {
         let view = try makeView()
         view.runtime.set("group", .record(["selected": .int(3), "reorder": .bool(true), "hidden": .bool(false)]))

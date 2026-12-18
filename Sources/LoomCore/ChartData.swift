@@ -1,6 +1,6 @@
 import Foundation
 
-public struct ChartSeries: Equatable {
+public struct ChartSeries: Equatable, Sendable {
     public static let blockSize = 64
 
     public let id: String
@@ -107,7 +107,7 @@ public struct ChartSeries: Equatable {
     }
 }
 
-public struct ChartData: Equatable {
+public struct ChartData: Equatable, Sendable {
     static let seriesLimit = 256
     public let x: [Double]
     public let series: [ChartSeries]

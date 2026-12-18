@@ -55,11 +55,13 @@ final class LayerScrollTests: XCTestCase {
         return try XCTUnwrap(NSEvent(cgEvent: cg))
     }
 
+    @MainActor
     private func wheel(_ view: LoomView, _ event: NSEvent, at p: CGPoint) {
         view.scrollWheel(with: event, at: p)
         view.layerScrollMotion.flush()
     }
 
+    @MainActor
     private func settle(_ view: LoomView) {
         for _ in 0..<120 {
             clock += 1.0 / 120
@@ -76,6 +78,7 @@ final class LayerScrollTests: XCTestCase {
         XCTAssertTrue(views(view).allSatisfy { !($0 is NSScrollView) && !($0 is NSClipView) })
     }
 
+    @MainActor
     func testPullingPastTheTopIsARealNegativeOffsetThatSpringsBack() throws {
         let (view, _) = try make(source())
         let scroll = try XCTUnwrap(view.firstScroll())
@@ -101,6 +104,7 @@ final class LayerScrollTests: XCTestCase {
         XCTAssertEqual(scroll.scrollOffset.y, 0, "release springs back to the edge")
     }
 
+    @MainActor
     func testPushingBackFromAStretchUnwindsItBeforeScrolling() throws {
         let (view, _) = try make(source())
         let scroll = try XCTUnwrap(view.firstScroll())
@@ -114,6 +118,7 @@ final class LayerScrollTests: XCTestCase {
         XCTAssertEqual(scroll.scrollOffset.y, 30, accuracy: 0.5)
     }
 
+    @MainActor
     func testElasticPicksTheEdgesThatStretch() throws {
         let (view, _) = try make(source(".elastic(\"bottom\")"))
         let scroll = try XCTUnwrap(view.firstScroll())
@@ -133,6 +138,7 @@ final class LayerScrollTests: XCTestCase {
         XCTAssertEqual(stiff.scrollOffset.y, 0)
     }
 
+    @MainActor
     func testAShortListStillBouncesUnderATrackpadButNotUnderAMouseWheel() throws {
         let (view, _) = try make(source(rows: 2))
         let scroll = try XCTUnwrap(view.firstScroll())
@@ -149,6 +155,7 @@ final class LayerScrollTests: XCTestCase {
         XCTAssertEqual(scroll.scrollOffset.y, 0)
     }
 
+    @MainActor
     func testLiveScrollStartsWithTheGestureAndEndsShortlyAfterALiftWithoutAFling() throws {
         let (view, _) = try make(source())
         var scheduled: [(Double, DispatchWorkItem)] = []
@@ -176,6 +183,7 @@ final class LayerScrollTests: XCTestCase {
         XCTAssertEqual(events, [true, false, true, false], "a gesture without momentum ends shortly after the fingers lift")
     }
 
+    @MainActor
     func testNativeViewsRideTheContentThroughScrollAndStretch() throws {
         let (view, _) = try make(source())
         let scroll = try XCTUnwrap(view.firstScroll())
@@ -215,6 +223,7 @@ final class LayerScrollTests: XCTestCase {
         XCTAssertFalse(added[0] is CASpringAnimation, "an explicit timing function is kept")
     }
 
+    @MainActor
     func testTheKnobWidensUnderThePointer() throws {
         let (view, _) = try make(source())
         let scroll = try XCTUnwrap(view.firstScroll())
@@ -299,6 +308,7 @@ final class LayerScrollTests: XCTestCase {
         XCTAssertEqual(top.height, (320 * 400 / scroll.contentSize.height * 2).rounded() / 2, accuracy: 0.5)
     }
 
+    @MainActor
     func testTheFirstWholePointOfStretchAppearsAfterTheDeadZone() throws {
         let (view, _) = try make(source())
         let scroll = try XCTUnwrap(view.firstScroll())
@@ -310,6 +320,7 @@ final class LayerScrollTests: XCTestCase {
         XCTAssertEqual(scroll.scrollOffset.y, -1)
     }
 
+    @MainActor
     func testADragThatStartsAtTheTopEdgeIsRubberBandedFromTheFirstDelta() throws {
         let (view, _) = try make(source())
         let scroll = try XCTUnwrap(view.firstScroll())

@@ -5,7 +5,6 @@ import XCTest
 @testable import LoomUI
 
 final class TabGroupElasticSelectionTests: XCTestCase {
-    private var views: [LoomView] = []
     private var application: NSApplication?
     private var savedReduceMotion = LoomTabGroup.reduceMotion
     private var savedLensEnabled = LoomTabGroup.lensEnabled
@@ -28,11 +27,6 @@ final class TabGroupElasticSelectionTests: XCTestCase {
     }
 
     override func tearDown() {
-        for view in views {
-            view.plugin(LoomTabGroupPlugin.self)?.detach(view)
-            XCTAssertNil(view.window)
-        }
-        views.removeAll()
         LoomTabGroup.reduceMotion = savedReduceMotion
         LoomTabGroup.lensEnabled = savedLensEnabled
         LoomTabGroup.now = savedNow
@@ -74,9 +68,13 @@ final class TabGroupElasticSelectionTests: XCTestCase {
         """).encoded())
     }
 
+    @MainActor
     private func makeView(elastic: Bool? = true, reorder: Bool = false, width: CGFloat = 333, count: Int = 4, selected: Int = 1) throws -> LoomView {
         let view = LoomView(document: try document(elastic: elastic, reorder: reorder, width: width, count: count, selected: selected), frame: CGRect(x: 0, y: 0, width: 560, height: 200))
-        views.append(view)
+        addTeardownBlock {
+            view.plugin(LoomTabGroupPlugin.self)?.detach(view)
+            XCTAssertNil(view.window)
+        }
         view.updateNow()
         XCTAssertNil(view.window)
         XCTAssertTrue(NSApp === application)
@@ -91,10 +89,12 @@ final class TabGroupElasticSelectionTests: XCTestCase {
         try XCTUnwrap(plugin.group?.renderObject as? LoomLayer)
     }
 
+    @MainActor
     private func layout(_ plugin: LoomTabGroupPlugin) throws -> LoomTabGroupLayout {
         LoomTabGroupLayout(size: try layer(plugin).bounds.size, count: plugin.count, scale: 2)
     }
 
+    @MainActor
     private func center(_ plugin: LoomTabGroupPlugin, _ index: Int) throws -> CGPoint {
         let frame = try layout(plugin).itemFrames[index]
         return CGPoint(x: frame.midX, y: frame.midY)
@@ -116,6 +116,7 @@ final class TabGroupElasticSelectionTests: XCTestCase {
         XCTAssertTrue(animation.isRemovedOnCompletion, file: file, line: line)
     }
 
+    @MainActor
     private func assertResting(_ plugin: LoomTabGroupPlugin, selected: Int, animated: Bool = false, file: StaticString = #filePath, line: UInt = #line) throws {
         let layer = try layer(plugin)
         XCTAssertNil(plugin.gesture, file: file, line: line)
@@ -130,10 +131,12 @@ final class TabGroupElasticSelectionTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testFallbackTwoAxisTrackingAndLensCompensationWithStableSlots() throws {
         try checkTwoAxisTracking(nativeLens: false)
     }
 
+    @MainActor
     func testNativeTwoAxisTrackingAndLensCompensationWithStableSlots() throws {
         guard LoomLensRuntime.shared != nil else {
             if ProcessInfo.processInfo.environment["LOOM_REQUIRE_NATIVE_LENS"] == "1" { XCTFail("Native lens runtime required") }
@@ -142,6 +145,7 @@ final class TabGroupElasticSelectionTests: XCTestCase {
         try checkTwoAxisTracking(nativeLens: true)
     }
 
+    @MainActor
     private func checkTwoAxisTracking(nativeLens: Bool) throws {
         LoomTabGroup.lensEnabled = { nativeLens }
         for width: CGFloat in [280, 333, 500] {
@@ -188,6 +192,7 @@ final class TabGroupElasticSelectionTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testSubthresholdAndClampedMovementUpdateTheForegroundOnBothAxes() throws {
         let view = try makeView(selected: 0)
         let plugin = try plugin(view)
@@ -207,6 +212,7 @@ final class TabGroupElasticSelectionTests: XCTestCase {
         XCTAssertEqual(view.runtime.value(of: "log")?.text, "p0;r0;p-1;")
     }
 
+    @MainActor
     func testOptInDoesNotAffectOtherGroupsOrReorderingEnabledSelection() throws {
         for elastic in [nil, false, true] as [Bool?] {
             for reorder in [false, true] where elastic != true || reorder {
@@ -225,6 +231,7 @@ final class TabGroupElasticSelectionTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testAnimatedAndImmediateCancellationAndNewPressCleanup() throws {
         for animated in [false, true] {
             let view = try makeView(selected: 2)
@@ -246,6 +253,7 @@ final class TabGroupElasticSelectionTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testStructuralChangesAndProgrammaticSelectionCancelTracking() throws {
         for change in ["resize", "remove", "replace", "reorder", "hidden", "policy", "selected", "motion", "transparency", "viewHidden", "viewDetached"] {
             let view = try makeView(selected: 2)
@@ -284,6 +292,7 @@ final class TabGroupElasticSelectionTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testStructuralChangesAfterReleaseRemoveTheRemainingSpring() throws {
         for change in ["resize", "replace", "hidden", "motion", "document"] {
             let view = try makeView()
@@ -312,6 +321,7 @@ final class TabGroupElasticSelectionTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testCancellationNeverChangesALayerReusedByAnotherElement() throws {
         let view = try makeView()
         let plugin = try plugin(view)
@@ -337,6 +347,7 @@ final class TabGroupElasticSelectionTests: XCTestCase {
         assertTransform(try XCTUnwrap(oldLayer.pressTransform), unrelated)
     }
 
+    @MainActor
     func testReduceMotionPreventsStretchAndReleaseSpringAfterEffectReuse() throws {
         let view = try makeView()
         let plugin = try plugin(view)
@@ -355,6 +366,7 @@ final class TabGroupElasticSelectionTests: XCTestCase {
         try assertResting(plugin, selected: 3)
     }
 
+    @MainActor
     func testDocumentReplacementDetachesTheOldGestureAndLayers() throws {
         let view = try makeView()
         let plugin = try plugin(view)
@@ -372,6 +384,7 @@ final class TabGroupElasticSelectionTests: XCTestCase {
         try assertResting(replacement, selected: 1)
     }
 
+    @MainActor
     func testPluginMouseDispatchUsesUntransformedLayoutCoordinates() throws {
         let view = try makeView()
         let plugin = try plugin(view)

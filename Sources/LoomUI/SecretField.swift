@@ -95,7 +95,8 @@ extension LoomView {
     }
 }
 
-final class LoomFieldSecretInput: LoomSecretInput {
+@MainActor
+final class LoomFieldSecretInput: @MainActor LoomSecretInput {
     let field: NSTextField
     private weak var owner: LoomView?
     private weak var element: Element?

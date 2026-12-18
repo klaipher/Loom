@@ -1,6 +1,6 @@
 import Foundation
 
-public struct P3Limits: Equatable {
+public struct P3Limits: Equatable, Sendable {
     public var maxBodies: Int
     public var maxJoints: Int
     public var maxTriangles: Int

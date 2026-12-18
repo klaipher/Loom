@@ -1,7 +1,7 @@
 import Foundation
 
-public struct LoomCompletionHints: Equatable {
-    public struct Choices: Equatable {
+public struct LoomCompletionHints: Equatable, Sendable {
+    public struct Choices: Equatable, Sendable {
         public var values: [String]
         public var detail: String
 
@@ -11,7 +11,7 @@ public struct LoomCompletionHints: Equatable {
         }
     }
 
-    public struct RecordShape: Equatable {
+    public struct RecordShape: Equatable, Sendable {
         public var equals: [String]
         public var contains: [String]
         public var shape: String
@@ -58,7 +58,7 @@ public struct LoomCompletionHints: Equatable {
     }
 }
 
-public struct LoomSectionIcon {
+public struct LoomSectionIcon: Sendable {
     public var match: String
     public var symbol: String
 
@@ -68,7 +68,7 @@ public struct LoomSectionIcon {
     }
 }
 
-public struct LoomHostTooling {
+public struct LoomHostTooling: Sendable {
     public var sourceDirectories: [String]
     public var localizationDirectory: String?
     public var stringsPath: String?

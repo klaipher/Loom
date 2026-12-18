@@ -1,22 +1,22 @@
 import Foundation
 import LoomCore
 
-public struct LoomToken: Equatable {
-    public enum Kind: Equatable {
+public struct LoomToken: Equatable, Sendable {
+    public enum Kind: Equatable, Sendable {
         case keyword, view, identifier, number, string, symbol, comment, enumCase, binding, interpolation
     }
     public let kind: Kind
     public let range: NSRange
 }
 
-public struct LoomDiagnostic: Equatable {
+public struct LoomDiagnostic: Equatable, Sendable {
     public let message: String
     public let line: Int
     public let column: Int
     public let range: NSRange
 }
 
-public struct LoomComponentInfo: Equatable {
+public struct LoomComponentInfo: Equatable, Sendable {
     public let name: String
     public let parameters: [String]
 }

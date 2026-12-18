@@ -952,9 +952,11 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
                 ctx.duration = 0.16
                 workspace.setPosition(target, ofDividerAt: 0)
             }, completionHandler: { [weak self] in
-                guard let self else { return }
-                self.bottomPanel.isHidden = !self.isBottomPanelVisible
-                self.placingDividers = false
+                DispatchQueue.main.async { [weak self] in
+                    guard let self else { return }
+                    self.bottomPanel.isHidden = !self.isBottomPanelVisible
+                    self.placingDividers = false
+                }
             })
         } else {
             workspace.setPosition(target, ofDividerAt: 0)
@@ -1797,7 +1799,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
                 return try EditorCompilation(text, prelude: prelude, libraries: libraries, trust: trust, modules: modules, sourceID: sourceID)
             }
         }
-        let finish: (Result<EditorCompilation, Error>) -> Void = { [weak self] result in
+        let finish: @MainActor @Sendable (Result<EditorCompilation, Error>) -> Void = { [weak self] result in
             guard let self, self.compileRevision == revision else { return }
             self.pendingCompile = nil
             self.applyCompilation(result)
@@ -1924,6 +1926,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
     }
 
     public func releasePreviewRuntime() {
+        compileRevision += 1
         pendingCompile?.cancel()
         pendingCompile = nil
         pendingLive?.cancel()
@@ -1957,7 +1960,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         caretNodes.removeAll()
     }
 
-    deinit {
+    isolated deinit {
         for (_, work) in stateEdits.values { work.cancel() }
         NotificationCenter.default.removeObserver(self)
         releasePreviewRuntime()

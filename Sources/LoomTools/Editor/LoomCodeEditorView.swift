@@ -26,7 +26,7 @@ public struct LoomCodeToken: Equatable {
     public let range: NSRange
 }
 
-public final class LoomCodeEditorView: NSView, NSTextViewDelegate, NSTextStorageDelegate {
+public final class LoomCodeEditorView: NSView, NSTextViewDelegate, @MainActor NSTextStorageDelegate {
     public enum Language {
         case loom
         case json

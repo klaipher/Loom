@@ -73,48 +73,46 @@ final class EmptyHintView: NSView {
 }
 
 public enum LoomEditorWindow {
-    private static var windows: [NSWindow] = []
-
     @discardableResult
     public static func present(_ config: LoomEditorConfiguration) -> NSWindow {
         let editor = LoomEditorView(config)
-        let window = NSWindow(contentRect: editor.frame, styleMask: [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView], backing: .buffered, defer: false)
-        LoomEditorWindowStyle.configure(window)
-        window.title = "Loom · \(config.title)"
-        window.isReleasedWhenClosed = false
-        window.collectionBehavior.insert(.fullScreenPrimary)
-        window.contentMinSize = NSSize(width: 900, height: 520)
-        window.contentView = editor
-        window.setFrameAutosaveName("LoomEditor")
-        window.center()
-        window.makeKeyAndOrderFront(nil)
-        windows.removeAll { !$0.isVisible }
-        windows.append(window)
-        let observer = WindowCloseObserver(window: window) {
+        return EditorDocumentWindow.present(editor, title: config.title, minimum: NSSize(width: 900, height: 520), autosaveName: "LoomEditor") {
             editor.releasePreviewRuntime()
-            windows.removeAll { !$0.isVisible }
         }
-        objc_setAssociatedObject(window, &WindowCloseObserver.key, observer, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
-        return window
     }
 }
 
-final class WindowCloseObserver: NSObject {
-    static var key = 0
-    private var token: NSObjectProtocol?
+final class EditorDocumentWindow: NSWindow {
+    private static var windows: [EditorDocumentWindow] = []
+    private var onClose: (@MainActor () -> Void)?
+    private var isBrowser = false
 
-    init(window: NSWindow, onClose: @escaping () -> Void) {
-        super.init()
-        token = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self, weak window] _ in
-            if let token = self?.token { NotificationCenter.default.removeObserver(token) }
-            self?.token = nil
-            onClose()
-            window?.contentView = nil
-        }
+    static func present(_ content: NSView, title: String, minimum: NSSize, autosaveName: String, onClose: @escaping @MainActor () -> Void) -> NSWindow {
+        let window = EditorDocumentWindow(contentRect: content.frame, styleMask: [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView], backing: .buffered, defer: false)
+        window.configureEditorStyle()
+        window.title = "Loom · \(title)"
+        window.isReleasedWhenClosed = false
+        window.collectionBehavior.insert(.fullScreenPrimary)
+        window.contentMinSize = minimum
+        window.isBrowser = content is LoomEditorBrowserView
+        window.contentView = content
+        window.setFrameAutosaveName(autosaveName)
+        window.center()
+        window.onClose = onClose
+        windows.removeAll { $0.isBrowser == window.isBrowser && !$0.isVisible }
+        windows.append(window)
+        window.makeKeyAndOrderFront(nil)
+        if let editor = (content as? LoomEditorBrowserView)?.editor { window.title = "Loom · \(editor.title)" }
+        return window
     }
 
-    deinit {
-        if let token { NotificationCenter.default.removeObserver(token) }
+    override func close() {
+        super.close()
+        guard let onClose else { return }
+        self.onClose = nil
+        onClose()
+        Self.windows.removeAll { $0 === self || ($0.isBrowser == self.isBrowser && !$0.isVisible) }
+        contentView = nil
     }
 }
 

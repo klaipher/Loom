@@ -5,8 +5,6 @@ import LoomUI
 import simd
 
 public enum LoomAudio {
-    private static var installed = false
-
     public static var soundLoader: ((_ name: String, _ completion: @escaping (Data?) -> Void) -> Void)?
     public static var muted = false
     public static let maxVoices: [LoomTrust: Int] = [.untrusted: 4, .user: 16, .app: 32]
@@ -15,8 +13,10 @@ public enum LoomAudio {
     public static let maxPerSound = 16
 
     public static func install() {
-        guard !installed else { return }
-        installed = true
+        _ = installOnce
+    }
+
+    private static let installOnce: Void = {
         LoomPlugins.register { view, document in
             LoomAudioPlugin.applies(to: document) ? LoomAudioPlugin(view: view) : nil
         }
@@ -34,7 +34,7 @@ public enum LoomAudio {
                 }
             }
         }
-    }
+    }()
 
     public static func register(name: String, clip: LoomAudioClip) {
         LoomAudioLibrary.register(name: name, clip: clip)

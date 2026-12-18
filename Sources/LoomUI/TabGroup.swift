@@ -82,7 +82,7 @@ enum LoomTabGroupTransition: Equatable {
     }
 }
 
-final class LoomTabGroupPlugin: LoomViewPlugin {
+final class LoomTabGroupPlugin {
     struct Gesture {
         let start: CGPoint
         let center: CGFloat
@@ -127,12 +127,13 @@ final class LoomTabGroupPlugin: LoomViewPlugin {
     private weak var pickupItem: Element?
     private var pickupCleanup: DispatchWorkItem?
     private var escapeMonitor: Any?
-    private var resignObserver: NSObjectProtocol?
-    private var displayObserver: NSObjectProtocol?
+    private var resignObserver: Any?
+    private var displayObserver: Any?
     private var cursorPushed = false
     private var tint: CGColor?
     private var isDark = false
 
+    @MainActor
     init(view: LoomView, document: Document) {
         self.view = view
         groupId = document.meta["tabGroup"]?.asString ?? ""
@@ -149,9 +150,15 @@ final class LoomTabGroupPlugin: LoomViewPlugin {
         liftedPlate.shadowColor = CGColor(gray: 0, alpha: 1)
         host.addSublayer(pill)
         host.addSublayer(liftedPlate)
-        displayObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+        let center = NSWorkspace.shared.notificationCenter
+        let refresh: @MainActor () -> Void = { [weak self] in
             self?.cancelSelection(animated: false)
             self?.updateSelection(animated: false)
+        }
+        if #available(macOS 26.0, *) {
+            displayObserver = center.addObserver(of: NSWorkspace.self, for: .accessibilityDisplayOptionsDidChange) { _ in refresh() }
+        } else {
+            displayObserver = LegacyObserver(center, NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, action: refresh)
         }
     }
 
@@ -159,10 +166,32 @@ final class LoomTabGroupPlugin: LoomViewPlugin {
         pickupCleanup?.cancel()
         if cursorPushed { NSCursor.pop() }
         if let escapeMonitor { NSEvent.removeMonitor(escapeMonitor) }
-        if let resignObserver { NotificationCenter.default.removeObserver(resignObserver) }
-        if let displayObserver { NSWorkspace.shared.notificationCenter.removeObserver(displayObserver) }
     }
 
+    @MainActor
+    private final class LegacyObserver: NSObject {
+        private let center: NotificationCenter
+        private let action: @MainActor () -> Void
+
+        init(_ center: NotificationCenter, _ name: Notification.Name, object: AnyObject?, action: @escaping @MainActor () -> Void) {
+            self.center = center
+            self.action = action
+            super.init()
+            center.addObserver(self, selector: #selector(received(_:)), name: name, object: object)
+        }
+
+        @objc private func received(_ notification: Notification) {
+            action()
+        }
+
+        deinit {
+            center.removeObserver(self)
+        }
+    }
+}
+
+@MainActor
+extension LoomTabGroupPlugin: @MainActor LoomViewPlugin {
     var needs: LoomPluginNeeds { [.transforms] }
 
     var count: Int { items.count }
@@ -488,8 +517,11 @@ final class LoomTabGroupPlugin: LoomViewPlugin {
                 self.cancelSelection(animated: true)
                 return nil
             }
-            resignObserver = NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: window, queue: .main) { [weak self] _ in
-                self?.cancelSelection(animated: true)
+            let cancel: @MainActor () -> Void = { [weak self] in self?.cancelSelection(animated: true) }
+            if #available(macOS 27.0, *) {
+                resignObserver = NotificationCenter.default.addObserver(of: window, for: .didResignKey) { _ in cancel() }
+            } else {
+                resignObserver = LegacyObserver(.default, NSWindow.didResignKeyNotification, object: window, action: cancel)
             }
         }
         updateSelection(animated: true)
@@ -674,10 +706,7 @@ final class LoomTabGroupPlugin: LoomViewPlugin {
             NSEvent.removeMonitor(escapeMonitor)
             self.escapeMonitor = nil
         }
-        if let resignObserver {
-            NotificationCenter.default.removeObserver(resignObserver)
-            self.resignObserver = nil
-        }
+        resignObserver = nil
     }
 
     private func emit(_ name: String, _ args: [Value]) {

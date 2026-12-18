@@ -942,7 +942,7 @@ private enum ChartFormatters {
 
     private static let limit = 64
     private static let lock = NSLock()
-    private static var tickCache: [TickKey: NumberFormatter] = [:]
+    private static let tickCache = loomLocked([TickKey: NumberFormatter]())
 
     private static let dateCalendar: Calendar = {
         var calendar = Calendar.current
@@ -967,20 +967,16 @@ private enum ChartFormatters {
 
     static func withTickFormatter<T>(isTON: Bool, fractionDigits: Int, _ body: (NumberFormatter) -> T) -> T {
         let key = TickKey(localeIdentifier: Locale.current.identifier, isTON: isTON, fractionDigits: fractionDigits)
-        lock.lock()
-        defer { lock.unlock() }
-        let formatter: NumberFormatter
-        if let cached = tickCache[key] {
-            formatter = cached
-        } else {
-            if tickCache.count >= limit { tickCache.removeAll(keepingCapacity: true) }
+        let formatter = tickCache.update { cache in
+            if let cached = cache[key] { return cached }
+            if cache.count >= limit { cache.removeAll(keepingCapacity: true) }
             let created = NumberFormatter()
             created.numberStyle = .decimal
             created.usesGroupingSeparator = !isTON
             created.groupingSeparator = " "
             created.maximumFractionDigits = fractionDigits
-            tickCache[key] = created
-            formatter = created
+            cache[key] = created
+            return created
         }
         return body(formatter)
     }

@@ -279,7 +279,7 @@ extension LoomView {
         }
     }
 
-    static func hasAccessibilityChildren(role: String) -> Bool {
+    nonisolated static func hasAccessibilityChildren(role: String) -> Bool {
         role == "groupWithChildren" || role == "buttonWithChildren"
     }
 
@@ -442,7 +442,7 @@ extension LoomView {
         return LoomAccessibilityInfo(role: finalRole, label: label, value: value, help: explicitHelp ?? (help.isEmpty ? nil : help), enabled: enabled)
     }
 
-    private func accessibilityTextLinks(_ e: Element) -> (string: NSString, links: [(range: NSRange, target: String)])? {
+    private nonisolated func accessibilityTextLinks(_ e: Element) -> (string: NSString, links: [(range: NSRange, target: String)])? {
         guard e.kind == .text else { return nil }
         if let box = e.textLayout as? TextBox, box.key.host != nil { return (box.string, box.links) }
         guard TextSystem.hasMarkup(e) else { return nil }
@@ -450,7 +450,7 @@ extension LoomView {
         return (markup.string as NSString, markup.links)
     }
 
-    func singleLink(_ e: Element) -> String? {
+    nonisolated func singleLink(_ e: Element) -> String? {
         guard e.style.onTap == nil, let text = accessibilityTextLinks(e), text.links.count == 1, let link = text.links.first else { return nil }
         let whole = text.string.trimmingCharacters(in: .whitespacesAndNewlines)
         let part = text.string.substring(with: link.range).trimmingCharacters(in: .whitespacesAndNewlines)

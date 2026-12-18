@@ -363,7 +363,12 @@ struct FlatImageKey: Hashable {
 
 final class FlatRasterizer {
     static let shared = FlatRasterizer()
-    private let queue = DispatchQueue(label: "loom.flat", qos: .userInitiated, attributes: .concurrent)
+    private let queue: DispatchQueue
+
+    init(queue: DispatchQueue = DispatchQueue(label: "loom.flat", qos: .userInitiated, attributes: .concurrent)) {
+        self.queue = queue
+    }
+
     typealias Job = (FlatLayer, Int, [DrawOp], CGSize, CGFloat, CGColorSpace)
     private var batch: [Job] = []
     private var syncDepth = 0
@@ -375,27 +380,17 @@ final class FlatRasterizer {
 
     func waitForPending() { queue.sync(flags: .barrier) {} }
 
-    func endSync() { endSync(useRasterWorkers: false) }
+    func endThemeSync() { endSync() }
 
-    func endThemeSync() { endSync(useRasterWorkers: true) }
-
-    @inline(__always) private func endSync(useRasterWorkers: Bool) {
+    func endSync() {
         syncDepth -= 1
         guard syncDepth == 0, !syncJobs.isEmpty else { return }
         var taken: [Job] = []
         swap(&taken, &syncJobs)
         let jobs = taken
-        let images: [CGImage?]
-        if useRasterWorkers, jobs.count >= 8 {
-            images = LoomParallel.mapOnWorkers(jobs.count, queue: queue) { i in
-                let job = jobs[i]
-                return Flattener.draw(job.2, size: job.3, scale: job.4, space: job.5)
-            }
-        } else {
-            images = LoomParallel.map(jobs.count) { i in
-                let job = jobs[i]
-                return Flattener.draw(job.2, size: job.3, scale: job.4, space: job.5)
-            }
+        let images: [CGImage?] = LoomParallel.map(jobs.count) { i in
+            let job = jobs[i]
+            return Flattener.draw(job.2, size: job.3, scale: job.4, space: job.5)
         }
         for (job, image) in zip(jobs, images) where job.0.generation == job.1 { job.0.contents = image }
     }
@@ -467,22 +462,6 @@ final class FlatRasterizer {
 }
 
 enum LoomParallel {
-    static func mapOnWorkers<T>(_ count: Int, queue: DispatchQueue, _ body: @escaping (Int) -> T?) -> [T?] {
-        Array(unsafeUninitializedCapacity: count) { buffer, initialized in
-            let results = buffer.baseAddress!
-            let group = DispatchGroup()
-            queue.async(group: group) {
-                DispatchQueue.concurrentPerform(iterations: count - 1) { index in
-                    let i = index + 1
-                    results.advanced(by: i).initialize(to: body(i))
-                }
-            }
-            results.initialize(to: body(0))
-            group.wait()
-            initialized = count
-        }
-    }
-
     static func map<T>(_ count: Int, _ body: (Int) -> T?) -> [T?] {
         if count == 1 { return [body(0)] }
         let buffer = UnsafeMutableBufferPointer<T?>.allocate(capacity: count)

@@ -79,7 +79,7 @@ extension LoomView {
         guard !shown.isEmpty else { return }
         let generation = imageReleaseGeneration
         let images = shown.map(\.image)
-        let finish: ([CGImage?]) -> Void = { [weak self] thumbnails in self?.finishImageRelease(generation: generation, thumbnails: thumbnails) }
+        let finish: @MainActor @Sendable ([CGImage?]) -> Void = { [weak self] thumbnails in self?.finishImageRelease(generation: generation, thumbnails: thumbnails) }
         LoomImageThumbnails.queue.async {
             let thumbnails = LoomImageThumbnails.makeBatch(images)
             DispatchQueue.main.async { finish(thumbnails) }

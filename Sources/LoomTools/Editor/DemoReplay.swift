@@ -2,6 +2,7 @@ import AppKit
 @_spi(LoomTools) import LoomCore
 @_spi(LoomTools) import LoomUI
 
+@MainActor
 final class DemoReplay {
     enum Step {
         case tap(String)
@@ -18,6 +19,7 @@ final class DemoReplay {
             }
         }
 
+        @MainActor
         func apply(_ view: LoomView, runtime: LoomRuntime) -> Bool {
             switch self {
             case let .tap(id):
@@ -47,7 +49,7 @@ final class DemoReplay {
     var onChange: (() -> Void)?
     private(set) var recording = false
 
-    deinit { if let monitor { NSEvent.removeMonitor(monitor) } }
+    isolated deinit { if let monitor { NSEvent.removeMonitor(monitor) } }
 
     func start(_ view: LoomView) {
         stop()

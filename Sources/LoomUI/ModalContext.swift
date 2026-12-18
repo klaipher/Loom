@@ -94,6 +94,7 @@ public final class LoomModalOverlayPresentation {
     private let hostedPresentation: AnyObject?
     private var removeHostedCloseObserver: (() -> Void)?
 
+    @MainActor
     public static func resolve(for requested: NSWindow) -> LoomModalOverlayPresentation? {
         active.removeAll { $0.presentation == nil }
         let live = active.compactMap(\.presentation)
@@ -142,6 +143,7 @@ public final class LoomModalOverlayPresentation {
         hostedPresentation = host
     }
 
+    @MainActor
     init(main: NSWindow, source: NSWindow) {
         mainWindow = main
         sourceWindow = source

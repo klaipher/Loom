@@ -1,6 +1,6 @@
 import Foundation
 
-public enum Value: Hashable {
+public enum Value: Hashable, Sendable {
     case null
     case bool(Bool)
     case int(Int)
@@ -170,7 +170,7 @@ extension Array where Element == Value {
     }
 }
 
-public struct SlotSet: Hashable {
+public struct SlotSet: Hashable, Sendable {
     public private(set) var bits: UInt64
     private var overflowRun: [UInt64]
 

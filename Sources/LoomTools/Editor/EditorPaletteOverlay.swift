@@ -20,6 +20,7 @@ public struct EditorPaletteEntry: Equatable {
     }
 }
 
+@MainActor
 final class EditorPalettePanel: NSObject, NSTextFieldDelegate {
     private let panel: NSPanel
     private let effect = NSVisualEffectView()
@@ -117,7 +118,7 @@ final class EditorPalettePanel: NSObject, NSTextFieldDelegate {
         panel.contentView = effect
     }
 
-    deinit {
+    isolated deinit {
         hide()
     }
 

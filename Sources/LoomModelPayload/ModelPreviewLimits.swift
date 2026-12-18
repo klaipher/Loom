@@ -1,6 +1,6 @@
 import Foundation
 
-public struct ModelPreviewLimits: Equatable {
+public struct ModelPreviewLimits: Equatable, Sendable {
     public static let pluginExtensions: Set<String> = ["usdz", "obj", "glb", "gltf"]
 
     public var maxFileSize: Int64

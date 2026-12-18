@@ -1,7 +1,7 @@
 import AppKit
 import LoomCore
 
-public enum LoomDemoTool: String, CaseIterable {
+public enum LoomDemoTool: String, CaseIterable, Sendable {
     case properties, state, events, tree, journal, profile, presentation, accessibility, store, sources, tasks, bytecode, diagnostics, snapshots, replay, agent
 
     public var title: String {

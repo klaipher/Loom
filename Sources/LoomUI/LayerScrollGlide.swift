@@ -351,6 +351,7 @@ final class LoomLayerGlide {
     }
 }
 
+@MainActor
 extension LoomLayerScrollMotion {
     var glideTime: CFTimeInterval {
         if let now = glide.now { return now() }
@@ -467,7 +468,7 @@ extension LoomLayerScrollMotion {
         return true
     }
 
-    private func issueGlide(_ plan: LoomGlidePlan, on e: Element, _ layer: ScrollLayer, at time: CFTimeInterval) {
+    private nonisolated func issueGlide(_ plan: LoomGlidePlan, on e: Element, _ layer: ScrollLayer, at time: CFTimeInterval) {
         let horizon = time + LoomLayerScrolling.projectionInterval * glide.reachFraction
         glide.projectedUntil = glide.projectsLazyRows && plan.finish > horizon && abs(plan.offset(at: horizon) - plan.rest) > 0.5 ? horizon : nil
         let join = min(max(time, plan.anchorTime), glide.projectedUntil ?? plan.finish)
@@ -502,7 +503,7 @@ extension LoomLayerScrollMotion {
         layer.glideBehind = plan.offset(at: now) - y
     }
 
-    func rebaseGlide(_ e: Element, _ layer: ScrollLayer, by delta: CGFloat? = nil) {
+    nonisolated func rebaseGlide(_ e: Element, _ layer: ScrollLayer, by delta: CGFloat? = nil) {
         guard glide.owned, glide.element === e, !glide.settingModel else { return }
         let moved = delta ?? (e.scrollOffset.y - glide.lastModel)
         let maxY = e.maxScrollOffset
@@ -650,7 +651,7 @@ enum LoomGlideTrace {
 }
 
 extension LoomView {
-    func glideShown(_ e: Element) -> (model: CGFloat, shown: CGFloat, track: CGFloat, lead: CGFloat) {
+    nonisolated func glideShown(_ e: Element) -> (model: CGFloat, shown: CGFloat, track: CGFloat, lead: CGFloat) {
         guard let layer = e.renderObject as? ScrollLayer else { return (e.scrollOffset.y, e.scrollOffset.y, e.scrollOffset.y, 0) }
         let shown = -(layer.content.presentation()?.position.y ?? layer.content.position.y)
         return (e.scrollOffset.y, shown, e.scrollOffset.y + layer.residualOffsetY(), layer.glideLead)

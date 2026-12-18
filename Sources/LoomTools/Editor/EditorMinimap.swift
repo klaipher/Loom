@@ -26,7 +26,7 @@ final class CodeMinimapView: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    deinit {
+    isolated deinit {
         pendingRender?.cancel()
     }
 

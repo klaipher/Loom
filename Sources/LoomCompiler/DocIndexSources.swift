@@ -231,31 +231,30 @@ extension LoomDocs {
         return out
     }
 
-    public static var repositoryRoot: URL? {
-        get { indexLock.lock(); defer { indexLock.unlock() }; return storedRoot }
-        set { indexLock.lock(); storedRoot = newValue; cachedIndex = nil; indexLock.unlock() }
+    private struct SearchState {
+        var root: URL?
+        var cached: (key: String, index: LoomDocIndex)?
     }
 
-    static let indexLock = NSLock()
-    static var storedRoot: URL?
-    static var cachedIndex: (key: String, index: LoomDocIndex)?
+    private static let searchState = loomLocked(SearchState())
+
+    public static var repositoryRoot: URL? {
+        get { searchState.read { $0.root } }
+        set { searchState.update { $0 = SearchState(root: newValue) } }
+    }
 
     public static var searchIndex: LoomDocIndex {
         let profile = LoomHostProfile.current
-        indexLock.lock()
-        let root = storedRoot
+        let snapshot = searchState.read { $0 }
+        let root = snapshot.root
         let key = profile.name + "|" + (root?.path ?? "") + "|" + profile.docTopics.joined(separator: ",")
-        if let cached = cachedIndex, cached.key == key {
-            indexLock.unlock()
-            return cached.index
-        }
-        indexLock.unlock()
+        if let cached = snapshot.cached, cached.key == key { return cached.index }
         var sections = engineSections(libraries: profile.libraries()) + hostSections()
         if let root { sections += repositorySections(root: root, paths: profile.tooling.docSearchPaths) }
         let built = LoomDocIndex(sections)
-        indexLock.lock()
-        cachedIndex = (key, built)
-        indexLock.unlock()
+        searchState.update { state in
+            if state.root == root { state.cached = (key, built) }
+        }
         return built
     }
 

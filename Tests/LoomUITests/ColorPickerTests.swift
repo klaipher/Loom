@@ -30,6 +30,7 @@ final class ColorPickerTests: XCTestCase {
         return (window, view)
     }
 
+    @MainActor
     func picker(_ view: LoomView) throws -> LoomColorPickerView {
         let e = try XCTUnwrap(view.element(id: "p"))
         let p = try XCTUnwrap((view.nativeControl(for: e) as? LoomColorPickerControl)?.picker)
@@ -53,6 +54,7 @@ final class ColorPickerTests: XCTestCase {
 
     func sublayers(_ p: LoomColorPickerView) -> [CALayer] { p.layer?.sublayers ?? [] }
 
+    @MainActor
     func testIsANativeControlWithTheLegacyLayout() throws {
         let (w, view) = try make()
         let p = try picker(view)
@@ -76,6 +78,7 @@ final class ColorPickerTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testAPressInThePlanePicksHueAndSaturation() throws {
         let (w, view) = try make("#ff0000")
         let p = try picker(view)
@@ -87,6 +90,7 @@ final class ColorPickerTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testAPressOnTheBarPicksBrightnessAndKeepsTheHue() throws {
         let (w, view) = try make("#2481cc")
         let p = try picker(view)
@@ -104,6 +108,7 @@ final class ColorPickerTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testAGestureStaysOnThePartItStartedOn() throws {
         let (w, view) = try make("#2481cc")
         let p = try picker(view)
@@ -122,6 +127,7 @@ final class ColorPickerTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testDragsClampToThePlane() throws {
         let (w, view) = try make("#2481cc")
         let p = try picker(view)
@@ -142,6 +148,7 @@ final class ColorPickerTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testPressDragAndReleaseReportTheColour() throws {
         let (w, view) = try make("#2481cc")
         let p = try picker(view)
@@ -154,6 +161,7 @@ final class ColorPickerTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testTheScreensColourSetsThePickerButItsOwnEchoDoesNot() throws {
         let (w, view) = try make("#2481cc", keep: false)
         let p = try picker(view)
@@ -184,6 +192,7 @@ final class ColorPickerTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testNoAnimationsAndNothingRedrawsAtRest() throws {
         let (w, view) = try make("#2481cc")
         let p = try picker(view)
@@ -198,6 +207,7 @@ final class ColorPickerTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testColorPickerIsFreed() throws {
         weak var weakView: LoomView?
         weak var weakPicker: LoomColorPickerView?

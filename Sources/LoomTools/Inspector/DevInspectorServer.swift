@@ -1,16 +1,31 @@
 #if DEBUG
 import Foundation
 import Darwin
+import LoomCore
 
 public final class DevInspectorServer {
-    public typealias Handler = (DevInspectorRequest, @escaping (Data) -> Void) -> Void
+    public typealias Handler = @MainActor @Sendable (DevInspectorRequest, @escaping (Data) -> Void) -> Void
 
     public let socketPath: String
     public let infoURL: URL
     public let token: String
-    public var inputAllowed: () -> Bool = { false }
+    public var inputAllowed: @MainActor @Sendable () -> Bool {
+        get { endpoint.permission.read { $0 } }
+        set { endpoint.permission.update { $0 = newValue } }
+    }
 
-    private let handler: Handler
+    private final class Endpoint: Sendable {
+        let token: String
+        let handler: Handler
+        let permission = loomLocked({ @MainActor @Sendable in false })
+
+        init(token: String, handler: @escaping Handler) {
+            self.token = token
+            self.handler = handler
+        }
+    }
+
+    private let endpoint: Endpoint
     private let queue = DispatchQueue(label: "loom.dev-inspector", attributes: .concurrent)
     private var listener: Int32 = -1
     private var source: DispatchSourceRead?
@@ -19,7 +34,7 @@ public final class DevInspectorServer {
         self.socketPath = socketPath
         self.infoURL = infoURL
         self.token = token
-        self.handler = handler
+        self.endpoint = Endpoint(token: token, handler: handler)
     }
 
     public func start() throws {
@@ -98,11 +113,17 @@ public final class DevInspectorServer {
                 close(client)
                 continue
             }
-            queue.async { [weak self] in self?.serve(client) }
+            queue.async { [weak endpoint] in
+                guard let endpoint else {
+                    close(client)
+                    return
+                }
+                Self.serve(client, endpoint: endpoint)
+            }
         }
     }
 
-    private func serve(_ client: Int32) {
+    private static func serve(_ client: Int32, endpoint: Endpoint) {
         _ = fcntl(client, F_SETFL, fcntl(client, F_GETFL) & ~O_NONBLOCK)
         var timeout = timeval(tv_sec: 10, tv_usec: 0)
         setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
@@ -116,15 +137,13 @@ public final class DevInspectorServer {
             data.append(buffer, count: count)
             if buffer[count - 1] == 0x0A { break }
         }
-        let token = self.token
-        let inputAllowed = self.inputAllowed
-        let handler = self.handler
-        DispatchQueue.main.async {
-            switch DevInspectorRequest.parse(data, token: token, inputAllowed: inputAllowed()) {
+        DispatchQueue.main.async { [data] in
+            let inputAllowed = endpoint.permission.read { $0 }
+            switch DevInspectorRequest.parse(data, token: endpoint.token, inputAllowed: inputAllowed()) {
             case let .failure(error):
                 Self.reply(client, DevInspectorResponse.failure(error))
             case let .success(request):
-                handler(request) { response in Self.reply(client, response) }
+                endpoint.handler(request) { response in Self.reply(client, response) }
             }
         }
     }

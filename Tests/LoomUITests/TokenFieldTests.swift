@@ -15,6 +15,7 @@ final class TokenFieldTests: XCTestCase {
         return (window, view)
     }
 
+    @MainActor
     func field(_ view: LoomView) -> LoomTokenizedView? {
         guard let e = view.element(id: "t") else { return nil }
         return (view.nativeControl(for: e) as? LoomTokenFieldControl)?.field
@@ -28,6 +29,7 @@ final class TokenFieldTests: XCTestCase {
     VStack(spacing: 0, alignment: .leading) { TokenField("Find", text: $q, tokens: toks, failed: [2]).id("t").frame(width: 340).onChange { seen = newValue }.onRemove { removed = id }; Spacer() }
     """
 
+    @MainActor
     func testCompilesToANativeTokenizedViewSizedByItsRows() throws {
         let (w, view) = try make(TokenFieldTests.source)
         let f = try XCTUnwrap(field(view))
@@ -41,6 +43,7 @@ final class TokenFieldTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testNativeTokenTitleFontParticipatesInMeasurementAndRendering() throws {
         var theme = LoomTheme.light
         let font = NSFont.monospacedDigitSystemFont(ofSize: 19, weight: .regular)
@@ -54,6 +57,7 @@ final class TokenFieldTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testTypingWritesTheBindingAndBackspaceRunsOnRemove() throws {
         let (w, view) = try make(TokenFieldTests.source)
         let f = try XCTUnwrap(field(view))
@@ -70,6 +74,7 @@ final class TokenFieldTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testSlotChangesAddAndRemoveTokensAndResizeTheElement() throws {
         let (w, view) = try make(TokenFieldTests.source)
         let f = try XCTUnwrap(field(view))
@@ -84,6 +89,7 @@ final class TokenFieldTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testResizingReusesFittingTitlesAndRedrawsForTruncationThemeAndScale() throws {
         final class BackingWindow: NSWindow {
             var scale: CGFloat = 1
@@ -134,6 +140,7 @@ final class TokenFieldTests: XCTestCase {
         XCTAssertFalse(short.title.contents as AnyObject? === scaledRaster)
     }
 
+    @MainActor
     func testFailedTokensAreMarked() throws {
         let (w, view) = try make(TokenFieldTests.source)
         let f = try XCTUnwrap(field(view))

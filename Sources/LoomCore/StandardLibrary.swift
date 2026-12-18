@@ -1,6 +1,7 @@
 import LoomWireBytes
 import CommonCrypto
 import Foundation
+import Synchronization
 
 extension Builtin {
     static let standardNames = Dictionary(uniqueKeysWithValues: allCases
@@ -394,20 +395,39 @@ enum LoomFormatters {
         }
     }
 
-    private struct BoundedCache<Key: Hashable, Entry> {
+    private final class BoundedCache<Key: Hashable, Entry> {
         private var entries: [Key: Entry] = [:]
-        private let limit: Int
 
-        init(limit: Int = 64) {
-            self.limit = limit
-        }
-
-        mutating func value(for key: Key, make: () -> Entry) -> Entry {
+        func value(for key: Key, make: () -> Entry) -> Entry {
             if let existing = entries[key] { return existing }
-            if entries.count >= limit { entries.removeAll(keepingCapacity: true) }
+            if entries.count >= 64 { entries.removeAll(keepingCapacity: true) }
             let created = make()
             entries[key] = created
             return created
+        }
+    }
+
+    private struct FormatterCache<Key: Hashable & Sendable, Entry: SendableMetatype, Output: Sendable>: Sendable {
+        let format: @Sendable (Key, @Sendable () -> Entry, @Sendable (Entry) -> Output) -> Output
+
+        init(_ name: String) {
+            if #available(macOS 15, *) {
+                let cache = Mutex(BoundedCache<Key, Entry>())
+                format = { key, make, use in
+                    cache.withLock { use($0.value(for: key, make: make)) }
+                }
+            } else {
+                let storageKey = "LoomCore.Formatters." + name
+                format = { key, make, use in
+                    let dictionary = Thread.current.threadDictionary
+                    if let cache = dictionary[storageKey] as? BoundedCache<Key, Entry> {
+                        return use(cache.value(for: key, make: make))
+                    }
+                    let cache = BoundedCache<Key, Entry>()
+                    dictionary[storageKey] = cache
+                    return use(cache.value(for: key, make: make))
+                }
+            }
         }
     }
 
@@ -433,25 +453,22 @@ enum LoomFormatters {
         let fractionalSeconds: Bool
     }
 
-    private static let lock = NSLock()
-    private static var numberCache = BoundedCache<NumberKey, NumberFormatter>()
-    private static var dateCache = BoundedCache<DateKey, DateFormatter>()
-    private static var durationCache = BoundedCache<Locale, DateComponentsFormatter>()
-    private static var isoCache = BoundedCache<ISOKey, ISO8601DateFormatter>()
+    private static let numberCache = FormatterCache<NumberKey, NumberFormatter, String?>("number")
+    private static let dateCache = FormatterCache<DateKey, DateFormatter, String>("date")
+    private static let durationCache = FormatterCache<Locale, DateComponentsFormatter, String?>("duration")
+    private static let isoCache = FormatterCache<ISOKey, ISO8601DateFormatter, String>("iso")
 
     @available(macOS 10.15, *)
     private enum Modern {
         static let units: [UnitInformationStorage] = [.bytes, .kilobytes, .megabytes, .gigabytes, .terabytes, .petabytes]
         static let powers: [Double] = [1, 1_000, 1_000_000, 1_000_000_000, 1_000_000_000_000, 1_000_000_000_000_000]
-        static var relativeCache = BoundedCache<LocaleZoneKey, RelativeDateTimeFormatter>()
-        static var fileSizeCache = BoundedCache<Locale, MeasurementFormatter>()
+        static let relativeCache = FormatterCache<LocaleZoneKey, RelativeDateTimeFormatter, String>("relative")
+        static let fileSizeCache = FormatterCache<Locale, MeasurementFormatter, String>("fileSize")
     }
 
     static func formatNumber(_ number: NSNumber, locale: Locale, currencyCode: String?, maxFractionDigits: Int?) -> String? {
         let key = NumberKey(locale: locale, currencyCode: currencyCode, maxFractionDigits: maxFractionDigits)
-        lock.lock()
-        defer { lock.unlock() }
-        let formatter = numberCache.value(for: key) {
+        return numberCache.format(key, {
             let f = NumberFormatter()
             f.locale = locale
             if let currencyCode {
@@ -462,15 +479,12 @@ enum LoomFormatters {
                 if let maxFractionDigits { f.maximumFractionDigits = maxFractionDigits }
             }
             return f
-        }
-        return formatter.string(from: number)
+        }, { $0.string(from: number) })
     }
 
     static func formatDate(_ date: Date, locale: Locale, timeZone: TimeZone, style: DateStyle) -> String {
         let key = DateKey(locale: locale, timeZone: timeZone, style: style)
-        lock.lock()
-        defer { lock.unlock() }
-        let formatter = dateCache.value(for: key) {
+        return dateCache.format(key, {
             let f = DateFormatter()
             f.locale = locale
             f.timeZone = timeZone
@@ -482,46 +496,37 @@ enum LoomFormatters {
             case .dateTime: f.dateStyle = .medium; f.timeStyle = .short
             }
             return f
-        }
-        return formatter.string(from: date)
+        }, { $0.string(from: date) })
     }
 
     @available(macOS 10.15, *)
     static func formatRelativeDate(_ date: Date, relativeTo reference: Date, locale: Locale, timeZone: TimeZone) -> String {
         let key = LocaleZoneKey(locale: locale, timeZone: timeZone)
-        lock.lock()
-        defer { lock.unlock() }
-        let formatter = Modern.relativeCache.value(for: key) {
+        return Modern.relativeCache.format(key, {
             let f = RelativeDateTimeFormatter()
             f.locale = locale
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = timeZone
             f.calendar = calendar
             return f
-        }
-        return formatter.localizedString(for: date, relativeTo: reference)
+        }, { $0.localizedString(for: date, relativeTo: reference) })
     }
 
     @available(macOS 10.15, *)
     static func formatFileSize(_ value: Double, locale: Locale) -> String {
         let exponent = value >= 1 ? min(Modern.units.count - 1, Int(log10(value) / 3)) : 0
         let measurement = Measurement(value: value / Modern.powers[exponent], unit: Modern.units[exponent])
-        lock.lock()
-        defer { lock.unlock() }
-        let formatter = Modern.fileSizeCache.value(for: locale) {
+        return Modern.fileSizeCache.format(locale, {
             let f = MeasurementFormatter()
             f.locale = locale
             f.unitOptions = .providedUnit
             f.numberFormatter.maximumFractionDigits = 1
             return f
-        }
-        return formatter.string(from: measurement)
+        }, { $0.string(from: measurement) })
     }
 
     static func formatDuration(_ seconds: Double, locale: Locale) -> String? {
-        lock.lock()
-        defer { lock.unlock() }
-        let formatter = durationCache.value(for: locale) {
+        return durationCache.format(locale, {
             let f = DateComponentsFormatter()
             var calendar = Calendar(identifier: .gregorian)
             calendar.locale = locale
@@ -530,20 +535,16 @@ enum LoomFormatters {
             f.unitsStyle = .abbreviated
             f.maximumUnitCount = 2
             return f
-        }
-        return formatter.string(from: seconds)
+        }, { $0.string(from: seconds) })
     }
 
     static func formatISO8601(_ date: Date, in zone: TimeZone, fractionalSeconds: Bool) -> String {
         let key = ISOKey(timeZone: zone, fractionalSeconds: fractionalSeconds)
-        lock.lock()
-        defer { lock.unlock() }
-        let formatter = isoCache.value(for: key) {
+        return isoCache.format(key, {
             let f = ISO8601DateFormatter()
             f.timeZone = zone
             f.formatOptions = fractionalSeconds ? [.withInternetDateTime, .withFractionalSeconds] : [.withInternetDateTime]
             return f
-        }
-        return formatter.string(from: date)
+        }, { $0.string(from: date) })
     }
 }

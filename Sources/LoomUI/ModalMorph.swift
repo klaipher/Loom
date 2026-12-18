@@ -3,10 +3,12 @@ import AppKit
 public final class LoomModalMorph {
     public static let allCorners: CACornerMask = [.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner]
 
+    @MainActor
     public static var reduceMotion: () -> Bool = {
         NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
 
+    @MainActor
     public static var durationScale: () -> Double = { 1 }
 
     static let sampleRate: Double = 120
@@ -149,6 +151,7 @@ public final class LoomModalMorph {
         return self.opening && !self.finished
     }
 
+    @MainActor
     var presentedOpeningFrame: NSRect? {
         guard isOpening else { return nil }
         return bubbleView.layer?.presentation()?.frame ?? control
@@ -175,15 +178,18 @@ public final class LoomModalMorph {
     }
 
     @discardableResult
+    @MainActor
     public static func open(host: NSView, realView: NSView?, liveContent: NSView?, restoreLiveContent: ((NSView) -> Void)? = nil, controlImage: CGImage?, modalImage: CGImage?, backgroundColor: CGColor?, borderWidth: CGFloat = 0, borderColor: CGColor? = nil, cornerRadius: CGFloat, controlCornerRadius: CGFloat, controlCorners: CACornerMask = LoomModalMorph.allCorners, from controlRect: NSRect, to modalRect: NSRect, completion: @escaping () -> Void) -> LoomModalMorph? {
         return run(host: host, realView: realView, liveContent: liveContent, restoreLiveContent: restoreLiveContent, controlImage: controlImage, modalImage: modalImage, backgroundColor: backgroundColor, borderWidth: borderWidth, borderColor: borderColor, cornerRadius: cornerRadius, controlCornerRadius: controlCornerRadius, controlCorners: controlCorners, control: controlRect, modal: modalRect, opening: true, completion: completion)
     }
 
     @discardableResult
+    @MainActor
     public static func close(host: NSView, realView: NSView?, liveContent: NSView?, restoreLiveContent: ((NSView) -> Void)? = nil, controlImage: CGImage?, modalImage: CGImage?, backgroundColor: CGColor?, borderWidth: CGFloat = 0, borderColor: CGColor? = nil, cornerRadius: CGFloat, controlCornerRadius: CGFloat, controlCorners: CACornerMask = LoomModalMorph.allCorners, to controlRect: NSRect, from modalRect: NSRect, liveControl: (layer: CALayer, host: NSView)? = nil, startingFrame: NSRect? = nil, completion: @escaping () -> Void) -> LoomModalMorph? {
         return run(host: host, realView: realView, liveContent: liveContent, restoreLiveContent: restoreLiveContent, controlImage: controlImage, modalImage: modalImage, backgroundColor: backgroundColor, borderWidth: borderWidth, borderColor: borderColor, cornerRadius: cornerRadius, controlCornerRadius: controlCornerRadius, controlCorners: controlCorners, control: controlRect, modal: modalRect, opening: false, liveControl: liveControl, startingFrame: startingFrame, completion: completion)
     }
 
+    @MainActor
     private static func run(host: NSView, realView: NSView?, liveContent: NSView?, restoreLiveContent: ((NSView) -> Void)?, controlImage: CGImage?, modalImage: CGImage?, backgroundColor: CGColor?, borderWidth: CGFloat, borderColor: CGColor?, cornerRadius: CGFloat, controlCornerRadius: CGFloat, controlCorners: CACornerMask, control: NSRect, modal: NSRect, opening: Bool, liveControl: (layer: CALayer, host: NSView)? = nil, startingFrame: NSRect? = nil, completion: @escaping () -> Void) -> LoomModalMorph? {
         let liveView: NSView? = (liveContent?.frame.width ?? 0) >= 1 && (liveContent?.frame.height ?? 0) >= 1 ? liveContent : nil
         let modalImg = liveView != nil ? nil : (modalImage ?? realView.flatMap { snapshotImage($0) })
@@ -287,6 +293,7 @@ public final class LoomModalMorph {
         return transition
     }
 
+    @MainActor
     func retarget(to modal: NSRect, contentSize: CGSize) {
         guard self.opening, !self.finished, let segment = self.segment, modal != segment.modal, modal.width >= 1, modal.height >= 1 else {
             return
@@ -316,6 +323,7 @@ public final class LoomModalMorph {
         self.animate(Segment(channels: channels, modal: modal, contentSize: size, startSize: NSMakeSize(width, height), startFraction: segment.sizeFraction(width: width, height: height)))
     }
 
+    @MainActor
     private func segmentElapsed() -> Double {
         guard let bubble = self.bubbleView.layer, let move = bubble.animation(forKey: "modalMorph.position"), move.beginTime > 0 else {
             return 0
@@ -324,6 +332,7 @@ public final class LoomModalMorph {
         return max(0, (now - move.beginTime) / max(0.0001, LoomModalMorph.durationScale()))
     }
 
+    @MainActor
     private func animate(_ segment: Segment) {
         guard let bubble = self.bubbleView.layer, let shadow = self.extraView?.layer else {
             return
@@ -537,6 +546,7 @@ public final class LoomModalMorph {
     private var liveContentFrame: NSRect = .zero
     private var liveContentAutoresizing: NSView.AutoresizingMask = []
 
+    @MainActor
     static func displayedBounds(_ view: NSView) -> NSRect {
         let bounds = view.bounds
         guard let layer = view.layer else {
@@ -555,6 +565,7 @@ public final class LoomModalMorph {
         return bounds.insetBy(dx: bounds.width * (1 - affine.a) / 2, dy: bounds.height * (1 - affine.d) / 2)
     }
 
+    @MainActor
     public static func controlImage(_ view: NSView) -> CGImage? {
         guard let window = view.window, view.bounds.width >= 1, view.bounds.height >= 1 else {
             return nil
@@ -594,6 +605,7 @@ public final class LoomModalMorph {
         return image
     }
 
+    @MainActor
     public static func snapshotImage(_ view: NSView) -> CGImage? {
         guard view.bounds.width >= 1, view.bounds.height >= 1 else {
             return nil
@@ -608,6 +620,7 @@ public final class LoomModalMorph {
         return renderToImage(view)
     }
 
+    @MainActor
     private static func renderToImage(_ view: NSView) -> CGImage? {
         guard let layer = view.layer else {
             return nil
@@ -625,6 +638,7 @@ public final class LoomModalMorph {
         return ctx.makeImage()
     }
 
+    @MainActor
     private static func forceLayerDisplay(_ view: NSView) {
         view.layer?.setNeedsDisplay()
         view.layer?.displayIfNeeded()
@@ -674,6 +688,7 @@ public final class LoomModalMorph {
         return animation
     }
 
+    @MainActor
     private func finish() {
         guard !self.finished else {
             return
@@ -707,6 +722,7 @@ public final class LoomModalMorph {
         }
     }
 
+    @MainActor
     public func cancel() {
         self.generation += 1
         self.bubbleView.layer?.removeAnimation(forKey: "modalMorph.position")

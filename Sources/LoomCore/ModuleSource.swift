@@ -1,4 +1,4 @@
-public struct LoomModuleSource {
+public struct LoomModuleSource: Sendable {
     public let id: String
     public let text: String
 

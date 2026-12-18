@@ -27,7 +27,7 @@ public struct LoomEditorBrowserItem {
     }
 }
 
-public final class LoomEditorBrowserView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSplitViewDelegate, AssistantContextProviding {
+public final class LoomEditorBrowserView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSplitViewDelegate, @MainActor AssistantContextProviding {
     public private(set) var editor: LoomEditorView?
     public var onSelect: ((LoomEditorBrowserItem) -> Void)?
     public let layoutStore: LoomEditorLayoutStore
@@ -108,7 +108,7 @@ public final class LoomEditorBrowserView: NSView, NSTableViewDataSource, NSTable
 
     required init?(coder: NSCoder) { fatalError() }
 
-    deinit {
+    isolated deinit {
         releaseAllEditors()
     }
 
@@ -516,9 +516,11 @@ public final class LoomEditorBrowserView: NSView, NSTableViewDataSource, NSTable
                 ctx.duration = 0.16
                 split.setPosition(target, ofDividerAt: 0)
             }, completionHandler: { [weak self] in
-                guard let self else { return }
-                self.sidebarEffect.isHidden = !self.isSidebarVisible
-                self.placingSplit = false
+                DispatchQueue.main.async { [weak self] in
+                    guard let self else { return }
+                    self.sidebarEffect.isHidden = !self.isSidebarVisible
+                    self.placingSplit = false
+                }
             })
         } else {
             split.setPosition(target, ofDividerAt: 0)

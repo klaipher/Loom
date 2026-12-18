@@ -1,8 +1,7 @@
 import Foundation
 
 public enum LoomTextFilter {
-    private static let lock = NSLock()
-    private static var compiled: [String: LoomRegex.Program?] = [:]
+    private static let compiled = loomLocked([String: LoomRegex.Program?]())
     private static let capacity = 32
 
     public static func allows(_ pattern: String, _ replacement: String) -> Bool {
@@ -16,12 +15,12 @@ public enum LoomTextFilter {
     }
 
     private static func expression(_ pattern: String) -> LoomRegex.Program? {
-        lock.lock()
-        defer { lock.unlock() }
-        if let cached = compiled[pattern] { return cached }
-        if compiled.count >= capacity { compiled.removeAll(keepingCapacity: true) }
+        if let cached = compiled.read({ $0[pattern] }) { return cached }
         let program = LoomRegex.filter(pattern)
-        compiled[pattern] = program
+        compiled.update { entries in
+            if entries.count >= capacity { entries.removeAll(keepingCapacity: true) }
+            entries[pattern] = program
+        }
         return program
     }
 }

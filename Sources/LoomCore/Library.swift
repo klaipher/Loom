@@ -1,6 +1,6 @@
 import Foundation
 
-public enum LoomAccess: UInt8, CaseIterable, Comparable {
+public enum LoomAccess: UInt8, CaseIterable, Comparable, Sendable {
     case `public` = 0
     case user = 1
     case app = 2
@@ -16,7 +16,7 @@ public enum LoomAccess: UInt8, CaseIterable, Comparable {
     }
 }
 
-public enum LoomTrust: UInt8, CaseIterable, Comparable {
+public enum LoomTrust: UInt8, CaseIterable, Comparable, Sendable {
     case untrusted = 0
     case user = 1
     case app = 2
@@ -34,7 +34,7 @@ public enum LoomTrust: UInt8, CaseIterable, Comparable {
     }
 }
 
-public enum LoomSensitivity: UInt8, CaseIterable {
+public enum LoomSensitivity: UInt8, CaseIterable, Sendable {
     case signIn
     case security
     case sessions
@@ -62,8 +62,8 @@ public enum LoomSensitivity: UInt8, CaseIterable {
     }
 }
 
-public final class LoomFunction: Equatable {
-    public enum Kind: UInt8, Hashable {
+public final class LoomFunction: Equatable, Sendable {
+    public enum Kind: UInt8, Hashable, Sendable {
         case pure
         case action
         case source
@@ -116,7 +116,7 @@ public final class LoomFunction: Equatable {
     }
 }
 
-public struct LoomLibrary: Equatable {
+public struct LoomLibrary: Equatable, Sendable {
     public let name: String
     public let summary: String
     public let functions: [LoomFunction]
@@ -313,9 +313,7 @@ public final class LoomLibraries {
     public init(_ libraries: [LoomLibrary] = []) {
         guard !libraries.isEmpty else { return }
         let key = libraries.map { $0.name }.joined(separator: "\u{1}")
-        LoomLibraries.tablesLock.lock()
-        let cached = LoomLibraries.tables[key]
-        LoomLibraries.tablesLock.unlock()
+        let cached = LoomLibraries.tables.read { $0[key] }
         if let cached, cached.list == libraries {
             self.libraries = cached.libraries
             self.functions = cached.functions
@@ -323,13 +321,13 @@ public final class LoomLibraries {
             return
         }
         for l in libraries { declare(l) }
-        LoomLibraries.tablesLock.lock()
-        if LoomLibraries.tables.count < 64 { LoomLibraries.tables[key] = (libraries, self.libraries, functions, asyncFunctions) }
-        LoomLibraries.tablesLock.unlock()
+        LoomLibraries.tables.update { tables in
+            if tables.count < 64 { tables[key] = (libraries, self.libraries, functions, asyncFunctions) }
+        }
     }
 
-    private static let tablesLock = NSLock()
-    private static var tables: [String: (list: [LoomLibrary], libraries: [String: LoomLibrary], functions: [String: LoomFunction], asyncFunctions: [String: LoomFunction])] = [:]
+    private typealias Table = (list: [LoomLibrary], libraries: [String: LoomLibrary], functions: [String: LoomFunction], asyncFunctions: [String: LoomFunction])
+    private static let tables = loomLocked([String: Table]())
 
     private func declares(all other: LoomLibraries) -> Bool {
         other.libraries.allSatisfy { libraries[$0.key] == $0.value }

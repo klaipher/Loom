@@ -71,6 +71,7 @@ public final class LoomLazyTextSearch {
     private var remainingGlyphs = 1_048_576
     private let maximumResults = 16_384
 
+    @MainActor
     fileprivate init(view: LoomView, list: Element, query: String, projection: LoomTextFindProjection) {
         self.view = view
         self.list = list

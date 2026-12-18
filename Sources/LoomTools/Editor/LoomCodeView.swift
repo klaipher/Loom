@@ -382,7 +382,7 @@ final class LoomCodeTextView: NSTextView {
     private static let openToCloseUTF16: [unichar: unichar] = [40: 41, 91: 93, 123: 125]
     private static let closeToOpenUTF16: [unichar: unichar] = [41: 40, 93: 91, 125: 123]
 
-    deinit {
+    isolated deinit {
         pendingHover?.cancel()
         popup.hide()
         docPopover.hide()

@@ -49,9 +49,9 @@ public struct GLTFImportOptions {
         self.resolveURI = resolveURI
     }
 
-    public static let standard = GLTFImportOptions(limits: .standard)
-    public static let plugin = GLTFImportOptions(limits: .plugin)
-    public static let untrusted = GLTFImportOptions(limits: .untrusted)
+    public static var standard: GLTFImportOptions { GLTFImportOptions(limits: .standard) }
+    public static var plugin: GLTFImportOptions { GLTFImportOptions(limits: .plugin) }
+    public static var untrusted: GLTFImportOptions { GLTFImportOptions(limits: .untrusted) }
 }
 
 public enum GLTFImporter {

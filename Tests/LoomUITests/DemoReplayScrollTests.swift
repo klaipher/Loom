@@ -6,6 +6,7 @@ import LoomUI
 import XCTest
 
 final class DemoReplayScrollTests: XCTestCase {
+    @MainActor
     func testScrollReversalAtLeadingEdgeIsReplayedAndExported() throws {
         for horizontal in [false, true] {
             let axis = horizontal ? "(.horizontal)" : ""
@@ -30,6 +31,7 @@ final class DemoReplayScrollTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testScrollReversalAtTrailingEdgePreservesTheReverseDistance() throws {
         let view = try makeView("""
         ScrollView {
@@ -47,12 +49,14 @@ final class DemoReplayScrollTests: XCTestCase {
         XCTAssertEqual(scroll.scrollOffset.y, end - 75)
     }
 
+    @MainActor
     private func makeView(_ source: String) throws -> LoomView {
         let view = LoomView(document: try LoomCompiler.compile(source), frame: NSRect(x: 0, y: 0, width: 400, height: 220))
         view.updateNow()
         return view
     }
 
+    @MainActor
     private func record(_ deltas: [CGFloat], in view: LoomView, scroll: Element, horizontal: Bool) -> DemoReplay {
         let replay = DemoReplay()
         replay.start(view)

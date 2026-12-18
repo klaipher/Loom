@@ -9,8 +9,6 @@ import LoomModelPayload
 import LoomGame
 
 public enum Loom3D {
-    private static var installed = false
-
     public static var modelLoader: ((_ name: String, _ completion: @escaping (Data?) -> Void) -> Void)?
 
     public static func registerModelPayload(name: String, data: Data) {
@@ -30,8 +28,10 @@ public enum Loom3D {
     }
 
     public static func install() {
-        guard !installed else { return }
-        installed = true
+        _ = installOnce
+    }
+
+    private static let installOnce: Void = {
         LoomPlugins.register { view, document in
             LoomScenePlugin.applies(to: document) ? LoomScenePlugin(view: view) : nil
         }
@@ -49,7 +49,7 @@ public enum Loom3D {
                 }
             }
         }
-    }
+    }()
 
     public static var headless = false
 

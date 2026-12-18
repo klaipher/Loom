@@ -1,6 +1,6 @@
 import Foundation
 
-public struct LoomEffectBudget: Equatable {
+public struct LoomEffectBudget: Equatable, Sendable {
     public var bodies: Int
     public var joints: Int
     public var particles: Int
@@ -53,7 +53,7 @@ public struct LoomEffectBudget: Equatable {
     public var runMilliseconds: Double { runSeconds * framesPerSecond * frameMilliseconds }
 }
 
-public struct LoomContinuousBudget: Equatable {
+public struct LoomContinuousBudget: Equatable, Sendable {
     public var movingBodies: Int
     public var staticBodies: Int
     public var framesPerSecond: Double

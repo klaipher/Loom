@@ -178,18 +178,28 @@ final class StyleAndSpansCOWTests: XCTestCase {
         XCTAssertFalse(run.isPlain)
 
         run.weight = "extraBoldCustom"
-        let rare = ObjectIdentifier(try XCTUnwrap(run.rare))
+        let capacity = try XCTUnwrap(run.attributes?.capacity)
+        XCTAssertEqual(run.attributes?.count, 1)
         XCTAssertEqual(run.weight, "extraBoldCustom")
         run.link = "https://telegram.org"
-        XCTAssertEqual(run.rare.map(ObjectIdentifier.init), rare)
+        XCTAssertEqual(run.attributes?.capacity, capacity)
+        XCTAssertEqual(run.weight, "extraBoldCustom")
 
         var copy = run
         XCTAssertEqual(copy, run)
         XCTAssertEqual(copy.hashValue, run.hashValue)
-        XCTAssertTrue(copy.rare === run.rare)
+        if #available(macOS 10.14.4, *) {
+            let original = try XCTUnwrap(run.attributes)
+            let shared = try XCTUnwrap(copy.attributes)
+            XCTAssertTrue(original.span.isIdentical(to: shared.span))
+        }
 
         copy.link = "https://example.com"
-        XCTAssertFalse(copy.rare === run.rare)
+        if #available(macOS 10.14.4, *) {
+            let original = try XCTUnwrap(run.attributes)
+            let changed = try XCTUnwrap(copy.attributes)
+            XCTAssertFalse(original.span.isIdentical(to: changed.span))
+        }
         XCTAssertEqual(run.link, "https://telegram.org")
         XCTAssertEqual(copy.link, "https://example.com")
         XCTAssertNotEqual(copy, run)

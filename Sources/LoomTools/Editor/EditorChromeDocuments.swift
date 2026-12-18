@@ -41,6 +41,7 @@ public struct LoomEditorToolbarActions {
     }
 }
 
+@MainActor
 enum EditorChromeDocuments {
     private static var cache: [String: Document] = [:]
 

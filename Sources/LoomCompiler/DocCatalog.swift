@@ -1,7 +1,7 @@
 import Foundation
 import LoomCore
 
-public struct LoomParameterDoc: Equatable {
+public struct LoomParameterDoc: Equatable, Sendable {
     public let name: String
     public let type: String?
     public let defaultValue: String?
@@ -25,7 +25,7 @@ public struct LoomParameterDoc: Equatable {
     }
 }
 
-public enum LoomDocSource: Equatable {
+public enum LoomDocSource: Equatable, Sendable {
     case document(NSRange)
     case module(path: String, symbol: String)
     case prelude(symbol: String, range: NSRange, snippet: String)
@@ -33,8 +33,8 @@ public enum LoomDocSource: Equatable {
     case library(name: String, function: String?)
 }
 
-public struct LoomDocEntry: Equatable {
-    public enum Kind: String, Equatable, CaseIterable {
+public struct LoomDocEntry: Equatable, Sendable {
+    public enum Kind: String, Equatable, CaseIterable, Sendable {
         case pure
         case action
         case source
@@ -161,7 +161,7 @@ public struct LoomDocEntry: Equatable {
     }
 }
 
-public struct LoomSignatureHelp: Equatable {
+public struct LoomSignatureHelp: Equatable, Sendable {
     public let name: String
     public let signature: String
     public let parameters: [LoomParameterDoc]
@@ -243,17 +243,17 @@ public enum LoomDocCatalog {
     static let pageDocs: PageDocs = parsePages(LoomDocs.symbolPages.map { ($0, LoomDocs.page($0) ?? "") })
     static var languageViewDocs: [String: String] { pageDocs.views }
     static var languageModifierDocs: [String: String] { pageDocs.modifiers }
-    private static let preludeDocsLock = NSLock()
-    private static var preludeDocsCache: (source: String, table: [String: String])?
+    private typealias PreludeDocs = (source: String, table: [String: String])
+    private static let preludeDocsCache = loomLocked(PreludeDocs?.none)
 
     static var preludeDocs: [String: String] {
         let source = LoomDocs.text("prelude") ?? ""
-        preludeDocsLock.lock()
-        defer { preludeDocsLock.unlock() }
-        if let cache = preludeDocsCache, cache.source == source { return cache.table }
-        let table = parsePreludeTable(source)
-        preludeDocsCache = (source, table)
-        return table
+        return preludeDocsCache.update { cache in
+            if let cache, cache.source == source { return cache.table }
+            let table = parsePreludeTable(source)
+            cache = (source, table)
+            return table
+        }
     }
 
     public static func oneLineSummary(_ text: String, maxLength: Int = 140) -> String {

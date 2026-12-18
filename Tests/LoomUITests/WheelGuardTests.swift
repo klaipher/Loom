@@ -155,6 +155,7 @@ final class WheelGuardTests: XCTestCase {
         """
     }
 
+    @MainActor
     private func scrollBy(_ view: LoomView, _ dy: Int32, at p: CGPoint) {
         view.scrollWheel(with: wheel(dy: dy, phase: WheelGuardTests.began, ms: 0), at: p)
         for i in 1...4 { view.scrollWheel(with: wheel(dy: dy, phase: WheelGuardTests.changed, ms: UInt64(16 * i)), at: p) }
@@ -163,6 +164,7 @@ final class WheelGuardTests: XCTestCase {
         WheelGuardTests.clock += 10_000_000_000
     }
 
+    @MainActor
     func testAnOverlayThatSwallowsScrollStopsTheWheelOverItOnly() throws {
         let view = try make(scrollSource("Rect().frame(height: 100).fillWidth().onTap {}.swallowsScroll().id(\"cover\")"))
         let list = try element(view, "list")
@@ -172,6 +174,7 @@ final class WheelGuardTests: XCTestCase {
         XCTAssertGreaterThan(list.scrollOffset.y, 0)
     }
 
+    @MainActor
     func testSwallowingAlsoCoversTheChildrenOfTheOverlay() throws {
         let view = try make(scrollSource("ZStack { Text(\"x\").frame(height: 100).fillWidth().id(\"inner\") }.frame(height: 100).fillWidth().swallowsScroll().id(\"cover\")"))
         let list = try element(view, "list")
@@ -179,6 +182,7 @@ final class WheelGuardTests: XCTestCase {
         XCTAssertEqual(list.scrollOffset.y, 0)
     }
 
+    @MainActor
     func testAnOverlayWithoutTheModifierOrWithItOffLetsTheWheelThrough() throws {
         for overlay in ["Rect().frame(height: 100).fillWidth().onTap {}.id(\"cover\")", "Rect().frame(height: 100).fillWidth().onTap {}.swallowsScroll(false).id(\"cover\")"] {
             let view = try make(scrollSource(overlay))
@@ -194,6 +198,7 @@ final class WheelGuardTests: XCTestCase {
         XCTAssertEqual(view.runtime.value(of: "page")?.asInt, 0)
     }
 
+    @MainActor
     func testAnOverlayThatAppearsAndDisappearsFollowsTheCondition() throws {
         let source = """
         state shown = true
@@ -212,6 +217,7 @@ final class WheelGuardTests: XCTestCase {
         XCTAssertGreaterThan(list.scrollOffset.y, 0)
     }
 
+    @MainActor
     func testTheFlagOnTheOverlayRootStopsTheWheelOverAFillSizeChild() throws {
         let overlay = "ZStack { Rect().onTap {}.id(\"material\"); VStack(spacing: 0) { Spacer() }.fillWidth().fillHeight().id(\"content\") }.frame(height: 100).fillWidth().swallowsScroll().id(\"premium\")"
         let view = try make(scrollSource(overlay))
@@ -222,6 +228,7 @@ final class WheelGuardTests: XCTestCase {
         XCTAssertGreaterThan(list.scrollOffset.y, 0)
     }
 
+    @MainActor
     func testAFlagOnlyOnABackgroundRectIsHiddenByAFillSizeSibling() throws {
         let overlay = "ZStack { Rect().onTap {}.swallowsScroll().id(\"material\"); VStack(spacing: 0) { Spacer() }.fillWidth().fillHeight().id(\"content\") }.frame(height: 100).fillWidth().id(\"premium\")"
         let view = try make(scrollSource(overlay))

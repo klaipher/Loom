@@ -1,6 +1,6 @@
 import CoreGraphics
 
-public enum ColorRef: Hashable {
+public enum ColorRef: Hashable, Sendable {
     case token(String)
     case rgba(UInt32)
     indirect case themed(ColorRef, ColorRef)
@@ -98,7 +98,7 @@ public enum ColorRef: Hashable {
     }
 }
 
-public enum Align: UInt8 {
+public enum Align: UInt8, Sendable {
     case start, center, end, stretch
 
     init(_ v: Value, default d: Align) {
@@ -112,7 +112,7 @@ public enum Align: UInt8 {
     }
 }
 
-public struct FontSpec: Hashable {
+public struct FontSpec: Hashable, Sendable {
     public var style: String? = nil
     public var size: CGFloat? = nil
     public var weight: String? = nil
@@ -153,7 +153,7 @@ public struct FontSpec: Hashable {
     }
 }
 
-public struct Insets: Hashable {
+public struct Insets: Hashable, Sendable {
     public var top: CGFloat = 0, leading: CGFloat = 0, bottom: CGFloat = 0, trailing: CGFloat = 0
     public init(top: CGFloat = 0, leading: CGFloat = 0, bottom: CGFloat = 0, trailing: CGFloat = 0) {
         self.top = top
@@ -274,7 +274,6 @@ private func mutateStyleBox<Box: StyleValueBox>(_ box: inout Box?, _ body: (inou
     @usableFromInline var motion: RareMotionBox? = nil
     @usableFromInline var interact: RareInteractBox? = nil
     @usableFromInline var layout: RareLayoutBox? = nil
-    @usableFromInline static let defaults = Rare()
 
     var hasPhysics: Bool {
         guard let f = fx else { return false }
@@ -1093,10 +1092,9 @@ private func mutateStyleBox<Box: StyleValueBox>(_ box: inout Box?, _ body: (inou
     @usableFromInline var game: Value = .null
     @usableFromInline var sound: Value = .null
     @usableFromInline var audio: Value = .null
-    @usableFromInline static let defaults = RareFx()
 }
 
-@usableFromInline struct RareText: Hashable {
+@usableFromInline struct RareText: Hashable, Sendable {
     @usableFromInline var placeholder: String = ""
     @usableFromInline var markdown: String = ""
     @usableFromInline var markdownInk: ColorRef? = nil
@@ -1186,10 +1184,9 @@ private func mutateStyleBox<Box: StyleValueBox>(_ box: inout Box?, _ body: (inou
     mutating func mutateChart(_ f: (inout RareChart) -> Void) {
         mutateStyleBox(&chart, f)
     }
-    @usableFromInline static let defaults = RareControl()
 }
 
-@usableFromInline struct RareChart: Hashable {
+@usableFromInline struct RareChart: Hashable, Sendable {
     @usableFromInline var chartType: String = "line"
     @usableFromInline var series: Value = .null
     @usableFromInline var axisX: Value = .null
@@ -1203,7 +1200,7 @@ private func mutateStyleBox<Box: StyleValueBox>(_ box: inout Box?, _ body: (inou
     @usableFromInline static let defaults = RareChart()
 }
 
-@usableFromInline struct RareAccess: Hashable {
+@usableFromInline struct RareAccess: Hashable, Sendable {
     @usableFromInline var accessibilityLabel: String = ""
     @usableFromInline var accessibilityRole: String = ""
     @usableFromInline var accessibilityValue: Value = .null
@@ -1225,10 +1222,9 @@ private func mutateStyleBox<Box: StyleValueBox>(_ box: inout Box?, _ body: (inou
     @usableFromInline var matchedGeometry: String = ""
     @usableFromInline var transition: String = ""
     @usableFromInline var zIndex: Double = 0
-    @usableFromInline static let defaults = RareMotion()
 }
 
-@usableFromInline struct RareInteract: Hashable {
+@usableFromInline struct RareInteract: Hashable, Sendable {
     @usableFromInline var onMenu: Int32? = nil
     @usableFromInline var onLink: Int32? = nil
     @usableFromInline var pressColor: ColorRef? = nil
@@ -1262,7 +1258,7 @@ private func mutateStyleBox<Box: StyleValueBox>(_ box: inout Box?, _ body: (inou
     @usableFromInline static let defaults = RareInteract()
 }
 
-@usableFromInline struct RareLayout: Hashable {
+@usableFromInline struct RareLayout: Hashable, Sendable {
     @usableFromInline var aspect: CGFloat? = nil
     @usableFromInline var priority: CGFloat = 0
     @usableFromInline var minWidth: CGFloat? = nil
@@ -2661,7 +2657,7 @@ public enum DropKinds {
     }
 }
 
-public enum LoomElastic: UInt8, Hashable {
+public enum LoomElastic: UInt8, Hashable, Sendable {
     case both, top, bottom, none
 
     public init(_ v: Value) {
@@ -2683,5 +2679,10 @@ public enum LoomElastic: UInt8, Hashable {
 }
 
 public enum LoomExitLifting {
-    public static var used = false
+    private static let flag = loomLocked(false)
+
+    public static var used: Bool {
+        get { flag.read { $0 } }
+        set { flag.update { $0 = newValue } }
+    }
 }

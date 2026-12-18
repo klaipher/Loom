@@ -127,7 +127,7 @@ extension Float {
     func clamped(_ r: ClosedRange<Float>) -> Float { Swift.min(Swift.max(self, r.lowerBound), r.upperBound) }
 }
 
-public enum AsciiNodeStyle: UInt8, CaseIterable {
+public enum AsciiNodeStyle: UInt8, CaseIterable, Sendable {
     case standard = 0, water = 1, grass = 2, glow = 3, plain = 4, hero = 5, heroDetail = 6, standardDetail = 7
 
     public static let names: [String: AsciiNodeStyle] = ["standard": .standard, "none": .standard, "water": .water, "grass": .grass, "foliage": .grass, "glow": .glow, "plain": .plain, "hero": .hero]

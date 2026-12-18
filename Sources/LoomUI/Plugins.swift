@@ -23,7 +23,7 @@ public protocol LoomViewPlugin: AnyObject {
     var blocksScrollFastPath: Bool { get }
 }
 
-public struct LoomPluginNeeds: OptionSet {
+public struct LoomPluginNeeds: OptionSet, Sendable {
     public let rawValue: UInt8
     public init(rawValue: UInt8) { self.rawValue = rawValue }
     public static let transforms = LoomPluginNeeds(rawValue: 1)
@@ -47,7 +47,7 @@ extension LoomViewPlugin {
 }
 
 public enum LoomPlugins {
-    public typealias Factory = (LoomView, Document) -> LoomViewPlugin?
+    public typealias Factory = @MainActor (LoomView, Document) -> LoomViewPlugin?
 
     public private(set) static var factories: [Factory] = []
 
@@ -165,7 +165,7 @@ extension LoomView {
         if !CATransform3DEqualToTransform(l.transform, t) { l.transform = t }
     }
 
-    static func untransform(_ p: CGPoint, _ t: CATransform3D, _ frame: CGRect) -> CGPoint {
+    nonisolated static func untransform(_ p: CGPoint, _ t: CATransform3D, _ frame: CGRect) -> CGPoint {
         if t.m14 == 0 && t.m24 == 0 && t.m44 == 1 {
             let det = t.m11 * t.m22 - t.m12 * t.m21
             guard det != 0, det.isFinite else { return p }

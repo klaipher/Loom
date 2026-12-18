@@ -9,7 +9,7 @@ public enum LoomCompiler {
                             resources: resources, modules: modules, sourceID: sourceID, theme: theme, warnings: warnings, includesSourceMap: false).document
     }
 
-    public struct PreparedPrelude {
+    public struct PreparedPrelude: Sendable {
         fileprivate let components: [String: ComponentAST]
         fileprivate let constants: [(name: String, value: ExprAST, loc: Location)]
 
@@ -22,19 +22,19 @@ public enum LoomCompiler {
         }
     }
 
-    public final class PreludeCache {
-        private let lock = NSLock()
-        private var entry: (source: String, prelude: PreparedPrelude)?
+    public final class PreludeCache: Sendable {
+        private typealias Entry = (source: String, prelude: PreparedPrelude)
+        private let entry = loomLocked(Entry?.none)
 
         public init() {}
 
         fileprivate func prepare(_ source: String) throws -> PreparedPrelude {
-            lock.lock()
-            defer { lock.unlock() }
-            if let entry, entry.source == source { return entry.prelude }
-            let prelude = try PreparedPrelude(source)
-            entry = (source, prelude)
-            return prelude
+            try entry.update { cached in
+                if let cached, cached.source == source { return cached.prelude }
+                let prelude = try PreparedPrelude(source)
+                cached = (source, prelude)
+                return prelude
+            }
         }
     }
 
@@ -147,7 +147,7 @@ final class SymbolRecorder {
 }
 
 final class Scope {
-    private static let constantScope = Scope(parent: nil)
+    private lazy var constantScope = Scope(parent: nil)
     let parent: Scope?
     var locals: [String: Int32] = [:]
     var localTypes: [String: LoomType] = [:]
@@ -211,7 +211,7 @@ final class Scope {
     func bindConstant(_ name: String, _ value: Value) {
         locals[name] = nil
         mutables.remove(name)
-        params[name] = (.literal(value), Self.constantScope)
+        params[name] = (.literal(value), constantScope)
     }
 }
 

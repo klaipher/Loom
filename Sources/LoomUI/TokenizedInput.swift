@@ -96,14 +96,14 @@ public final class LoomTokenizedView: NSView, NSTextViewDelegate, NSViewToolTipO
     public var responder: NSResponder? { input }
 
     static let between = NSPoint(x: 5, y: 4)
-    static let tokenHeight: CGFloat = 22
+    nonisolated static let tokenHeight: CGFloat = 22
     static let tokenChrome: CGFloat = 34
     static let titleInset: CGFloat = 9
     static let clearInset: CGFloat = 8
     static let poppedScale: CGFloat = 0.6
     static let minInputWidth: CGFloat = 80
     static let maxHeight: CGFloat = 108
-    static let noActions: [String: CAAction] = ["position": NSNull(), "bounds": NSNull(), "opacity": NSNull(), "contents": NSNull(), "hidden": NSNull(), "backgroundColor": NSNull(), "sublayers": NSNull(), "onOrderIn": NSNull(), "onOrderOut": NSNull()]
+    nonisolated static let noActions: [String: CAAction & Sendable] = ["position": NSNull(), "bounds": NSNull(), "opacity": NSNull(), "contents": NSNull(), "hidden": NSNull(), "backgroundColor": NSNull(), "sublayers": NSNull(), "onOrderIn": NSNull(), "onOrderOut": NSNull()]
 
     let container = CALayer()
     let placeholder = CALayer()

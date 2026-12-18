@@ -46,6 +46,7 @@ final class LoomLayerScrollMotion {
     static let gestureHold: CFTimeInterval = 0.5
     static let rateHoldKey = "loom.gesture.rate"
     static let rateHoldSpan: CFTimeInterval = 1
+    @MainActor
     static var holdsGestureRate = ProcessInfo.processInfo.environment["LOOM_GESTURE_RATE"] != "0"
 
     private(set) weak var view: LoomView?
@@ -93,7 +94,10 @@ final class LoomLayerScrollMotion {
         states[id] = s
         return s
     }
+}
 
+@MainActor
+extension LoomLayerScrollMotion {
     private func bounces(_ e: Element) -> Bool {
         guard let view else { return false }
         return view.scrollElasticity != .none && e.style.elastic != .none
@@ -320,7 +324,7 @@ final class LoomLayerScrollMotion {
         rateHoldEnd = now + LoomLayerScrollMotion.rateHoldSpan
     }
 
-    func releaseGestureRate() {
+    nonisolated func releaseGestureRate() {
         guard let layer = rateHold else { return }
         rateHold = nil
         rateHoldEnd = 0

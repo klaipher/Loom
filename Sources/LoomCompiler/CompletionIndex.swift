@@ -30,7 +30,7 @@ package final class LoomCompletionSession {
     deinit { LoomCompletionIndex.endSession() }
 }
 
-final class LoomCompletionIndex {
+final class LoomCompletionIndex: Sendable {
     struct SearchLabel {
         let name: String
         let lowercase: String
@@ -72,7 +72,7 @@ final class LoomCompletionIndex {
         }
     }
 
-    final class IndexedFunction {
+    final class IndexedFunction: Sendable {
         let function: LoomFunction
         let library: LoomLibrary
         let group: String?
@@ -103,7 +103,7 @@ final class LoomCompletionIndex {
         }
     }
 
-    final class IndexedGroup {
+    final class IndexedGroup: Sendable {
         let functions: [IndexedFunction]
         let minAccess: LoomAccess
         let entry: LoomDocEntry
@@ -159,9 +159,12 @@ final class LoomCompletionIndex {
         }
     }
 
-    private static let cacheLock = NSLock()
-    private static var cache: (key: CacheKey, index: LoomCompletionIndex)?
-    private static var sessionCount = 0
+    private struct Sessions {
+        var cache: (key: CacheKey, index: LoomCompletionIndex)?
+        var count = 0
+    }
+
+    private static let sessions = loomLocked(Sessions())
     private static let pressure: DispatchSourceMemoryPressure = {
         let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .global(qos: .utility))
         source.setEventHandler { purge() }
@@ -192,46 +195,39 @@ final class LoomCompletionIndex {
     let hints: LoomCompletionHints
     private let docByName: [String: LoomDocEntry]
     private let functionDocs: [String: IndexedFunction]
-    private let browserEntriesLock = NSLock()
-    private var browserEntriesByFunction: [ObjectIdentifier: LoomDocEntry] = [:]
+    private let browserEntriesByFunction = loomLocked([ObjectIdentifier: LoomDocEntry]())
     let modifierDocs: [String: LoomDocEntry]
 
     static var cachedIndex: LoomCompletionIndex? {
-        cacheLock.lock()
-        defer { cacheLock.unlock() }
-        return cache?.index
+        sessions.read { $0.cache?.index }
     }
 
     static func beginSession() {
         _ = pressure
-        cacheLock.lock()
-        sessionCount += 1
-        cacheLock.unlock()
+        sessions.update { $0.count += 1 }
     }
 
     static func endSession() {
-        cacheLock.lock()
-        sessionCount -= 1
-        if sessionCount == 0 { cache = nil }
-        cacheLock.unlock()
+        sessions.update { state in
+            state.count -= 1
+            if state.count == 0 { state.cache = nil }
+        }
     }
 
     static func purge() {
-        cacheLock.lock()
-        cache = nil
-        cacheLock.unlock()
+        sessions.update { $0.cache = nil }
     }
 
     static func shared(for data: LoomCompletionData) -> LoomCompletionIndex {
         let key = CacheKey(data)
-        cacheLock.lock()
-        defer { cacheLock.unlock() }
-        if let cache, cache.key == key { return cache.index }
-        let preludeEntries = cache.flatMap { key.hasSamePrelude(as: $0.key) ? $0.index.preludeEntries : nil }
-        cache = nil
-        let index = LoomCompletionIndex(data: data, preludeEntries: preludeEntries)
-        if sessionCount > 0 { cache = (key, index) }
-        return index
+        return sessions.update { state in
+            if let cache = state.cache, cache.key == key { return cache.index }
+            let preludeEntries = state.cache.flatMap { key.hasSamePrelude(as: $0.key) ? $0.index.preludeEntries : nil }
+            state.cache = nil
+            let index = LoomCompletionIndex(data: data, preludeEntries: preludeEntries)
+            if state.count > 0 { state.cache = (key, index) }
+            return index
+        }
     }
 
     private init(data: LoomCompletionData, preludeEntries: [LoomDocEntry]?) {
@@ -580,15 +576,15 @@ final class LoomCompletionIndex {
     }
 
     private func browserEntries(for functions: [IndexedFunction], trust: LoomTrust) -> [LoomDocEntry] {
-        browserEntriesLock.lock()
-        defer { browserEntriesLock.unlock() }
-        return functions.compactMap { function in
-            guard trust.allows(function.function.access) else { return nil }
-            let id = ObjectIdentifier(function)
-            if let cached = browserEntriesByFunction[id] { return cached }
-            let entry = function.entry
-            browserEntriesByFunction[id] = entry
-            return entry
+        browserEntriesByFunction.update { entries in
+            functions.compactMap { function in
+                guard trust.allows(function.function.access) else { return nil }
+                let id = ObjectIdentifier(function)
+                if let cached = entries[id] { return cached }
+                let entry = function.entry
+                entries[id] = entry
+                return entry
+            }
         }
     }
 

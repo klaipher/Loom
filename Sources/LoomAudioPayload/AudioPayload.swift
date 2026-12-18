@@ -1,7 +1,7 @@
 import Foundation
 import LoomWireBytes
 
-public enum LoomAudioContainer: String, CaseIterable {
+public enum LoomAudioContainer: String, CaseIterable, Sendable {
     case wav
     case caf
     case m4a
@@ -42,7 +42,7 @@ public enum LoomAudioContainer: String, CaseIterable {
     }
 }
 
-public struct LoomAudioLimits: Equatable {
+public struct LoomAudioLimits: Equatable, Sendable {
     public var maxFileBytes: Int
     public var maxSeconds: Double
     public var maxPayloadBytes: Int
@@ -80,7 +80,7 @@ public enum LoomAudioPayloadError: Error, Equatable {
     case trailingBytes
 }
 
-public struct LoomAudioPayload: Equatable {
+public struct LoomAudioPayload: Equatable, Sendable {
     public static let magic: UInt32 = 0x3141_4754
     public static let version: UInt16 = 1
     public static let headerSize = 16
@@ -233,7 +233,7 @@ public struct LoomAudioPayload: Equatable {
     }
 }
 
-public struct LoomAudioPCM {
+public struct LoomAudioPCM: Sendable {
     public let data: Data
     public let sampleRate: Int
     public let channels: Int

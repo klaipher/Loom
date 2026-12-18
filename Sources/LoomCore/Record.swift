@@ -1,7 +1,7 @@
 import Foundation
 import LoomAtomic
 
-public final class LoomShape {
+public final class LoomShape: Sendable {
     public let id: UInt32
     public let keys: [String]
     let keysHash: Int
@@ -104,7 +104,7 @@ public final class LoomShape {
     }
 }
 
-public struct LoomShapeBuilder {
+public struct LoomShapeBuilder: Sendable {
     public let shape: LoomShape
     let source: [Int]
     let identity: Bool
@@ -128,7 +128,7 @@ public struct LoomShapeBuilder {
     }
 }
 
-public final class LoomRecordLiteral: Hashable {
+public final class LoomRecordLiteral: Hashable, Sendable {
     public let keys: [String]
     public let shape: LoomShape
     let source: [Int]
@@ -224,7 +224,7 @@ public final class LoomFieldSite: ManagedBuffer<String, UInt64>, Hashable {
     public func hash(into h: inout Hasher) { h.combine(header) }
 }
 
-public struct LoomRecord: Hashable, Sequence {
+public struct LoomRecord: Hashable, Sequence, Sendable {
     public private(set) var shape: LoomShape
     public private(set) var values: [Value]
 

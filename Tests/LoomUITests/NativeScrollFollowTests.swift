@@ -218,12 +218,14 @@ final class NativeScrollFollowTests: XCTestCase {
         s.view.scrollWheel(with: try event(dy, phase: phase, momentum: momentum, continuous: continuous, at: clock), at: CGPoint(x: 150, y: 300))
     }
 
+    @MainActor
     private func tick(_ s: Scene, _ m: inout Measure) {
         clock += frame
         s.view.layerScrollMotion.tick(frame)
         m.add(sample(s, at: clock))
     }
 
+    @MainActor
     private func flick(_ s: Scene, speed: CGFloat, _ m: inout Measure) throws {
         try send(s, 0, phase: 128)
         let step = -speed * CGFloat(frame)
@@ -238,6 +240,7 @@ final class NativeScrollFollowTests: XCTestCase {
         m.add(sample(s, at: clock))
     }
 
+    @MainActor
     private func settle(_ s: Scene, _ m: inout Measure, frames: Int = 400) {
         for _ in 0..<frames {
             tick(s, &m)
@@ -280,6 +283,7 @@ final class NativeScrollFollowTests: XCTestCase {
         s.window.close()
     }
 
+    @MainActor
     func testNativesMoveWithTheirRowsWhileDragging() throws {
         let s = try make()
         s.view.scroll(s.scroll, toOffset: 800, animated: false)
@@ -304,6 +308,7 @@ final class NativeScrollFollowTests: XCTestCase {
         s.window.close()
     }
 
+    @MainActor
     func testNativesMoveWithTheirRowsUnderAMouseWheel() throws {
         let s = try make()
         var m = Measure()
@@ -317,6 +322,7 @@ final class NativeScrollFollowTests: XCTestCase {
         s.window.close()
     }
 
+    @MainActor
     func testNativesMoveWithTheirRowsThroughAFlingAndRestOnThem() throws {
         for speed: CGFloat in [1200, -1800, 3600] {
             let s = try make()
@@ -332,6 +338,7 @@ final class NativeScrollFollowTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testNativesStayOnTheirRowsWhenTheSystemMomentumEndFreezesTheGlide() throws {
         let s = try make()
         s.view.scroll(s.scroll, toOffset: 1500, animated: false)
@@ -347,6 +354,7 @@ final class NativeScrollFollowTests: XCTestCase {
         s.window.close()
     }
 
+    @MainActor
     func testNativesStayOnTheirRowsWhenATouchCatchesTheGlide() throws {
         let s = try make()
         s.view.scroll(s.scroll, toOffset: 1500, animated: false)
@@ -363,6 +371,7 @@ final class NativeScrollFollowTests: XCTestCase {
         s.window.close()
     }
 
+    @MainActor
     func testNativesFollowAPullPastTheTopAndItsSpringBack() throws {
         let s = try make()
         var m = Measure()
@@ -396,6 +405,7 @@ final class NativeScrollFollowTests: XCTestCase {
         s.window.close()
     }
 
+    @MainActor
     func testNativesFollowContentInsertedAboveDuringAGlide() throws {
         let s = try make()
         s.view.scroll(s.scroll, toOffset: 1500, animated: false)
@@ -410,6 +420,7 @@ final class NativeScrollFollowTests: XCTestCase {
         s.window.close()
     }
 
+    @MainActor
     func testNativesAboveTheScrollAreClippedByItsViewport() throws {
         let s = try make(header: true, inset: 30)
         var m = Measure()

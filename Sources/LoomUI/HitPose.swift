@@ -2,12 +2,12 @@ import AppKit
 import LoomCore
 
 extension LoomView {
-    static let hitPosed: UInt8 = 1
+    nonisolated static let hitPosed: UInt8 = 1
     static let hitEscapes: UInt8 = 2
     static let hitMovedChild: UInt8 = 4
     static let hitPosedBelow: UInt8 = 8
 
-    static func poseCenter(_ e: Element) -> CGPoint {
+    nonisolated static func poseCenter(_ e: Element) -> CGPoint {
         var box = e.frame
         switch e.kind {
         case .divider, .image, .spinner, .svg, .media, .segments: box = box.inset(by: e.style.padding)
@@ -17,17 +17,17 @@ extension LoomView {
         return CGPoint(x: box.minX + box.width * anchor.x, y: box.minY + box.height * anchor.y)
     }
 
-    @inline(__always) static func isTranslation(_ t: CATransform3D) -> Bool {
+    @inline(__always) nonisolated static func isTranslation(_ t: CATransform3D) -> Bool {
         t.m11 == 1 && t.m12 == 0 && t.m21 == 0 && t.m22 == 1 && t.m14 == 0 && t.m24 == 0 && t.m44 == 1
     }
 
-    static func unpose(_ e: Element, _ p: CGPoint) -> CGPoint? {
+    nonisolated static func unpose(_ e: Element, _ p: CGPoint) -> CGPoint? {
         guard let t = Renderer.localTransform(e, e.style, pose: true) else { return p }
         if isTranslation(t) { return CGPoint(x: p.x - t.m41, y: p.y - t.m42) }
         return unposed(p, t, about: poseCenter(e))
     }
 
-    static func unposed(_ p: CGPoint, _ t: CATransform3D, about c: CGPoint) -> CGPoint? {
+    nonisolated static func unposed(_ p: CGPoint, _ t: CATransform3D, about c: CGPoint) -> CGPoint? {
         if t.m14 == 0 && t.m24 == 0 && t.m44 == 1 {
             let det = t.m11 * t.m22 - t.m12 * t.m21
             guard det != 0, det.isFinite else { return nil }

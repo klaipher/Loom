@@ -84,7 +84,7 @@ public final class LoomMenuPanel: NSView {
     public static let submenuAppearScale: CGFloat = 0.55
     public static let fadeDuration: Double = 0.2
 
-    public struct Shadow: Equatable {
+    public struct Shadow: Equatable, Sendable {
         public var radius: CGFloat
         public var opacity: Float
         public var drop: CGFloat

@@ -14,7 +14,8 @@ extension LoomView {
     }
 }
 
-final class LoomCodeFieldControl: LoomSecretInput {
+@MainActor
+final class LoomCodeFieldControl: @MainActor LoomSecretInput {
     let field: LoomCodeFieldView
     private let changed: (Value) -> Void
     var onSubmit: ((String) -> Void)?

@@ -1,12 +1,12 @@
 import Foundation
 
-public enum UnaryOp: UInt8 { case not, neg }
+public enum UnaryOp: UInt8, Sendable { case not, neg }
 
-public enum BinaryOp: UInt8 {
+public enum BinaryOp: UInt8, Sendable {
     case add, sub, mul, div, mod, eq, ne, lt, le, gt, ge, and, or, coalesce
 }
 
-public enum Builtin: UInt8, CaseIterable {
+public enum Builtin: UInt8, CaseIterable, Sendable {
     case count, str, upper, lower, min, max, abs, round, floor, ceil, fixed, contains, join, l10n, plural, range, first, last, sum, sort, reverse, slice, filterEq, keys, trim, isEmpty, hex, compact, utf16, color, hsl, substring, padStart, padEnd, sin, cos, tan, atan2, pow, sqrt, random
     case unique, zip, chunk, split, replace, startsWith, endsWith, format, clamp, regexMatches
     case sha256, uuid, base64, base64Decode, formatNumber, formatCurrency, formatDate, relativeDate, formatFileSize, formatDuration, l10nPlural

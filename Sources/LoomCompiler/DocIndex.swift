@@ -1,6 +1,6 @@
 import Foundation
 
-public struct LoomDocSection: Equatable {
+public struct LoomDocSection: Equatable, Sendable {
     public var id: String
     public var title: String
     public var kind: String
@@ -222,8 +222,8 @@ public enum LoomDocText {
     }
 }
 
-public final class LoomDocIndex {
-    public struct Hit {
+public final class LoomDocIndex: Sendable {
+    public struct Hit: Sendable {
         public let section: LoomDocSection
         public let score: Double
         public let parts: [Double]

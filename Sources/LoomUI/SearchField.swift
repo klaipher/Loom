@@ -1,7 +1,8 @@
 import AppKit
 import LoomCore
 
-final class LoomSearchFieldControl: LoomNativeTextInput {
+@MainActor
+final class LoomSearchFieldControl: @MainActor LoomNativeTextInput {
     private struct Key: Equatable {
         var background: CGColor
         var text: CGColor

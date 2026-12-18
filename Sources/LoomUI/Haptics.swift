@@ -43,7 +43,7 @@ public final class LoomSystemHapticPerformer: LoomHapticPerformer {
     }
 }
 
-public struct LoomHapticBudget: Equatable {
+public struct LoomHapticBudget: Equatable, Sendable {
     public var actionSeconds: Double?
     public var callsPerAction: Int
     public var tapsPerSecond: Int
@@ -160,6 +160,7 @@ public enum LoomHaptics {
     }
     public static var presentedOverride: Bool?
 
+    @MainActor
     static let installed: Void = {
         LoomStandardLibrary.pluginActions["haptic.tap"] = { args, call in
             guard let view = call.origin as? LoomView else { return }
@@ -175,6 +176,7 @@ public enum LoomHaptics {
 
     static var uptime: Double { ProcessInfo.processInfo.systemUptime }
 
+    @MainActor
     static func isPresented(_ view: LoomView) -> Bool {
         if let presentedOverride { return presentedOverride }
         return NSApplication.shared.isActive && view.loomIsVisible

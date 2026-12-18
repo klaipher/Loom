@@ -8,19 +8,19 @@ public enum LoomBuiltinModules {
         var parsed: FileAST? = nil
     }
 
-    private static let lock = NSLock()
-    private static var cache: [String: Entry] = [:]
+    private static let cache = loomLocked([String: Entry]())
 
     public static func text(_ path: String) -> String? {
         guard names.contains(path) else { return nil }
-        lock.lock()
-        defer { lock.unlock() }
-        if let cached = cache[path] { return cached.text }
+        if let entry = cache.read({ $0[path] }) { return entry.text }
         let name = String(path.dropFirst(5))
         guard let url = LoomCompilerResources.bundle.url(forResource: name, withExtension: "loom", subdirectory: "Docs/modules"),
-              let t = try? String(contentsOf: url, encoding: .utf8) else { return nil }
-        cache[path] = Entry(text: t)
-        return t
+              let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+        return cache.update { entries in
+            if let cached = entries[path] { return cached.text }
+            entries[path] = Entry(text: text)
+            return text
+        }
     }
 
     static func source(_ path: String) -> LoomModuleSource? {
@@ -28,15 +28,15 @@ public enum LoomBuiltinModules {
     }
 
     static func parsed(_ builtin: LoomModuleSource) throws -> FileAST {
-        lock.lock()
-        defer { lock.unlock() }
-        if let file = cache[builtin.id]?.parsed { return file }
-        let file = try FileAST.parseModule(builtin.text)
-        cache[builtin.id]?.parsed = file
-        return file
+        try cache.update { entries in
+            if let file = entries[builtin.id]?.parsed { return file }
+            let file = try FileAST.parseModule(builtin.text)
+            entries[builtin.id]?.parsed = file
+            return file
+        }
     }
 
-    static let noFiles: LoomModuleResolver = { path, _ in
+    static func noFiles(_ path: String, _ importer: String?) throws -> LoomModuleSource {
         throw CompileError(message: "module imports other than loom: modules require a resolver", line: 1, column: 1)
     }
 }

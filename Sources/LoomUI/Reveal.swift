@@ -101,6 +101,7 @@ struct LoomMinimalRevealAlignment {
         return (min(max(0, from), scroll.maxScrollOffset), false)
     }
 
+    @MainActor
     func target(in view: LoomView) -> (offset: CGFloat, canAnimate: Bool) {
         let frame = view.absoluteFrame(row)
         let viewport = view.absoluteFrame(scroll)
@@ -149,12 +150,12 @@ extension ScrollLayer {
 }
 
 extension LoomView {
-    static let revealKey = "reveal"
+    nonisolated static let revealKey = "reveal"
     static var revealSerial = 0
-    static let revealFlashName = "loom.reveal.flash"
-    static let revealDuration: Double = 0.35
+    nonisolated static let revealFlashName = "loom.reveal.flash"
+    nonisolated static let revealDuration: Double = 0.35
 
-    static func revealSpring(_ keyPath: String) -> CASpringAnimation {
+    nonisolated static func revealSpring(_ keyPath: String) -> CASpringAnimation {
         let a = CASpringAnimation(keyPath: keyPath)
         a.mass = 3
         a.stiffness = 1000

@@ -94,6 +94,7 @@ final class SecretFieldTests: XCTestCase {
         return (window, view)
     }
 
+    @MainActor
     private func codeField(_ view: LoomView) throws -> LoomCodeFieldView {
         let e = try XCTUnwrap(view.element(id: "code"))
         return try XCTUnwrap((view.nativeControl(for: e) as? LoomCodeFieldControl)?.field)
@@ -120,6 +121,7 @@ final class SecretFieldTests: XCTestCase {
         view.runtime.document.state.map { "\($0.name)=\(String(describing: view.runtime.value(of: $0.name)))" }.joined(separator: "\n")
     }
 
+    @MainActor
     func testCodeTypedReachesTheHostWithoutEnteringState() throws {
         let (w, view) = try make(codeSource, native: false)
         let secret = LoomSecretField()
@@ -142,6 +144,7 @@ final class SecretFieldTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testTheTypedCodeSurvivesStateUpdatesAndTheHostCanClearAndFillIt() throws {
         let (w, view) = try make(codeSource, native: false)
         let secret = LoomSecretField()
@@ -170,6 +173,7 @@ final class SecretFieldTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testSubmitWithAShortCodeShakesInsteadOfSubmitting() throws {
         let (w, view) = try make(codeSource, native: false)
         let secret = LoomSecretField()
@@ -188,6 +192,7 @@ final class SecretFieldTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testAPastedCodeSubmitsOnceThroughTheHost() throws {
         let (w, view) = try make(codeSource, native: false)
         let secret = LoomSecretField()
@@ -203,6 +208,7 @@ final class SecretFieldTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testTheHostFocusesTheField() throws {
         let (w, view) = try make(codeSource, native: false)
         let secret = LoomSecretField()

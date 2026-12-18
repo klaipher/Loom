@@ -56,14 +56,16 @@ public struct LoomHSV: Equatable {
     }
 }
 
-final class LoomColorPickerControl: LoomNativeControl {
-    let picker = LoomColorPickerView()
+@MainActor
+final class LoomColorPickerControl: @MainActor LoomNativeControl {
+    let picker: LoomColorPickerView
     private let changed: (Value) -> Void
     private var applied: UInt32?
 
     var view: NSView { picker }
 
     init(_ element: Element, changed: @escaping (Value) -> Void) {
+        picker = LoomColorPickerView()
         self.changed = changed
         picker.onChange = { [weak self] hex in self?.changed(.string(hex)) }
     }
@@ -299,7 +301,7 @@ public final class LoomColorPickerView: NSView {
         return l
     }
 
-    static let deviceSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+    nonisolated static let deviceSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
 
     static func render(_ size: CGSize, scale: CGFloat, space: CGColorSpace, _ draw: (CGContext, CGSize) -> Void) -> CGImage? {
         let w = Int((size.width * scale).rounded(.up)), h = Int((size.height * scale).rounded(.up))
@@ -312,7 +314,7 @@ public final class LoomColorPickerView: NSView {
         return ctx.makeImage()
     }
 
-    static func drawGradient(_ ctx: CGContext, _ size: CGSize) {
+    nonisolated static func drawGradient(_ ctx: CGContext, _ size: CGSize) {
         let colors = [0xff0000, 0xffff00, 0x00ff00, 0x00ffff, 0x0000ff, 0xff00ff, 0xff0000].map { rgb($0, 1) }
         var locations: [CGFloat] = [0.0, 0.16667, 0.33333, 0.5, 0.66667, 0.83334, 1.0]
         if let gradient = CGGradient(colorsSpace: deviceSpace, colors: colors as CFArray, locations: &locations) {
@@ -324,7 +326,7 @@ public final class LoomColorPickerView: NSView {
         }
     }
 
-    static func rgb(_ v: UInt32, _ alpha: CGFloat) -> CGColor {
+    nonisolated static func rgb(_ v: UInt32, _ alpha: CGFloat) -> CGColor {
         NSColor(deviceRed: CGFloat((v >> 16) & 0xff) / 255, green: CGFloat((v >> 8) & 0xff) / 255, blue: CGFloat(v & 0xff) / 255, alpha: alpha).cgColor
     }
 

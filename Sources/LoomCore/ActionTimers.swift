@@ -4,7 +4,7 @@ public extension LoomRuntimeDelegate {
     func loomRuntimeWillScheduleActions(_ runtime: LoomRuntime) {}
 }
 
-public enum LoomTimerKind: UInt8 {
+public enum LoomTimerKind: UInt8, Sendable {
     case after, every, debounce, throttle
 }
 

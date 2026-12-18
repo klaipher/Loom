@@ -64,6 +64,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
         view.scrollWheel(with: e, at: CGPoint(x: 100, y: 100))
     }
 
+    @MainActor
     private func advance(_ view: LoomView, frames: Int = 1) {
         for _ in 0..<frames {
             clock += frame
@@ -71,6 +72,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
         }
     }
 
+    @MainActor
     private func flick(_ view: LoomView, speed: CGFloat, events: Int = 10, restBeforeLift: Double = 0, scrollCount: Int64 = 0) throws {
         try send(view, 0, phase: 128)
         clock += frame
@@ -220,6 +222,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
         XCTAssertEqual(shown(track, at: plan.finish + 1), 1600)
     }
 
+    @MainActor
     func testTheKeyframesHoldEachFramesPointUntilTheNextFrame() throws {
         let (view, _, scroll, layer) = try make()
         view.scroll(scroll, toOffset: 2000, animated: false)
@@ -240,6 +243,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testAFlickGlidesOnTheRenderServerWithAppKitsMomentum() throws {
         let (view, _, scroll, layer) = try make()
         view.scroll(scroll, toOffset: 2000, animated: false)
@@ -267,6 +271,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
         XCTAssertFalse(steps.contains { $0 < 0 }, "no frame moves against the fling")
     }
 
+    @MainActor
     func testSystemMomentumDeltasNeverMoveTheContent() throws {
         let (view, _, scroll, _) = try make()
         view.scroll(scroll, toOffset: 2000, animated: false)
@@ -282,6 +287,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
         XCTAssertTrue(motion.glide.owned)
     }
 
+    @MainActor
     func testTheSystemMomentumEndFreezesTheGlideWhereItIsShown() throws {
         let (view, _, scroll, layer) = try make()
         view.scroll(scroll, toOffset: 2000, animated: false)
@@ -302,6 +308,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
         XCTAssertNil(layer.content.animation(forKey: LoomLayerScrolling.glideKey))
     }
 
+    @MainActor
     func testTheSystemMomentumEndOfAnAcceleratedScrollNeedsSeventyPointsPerSecond() throws {
         let (view, _, scroll, _) = try make()
         view.scroll(scroll, toOffset: 2000, animated: false)
@@ -315,6 +322,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
         XCTAssertTrue(motion.glide.owned, "the averaged momentum velocity is below 70 pt/s, so an accelerated scroll's system end does not cut the glide")
     }
 
+    @MainActor
     func testTheSystemMomentumEndAveragesTheMomentumDeltasOfTheGlide() throws {
         let (view, _, scroll, _) = try make()
         view.scroll(scroll, toOffset: 2000, animated: false)
@@ -332,6 +340,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
         XCTAssertFalse(motion.glide.owned, "the momentum deltas keep the averaged velocity at 2400 pt/s, above the 70 pt/s an accelerated scroll needs, although the finger left 0.35 s ago")
     }
 
+    @MainActor
     func testADragPastTheEdgeSwitchesToTheUnacceleratedDeltaOnceStretched() throws {
         let (view, _, scroll, layer) = try make()
         layer.contentsScale = 2
@@ -366,6 +375,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
         XCTAssertNotEqual(accelerated.canonicalOrigin, reference.canonicalOrigin, "the accelerated delta would stretch further")
     }
 
+    @MainActor
     func testTheSystemMomentumEndLeavesAStretchedGlideAlone() throws {
         let (view, _, scroll, _) = try make()
         let maxY = scroll.maxScrollOffset
@@ -380,6 +390,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
         XCTAssertTrue(motion.glide.owned, "a stretched view ignores the system momentum end")
     }
 
+    @MainActor
     func testATouchCatchesTheGlideWhereItIsShown() throws {
         let (view, _, scroll, layer) = try make()
         view.scroll(scroll, toOffset: 2000, animated: false)
@@ -399,6 +410,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
         XCTAssertNil(layer.content.animation(forKey: LoomLayerScrolling.glideKey))
     }
 
+    @MainActor
     func testATouchThatLiftsWithoutScrollingLeavesTheCaughtGlideStill() throws {
         let (view, _, scroll, layer) = try make()
         view.scroll(scroll, toOffset: 2000, animated: false)
@@ -422,6 +434,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
         XCTAssertNil(layer.content.animation(forKey: LoomLayerScrolling.glideKey))
     }
 
+    @MainActor
     func testRestingBeforeTheLiftReleasesWithoutAGlide() throws {
         let (view, _, scroll, _) = try make()
         view.scroll(scroll, toOffset: 2000, animated: false)
@@ -432,6 +445,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
         XCTAssertEqual(scroll.scrollOffset.y, lifted)
     }
 
+    @MainActor
     func testAShortRestBeforeTheLiftStillFlings() throws {
         let (view, _, scroll, _) = try make()
         view.scroll(scroll, toOffset: 2000, animated: false)
@@ -439,6 +453,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
         XCTAssertTrue(view.layerScrollMotion.glide.owned, "AppKit has no resting timeout shorter than 0.2 s")
     }
 
+    @MainActor
     func testAFlickIntoTheBottomBouncesOnTheElasticCurve() throws {
         let (view, _, scroll, _) = try make()
         let maxY = scroll.maxScrollOffset
@@ -460,6 +475,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
         XCTAssertFalse(motion.glide.owned)
     }
 
+    @MainActor
     func testAPullPastTheTopSpringsBackOnTheRenderServer() throws {
         let (view, _, scroll, layer) = try make()
         let motion = view.layerScrollMotion
@@ -491,6 +507,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
         XCTAssertEqual(scroll.scrollOffset.y, 0)
     }
 
+    @MainActor
     func testFlicksInARowTravelTheSameDistance() throws {
         let (view, _, scroll, _) = try make(rows: 3000)
         view.scroll(scroll, toOffset: 1000, animated: false)
@@ -505,6 +522,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
         for d in distances.dropFirst() { XCTAssertEqual(d, distances[0], accuracy: 1, "AppKit has no streak multiplier") }
     }
 
+    @MainActor
     func testAProgrammaticScrollOrAWheelStopsTheGlide() throws {
         let (view, _, scroll, layer) = try make()
         view.scroll(scroll, toOffset: 2000, animated: false)
@@ -524,6 +542,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
         XCTAssertFalse(motion.glide.owned, "a mouse wheel notch takes over")
     }
 
+    @MainActor
     func testAGlideFrozenByTheHostEndsTheLiveScroll() throws {
         let (view, _, scroll, layer) = try make()
         view.scroll(scroll, toOffset: 2000, animated: false)
@@ -542,6 +561,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
         XCTAssertEqual(live, [true, false], "the gesture is over, so the live scroll ends; a history that stays in its tracking state places every later message without motion")
     }
 
+    @MainActor
     func testAProgrammaticScrollDuringTheBounceEndsTheGlideAtTheTarget() throws {
         let (view, _, scroll, layer) = try make()
         let maxY = scroll.maxScrollOffset
@@ -558,6 +578,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
         XCTAssertEqual(scroll.scrollOffset.y, 500)
     }
 
+    @MainActor
     func testContentShiftedUnderTheGlideCarriesItsDestination() throws {
         let (view, _, scroll, layer) = try make(rows: 600)
         view.scroll(scroll, toOffset: 2000, animated: false)
@@ -573,6 +594,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
         XCTAssertEqual(scroll.scrollOffset.y, after, accuracy: 0.5)
     }
 
+    @MainActor
     func testAnInelasticEdgeStopsTheDragAndTheFling() throws {
         let (view, _, scroll, _) = try make(modifier: ".elastic(\"none\")")
         let motion = view.layerScrollMotion

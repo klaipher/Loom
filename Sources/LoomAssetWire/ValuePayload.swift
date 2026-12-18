@@ -1,7 +1,7 @@
 import Foundation
 import LoomWireBytes
 
-public indirect enum LoomAssetValue: Equatable {
+public indirect enum LoomAssetValue: Equatable, Sendable {
     case null
     case bool(Bool)
     case int(Int)
@@ -24,7 +24,7 @@ public indirect enum LoomAssetValue: Equatable {
 }
 
 public enum LoomAssetValuePayload {
-    public struct Limits {
+    public struct Limits: Sendable {
         public let inputBytes: Int
         public let nodes: Int
         public let depth: Int

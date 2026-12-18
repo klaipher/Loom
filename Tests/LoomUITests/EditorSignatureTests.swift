@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomTools
 
 final class EditorSignatureTests: XCTestCase {
+    @MainActor
     func testCaretSelectionReusesSignatureHelpAndManualRefreshStillResolves() throws {
         let source = #"VStack { Text("Example") }"#
         let suite = "EditorSignatureTests.\(UUID().uuidString)"

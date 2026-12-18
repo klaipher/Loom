@@ -7,7 +7,7 @@ public protocol LoomConsentSubject: AnyObject {
     var window: NSWindow? { get }
 }
 
-extension LoomEditorView: LoomConsentSubject {}
+extension LoomEditorView: @MainActor LoomConsentSubject {}
 
 public struct LoomPreviewStateSlot: Equatable {
     public let name: String
@@ -30,7 +30,7 @@ public struct LoomPreviewTreeRow: Equatable {
     public let flags: String
 }
 
-public final class LoomPreviewPane: NSView, LoomConsentSubject {
+public final class LoomPreviewPane: NSView, @MainActor LoomConsentSubject {
     public private(set) var configuration: LoomEditorConfiguration
     public private(set) var preview: LoomView?
     public private(set) var error: String?
@@ -95,9 +95,9 @@ public final class LoomPreviewPane: NSView, LoomConsentSubject {
                 return try EditorCompilation(text, prelude: config.prelude, libraries: config.context.libraries, trust: config.trust, modules: config.moduleResolver, sourceID: config.sourceID)
             }
         }
-        let work = DispatchWorkItem {
+        let work = DispatchWorkItem { [weak self] in
             let done = DispatchSemaphore(value: 0)
-            let thread = Thread {
+            let thread = Thread { [weak self] in
                 defer { done.signal() }
                 let result = autoreleasepool(invoking: compile)
                 DispatchQueue.main.async { [weak self] in

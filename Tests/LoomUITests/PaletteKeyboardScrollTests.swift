@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomTools
 
 final class PaletteKeyboardScrollTests: XCTestCase {
+    @MainActor
     func testWrappedSelectionBecomesVisible() throws {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 600), styleMask: [.borderless], backing: .buffered, defer: true)
         let palette = EditorPalettePanel()

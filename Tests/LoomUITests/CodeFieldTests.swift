@@ -37,6 +37,7 @@ final class CodeFieldTests: XCTestCase {
         return (window, view)
     }
 
+    @MainActor
     func field(_ view: LoomView) throws -> LoomCodeFieldView {
         let e = try XCTUnwrap(view.element(id: "code"))
         return try XCTUnwrap((view.nativeControl(for: e) as? LoomCodeFieldControl)?.field)
@@ -72,6 +73,7 @@ final class CodeFieldTests: XCTestCase {
         f.layer?.sublayers ?? []
     }
 
+    @MainActor
     func testCellsUseTheLegacyGeometry() throws {
         let (w, view) = try make(count: 6, code: "12")
         let f = try field(view)
@@ -93,6 +95,7 @@ final class CodeFieldTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testFocusBordersTheFirstEmptyCellAndLockingClearsIt() throws {
         let (w, view) = try make(code: "12")
         let f = try field(view)
@@ -108,6 +111,7 @@ final class CodeFieldTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testTypingFillsCellsMovesRightAndSubmitsOnTheLastCell() throws {
         let (w, view) = try make(count: 4)
         let f = try field(view)
@@ -130,6 +134,7 @@ final class CodeFieldTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testLastCellMovesToTheFirstEmptyCell() throws {
         let (w, view) = try make(count: 4)
         let f = try field(view)
@@ -140,6 +145,7 @@ final class CodeFieldTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testDeleteClearsAndMovesLeft() throws {
         let (w, view) = try make(count: 4, code: "123")
         let f = try field(view)
@@ -158,6 +164,7 @@ final class CodeFieldTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testTabAndArrowsWrapAndTabFromTheLastFullCellSubmits() throws {
         let (w, view) = try make(count: 3, code: "12")
         let f = try field(view)
@@ -179,6 +186,7 @@ final class CodeFieldTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testReturnSubmitsOrShakesTheFirstEmptyCell() throws {
         let (w, view) = try make(count: 4, code: "12")
         let f = try field(view)
@@ -195,6 +203,7 @@ final class CodeFieldTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testNonDigitShakesTheCell() throws {
         let (w, view) = try make()
         let f = try field(view)
@@ -205,6 +214,7 @@ final class CodeFieldTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testLockedIgnoresKeys() throws {
         let (w, view) = try make(locked: true)
         let f = try field(view)
@@ -217,6 +227,7 @@ final class CodeFieldTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testPasteFillsAndSubmitsOnce() throws {
         let (w, view) = try make(count: 5)
         let f = try field(view)
@@ -232,6 +243,7 @@ final class CodeFieldTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testTheBindingClearsAndFillsTheCells() throws {
         let (w, view) = try make(count: 4, code: "1234")
         let f = try field(view)
@@ -249,6 +261,7 @@ final class CodeFieldTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testShakeMovesTheWholeField() throws {
         let (w, view) = try make()
         let f = try field(view)
@@ -263,6 +276,7 @@ final class CodeFieldTests: XCTestCase {
         w.close()
     }
 
+    @MainActor
     func testVoiceOverCells() throws {
         let (w, view) = try make(count: 3, code: "7")
         let f = try field(view)

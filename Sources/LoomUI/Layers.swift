@@ -1,7 +1,7 @@
 import AppKit
 import LoomCore
 
-final class LoomActionlessDelegate: NSObject, CALayerDelegate {
+final class LoomActionlessDelegate: NSObject, CALayerDelegate, Sendable {
     static let shared = LoomActionlessDelegate()
 
     func action(for layer: CALayer, forKey event: String) -> CAAction? {
@@ -435,11 +435,9 @@ final class TextRasterizer {
 
     func beginSync() { syncDepth += 1 }
 
-    func endSync() { endSync(useRasterWorkers: false) }
+    func endThemeSync() { endSync() }
 
-    func endThemeSync() { endSync(useRasterWorkers: true) }
-
-    @inline(__always) private func endSync(useRasterWorkers: Bool) {
+    func endSync() {
         syncDepth -= 1
         guard syncDepth == 0, !syncJobs.isEmpty else { return }
         var taken: [Job] = []
@@ -458,17 +456,9 @@ final class TextRasterizer {
                 first.append(i)
             }
         }
-        let images: [CGImage?]
-        if useRasterWorkers, first.count >= 8 {
-            images = LoomParallel.mapOnWorkers(first.count, queue: queue) { [first] k in
-                let j = jobs[first[k]]
-                return TextRasterizer.raster(j.plan, box: j.box, color: j.color, scale: j.scale)
-            }
-        } else {
-            images = LoomParallel.map(first.count) { k in
-                let j = jobs[first[k]]
-                return TextRasterizer.raster(j.plan, box: j.box, color: j.color, scale: j.scale)
-            }
+        let images: [CGImage?] = LoomParallel.map(first.count) { k in
+            let j = jobs[first[k]]
+            return TextRasterizer.raster(j.plan, box: j.box, color: j.color, scale: j.scale)
         }
         for (k, i) in first.enumerated() {
             if let image = images[k] { store(jobs[i].plan.key, image, box: jobs[i].box) }

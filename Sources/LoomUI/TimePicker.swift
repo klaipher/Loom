@@ -59,7 +59,8 @@ extension LoomView {
     }
 }
 
-final class LoomTimePickerControl: LoomNativeTextInput {
+@MainActor
+final class LoomTimePickerControl: @MainActor LoomNativeTextInput {
     let picker: LoomTimePickerView
     private let changed: (Value) -> Void
     var onSubmit: ((String) -> Void)?

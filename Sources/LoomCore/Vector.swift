@@ -1,6 +1,6 @@
 import CoreGraphics
 
-public struct VectorLimits: Hashable {
+public struct VectorLimits: Hashable, Sendable {
     public var maxNodes: Int
     public var maxPoints: Int
     public var maxStops: Int

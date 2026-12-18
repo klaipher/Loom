@@ -2,8 +2,8 @@ import AVFoundation
 import LoomAudioPayload
 import LoomCore
 
-public final class LoomAudioClip {
-    enum Storage {
+public final class LoomAudioClip: Sendable {
+    enum Storage: Sendable {
         case floats([Float])
         case pcm(LoomAudioPCM)
     }
@@ -109,19 +109,65 @@ public final class LoomAudioClip {
 }
 
 public enum LoomAudioLibrary {
-    struct Key: Hashable {
+    struct Key: Hashable, Sendable {
         let scope: String
         let name: String
     }
 
-    private static var registered: [String: LoomAudioClip] = [:]
-    private static var registeredPayloads: [String: Data] = [:]
-    private static var cache: [Key: LoomAudioClip] = [:]
-    private static var order: [Key] = []
-    private static var cachedBytes = 0
-    private static var referencedBytes = 0
-    private static var scopeHolds: [String: Int] = [:]
-    private static var pressure: DispatchSourceMemoryPressure?
+    private final class Payload: Sendable {
+        let data: Data
+
+        init(_ data: Data) {
+            self.data = data
+        }
+    }
+
+    private struct Registry: Sendable {
+        var clips: [String: LoomAudioClip] = [:]
+        var payloads: [String: Payload] = [:]
+    }
+
+    private struct Cache: Sendable {
+        var cache: [Key: LoomAudioClip] = [:]
+        var order: [Key] = []
+        var cachedBytes = 0
+        var referencedBytes = 0
+        var scopeHolds: [String: Int] = [:]
+
+        mutating func evict(scope: String) {
+            guard cache.keys.contains(where: { $0.scope == scope }) else { return }
+            order.removeAll { $0.scope == scope }
+            for key in Array(cache.keys) where key.scope == scope {
+                if let removed = cache.removeValue(forKey: key) { forget(removed) }
+            }
+        }
+
+        private mutating func forget(_ clip: LoomAudioClip) {
+            cachedBytes = max(0, cachedBytes - clip.ownedByteCost)
+            referencedBytes = max(0, referencedBytes - clip.referencedByteCost)
+        }
+
+        mutating func store(_ key: Key, _ clip: LoomAudioClip) {
+            guard persistentScopes.contains(key.scope) || scopeHolds[key.scope] != nil else { return }
+            let owned = clip.ownedByteCost, referenced = clip.referencedByteCost
+            guard owned <= maxCachedBytes, referenced <= maxReferencedBytes else { return }
+            while cachedBytes + owned > maxCachedBytes || referencedBytes + referenced > maxReferencedBytes, !order.isEmpty {
+                let old = order.removeFirst()
+                if let removed = cache.removeValue(forKey: old) { forget(removed) }
+            }
+            if let replaced = cache[key] {
+                forget(replaced)
+                order.removeAll { $0 == key }
+            }
+            cache[key] = clip
+            order.append(key)
+            cachedBytes += owned
+            referencedBytes += referenced
+        }
+    }
+
+    private static let registry = loomLocked(Registry())
+    private static let clips = loomLocked(Cache())
     static let maxCachedBytes = 24 << 20
     static let maxReferencedBytes = 128 << 20
     static let syncBuildBytes = 384 << 10
@@ -138,67 +184,83 @@ public enum LoomAudioLibrary {
     }
 
     public static func register(name: String, clip: LoomAudioClip) {
-        registered[name] = clip
+        registry.update {
+            $0.clips[name] = clip
+            $0.payloads[name] = nil
+        }
     }
 
     public static func registerPayload(name: String, data: Data) {
-        registeredPayloads[name] = data
-        registered[name] = nil
+        registry.update {
+            $0.payloads[name] = Payload(data)
+            $0.clips[name] = nil
+        }
     }
 
     public static func unregister(name: String) {
-        registered[name] = nil
-        registeredPayloads[name] = nil
+        registry.update {
+            $0.clips[name] = nil
+            $0.payloads[name] = nil
+        }
     }
 
     public static func registeredClip(_ name: String) -> LoomAudioClip? {
-        if let c = registered[name] { return c }
-        guard let data = registeredPayloads[name], let clip = try? LoomAudioClip(name: name, data: data, limits: .standard) else { return nil }
-        registered[name] = clip
-        return clip
+        registeredClip(name) { try? LoomAudioClip(name: name, data: $0, limits: .standard) }
+    }
+
+    static func registeredClip(_ name: String, decode: (Data) -> LoomAudioClip?) -> LoomAudioClip? {
+        let (clip, payload) = registry.read { ($0.clips[name], $0.payloads[name]) }
+        if let clip { return clip }
+        guard let payload, let decoded = decode(payload.data) else { return nil }
+        return registry.update { state in
+            if let current = state.clips[name] { return current }
+            guard let active = state.payloads[name] else { return nil }
+            if active === payload { state.clips[name] = decoded }
+            return decoded
+        }
     }
 
     public static func hasRegistered(_ name: String) -> Bool {
-        registered[name] != nil || registeredPayloads[name] != nil
+        registry.read { $0.clips[name] != nil || $0.payloads[name] != nil }
     }
 
-    public static var cachedByteCount: Int { cachedBytes }
+    public static var cachedByteCount: Int { clips.read { $0.cachedBytes } }
 
-    public static var cachedReferencedByteCount: Int { referencedBytes }
+    public static var cachedReferencedByteCount: Int { clips.read { $0.referencedBytes } }
 
-    public static var cachedClipCount: Int { cache.count }
+    public static var cachedClipCount: Int { clips.read { $0.cache.count } }
 
     public static func clearCache() {
-        cache.removeAll()
-        order.removeAll()
-        cachedBytes = 0
-        referencedBytes = 0
+        clips.update { state in
+            state.cache.removeAll()
+            state.order.removeAll()
+            state.cachedBytes = 0
+            state.referencedBytes = 0
+        }
     }
 
     public static func hold(scope: String) {
-        scopeHolds[scope, default: 0] += 1
+        clips.update { $0.scopeHolds[scope, default: 0] += 1 }
     }
 
     public static func release(scope: String) {
-        guard let n = scopeHolds[scope] else { return }
-        if n > 1 {
-            scopeHolds[scope] = n - 1
-            return
+        clips.update { state in
+            guard let count = state.scopeHolds[scope] else { return }
+            if count > 1 {
+                state.scopeHolds[scope] = count - 1
+                return
+            }
+            state.scopeHolds[scope] = nil
+            state.evict(scope: scope)
         }
-        scopeHolds[scope] = nil
-        evict(scope: scope)
     }
 
     public static func evict(scope: String) {
-        guard cache.keys.contains(where: { $0.scope == scope }) else { return }
-        order.removeAll { $0.scope == scope }
-        for key in Array(cache.keys) where key.scope == scope {
-            if let removed = cache.removeValue(forKey: key) { forget(removed) }
-        }
+        clips.update { $0.evict(scope: scope) }
     }
 
     static func cached(scope: String, name: String) -> LoomAudioClip? {
-        cache[Key(scope: scope, name: name)]
+        clips.read { $0.cache[Key(scope: scope, name: name)] }
     }
 
     static func load(scope: String, name: String, data: Data, limits: LoomAudioLimits, completion: @escaping (LoomAudioClip?) -> Void) {
@@ -206,9 +268,9 @@ public enum LoomAudioLibrary {
               async: data.count > syncBuildBytes, completion: completion)
     }
 
-    static func build(scope: String, name: String, make: @escaping () -> LoomAudioClip?, async: Bool, completion: @escaping (LoomAudioClip?) -> Void) {
+    static func build(scope: String, name: String, make: @escaping @Sendable () -> LoomAudioClip?, async: Bool, completion: @escaping (LoomAudioClip?) -> Void) {
         let key = Key(scope: scope, name: name)
-        if let c = cache[key] {
+        if let c = cached(scope: scope, name: name) {
             completion(c)
             return
         }
@@ -233,35 +295,19 @@ public enum LoomAudioLibrary {
         }
     }
 
-    private static func forget(_ clip: LoomAudioClip) {
-        cachedBytes = max(0, cachedBytes - clip.ownedByteCost)
-        referencedBytes = max(0, referencedBytes - clip.referencedByteCost)
-    }
-
     private static func store(_ key: Key, _ clip: LoomAudioClip) {
-        guard persistentScopes.contains(key.scope) || scopeHolds[key.scope] != nil else { return }
-        let owned = clip.ownedByteCost, referenced = clip.referencedByteCost
-        guard owned <= maxCachedBytes, referenced <= maxReferencedBytes else { return }
-        watchMemoryPressure()
-        while cachedBytes + owned > maxCachedBytes || referencedBytes + referenced > maxReferencedBytes, !order.isEmpty {
-            let old = order.removeFirst()
-            if let removed = cache.removeValue(forKey: old) { forget(removed) }
-        }
-        if let replaced = cache[key] {
-            forget(replaced)
-            order.removeAll { $0 == key }
-        }
-        cache[key] = clip
-        order.append(key)
-        cachedBytes += owned
-        referencedBytes += referenced
+        _ = monitor
+        clips.update { $0.store(key, clip) }
     }
 
-    private static func watchMemoryPressure() {
-        guard pressure == nil else { return }
+    private static let monitor: Void = {
+        DispatchQueue.main.async { _ = pressure }
+    }()
+
+    @MainActor private static let pressure: DispatchSourceMemoryPressure = {
         let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .main)
         source.setEventHandler { clearCache() }
-        pressure = source
         source.resume()
-    }
+        return source
+    }()
 }

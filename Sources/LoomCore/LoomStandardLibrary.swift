@@ -165,7 +165,12 @@ public enum LoomStandardLibrary {
     public static var scopedPluginQueries: [String: ([Value], AnyObject?) -> Value] = [:]
     public static var pluginSources: [String: ([Value], LoomCall, @escaping (Value) -> Void) -> () -> Void] = [:]
 
-    public static var reduceMotionOverride: Bool?
+    private static let motionOverride = loomLocked(Bool?.none)
+
+    public static var reduceMotionOverride: Bool? {
+        get { motionOverride.read { $0 } }
+        set { motionOverride.update { $0 = newValue } }
+    }
 
     static var reduceMotion: Bool {
         if let o = reduceMotionOverride { return o }
@@ -197,12 +202,7 @@ public enum LoomStandardLibrary {
         calendar.timeZone = utcTimeZone
         return calendar
     }()
-    private static var cachedLocalTimeZone: TimeZone = .current
-    private static var localCalendar: Calendar = {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = cachedLocalTimeZone
-        return calendar
-    }()
+    private static let localCalendar = loomLocked(Calendar(identifier: .gregorian))
 
     static let grouping: NumberFormatter = {
         let f = NumberFormatter()
@@ -369,20 +369,18 @@ public enum LoomStandardLibrary {
     private static func formatDateParts(_ date: Date, utc: Bool) -> Value {
         let components: DateComponents
         let offset: Int
-        formatLock.lock()
+        let fields: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second, .weekday]
         if utc {
-            components = utcCalendar.dateComponents([.year, .month, .day, .hour, .minute, .second, .weekday], from: date)
+            components = utcCalendar.dateComponents(fields, from: date)
             offset = 0
         } else {
-            let tz = TimeZone.current
-            if cachedLocalTimeZone != tz {
-                cachedLocalTimeZone = tz
-                localCalendar.timeZone = tz
+            let zone = TimeZone.current
+            components = localCalendar.update { calendar in
+                if calendar.timeZone != zone { calendar.timeZone = zone }
+                return calendar.dateComponents(fields, from: date)
             }
-            components = localCalendar.dateComponents([.year, .month, .day, .hour, .minute, .second, .weekday], from: date)
-            offset = tz.secondsFromGMT(for: date)
+            offset = zone.secondsFromGMT(for: date)
         }
-        formatLock.unlock()
         return .record([
             "year": .int(components.year ?? 1970),
             "month": .int(components.month ?? 1),

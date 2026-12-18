@@ -407,6 +407,7 @@ final class FramePacingTests: XCTestCase {
         return try XCTUnwrap(NSEvent(cgEvent: cg))
     }
 
+    @MainActor
     func testScrolledDistanceDoesNotDependOnTheTickRate() throws {
         guard #available(macOS 14.0, *) else { return }
         var distances: [CGFloat] = []
