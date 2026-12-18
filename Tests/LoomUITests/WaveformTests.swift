@@ -4,15 +4,8 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class WaveformTests: XCTestCase {
-    private var windows: [NSWindow] = []
-
-    override func tearDown() {
-        windows.forEach { $0.close() }
-        windows = []
-        super.tearDown()
-    }
-
     private static let source = """
     state peaks = []
     state lo = 0
@@ -29,7 +22,7 @@ final class WaveformTests: XCTestCase {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 30, height: 20), styleMask: [.borderless], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.runtime.set("peaks", .list((0 ..< 10).map { .double($0 % 2 == 0 ? 1 : 0.5) }))
         view.runtime.set("lo", .double(6))
         view.runtime.set("hi", .double(24))

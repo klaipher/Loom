@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class VariableBlurTests: XCTestCase {
     private func render(_ source: String) throws -> (LoomView, NSWindow) {
         let doc = try Document(data: LoomCompiler.compile(source).encoded())
@@ -61,6 +62,7 @@ final class VariableBlurTests: XCTestCase {
     }
 }
 
+@MainActor
 final class GlassAncestorPressTests: XCTestCase {
     private func root(_ source: String) throws -> Element {
         let doc = try Document(data: LoomCompiler.compile(source).encoded())
@@ -95,6 +97,7 @@ final class GlassAncestorPressTests: XCTestCase {
     }
 }
 
+@MainActor
 final class BounceScaleTests: XCTestCase {
     func testBounceStartsAtTheGivenScale() throws {
         let doc = try Document(data: LoomCompiler.compile("""

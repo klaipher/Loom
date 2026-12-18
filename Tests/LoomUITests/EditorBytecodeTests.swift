@@ -3,6 +3,7 @@ import LoomUI
 import XCTest
 @testable import LoomTools
 
+@MainActor
 final class EditorBytecodeTests: XCTestCase {
     func testBytecodeRefreshesAfterCompilationAndResetsSelectionOnReopen() throws {
         LoomCompilation.useInProcessCompiler()

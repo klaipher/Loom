@@ -2,6 +2,7 @@ import AppKit
 import XCTest
 @testable import LoomUI
 
+@MainActor
 final class NavigationTests: XCTestCase {
     func page() -> NSView {
         let view = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))

@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class ResizeStateTests: XCTestCase {
     private func makeView(_ source: String) throws -> LoomView {
         LoomView(document: try LoomCompiler.compile(source), frame: NSRect(x: 0, y: 0, width: 300, height: 400))

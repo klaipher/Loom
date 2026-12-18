@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class StoryRingTests: XCTestCase {
     static let behaviors = [
         "1. StoryRing takes only labelled values from its vocabulary, once each, and stores them as one storyRing record",
@@ -21,14 +22,6 @@ final class StoryRingTests: XCTestCase {
         "13. The story viewer opens from the avatar inside the ring, never the ring: interactionView(id:) on the avatar gives the inset photo rect, and holding it hides the avatar while the ring stays",
     ]
 
-    private var windows: [NSWindow] = []
-
-    override func tearDown() {
-        windows.forEach { $0.close() }
-        windows = []
-        super.tearDown()
-    }
-
     private static let source = """
     state ring = ["count": 2, "unseen": 1, "loading": false]
     ZStack(alignment: .topLeading) {
@@ -42,7 +35,7 @@ final class StoryRingTests: XCTestCase {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 120, height: 120), styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.updateNow()
         CATransaction.flush()
         let element = try XCTUnwrap(view.element(withId: "ring"))
@@ -209,7 +202,7 @@ final class StoryRingTests: XCTestCase {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 120, height: 120), styleMask: [.borderless], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.updateNow()
         CATransaction.flush()
         let proxy = try XCTUnwrap(view.interactionView(id: "avatar") as? LoomInteractionView, Self.behaviors[12])

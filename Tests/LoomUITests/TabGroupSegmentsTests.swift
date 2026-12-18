@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class TabGroupSegmentsTests: XCTestCase {
     private func makeView(overlapping: Bool, hidden: Bool = false) throws -> LoomView {
         let titles = overlapping

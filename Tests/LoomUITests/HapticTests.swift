@@ -14,14 +14,14 @@ private final class RecordingHapticPerformer: LoomHapticPerformer {
     var kinds: [LoomHapticKind] { played.map(\.0) }
 }
 
+@MainActor
 final class HapticTests: XCTestCase {
     private var performer = RecordingHapticPerformer()
     private var scheduled: [(Double, () -> Void)] = []
     private var savedPerformer: LoomHapticPerformer?
     private var savedSchedule: ((Double, @escaping () -> Void) -> Void)?
 
-    override func setUp() {
-        super.setUp()
+    private func prepareHaptic() {
         performer = RecordingHapticPerformer()
         scheduled = []
         savedPerformer = LoomHaptics.performer
@@ -29,13 +29,11 @@ final class HapticTests: XCTestCase {
         LoomHaptics.performer = performer
         LoomHaptics.schedule = { [unowned self] delay, work in self.scheduled.append((delay, work)) }
         LoomHaptics.presentedOverride = true
-    }
-
-    override func tearDown() {
-        if let savedPerformer { LoomHaptics.performer = savedPerformer }
-        if let savedSchedule { LoomHaptics.schedule = savedSchedule }
-        LoomHaptics.presentedOverride = nil
-        super.tearDown()
+        addTeardownBlock { [self] in
+            if let savedPerformer { LoomHaptics.performer = savedPerformer }
+            if let savedSchedule { LoomHaptics.schedule = savedSchedule }
+            LoomHaptics.presentedOverride = nil
+        }
     }
 
     private let source = """
@@ -61,6 +59,7 @@ final class HapticTests: XCTestCase {
     }
 
     func testTapsPlayTheirKindOnlyFromAUserAction() throws {
+        prepareHaptic()
         let view = try make()
         view.handle("tap", [.string("levelChange")])
         XCTAssertTrue(performer.played.isEmpty, "an untrusted document gets no haptic without a click, key or command")
@@ -76,6 +75,7 @@ final class HapticTests: XCTestCase {
     }
 
     func testAFollowUpEventInsideTheWindowIsAdmitted() throws {
+        prepareHaptic()
         let view = try make()
         view.handle("tap", [.string("generic")], directInput: true)
         view.handle("tap", [.string("levelChange")])
@@ -83,6 +83,7 @@ final class HapticTests: XCTestCase {
     }
 
     func testCallsPerActionAndTapsPerSecondAreCapped() throws {
+        prepareHaptic()
         let view = try make()
         view.handle("burst", [.int(10)], directInput: true)
         XCTAssertEqual(performer.played.count, LoomHapticBudget.plugin.callsPerAction)
@@ -94,6 +95,7 @@ final class HapticTests: XCTestCase {
     }
 
     func testAppDocumentsNeedNoUserAction() throws {
+        prepareHaptic()
         let view = try make(trust: .app)
         view.handle("burst", [.int(40)])
         XCTAssertEqual(performer.played.count, LoomHapticBudget.app.tapsPerSecond)
@@ -104,6 +106,7 @@ final class HapticTests: XCTestCase {
     }
 
     func testNothingPlaysWhileTheViewIsNotPresented() throws {
+        prepareHaptic()
         let view = try make()
         LoomHaptics.presentedOverride = nil
         view.handle("tap", [.string("generic")], directInput: true)
@@ -113,6 +116,7 @@ final class HapticTests: XCTestCase {
     }
 
     func testPatternsAreSpacedCappedAndReplaced() throws {
+        prepareHaptic()
         let view = try make()
         view.handle("rhythm", [.list([.string("generic"), .int(40), .string("alignment"), .string("levelChange")])], directInput: true)
         XCTAssertEqual(performer.kinds, [.generic])
@@ -131,6 +135,7 @@ final class HapticTests: XCTestCase {
     }
 
     func testPatternStepsAreBounded() {
+        prepareHaptic()
         let budget = LoomHapticBudget.plugin
         let long = LoomHapticGate.steps(.list((0..<20).flatMap { _ in [Value.string("generic"), .int(30)] }), budget: budget)
         XCTAssertEqual(long.count, budget.patternTaps)
@@ -144,6 +149,7 @@ final class HapticTests: XCTestCase {
     }
 
     func testTheGateWindowFollowsTheLastUserAction() {
+        prepareHaptic()
         var gate = LoomHapticGate(budget: .plugin)
         XCTAssertFalse(gate.admitCall(directInput: false, actions: 0, actionAge: 0), "no user action yet")
         XCTAssertTrue(gate.admitCall(directInput: false, actions: 1, actionAge: 1.5))

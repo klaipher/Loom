@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class NestedCullingTests: XCTestCase {
     func makeView(_ source: String, height: CGFloat = 600) throws -> LoomView {
         let doc = try LoomCompiler.compile(source)

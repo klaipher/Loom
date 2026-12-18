@@ -2,6 +2,7 @@ import AppKit
 import XCTest
 @testable import LoomUI
 
+@MainActor
 final class MediaScrollDocumentOrderTests: XCTestCase {
     private func assertStack(_ document: LoomMediaScrollContainer.Document, overlay: NSView, raised: NSView, top: NSView, media: [NSView], file: StaticString = #filePath, line: UInt = #line) {
         let views = document.subviews

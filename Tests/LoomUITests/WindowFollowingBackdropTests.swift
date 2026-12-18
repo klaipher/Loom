@@ -4,15 +4,8 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class WindowFollowingBackdropTests: XCTestCase {
-    private var windows: [NSWindow] = []
-
-    override func tearDown() {
-        windows.forEach { $0.contentView = nil; $0.close() }
-        windows = []
-        super.tearDown()
-    }
-
     private func makeView(_ modifier: String, material: String = "light") throws -> (view: LoomView, window: NSWindow) {
         let source = "VStack { ZStack {}.frame(width: 100, height: 40).backdrop(material: \"\(material)\"\(modifier)).id(\"m\") }"
         let view = LoomView(document: try LoomCompiler.compile(source), frame: NSRect(x: 0, y: 0, width: 200, height: 100))
@@ -20,7 +13,10 @@ final class WindowFollowingBackdropTests: XCTestCase {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 100), styleMask: [.titled], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock {
+            window.contentView = nil
+            window.close()
+        }
         view.updateNow()
         return (view, window)
     }
@@ -133,7 +129,10 @@ final class WindowFollowingBackdropTests: XCTestCase {
         XCTAssertTrue(view.renderer.windowInactive)
         let borderless = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 100), styleMask: [.borderless], backing: .buffered, defer: true)
         borderless.isReleasedWhenClosed = false
-        windows.append(borderless)
+        addTeardownBlock {
+            borderless.contentView = nil
+            borderless.close()
+        }
         borderless.contentView = view
         view.syncWindowMaterials()
         XCTAssertFalse(view.renderer.windowInactive)

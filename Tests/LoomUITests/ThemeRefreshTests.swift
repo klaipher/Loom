@@ -4,13 +4,15 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class ThemeRefreshTests: XCTestCase {
     private var windows: [NSWindow] = []
 
-    override func tearDown() {
-        windows.forEach { $0.close() }
-        windows = []
-        super.tearDown()
+    private func prepareThemeRefresh() {
+        addTeardownBlock { [self] in
+            windows.forEach { $0.close() }
+            windows = []
+        }
     }
 
     private final class Probe {
@@ -80,6 +82,7 @@ final class ThemeRefreshTests: XCTestCase {
     }
 
     func testAReplyAfterAThemeSwitchReachesTheScreen() throws {
+        prepareThemeRefresh()
         let probe = Probe()
         let view = try makeView(probe)
         view.handle("ask")
@@ -96,6 +99,7 @@ final class ThemeRefreshTests: XCTestCase {
     }
 
     func testSourcesKeepRunningAndStateSurvives() throws {
+        prepareThemeRefresh()
         let probe = Probe()
         let view = try makeView(probe)
         probe.push?(.int(3))
@@ -116,6 +120,7 @@ final class ThemeRefreshTests: XCTestCase {
     }
 
     func testLanguageChangeReevaluatesText() throws {
+        prepareThemeRefresh()
         let probe = Probe()
         let view = try makeView(probe)
         XCTAssertEqual(texts(view).first, "Title")
@@ -125,6 +130,7 @@ final class ThemeRefreshTests: XCTestCase {
     }
 
     func testNewCapabilitiesAreAdoptedWithoutAThemeChange() throws {
+        prepareThemeRefresh()
         let probe = Probe()
         let doc = try Document(data: LoomCompiler.compile(source, libraries: libraries(probe), trust: .app).encoded())
         let view = LoomView(document: doc, context: LoomUIContext(theme: .light, localize: { $0 }), frame: NSRect(x: 0, y: 0, width: 300, height: 320))
@@ -148,6 +154,7 @@ final class ThemeRefreshTests: XCTestCase {
     }
 
     func testSwitchedScreenLooksLikeAFreshOpenInTheNewTheme() throws {
+        prepareThemeRefresh()
         let probe = Probe()
         let switched = try makeView(probe, theme: .light)
         switched.update(context: context(.dark, libraries(probe)))
@@ -160,6 +167,7 @@ final class ThemeRefreshTests: XCTestCase {
     }
 
     func testViewAndProbeAreFreedAfterSwitches() throws {
+        prepareThemeRefresh()
         weak var weakView: LoomView?
         weak var weakRuntime: LoomRuntime?
         let probe = Probe()
@@ -182,6 +190,7 @@ final class ThemeRefreshTests: XCTestCase {
         XCTAssertEqual(probe.cancels, 1, "the source ends with the view")
     }
     func testInstalledLibrariesReplaceEvenTheSameFunctions() throws {
+        prepareThemeRefresh()
         let first = Probe(), second = Probe()
         let view = try makeView(first)
         XCTAssertEqual(first.subscriptions, 1)
@@ -193,13 +202,15 @@ final class ThemeRefreshTests: XCTestCase {
         XCTAssertEqual(first.pending.count, 0)
     }
 
-    private final class FakeControl: LoomNativeControl {
+    @MainActor
+    private final class FakeControl: @MainActor LoomNativeControl {
         let view = NSView()
         var themes: [Bool] = []
         func update(_ element: Element, theme: LoomTheme, animated: Bool) { themes.append(theme.isDark) }
     }
 
     func testNativeControlsAreRebuiltInTheNewThemeAcrossASwitch() throws {
+        prepareThemeRefresh()
         let probe = Probe()
         var made: [FakeControl] = []
         func ctx(_ theme: LoomTheme) -> LoomUIContext {

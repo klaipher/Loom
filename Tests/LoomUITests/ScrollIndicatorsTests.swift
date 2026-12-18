@@ -4,18 +4,16 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class ScrollIndicatorsTests: XCTestCase {
     private var ignoredOcclusion = false
 
-    override func setUp() {
-        super.setUp()
+    private func prepareScrollIndicators() {
         ignoredOcclusion = LoomView.framesIgnoreOcclusion
         LoomView.framesIgnoreOcclusion = true
-    }
-
-    override func tearDown() {
-        LoomView.framesIgnoreOcclusion = ignoredOcclusion
-        super.tearDown()
+        addTeardownBlock { [self] in
+            LoomView.framesIgnoreOcclusion = ignoredOcclusion
+        }
     }
 
     private func make(_ modifier: String) throws -> (LoomView, NSWindow) {
@@ -36,6 +34,7 @@ final class ScrollIndicatorsTests: XCTestCase {
 
     @MainActor
     func testIndicatorsAreOnByDefault() throws {
+        prepareScrollIndicators()
         let (view, window) = try make("")
         defer { window.close() }
         let scroll = try XCTUnwrap(view.firstScroll())
@@ -50,6 +49,7 @@ final class ScrollIndicatorsTests: XCTestCase {
 
     @MainActor
     func testAHiddenIndicatorIsNeitherDrawnNorHit() throws {
+        prepareScrollIndicators()
         let (view, window) = try make(".scrollIndicators(false)")
         defer { window.close() }
         let scroll = try XCTUnwrap(view.firstScroll())
@@ -69,6 +69,7 @@ final class ScrollIndicatorsTests: XCTestCase {
     }
 
     func testTheIndicatorFollowsAStateToggle() throws {
+        prepareScrollIndicators()
         let source = """
         state shown = true
         ScrollView {

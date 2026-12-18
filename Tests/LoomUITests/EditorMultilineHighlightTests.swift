@@ -3,6 +3,7 @@ import LoomUI
 import XCTest
 @testable import LoomTools
 
+@MainActor
 final class EditorMultilineHighlightTests: XCTestCase {
     func testEditingMultilineContentKeepsFullSourceHighlight() throws {
         let source = #"""

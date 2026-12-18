@@ -4,7 +4,8 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
-private final class FollowRow: LoomNativeControl {
+@MainActor
+private final class FollowRow: @MainActor LoomNativeControl {
     let view = NSView()
     private(set) var updateCount = 0
 
@@ -19,15 +20,8 @@ private final class HostedFollowRow: LoomHostedLayer {
     func update(_ element: Element, size: CGSize, scale: CGFloat, space: CGColorSpace, theme: LoomTheme) {}
 }
 
+@MainActor
 final class MediaFollowsScrollTests: XCTestCase {
-    private var windows: [NSWindow] = []
-
-    override func tearDown() {
-        windows.forEach { $0.close() }
-        windows = []
-        super.tearDown()
-    }
-
     private func makeView(follow: Bool, native: Bool, wrapped: Bool = false, tallRow: Int? = nil, hosted: Bool = false,
                           rowModifier: String = "", loopModifier: String = "", states: String = "") throws -> LoomView {
         let height = tallRow.map { "r == \($0) ? 100 : rowHeight" } ?? "rowHeight"
@@ -52,7 +46,7 @@ final class MediaFollowsScrollTests: XCTestCase {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 400), styleMask: [.borderless], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.runtime.set("rows", .list((1...40).map { .int($0) }))
         view.updateNow()
         CATransaction.flush()
@@ -563,7 +557,7 @@ final class MediaFollowsScrollTests: XCTestCase {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 400), styleMask: [.borderless], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.runtime.set("rows", .list((1...40).map { .int($0) }))
         view.updateNow()
         CATransaction.flush()

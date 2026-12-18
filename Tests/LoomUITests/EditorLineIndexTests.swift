@@ -3,6 +3,7 @@ import LoomUI
 import XCTest
 @testable import LoomTools
 
+@MainActor
 final class EditorLineIndexTests: XCTestCase {
     func testFormatKeepsCaretOnIndentedLine() throws {
         for separator in ["\n", "\r\n"] {

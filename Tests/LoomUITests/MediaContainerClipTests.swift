@@ -4,21 +4,15 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
-private final class ClipRow: LoomNativeControl {
+@MainActor
+private final class ClipRow: @MainActor LoomNativeControl {
     let view = NSView()
 
     func update(_ element: Element, theme: LoomTheme, animated: Bool) {}
 }
 
+@MainActor
 final class MediaContainerClipTests: XCTestCase {
-    private var windows: [NSWindow] = []
-
-    override func tearDown() {
-        windows.forEach { $0.close() }
-        windows = []
-        super.tearDown()
-    }
-
     private func makeView() throws -> LoomView {
         let doc = try LoomCompiler.compile(#"""
         HStack(spacing: 0, alignment: .top) {
@@ -39,7 +33,7 @@ final class MediaContainerClipTests: XCTestCase {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 400), styleMask: [.borderless], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.updateNow()
         CATransaction.flush()
         return view

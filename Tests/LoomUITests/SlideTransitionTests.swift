@@ -4,7 +4,8 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
-private final class SlideMedia: LoomNativeControl {
+@MainActor
+private final class SlideMedia: @MainActor LoomNativeControl {
     let view: NSView = {
         let view = NSView()
         view.wantsLayer = true
@@ -13,6 +14,7 @@ private final class SlideMedia: LoomNativeControl {
     func update(_ element: Element, theme: LoomTheme, animated: Bool) {}
 }
 
+@MainActor
 final class SlideTransitionTests: XCTestCase {
     static let behaviors = [
         "1. slideRight enters a hosted view from its own width on the right, additively, with no fade",
@@ -25,14 +27,6 @@ final class SlideTransitionTests: XCTestCase {
     ]
 
     private var made: [String: SlideMedia] = [:]
-    private var windows: [NSWindow] = []
-
-    override func tearDown() {
-        windows.forEach { $0.close() }
-        windows = []
-        super.tearDown()
-    }
-
     private func view(_ transition: String, drawn: Bool = false) throws -> LoomView {
         let body = drawn
             ? "Rect().background(\"#ff0000\").frame(width: 120, height: 80).transition(\"\(transition)\").id(\"page\")"
@@ -53,7 +47,7 @@ final class SlideTransitionTests: XCTestCase {
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.updateNow()
         return view
     }
@@ -184,7 +178,7 @@ final class SlideTransitionTests: XCTestCase {
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.updateNow()
         open(view)
         let page = try XCTUnwrap(made["page"])

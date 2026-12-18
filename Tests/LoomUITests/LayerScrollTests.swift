@@ -4,19 +4,17 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class LayerScrollTests: XCTestCase {
     private var ignoredOcclusion = false
     private var clock = 1000.0
 
-    override func setUp() {
-        super.setUp()
+    private func prepareLayerScroll() {
         ignoredOcclusion = LoomView.framesIgnoreOcclusion
         LoomView.framesIgnoreOcclusion = true
-    }
-
-    override func tearDown() {
-        LoomView.framesIgnoreOcclusion = ignoredOcclusion
-        super.tearDown()
+        addTeardownBlock { [self] in
+            LoomView.framesIgnoreOcclusion = ignoredOcclusion
+        }
     }
 
     private func source(_ modifier: String = "", rows: Int = 60) -> String {
@@ -70,6 +68,7 @@ final class LayerScrollTests: XCTestCase {
     }
 
     func testScrollsOnLayersWithoutAnNSScrollView() throws {
+        prepareLayerScroll()
         let (view, _) = try make(source())
         let scroll = try XCTUnwrap(view.firstScroll())
         view.scroll(scroll, toOffset: 120, animated: false)
@@ -80,6 +79,7 @@ final class LayerScrollTests: XCTestCase {
 
     @MainActor
     func testPullingPastTheTopIsARealNegativeOffsetThatSpringsBack() throws {
+        prepareLayerScroll()
         let (view, _) = try make(source())
         let scroll = try XCTUnwrap(view.firstScroll())
         var seen: [CGFloat] = []
@@ -106,6 +106,7 @@ final class LayerScrollTests: XCTestCase {
 
     @MainActor
     func testPushingBackFromAStretchUnwindsItBeforeScrolling() throws {
+        prepareLayerScroll()
         let (view, _) = try make(source())
         let scroll = try XCTUnwrap(view.firstScroll())
         let p = CGPoint(x: 100, y: 100)
@@ -120,6 +121,7 @@ final class LayerScrollTests: XCTestCase {
 
     @MainActor
     func testElasticPicksTheEdgesThatStretch() throws {
+        prepareLayerScroll()
         let (view, _) = try make(source(".elastic(\"bottom\")"))
         let scroll = try XCTUnwrap(view.firstScroll())
         XCTAssertEqual(scroll.style.elastic, .bottom)
@@ -140,6 +142,7 @@ final class LayerScrollTests: XCTestCase {
 
     @MainActor
     func testAShortListStillBouncesUnderATrackpadButNotUnderAMouseWheel() throws {
+        prepareLayerScroll()
         let (view, _) = try make(source(rows: 2))
         let scroll = try XCTUnwrap(view.firstScroll())
         XCTAssertLessThanOrEqual(scroll.contentSize.height, scroll.frame.height)
@@ -157,6 +160,7 @@ final class LayerScrollTests: XCTestCase {
 
     @MainActor
     func testLiveScrollStartsWithTheGestureAndEndsShortlyAfterALiftWithoutAFling() throws {
+        prepareLayerScroll()
         let (view, _) = try make(source())
         var scheduled: [(Double, DispatchWorkItem)] = []
         view.layerScrollMotion.scheduleLiveEndWork = { scheduled.append(($0, $1)) }
@@ -185,6 +189,7 @@ final class LayerScrollTests: XCTestCase {
 
     @MainActor
     func testNativeViewsRideTheContentThroughScrollAndStretch() throws {
+        prepareLayerScroll()
         let (view, _) = try make(source())
         let scroll = try XCTUnwrap(view.firstScroll())
         let layer = try XCTUnwrap(scroll.renderObject as? ScrollLayer)
@@ -207,6 +212,7 @@ final class LayerScrollTests: XCTestCase {
     }
 
     func testProgrammaticAnimatedScrollIsCriticallyDamped() throws {
+        prepareLayerScroll()
         let (view, _) = try make(source())
         let scroll = try XCTUnwrap(view.firstScroll())
         let layer = try XCTUnwrap(scroll.renderObject as? ScrollLayer)
@@ -225,6 +231,7 @@ final class LayerScrollTests: XCTestCase {
 
     @MainActor
     func testTheKnobWidensUnderThePointer() throws {
+        prepareLayerScroll()
         let (view, _) = try make(source())
         let scroll = try XCTUnwrap(view.firstScroll())
         let layer = try XCTUnwrap(scroll.renderObject as? ScrollLayer)
@@ -241,6 +248,7 @@ final class LayerScrollTests: XCTestCase {
     }
 
     func testScrollStepsHoldOneKnobFlashThatFadesAfterTheLastStep() throws {
+        prepareLayerScroll()
         let (view, _) = try make(source())
         let scroll = try XCTUnwrap(view.firstScroll())
         let layer = try XCTUnwrap(scroll.renderObject as? ScrollLayer)
@@ -280,6 +288,7 @@ final class LayerScrollTests: XCTestCase {
     }
 
     func testTheKnobShrinksWhileStretched() throws {
+        prepareLayerScroll()
         let (view, _) = try make(source())
         let scroll = try XCTUnwrap(view.firstScroll())
         let layer = try XCTUnwrap(scroll.renderObject as? ScrollLayer)
@@ -290,6 +299,7 @@ final class LayerScrollTests: XCTestCase {
     }
 
     func testVisualOffsetReadsThePresentedContent() throws {
+        prepareLayerScroll()
         let (view, _) = try make(source())
         let scroll = try XCTUnwrap(view.firstScroll())
         view.scroll(scroll, toOffset: 120, animated: false)
@@ -297,6 +307,7 @@ final class LayerScrollTests: XCTestCase {
     }
 
     func testTheKnobStaysWithinTheScrollerInsets() throws {
+        prepareLayerScroll()
         let (view, _) = try make(source())
         let scroll = try XCTUnwrap(view.firstScroll())
         let layer = try XCTUnwrap(scroll.renderObject as? ScrollLayer)
@@ -310,6 +321,7 @@ final class LayerScrollTests: XCTestCase {
 
     @MainActor
     func testTheFirstWholePointOfStretchAppearsAfterTheDeadZone() throws {
+        prepareLayerScroll()
         let (view, _) = try make(source())
         let scroll = try XCTUnwrap(view.firstScroll())
         let p = CGPoint(x: 100, y: 100)
@@ -322,6 +334,7 @@ final class LayerScrollTests: XCTestCase {
 
     @MainActor
     func testADragThatStartsAtTheTopEdgeIsRubberBandedFromTheFirstDelta() throws {
+        prepareLayerScroll()
         let (view, _) = try make(source())
         let scroll = try XCTUnwrap(view.firstScroll())
         let p = CGPoint(x: 100, y: 100)

@@ -5,6 +5,7 @@ import AppKit
 @testable import LoomUI
 import XCTest
 
+@MainActor
 final class BindingFormsTests: XCTestCase {
     private func compileError(_ source: String) -> CompileError? {
         do {
@@ -82,7 +83,8 @@ final class BindingFormsTests: XCTestCase {
         }
     }
 
-    private final class Switch: LoomNativeControl {
+    @MainActor
+    private final class Switch: @MainActor LoomNativeControl {
         let view = NSView()
         var changed: ((Value) -> Void)?
         func update(_ element: Element, theme: LoomTheme, animated: Bool) {}

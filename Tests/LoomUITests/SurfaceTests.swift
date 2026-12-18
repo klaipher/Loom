@@ -5,6 +5,7 @@ import SpriteKit
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class SurfaceTests: XCTestCase {
     func render(_ source: String, trust: LoomTrust = .app, size: CGFloat = 300) throws -> (LoomView, NSWindow) {
         let doc = try Document(data: LoomCompiler.compile(source).encoded())

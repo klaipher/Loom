@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class ColorPickerTests: XCTestCase {
     static let legacyBehaviour = [
         "the hue/saturation plane fills the width and height - 40; hue runs left to right, saturation from 1 at the top to 0 at the bottom: testIsANativeControlWithTheLegacyLayout, testAPressInThePlanePicksHueAndSaturation",

@@ -6,6 +6,7 @@ import XCTest
 @testable import LoomTools
 @testable import LoomUI
 
+@MainActor
 final class ShaderBlockTests: XCTestCase {
     static let red = """
     shader solid \"\"\"

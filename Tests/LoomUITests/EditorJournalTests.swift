@@ -3,6 +3,7 @@ import LoomUI
 import XCTest
 @testable import LoomTools
 
+@MainActor
 final class EditorJournalTests: XCTestCase {
     func testJournalTailKeepsOrderAfterEvictionAndReplacement() throws {
         let suite = "EditorJournalTests.\(UUID().uuidString)"

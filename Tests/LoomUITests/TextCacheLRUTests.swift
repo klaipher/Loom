@@ -79,6 +79,7 @@ final class TextCacheLRUTests: XCTestCase {
         XCTAssertEqual(ts.evictions, keys.count - limit)
     }
 
+    @MainActor
     func testPaintOnlyKeyChangeKeepsTheWrappedBox() throws {
         let source = """
         state done = false
@@ -103,6 +104,7 @@ final class TextCacheLRUTests: XCTestCase {
         XCTAssertEqual(checked, 20)
     }
 
+    @MainActor
     func testContainerTransitionFindsItsOwnerAfterAChildSwap() throws {
         let source = """
         state page = 0

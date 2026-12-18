@@ -5,15 +5,8 @@ import LoomCompiler
 @testable import LoomUI
 
 #if DEBUG
+@MainActor
 final class LiveReloadHostDataTests: XCTestCase {
-    private var windows: [NSWindow] = []
-
-    override func tearDown() {
-        windows.forEach { $0.close() }
-        windows = []
-        super.tearDown()
-    }
-
     private final class Session {
         var push: ((Value) -> Void)?
         var live = false
@@ -68,7 +61,7 @@ final class LiveReloadHostDataTests: XCTestCase {
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.updateNow()
         session.rows = [.string("a"), .string("b")]
         session.publish()

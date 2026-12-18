@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class RetiringBlurExitTests: XCTestCase {
     private func make(blockTransition: String, labelTransition: String) throws -> LoomView {
         let view = LoomView(document: try Document(data: LoomCompiler.compile("""

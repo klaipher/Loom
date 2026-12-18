@@ -109,6 +109,7 @@ final class ListOpsTests: XCTestCase {
         return view
     }
 
+    @MainActor
     func testContiguousSplicesKeepRetainedRowsAndSequentialIndices() throws {
         let initial = (0..<1_000).map(Value.int)
         let view = try makeView("""
@@ -202,6 +203,7 @@ final class ListOpsTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testOpsVsFullSetEquivalenceLazyAndAnchored() throws {
         for (anchor, spacing) in [("", 0), ("", 4), ("bottom", 0)] {
             let anchorMod = anchor.isEmpty ? "" : ".anchor(.bottom)"
@@ -301,6 +303,7 @@ final class ListOpsTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testOpsVsFullSetRecordFieldAndEager() throws {
         let src = """
         state rows = ["head": [], "pinned": [], "rest": []]
@@ -416,6 +419,7 @@ final class ListOpsTests: XCTestCase {
         syncAndVerify("head -> empty")
     }
 
+    @MainActor
     func testFieldLevelLocalDirtinessE208() throws {
         let src = """
         state rows = []
@@ -474,6 +478,7 @@ final class ListOpsTests: XCTestCase {
         XCTAssertEqual(row0.style.opacity, 0.5, accuracy: 0.001)
     }
 
+    @MainActor
     func testUnhintedKeyedOpsAt5000() throws {
         let src = """
         state rows = []
@@ -509,6 +514,7 @@ final class ListOpsTests: XCTestCase {
         XCTAssertEqual(view.element(id: "u2")?.style.text, "Changed 2:8")
     }
 
+    @MainActor
     func testInterleavedOpsAndFullSetBeforeFlush() throws {
         let src = """
         state rows = []
@@ -540,6 +546,7 @@ final class ListOpsTests: XCTestCase {
         XCTAssertEqual(view.element(id: "r3")?.style.text, "d2")
     }
 
+    @MainActor
     func testScrollBetweenOpsAndFlushRealizesConsistentRows() throws {
         let src = """
         state rows = []
@@ -590,6 +597,7 @@ final class ListOpsTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testDefaultListOpsEnabledAndKeyedListSlotDiscovery() throws {
         if ProcessInfo.processInfo.environment["TG_LOOM_LIST_OPS"] != "0" {
             XCTAssertTrue(LoomListOps.enabled)
@@ -648,14 +656,15 @@ final class ListOpsTests: XCTestCase {
 
     private func runOffMain(_ queue: DispatchQueue, _ body: @escaping () -> Void) {
         let done = DispatchSemaphore(value: 0)
-        var onMain = true
+        let onMain = loomLocked(true)
         queue.async {
-            onMain = Thread.isMainThread
+            let isMain = Thread.isMainThread
+            onMain.update { $0 = isMain }
             body()
             done.signal()
         }
         done.wait()
-        XCTAssertFalse(onMain)
+        XCTAssertFalse(onMain.read { $0 })
     }
 
     private func drainMain(after queue: DispatchQueue) {
@@ -1025,6 +1034,7 @@ final class ListOpsTests: XCTestCase {
         XCTAssertEqual(snapshot(opsView.runtime.root), snapshot(fullView.runtime.root))
     }
 
+    @MainActor
     func testRemovedStashReinsertSyncsIndex() throws {
         let src = """
         state rows = []
@@ -1196,6 +1206,7 @@ final class ListOpsTests: XCTestCase {
         XCTAssertEqual(view.element(id: "r3")?.style.text, "a3")
     }
 
+    @MainActor
     func testSuppliedSnapshotEditsAndStaleProducerFallback() throws {
         let initial = (0..<1_000).map { Value.record(["id": .int($0), "height": .int(44)]) }
         let view = try makeView("""

@@ -6,6 +6,7 @@ import LoomCore
 @testable import LoomUI
 @testable import LoomTools
 
+@MainActor
 final class EngineLeakTests: XCTestCase {
     func testHorizontalStripsAndTheirGestureLatchAreFreedWithTheView() throws {
         weak var weakView: LoomView?

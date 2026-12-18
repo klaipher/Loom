@@ -5,6 +5,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class BoxModelRenderTests: XCTestCase {
     func render(_ source: String, trust: LoomTrust = .untrusted) throws -> (LoomView, NSWindow) {
         let doc = try Document(data: LoomCompiler.compile(source).encoded())

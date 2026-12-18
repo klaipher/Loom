@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class SharedTextBoxTests: XCTestCase {
     private let source = """
     VStack(spacing: 0) {

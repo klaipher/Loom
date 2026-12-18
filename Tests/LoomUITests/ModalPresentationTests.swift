@@ -2,6 +2,7 @@ import AppKit
 import XCTest
 @testable import LoomUI
 
+@MainActor
 final class ModalPresentationTests: XCTestCase {
     final class Floating: NSView, LoomFloatingAboveModals {}
 
@@ -34,16 +35,17 @@ final class ModalPresentationTests: XCTestCase {
         }
     }
 
-    override func tearDown() {
-        LoomModalOverlayPresentation.presentationParent = { _ in nil }
-        LoomModalView.windowRedirect = nil
-        LoomModalView.installWindowEscapeHandler = nil
-        LoomModalView.resolveWindowTarget = nil
-        LoomModalView.isExternalOverlayRoot = nil
-        LoomModalView.parentViewRedirect = nil
-        LoomModalMorphContext.clear()
-        _ = LoomModalMorphContext.consumeOwner()
-        super.tearDown()
+    private func prepareModalPresentation() {
+        addTeardownBlock {
+            LoomModalOverlayPresentation.presentationParent = { _ in nil }
+            LoomModalView.windowRedirect = nil
+            LoomModalView.installWindowEscapeHandler = nil
+            LoomModalView.resolveWindowTarget = nil
+            LoomModalView.isExternalOverlayRoot = nil
+            LoomModalView.parentViewRedirect = nil
+            LoomModalMorphContext.clear()
+            _ = LoomModalMorphContext.consumeOwner()
+        }
     }
 
     func waitUntil(_ condition: () -> Bool, timeout: Double = 5, file: StaticString = #filePath, line: UInt = #line) {
@@ -75,6 +77,7 @@ final class ModalPresentationTests: XCTestCase {
     let style = LoomModalView.Style(background: CGColor(gray: 1, alpha: 1), border: CGColor(gray: 0.5, alpha: 0.1))
 
     func testLaterModalsOpenBelowAnOverlayModal() {
+        prepareModalPresentation()
         let w = window()
         let parent = w.contentView!
         let overlay = LoomModalView.present(content(), size: NSSize(width: 200, height: 100), in: parent, style: style, animated: false, options: .overlay)
@@ -87,6 +90,7 @@ final class ModalPresentationTests: XCTestCase {
     }
 
     func testLoomNoticeContentAndBackgroundStayBelowExistingExternalOverlay() {
+        prepareModalPresentation()
         let w = window()
         defer { w.close() }
         let parent = w.contentView!
@@ -100,6 +104,7 @@ final class ModalPresentationTests: XCTestCase {
     }
 
     func testModalsOpenBelowFloatingViews() {
+        prepareModalPresentation()
         let w = window()
         let parent = w.contentView!
         let floating = Floating(frame: NSRect(x: 0, y: 0, width: 40, height: 40))
@@ -114,6 +119,7 @@ final class ModalPresentationTests: XCTestCase {
     }
 
     func testContentBelowBackgroundSitsUnderTheDimCentredAndFadesIn() {
+        prepareModalPresentation()
         let w = window()
         let parent = w.contentView!
         let page = content()
@@ -138,6 +144,7 @@ final class ModalPresentationTests: XCTestCase {
     }
 
     func testContentBelowBackgroundNeverMorphs() {
+        prepareModalPresentation()
         let w = window()
         let source = content(NSSize(width: 60, height: 30))
         w.contentView!.addSubview(source)
@@ -150,6 +157,7 @@ final class ModalPresentationTests: XCTestCase {
     }
 
     func testRedirectMouseAfterClosingPassesHitsThroughTheDimAndContainer() {
+        prepareModalPresentation()
         let w = window()
         let parent = w.contentView!
         let page = content()
@@ -163,6 +171,7 @@ final class ModalPresentationTests: XCTestCase {
     }
 
     func testProgressEscapeUsesTheWindowHandlerOrderAndUnregistersOnClose() throws {
+        prepareModalPresentation()
         let w = EscapeRoutingWindow(contentRect: NSRect(x: 100, y: 100, width: 500, height: 400), styleMask: [.borderless], backing: .buffered, defer: false)
         w.isReleasedWhenClosed = false
         defer { w.close() }
@@ -195,6 +204,7 @@ final class ModalPresentationTests: XCTestCase {
     }
 
     func testRedirectMouseAfterClosingClosesOnAnyClickOrKey() {
+        prepareModalPresentation()
         let w = window()
         w.orderFront(nil)
         let modal = LoomModalView.present(content(), size: NSSize(width: 200, height: 100), in: w.contentView!, style: style, animated: false, options: [.contentBelowBackground, .redirectMouseAfterClosing])
@@ -213,6 +223,7 @@ final class ModalPresentationTests: XCTestCase {
     }
 
     func testMenuSnapshotMorphsTheNextModalOnce() {
+        prepareModalPresentation()
         let w = window()
         LoomModalMorphContext.register(image: image(), screenRect: CGRect(x: 120, y: 120, width: 60, height: 30))
         let first = LoomModalView.present(content(), size: NSSize(width: 200, height: 100), in: w.contentView!, style: style, animated: false)
@@ -225,6 +236,7 @@ final class ModalPresentationTests: XCTestCase {
     }
 
     func testMenuOwnerBecomesTheMorphSourceOnce() {
+        prepareModalPresentation()
         let w = window()
         w.orderFront(nil)
         let owner = content(NSSize(width: 40, height: 40))
@@ -239,6 +251,7 @@ final class ModalPresentationTests: XCTestCase {
     }
 
     func testOwnerFilterAndClear() {
+        prepareModalPresentation()
         let w = window()
         let owner = content(NSSize(width: 40, height: 40))
         w.contentView!.addSubview(owner)
@@ -253,6 +266,7 @@ final class ModalPresentationTests: XCTestCase {
     }
 
     func testWithSourceNestsAndRestores() {
+        prepareModalPresentation()
         let outer = NSView(), inner = NSView()
         LoomModalMorphContext.withSource({ outer }) {
             XCTAssertTrue(LoomModalMorphContext.current?() === outer)
@@ -265,6 +279,7 @@ final class ModalPresentationTests: XCTestCase {
     }
 
     func testWindowAndParentRedirects() {
+        prepareModalPresentation()
         let requested = window()
         let target = window(NSRect(x: 300, y: 300, width: 400, height: 300))
         let parent = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 200))
@@ -284,6 +299,7 @@ final class ModalPresentationTests: XCTestCase {
     }
 
     func testWindowTargetAppliesTheResolvedParentAndInset() throws {
+        prepareModalPresentation()
         let requested = window()
         let target = window()
         defer {
@@ -306,6 +322,7 @@ final class ModalPresentationTests: XCTestCase {
     }
 
     func testClosingOrdinaryWindowRemovesNoticeAndRunsDisappearanceOnce() throws {
+        prepareModalPresentation()
         let w = window()
         let modal = try XCTUnwrap(LoomModalView.present(content(), size: NSSize(width: 100, height: 60), for: w, style: style, animated: false, options: .contentBelowBackground))
         var disappearCount = 0
@@ -320,6 +337,7 @@ final class ModalPresentationTests: XCTestCase {
     }
 
     func testChildWindowPresentsInAnOverlayAboveTheMainWindow() {
+        prepareModalPresentation()
         let main = window(NSRect(x: 100, y: 100, width: 600, height: 450))
         let child = window(NSRect(x: 200, y: 150, width: 300, height: 250))
         main.orderFront(nil)
@@ -354,6 +372,7 @@ final class ModalPresentationTests: XCTestCase {
     }
 
     func testClosingTheSourceWindowDismissesItsOverlayModals() {
+        prepareModalPresentation()
         let main = window(NSRect(x: 100, y: 100, width: 600, height: 450))
         let child = window(NSRect(x: 200, y: 150, width: 300, height: 250))
         main.orderFront(nil)
@@ -370,6 +389,7 @@ final class ModalPresentationTests: XCTestCase {
     }
 
     func testPlainWindowGetsNoOverlay() {
+        prepareModalPresentation()
         let w = window()
         w.orderFront(nil)
         let modal = LoomModalView.present(content(), size: NSSize(width: 200, height: 100), for: w, style: style, animated: false)

@@ -5,10 +5,10 @@ import LoomCore
 @testable import LoomUI
 @testable import LoomTools
 
+@MainActor
 final class EditorAssistantSupportTests: XCTestCase {
     override class func setUp() {
         super.setUp()
-        _ = NSApplication.shared
         LoomCompilation.useInProcessCompiler()
     }
 
@@ -19,6 +19,7 @@ final class EditorAssistantSupportTests: XCTestCase {
     """
 
     func makeEditor(_ configure: (inout LoomEditorConfiguration) -> Void = { _ in }) -> (LoomEditorView, NSWindow) {
+        _ = NSApplication.shared
         var config = LoomEditorConfiguration(title: "t", source: source, context: LoomUIContext(theme: .light, localize: { $0 }), themes: [("Day", .light), ("Night", .dark)])
         configure(&config)
         let editor = LoomEditorView(config, frame: NSRect(x: 0, y: 0, width: 1300, height: 720))
@@ -131,6 +132,7 @@ final class EditorAssistantSupportTests: XCTestCase {
     }
 
     func testBrowserSidebarRowsAndSelectionWorkAcrossSections() {
+        _ = NSApplication.shared
         let items = [
             LoomEditorBrowserItem(title: "Alpha", subtitle: "alpha.loom", section: "First") { [source] in
                 LoomEditorConfiguration(title: "Alpha", source: source, context: LoomUIContext(theme: .light, localize: { $0 }))

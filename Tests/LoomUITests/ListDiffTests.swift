@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class ListDiffTests: XCTestCase {
     static let source = """
     state items = []

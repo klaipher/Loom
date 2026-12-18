@@ -4,7 +4,8 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
-private final class ShakeInput: LoomNativeTextInput {
+@MainActor
+private final class ShakeInput: @MainActor LoomNativeTextInput {
     let field = NSTextField()
     var shakes = 0
     var onSubmit: ((String) -> Void)?
@@ -20,6 +21,7 @@ private final class ShakeInput: LoomNativeTextInput {
     func shake() { shakes += 1 }
 }
 
+@MainActor
 final class ShakeWholeTests: XCTestCase {
     override class func setUp() {
         super.setUp()

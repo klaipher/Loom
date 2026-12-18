@@ -4,15 +4,8 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class ChatHistoryArrivalSlideTests: XCTestCase {
-    private var windows: [NSWindow] = []
-
-    override func tearDown() {
-        windows.forEach { $0.close() }
-        windows = []
-        super.tearDown()
-    }
-
     private func row(_ k: Int, _ h: Double = 50) -> Value {
         .record(["k": .int(k), "h": .double(h)])
     }
@@ -35,7 +28,7 @@ final class ChatHistoryArrivalSlideTests: XCTestCase {
         let window = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 300, height: 400), styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.runtime.set("rows", .list((1...40).map { row($0) }))
         view.updateNow()
         window.orderFrontRegardless()

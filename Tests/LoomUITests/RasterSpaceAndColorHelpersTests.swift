@@ -3,6 +3,7 @@ import XCTest
 import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class RasterSpaceAndColorHelpersTests: XCTestCase {
     private func rgba(_ color: CGColor) -> [CGFloat] {
         guard let converted = color.converted(to: LoomRasterSpace.sRGB, intent: .defaultIntent, options: nil),

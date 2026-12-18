@@ -4,6 +4,7 @@ import LoomCore
 import XCTest
 @testable import LoomUI
 
+@MainActor
 final class OpeningPressTests: XCTestCase {
     private final class Window: NSWindow {
         var onMouseUp: ((NSEvent) -> Void)?

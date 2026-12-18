@@ -5,6 +5,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class HostTextRichTests: XCTestCase {
     override func tearDown() {
         LoomHostText.shared.removeAll()

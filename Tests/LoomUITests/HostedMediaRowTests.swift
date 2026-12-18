@@ -4,7 +4,8 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
-private final class HostedRow: LoomNativeControl {
+@MainActor
+private final class HostedRow: @MainActor LoomNativeControl {
     let view = NSView()
     let source: String
     var updates = 0
@@ -12,15 +13,8 @@ private final class HostedRow: LoomNativeControl {
     func update(_ element: Element, theme: LoomTheme, animated: Bool) { updates += 1 }
 }
 
+@MainActor
 final class HostedMediaRowTests: XCTestCase {
-    private var windows: [NSWindow] = []
-
-    override func tearDown() {
-        windows.forEach { $0.close() }
-        windows = []
-        super.tearDown()
-    }
-
     private func makeView(_ source: String, state: [String: Value] = [:], heights: @escaping (String, CGFloat) -> CGFloat, made: @escaping (HostedRow) -> Void = { _ in }) throws -> LoomView {
         let doc = try LoomCompiler.compile(source)
         let view = LoomView(document: try Document(data: doc.encoded()), initialState: state, frame: NSRect(x: 0, y: 0, width: 300, height: 400))
@@ -33,7 +27,7 @@ final class HostedMediaRowTests: XCTestCase {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 400), styleMask: [.borderless], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.updateNow()
         return view
     }

@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class ImageReleaseTests: XCTestCase {
     private final class CachedImages: LoomImageSource {
         var cached: Set<String> = []
@@ -30,27 +31,22 @@ final class ImageReleaseTests: XCTestCase {
             for load in loads { load.update(CachedImages.image(load.name), false) }
         }
 
-        private static var images: [String: CGImage] = [:]
+        private static let images = loomLocked([String: CGImage]())
 
         static func image(_ name: String, side: Int = 64) -> CGImage {
             let key = "\(name)|\(side)"
-            if let image = images[key] { return image }
+            if let image = images.read({ $0[key] }) { return image }
             let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
                                     bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)!
             context.setFillColor(CGColor(srgbRed: CGFloat(name.count % 5) / 5, green: 0.4, blue: 0.7, alpha: 1))
             context.fill(CGRect(x: 0, y: 0, width: side, height: side))
             let image = context.makeImage()!
-            images[key] = image
-            return image
+            return images.update { cache in
+                if let cached = cache[key] { return cached }
+                cache[key] = image
+                return image
+            }
         }
-    }
-
-    private var windows: [NSWindow] = []
-
-    override func tearDown() {
-        windows.forEach { $0.contentView = nil; $0.close() }
-        windows = []
-        super.tearDown()
     }
 
     private func make(delay: TimeInterval?, images: CachedImages, setsDelay: Bool = true) throws -> (LoomView, NSWindow) {
@@ -66,7 +62,10 @@ final class ImageReleaseTests: XCTestCase {
         if setsDelay { view.imageReleaseDelay = delay }
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        windows.append(window)
+        addTeardownBlock {
+            window.contentView = nil
+            window.close()
+        }
         window.contentView = view
         view.updateNow()
         return (view, window)

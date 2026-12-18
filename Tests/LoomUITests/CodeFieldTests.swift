@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class CodeFieldTests: XCTestCase {
     static let legacyBehaviour = [
         "cells: count x 40x40, 8 pt apart, 10 pt padding, centred in the frame, radius 10, grayBackground fill; digits in the 24 pt monospaced medium font at y 7, centred: testCellsUseTheLegacyGeometry",

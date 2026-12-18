@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class PagerTests: XCTestCase {
     static let source = """
     state page = 0
@@ -25,22 +26,16 @@ final class PagerTests: XCTestCase {
     on key(name) { if name == "tab" { page = (page + 1) % 3 } }
     """
 
-    var window: NSWindow?
-
-    override func tearDown() {
-        window?.contentView = nil
-        window?.close()
-        window = nil
-        super.tearDown()
-    }
-
     func make(native: Bool = false, source: String = PagerTests.source, media: LoomNativeControlFactory? = nil, shown: Bool = false) throws -> LoomView {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 330), styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         let view = LoomView(document: try LoomCompiler.compile(source), frame: NSRect(x: 0, y: 0, width: 400, height: 330), media: media)
         view.hostedViewsFollowScroll = native
         window.contentView = view
-        self.window = window
+        addTeardownBlock {
+            window.contentView = nil
+            window.close()
+        }
         if shown { window.orderFrontRegardless() }
         view.updateNow()
         if shown { RunLoop.current.run(until: Date().addingTimeInterval(0.2)) }
@@ -208,7 +203,8 @@ final class PagerTests: XCTestCase {
         XCTAssertNil(p0.renderObject)
     }
 
-    private final class LayerBackedPage: LoomNativeControl {
+    @MainActor
+    private final class LayerBackedPage: @MainActor LoomNativeControl {
         let view: NSView = {
             let page = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 330))
             page.wantsLayer = true

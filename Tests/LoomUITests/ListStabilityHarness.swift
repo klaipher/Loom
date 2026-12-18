@@ -9,6 +9,7 @@ private final class ListTestWindow: NSWindow {
     override var backingScaleFactor: CGFloat { screen == nil ? 2 : super.backingScaleFactor }
 }
 
+@MainActor
 private final class ListTestRenderer {
     private static let device = MTLCreateSystemDefaultDevice()
     private static let queue = device?.makeCommandQueue()
@@ -64,6 +65,7 @@ struct FuzzItem: Equatable {
     var tint = 0
 }
 
+@MainActor
 final class ListStabilityHarness {
     enum Mode: String { case top, chat }
 
@@ -153,7 +155,7 @@ final class ListStabilityHarness {
         resetExpectations()
     }
 
-    deinit { window.close() }
+    isolated deinit { window.close() }
 
     func flushLayers() {
         CATransaction.flush()

@@ -4,26 +4,26 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class TabGroupTests: XCTestCase {
     var windows: [NSWindow] = []
     private var clock: TimeInterval = 100
 
-    override func setUp() {
+    private func prepareTabGroup() {
         LoomTabGroup.install()
         LoomTabGroup.reduceMotion = { false }
         LoomTabGroup.lensEnabled = { false }
         clock = 100
         LoomTabGroup.now = { [unowned self] in self.clock }
         LoomTabGroup.eventTime = { [unowned self] in self.clock }
-    }
-
-    override func tearDown() {
-        windows.forEach { $0.contentView = nil; $0.close() }
-        windows = []
-        LoomTabGroup.reduceMotion = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
-        LoomTabGroup.lensEnabled = { !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency }
-        LoomTabGroup.now = { ProcessInfo.processInfo.systemUptime }
-        LoomTabGroup.eventTime = { NSApp.currentEvent?.timestamp ?? LoomTabGroup.now() }
+        addTeardownBlock { [self] in
+            windows.forEach { $0.contentView = nil; $0.close() }
+            windows = []
+            LoomTabGroup.reduceMotion = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+            LoomTabGroup.lensEnabled = { !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency }
+            LoomTabGroup.now = { ProcessInfo.processInfo.systemUptime }
+            LoomTabGroup.eventTime = { NSApp.currentEvent?.timestamp ?? LoomTabGroup.now() }
+        }
     }
 
     func makeView(reorder: Bool = true, hidden: Bool = false, meta: Bool = true) throws -> LoomView {
@@ -89,16 +89,19 @@ final class TabGroupTests: XCTestCase {
     private func plugin(_ view: LoomView) -> LoomTabGroupPlugin? { view.plugin(LoomTabGroupPlugin.self) }
 
     func testThePluginAttachesOnlyToDocumentsThatNameAGroup() throws {
+        prepareTabGroup()
         XCTAssertNotNil(plugin(try makeView()))
         XCTAssertNil(plugin(try makeView(meta: false)))
     }
 
     func testTheGroupFindsItsItemsInOrder() throws {
+        prepareTabGroup()
         let view = try makeView()
         XCTAssertEqual(plugin(view)?.items.map(\.style.id), ["tabs.item.a", "tabs.item.b", "tabs.item.c", "tabs.item.d"])
     }
 
     func testTheLayoutMatchesTheLegacyFloatingTabBarSlots() {
+        prepareTabGroup()
         let layout = LoomTabGroupLayout(size: CGSize(width: 340, height: 48), count: 3, scale: 2)
         XCTAssertEqual(layout.itemFrames.map(\.minX), [4, 114.5, 225])
         XCTAssertEqual(layout.itemFrames.map(\.width), [110.5, 110.5, 111])
@@ -109,6 +112,7 @@ final class TabGroupTests: XCTestCase {
     }
 
     func testAClickOnAnotherTabSelectsItAfterPreviewingItOnPress() throws {
+        prepareTabGroup()
         let view = try makeView()
         click(view, 2)
         XCTAssertEqual(log(view), "p2;s2;p-1;")
@@ -116,12 +120,14 @@ final class TabGroupTests: XCTestCase {
     }
 
     func testAClickOnTheSelectedTabIsARepeatClick() throws {
+        prepareTabGroup()
         let view = try makeView()
         click(view, 0)
         XCTAssertEqual(log(view), "p0;r0;p-1;")
     }
 
     func testPressDragReleaseSelectsTheTabUnderThePointerAndMarksItDragged() throws {
+        prepareTabGroup()
         let view = try makeView(reorder: false)
         drag(view, from: item(0), to: item(2), hold: 0.5)
         XCTAssertTrue(log(view).hasPrefix("p0;p1;"))
@@ -130,12 +136,14 @@ final class TabGroupTests: XCTestCase {
     }
 
     func testAMoveUnderThreePointsStaysAClick() throws {
+        prepareTabGroup()
         let view = try makeView()
         drag(view, from: item(1), to: CGPoint(x: item(1).x + 2, y: item(1).y), hold: 0)
         XCTAssertEqual(log(view), "p1;s1;p-1;")
     }
 
     func testAQuickDragSelectsEvenWhenReorderingIsAllowed() throws {
+        prepareTabGroup()
         let view = try makeView()
         drag(view, from: item(0), to: item(3), hold: 0.1)
         XCTAssertTrue(log(view).contains("s3d;"))
@@ -143,6 +151,7 @@ final class TabGroupTests: XCTestCase {
     }
 
     func testHoldingForAQuarterSecondThenDraggingReorders() throws {
+        prepareTabGroup()
         let view = try makeView()
         drag(view, from: item(0), to: item(2), hold: 0.3)
         XCTAssertEqual(log(view), "p0;p-1;m02;")
@@ -150,6 +159,7 @@ final class TabGroupTests: XCTestCase {
     }
 
     func testAReorderReleasedFarOutsideTheCapsuleIsCancelled() throws {
+        prepareTabGroup()
         let view = try makeView()
         drag(view, from: item(0), to: CGPoint(x: item(2).x, y: 20), hold: 0.3)
         XCTAssertEqual(log(view), "p0;p-1;")
@@ -157,6 +167,7 @@ final class TabGroupTests: XCTestCase {
     }
 
     func testReorderIsOffWhenTheStateDisallowsIt() throws {
+        prepareTabGroup()
         let view = try makeView(reorder: false)
         drag(view, from: item(0), to: item(2), hold: 0.3)
         XCTAssertFalse(log(view).contains("m"))
@@ -165,6 +176,7 @@ final class TabGroupTests: XCTestCase {
 
     @MainActor
     func testCancellingASelectionDragRestoresTheSelectedTab() throws {
+        prepareTabGroup()
         let view = try makeView()
         view.mouseDown(with: event(view, .leftMouseDown, item(0), at: clock))
         view.mouseDragged(with: event(view, .leftMouseDragged, item(2), at: clock))
@@ -176,6 +188,7 @@ final class TabGroupTests: XCTestCase {
     }
 
     func testAHiddenGroupIgnoresPresses() throws {
+        prepareTabGroup()
         let view = try makeView(hidden: true)
         click(view, 2)
         XCTAssertEqual(log(view), "")
@@ -183,6 +196,7 @@ final class TabGroupTests: XCTestCase {
 
     @MainActor
     func testPressesOutsideTheCapsuleCornersFallThrough() throws {
+        prepareTabGroup()
         let view = try makeView()
         XCTAssertFalse(plugin(view)?.hits(CGPoint(x: 1, y: 101)) ?? true)
         XCTAssertTrue(plugin(view)?.hits(item(1)) ?? false)
@@ -190,6 +204,7 @@ final class TabGroupTests: XCTestCase {
 
     @MainActor
     func testThePreviewedTabGrowsWithoutTheLensAndNotUnderReduceMotion() throws {
+        prepareTabGroup()
         let view = try makeView()
         view.mouseDown(with: event(view, .leftMouseDown, item(1), at: clock))
         let pressed = try XCTUnwrap(plugin(view)?.items[1])
@@ -204,6 +219,7 @@ final class TabGroupTests: XCTestCase {
 
     @MainActor
     func testTheSelectionFollowsTheStateSetByTheScreen() throws {
+        prepareTabGroup()
         let view = try makeView()
         view.runtime.set("group", .record(["selected": .int(3), "reorder": .bool(true), "hidden": .bool(false)]))
         view.updateNow()
@@ -212,6 +228,7 @@ final class TabGroupTests: XCTestCase {
     }
 
     func testTheTabGroupRoleIsExposedToVoiceOverWithItsTabsInside() throws {
+        prepareTabGroup()
         XCTAssertEqual(LoomView.role(named: "tabGroup"), .tabGroup)
         let view = try makeView()
         let group = try XCTUnwrap(view.accessibilityChildren()?.compactMap { $0 as? NSAccessibilityElement }.first { $0.accessibilityRole() == .tabGroup })
@@ -222,6 +239,7 @@ final class TabGroupTests: XCTestCase {
     }
 
     func testThePressAnimationSurvivesTheRenderItsPreviewCauses() throws {
+        prepareTabGroup()
         let view = try makeView()
         view.mouseDown(with: event(view, .leftMouseDown, item(2), at: clock))
         let pill = try XCTUnwrap(plugin(view)?.pill)

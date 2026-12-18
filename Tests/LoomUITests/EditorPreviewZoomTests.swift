@@ -5,6 +5,7 @@ import LoomCore
 import LoomUI
 import XCTest
 
+@MainActor
 final class EditorPreviewZoomTests: XCTestCase {
     func testClickHitsTheDisplayedButtonAtEachZoom() throws {
         let fixture = try makePreview()

@@ -4,7 +4,8 @@ import XCTest
 @testable import LoomCore
 @_spi(LoomTools) @testable import LoomUI
 
-private final class SecretInput: LoomSecretInput {
+@MainActor
+private final class SecretInput: @MainActor LoomSecretInput {
     static var created = 0
     let field = NSTextField()
     var changed: ((Value) -> Void)?
@@ -41,6 +42,7 @@ private final class SecretInput: LoomSecretInput {
     }
 }
 
+@MainActor
 final class SecretFieldTests: XCTestCase {
     override class func setUp() {
         super.setUp()

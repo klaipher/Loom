@@ -4,25 +4,19 @@ import XCTest
 @testable import LoomCore
 @_spi(LoomTools) @testable import LoomUI
 
-private final class OrderRow: LoomNativeControl {
+@MainActor
+private final class OrderRow: @MainActor LoomNativeControl {
     let view = NSView()
     func update(_ element: Element, theme: LoomTheme, animated: Bool) {}
 }
 
+@MainActor
 final class ScrollMediaOrderTests: XCTestCase {
-    private var windows: [NSWindow] = []
     private var media: [String: OrderRow] = [:]
 
     override class func setUp() {
         super.setUp()
         LoomCompilation.useInProcessCompiler()
-    }
-
-    override func tearDown() {
-        windows.forEach { $0.close() }
-        windows = []
-        media = [:]
-        super.tearDown()
     }
 
     private static func rows(pill: String, extra: String = "") -> String {
@@ -60,7 +54,10 @@ final class ScrollMediaOrderTests: XCTestCase {
         let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { [weak self] in
+            window.close()
+            self?.media = [:]
+        }
         if let rows { view.runtime.set("rows", .list(rows.map { .int($0) })) }
         view.updateNow()
         CATransaction.flush()

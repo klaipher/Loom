@@ -3,6 +3,7 @@ import LoomCompiler
 import XCTest
 @testable import LoomUI
 
+@MainActor
 final class MenuPointerRowsTests: XCTestCase {
     func testPointerRowsKeepEntryOrderAndFirstDuplicate() throws {
         let document = try LoomCompiler.compile("""

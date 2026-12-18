@@ -5,6 +5,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class ViewportImageTests: XCTestCase {
     private final class ClosureLink: NSObject {
         let action: () -> Void

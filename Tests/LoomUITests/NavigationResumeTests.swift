@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class NavigationResumeTests: XCTestCase {
     private func make() throws -> (LoomView, NSWindow, Element, ScrollLayer) {
         let document = try Document(data: LoomCompiler.compile(#"""

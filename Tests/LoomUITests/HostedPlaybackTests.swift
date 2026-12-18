@@ -4,7 +4,8 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
-private final class TestPlayer: LoomHostedLayer {
+@MainActor
+private final class TestPlayer: @MainActor LoomHostedLayer {
     let layer = CALayer()
     let key: String
     let playbackVisibleAncestorID: String?
@@ -17,14 +18,15 @@ private final class TestPlayer: LoomHostedLayer {
         TestPlayer.live += 1
     }
 
-    deinit { TestPlayer.live -= 1 }
+    isolated deinit { TestPlayer.live -= 1 }
 
     func update(_ element: Element, size: CGSize, scale: CGFloat, space: CGColorSpace, theme: LoomTheme) {}
     var playsMedia: Bool { true }
     func setPlayable(_ playable: Bool) { self.playable.append(playable) }
 }
 
-private final class TestNativePlayer: LoomNativePlaybackControl {
+@MainActor
+private final class TestNativePlayer: @MainActor LoomNativePlaybackControl {
     let view = NSView(frame: .zero)
     var playable: [Bool] = []
 
@@ -32,6 +34,7 @@ private final class TestNativePlayer: LoomNativePlaybackControl {
     func setPlayable(_ playable: Bool) { self.playable.append(playable) }
 }
 
+@MainActor
 final class HostedPlaybackTests: XCTestCase {
     func testHostedPlayersFollowTheVisibleRectAndStopWhenReplaced() throws {
         var made: [TestPlayer] = []

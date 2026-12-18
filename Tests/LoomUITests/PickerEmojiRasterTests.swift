@@ -5,6 +5,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class PickerEmojiRasterTests: XCTestCase {
     private func matchesFullImage(_ raster: CGImage, _ full: CGImage) -> Bool {
         let dx = full.width - raster.width, dy = full.height - raster.height

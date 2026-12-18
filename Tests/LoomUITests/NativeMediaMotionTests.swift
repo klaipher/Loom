@@ -4,7 +4,8 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
-private final class MotionMedia: LoomNativeControl {
+@MainActor
+private final class MotionMedia: @MainActor LoomNativeControl {
     let view: NSView = {
         let view = NSView()
         view.wantsLayer = true
@@ -13,6 +14,7 @@ private final class MotionMedia: LoomNativeControl {
     func update(_ element: Element, theme: LoomTheme, animated: Bool) {}
 }
 
+@MainActor
 final class NativeMediaMotionTests: XCTestCase {
     private var made: [String: MotionMedia] = [:]
 

@@ -5,6 +5,7 @@ import XCTest
 @testable import LoomUI
 @testable import LoomTools
 
+@MainActor
 final class FontDesignTests: XCTestCase {
     private func texts(_ source: String) throws -> [Element] {
         let doc = try Document(data: LoomCompiler.compile(source).encoded())

@@ -8,7 +8,8 @@ private final class FlippedContainer: NSView {
     override var isFlipped: Bool { true }
 }
 
-private final class Box: LoomNativeControl {
+@MainActor
+private final class Box: @MainActor LoomNativeControl {
     let view = NSView()
     func update(_ element: Element, theme: LoomTheme, animated: Bool) {}
 }
@@ -18,6 +19,7 @@ private final class PointerWindow: NSWindow {
     override var mouseLocationOutsideOfEventStream: NSPoint { cursor }
 }
 
+@MainActor
 final class HitOffsetTests: XCTestCase {
     static let behaviors = [
         "1. A view moved with offset takes taps where it is drawn, not at its layout frame",
@@ -33,19 +35,11 @@ final class HitOffsetTests: XCTestCase {
         "11. A drag's grab point is in the drawn view's own coordinates",
     ]
 
-    private var windows: [NSWindow] = []
     private var boxes: [String: NSView] = [:]
 
     override class func setUp() {
         super.setUp()
         LoomCompilation.useInProcessCompiler()
-    }
-
-    override func tearDown() {
-        windows.forEach { $0.contentView = nil; $0.close() }
-        windows = []
-        boxes = [:]
-        super.tearDown()
     }
 
     private func makeView(_ source: String, window: NSWindow? = nil, trust: LoomTrust = .app, configure: (LoomView) -> Void = { _ in }) throws -> LoomView {
@@ -62,7 +56,11 @@ final class HitOffsetTests: XCTestCase {
         }
         container.addSubview(view)
         window.contentView = container
-        windows.append(window)
+        addTeardownBlock { [weak self] in
+            window.contentView = nil
+            window.close()
+            self?.boxes = [:]
+        }
         view.updateNow()
         CATransaction.flush()
         return view

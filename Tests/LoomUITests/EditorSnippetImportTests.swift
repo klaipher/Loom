@@ -2,6 +2,7 @@ import AppKit
 import LoomTools
 import XCTest
 
+@MainActor
 final class EditorSnippetImportTests: XCTestCase {
     func testInsertAfterFinalImportWithoutTrailingNewline() throws {
         let editor = LoomCodeEditorView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))

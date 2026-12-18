@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @_spi(LoomTools) @testable import LoomUI
 
+@MainActor
 final class SecretTextTests: XCTestCase {
     override class func setUp() {
         super.setUp()

@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class ElementShakeTests: XCTestCase {
     static let behaviour = [
         "ui.shake(id) on an element without a text field shakes its layer and beeps once: testShakeWithoutSilentBeeps",

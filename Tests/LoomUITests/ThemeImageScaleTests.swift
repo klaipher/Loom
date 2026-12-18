@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @_spi(LoomTools) @testable import LoomUI
 
+@MainActor
 final class ThemeImageScaleTests: XCTestCase {
     private func icon(pixels: Int) -> CGImage {
         let context = CGContext(data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0,

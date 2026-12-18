@@ -1,6 +1,6 @@
 import Foundation
 
-public enum LoomTiming: Hashable {
+public enum LoomTiming: Hashable, Sendable {
     case named(String)
     case bezier(Double, Double, Double, Double)
 
@@ -166,8 +166,8 @@ extension LoomCurve {
     }
 }
 
-public struct LoomCurve: Hashable {
-    public enum Kind: Hashable {
+public struct LoomCurve: Hashable, Sendable {
+    public enum Kind: Hashable, Sendable {
         case timing(String)
         case spring(mass: Double, stiffness: Double, damping: Double, springDuration: Double = 0)
         case bezier(Double, Double, Double, Double)

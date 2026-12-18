@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class TextQuoteTests: XCTestCase {
     private func box(_ spans: String, limit: Int = 0, width: Int = 240) throws -> TextBox {
         let line = limit > 0 ? ".lineLimit(\(limit))" : ""

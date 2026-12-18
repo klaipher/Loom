@@ -4,15 +4,17 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class CounterTests: XCTestCase {
     private var windows: [NSWindow] = []
     private static var time: CFTimeInterval = 0
 
-    override func tearDown() {
-        CounterLayer.clock = CACurrentMediaTime
-        windows.forEach { $0.close() }
-        windows = []
-        super.tearDown()
+    private func prepareCounter() {
+        addTeardownBlock { [self] in
+            CounterLayer.clock = CACurrentMediaTime
+            windows.forEach { $0.close() }
+            windows = []
+        }
     }
 
     private func makeView(_ source: String) throws -> LoomView {
@@ -62,6 +64,7 @@ final class CounterTests: XCTestCase {
     }
 
     func testWholeTextCountMatchesTheGeneralSplit() {
+        prepareCounter()
         for text in ["1,234", "-42", "+7", "12 345", "3.5%", "\u{0663}4", "9"] {
             var general: [CounterBox.Segment] = []
             for ch in text { general.append(CounterBox.Segment(text: String(ch), numeric: Int(String(ch)) != nil)) }
@@ -74,6 +77,7 @@ final class CounterTests: XCTestCase {
     }
 
     func testSegmentsFollowCount() {
+        prepareCounter()
         XCTAssertEqual(CounterBox.segments("128", count: "128").map(\.text), ["1", "2", "8"])
         let partial = CounterBox.segments("12 participants", count: "12")
         XCTAssertEqual(partial.map(\.text), ["1", "2", " participants"])
@@ -84,6 +88,7 @@ final class CounterTests: XCTestCase {
     }
 
     func testMatchKeepsPrefixAndSuffixAndAlignsTheRestRight() {
+        prepareCounter()
         let grow = CounterBox.match(["9", "9"], ["1", "0", "0"])
         XCTAssertEqual(grow.replaced, [1: 0, 2: 1])
         XCTAssertTrue(grow.kept.isEmpty)
@@ -100,6 +105,7 @@ final class CounterTests: XCTestCase {
     }
 
     func testCompilesCounterModifiersAndRejectsModes() throws {
+        prepareCounter()
         let doc = try LoomCompiler.compile("state n = 1\nVStack { Text(\"\\(n)\").counter() Text(\"b 1\").counter(count: \"1\", reversed: true) }")
         let rt = LoomRuntime(document: try Document(data: doc.encoded()))
         var texts: [Element] = []
@@ -111,6 +117,7 @@ final class CounterTests: XCTestCase {
     }
 
     func testDigitsAreTabularAndPlacedLikeTheWholeLine() throws {
+        prepareCounter()
         let view = try makeView("state n = 11\nVStack(alignment: .leading) { Text(\"\\(n)\").counter() }")
         let (e, layer) = try counter(view)
         let box = try XCTUnwrap(e.textLayout as? CounterBox)
@@ -127,6 +134,7 @@ final class CounterTests: XCTestCase {
     }
 
     func testDigitSwapReusesTheWholeLineMetricsExactly() throws {
+        prepareCounter()
         let pairs: [(String, String, String?)] = [
             ("11", "10", nil), ("19", "20", nil), ("1,234", "9,876", nil), ("-42", "-57", nil), ("3.5%", "8.1%", nil),
             ("12 345", "67 890", nil), ("1:05", "4:59", nil), ("$100", "$711", nil), ("0", "1", nil), ("7777", "1111", nil),
@@ -164,6 +172,7 @@ final class CounterTests: XCTestCase {
     }
 
     func testDigitSwapRefusesStructuralChanges() {
+        prepareCounter()
         func seg(_ t: String) -> [CounterBox.Segment] { CounterBox.segments(t, count: t) }
         let system = TextSystem(theme: .light)
         var font = FontSpec(); font.digits = true
@@ -180,6 +189,7 @@ final class CounterTests: XCTestCase {
     }
 
     func testChangedDigitMorphsUpWithTheWalletCurveAndLeaves() throws {
+        prepareCounter()
         let view = try makeView("state n = 18\nVStack(alignment: .leading) { Text(\"\\(n)\").counter() }")
         view.window?.orderFrontRegardless()
         let (e, layer) = try counter(view)
@@ -214,6 +224,7 @@ final class CounterTests: XCTestCase {
     }
 
     func testSmallerNumberMorphsDownAndReversedFlipsIt() throws {
+        prepareCounter()
         let view = try makeView("state n = 19\nVStack(alignment: .leading) { Text(\"\\(n)\").counter() Text(\"\\(n)\").counter(reversed: true) }")
         var layers: [CounterLayer] = []
         view.runtime.root.forEachDescendant { if let l = $0.renderObject as? CounterLayer { layers.append(l) } }
@@ -231,6 +242,7 @@ final class CounterTests: XCTestCase {
     }
 
     func testGrowingNumberSlidesKeptSlotsAndAddsTheNewDigit() throws {
+        prepareCounter()
         let view = try makeView("state n = 999\nVStack(alignment: .leading) { Text(\"\\(n)\").counter() }")
         let (_, layer) = try counter(view)
         let before = glyphs(layer)
@@ -244,6 +256,7 @@ final class CounterTests: XCTestCase {
     }
 
     func testCentredCounterGlidesToItsNewPlaceWhenTheWidthChanges() throws {
+        prepareCounter()
         let view = try makeView("state n = 99\nVStack(alignment: .center) { Text(\"\\(n)\").counter() }.frame(width: 200)")
         let (e, layer) = try counter(view)
         let x0 = e.frame.minX
@@ -257,6 +270,7 @@ final class CounterTests: XCTestCase {
     }
 
     func testInterruptionContinuesFromThePresentationAndRevivesTheOldDigit() throws {
+        prepareCounter()
         let view = try makeView("state n = 18\nVStack(alignment: .leading) { Text(\"\\(n)\").counter() }")
         view.window?.orderFrontRegardless()
         let (_, layer) = try counter(view)
@@ -284,6 +298,7 @@ final class CounterTests: XCTestCase {
     }
 
     func testUpdatesFasterThanTheMorphRetargetTheRunningRoll() throws {
+        prepareCounter()
         let view = try makeView("state n = 10\nVStack(alignment: .leading) { Text(\"\\(n)\").counter() }")
         view.window?.orderFrontRegardless()
         let (_, layer) = try counter(view)
@@ -306,6 +321,7 @@ final class CounterTests: XCTestCase {
     }
 
     func testRetargetStartsFromThePresentedMorph() throws {
+        prepareCounter()
         let view = try makeView("state n = 18\nVStack(alignment: .leading) { Text(\"\\(n)\").counter() }")
         view.window?.orderFrontRegardless()
         let (_, layer) = try counter(view)
@@ -331,6 +347,7 @@ final class CounterTests: XCTestCase {
     }
 
     func testFirstValueAndRecolourDoNotAnimate() throws {
+        prepareCounter()
         let view = try makeView("state n = 5\nstate c = \"text\"\nVStack(alignment: .leading) { Text(\"\\(n)\").counter().foreground(c) }")
         let (_, layer) = try counter(view)
         XCTAssertTrue(glyphs(layer).allSatisfy { ($0.animationKeys() ?? []).isEmpty })
@@ -354,6 +371,7 @@ final class CounterTests: XCTestCase {
     }
 
     func testCounterViewIsFreedWhileAnimating() throws {
+        prepareCounter()
         weak var weakView: LoomView?
         weak var weakGlyph: CALayer?
         try autoreleasepool {
@@ -372,6 +390,7 @@ final class CounterTests: XCTestCase {
     }
 
     func testCounterViewIsFreedAfterItsAnimationsEnd() throws {
+        prepareCounter()
         weak var weakView: LoomView?
         try autoreleasepool {
             let view = try makeView("state n = 9\nWrap { for i in range(20) { Text(\"\\(n + i)\").counter() Text(\"a\\(n)\").counter(count: \"\\(n)\") } }")

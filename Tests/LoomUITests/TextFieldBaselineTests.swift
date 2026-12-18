@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class TextFieldBaselineTests: XCTestCase {
     func testSingleLineFieldBaselinesRespectVerticalMargins() throws {
         let doc = try LoomCompiler.compile("""

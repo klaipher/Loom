@@ -4,6 +4,7 @@ import LoomCompiler
 @_spi(LoomTools) import LoomUI
 import XCTest
 
+@MainActor
 final class EditorDiagnosticRangesTests: XCTestCase {
     func testBatchRangesMatchIndividualRangesForMixedLineEndings() {
         let source = "\nCafé 👩🏽‍🚀\r\nText(\"é\")\n\nstate name = \"e\u{301}\"\n"

@@ -4,6 +4,7 @@ import LoomCore
 import LoomUI
 import XCTest
 
+@MainActor
 final class LazyRevealTests: XCTestCase {
     func testRevealUsesCurrentOrderAndIDWhenKeysRemainStable() throws {
         let document = try LoomCompiler.compile("""

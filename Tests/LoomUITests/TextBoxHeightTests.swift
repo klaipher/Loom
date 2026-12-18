@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class TextBoxHeightTests: XCTestCase {
     private func textHeight(_ source: String, width: CGFloat = 240) throws -> CGFloat {
         let doc = try LoomCompiler.compile("VStack(alignment: .leading, spacing: 0) { \(source) }.frame(width: \(Int(width)), height: 400)")

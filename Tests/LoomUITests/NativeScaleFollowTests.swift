@@ -4,13 +4,15 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
-private final class ScaledNative: LoomNativeControl {
+@MainActor
+private final class ScaledNative: @MainActor LoomNativeControl {
     let view = NSView()
     var followsAncestorMotion: Bool { true }
 
     func update(_ element: Element, theme: LoomTheme, animated: Bool) {}
 }
 
+@MainActor
 final class NativeScaleFollowTests: XCTestCase {
     static let behaviour = [
         "a hosted native of a view with nativesFollowAncestorScale is placed at its unscaled frame and scaled about the same point as the ancestor that scales, with no animation involved",
@@ -18,14 +20,6 @@ final class NativeScaleFollowTests: XCTestCase {
         "going back to scale 1 restores the identity transform",
         "a view that does not opt in places natives as before (at the scaled frame, no transform)",
     ]
-
-    private var windows: [NSWindow] = []
-
-    override func tearDown() {
-        windows.forEach { $0.close() }
-        windows = []
-        super.tearDown()
-    }
 
     private func makeView(_ source: String, follows: Bool, scrolls: Bool) throws -> LoomView {
         let view = LoomView(document: try Document(data: LoomCompiler.compile(source).encoded()), frame: NSRect(x: 0, y: 0, width: 300, height: 400))
@@ -37,7 +31,7 @@ final class NativeScaleFollowTests: XCTestCase {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 400), styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.updateNow()
         CATransaction.flush()
         return view

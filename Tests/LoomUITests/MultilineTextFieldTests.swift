@@ -5,15 +5,8 @@ import XCTest
 @testable import LoomTools
 @_spi(LoomTools) @testable import LoomUI
 
+@MainActor
 final class MultilineTextFieldTests: XCTestCase {
-    private var windows: [NSWindow] = []
-
-    override func tearDown() {
-        windows.forEach { $0.close() }
-        windows = []
-        super.tearDown()
-    }
-
     private let source = """
     state draft = ""
     state sent = ""
@@ -30,7 +23,7 @@ final class MultilineTextFieldTests: XCTestCase {
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.updateNow()
         return view
     }

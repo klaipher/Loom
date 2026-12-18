@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class StripWheelTests: XCTestCase {
     private static let source = """
     ScrollView {

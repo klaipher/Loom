@@ -1,6 +1,7 @@
 import AppKit
 import LoomCore
 
+@MainActor
 final class LoomFrameClock: NSObject {
     final class Subscriber {
         let interval: CFTimeInterval
@@ -20,7 +21,7 @@ final class LoomFrameClock: NSObject {
     private var nextId = 0
     private var link: AnyObject?
     private var timer: DispatchSourceTimer?
-    private var observers: [NSObjectProtocol] = []
+    private var observations: [Any] = []
     private weak var observedWindow: NSWindow?
     private weak var animationLayer: CALayer?
     private var animationsPaused = false
@@ -40,9 +41,9 @@ final class LoomFrameClock: NSObject {
         self.view = view
     }
 
-    deinit {
+    isolated deinit {
         stop()
-        observers.forEach { NotificationCenter.default.removeObserver($0) }
+        NotificationCenter.default.removeObserver(self)
     }
 
     var isRunning: Bool { link != nil || timer != nil }
@@ -110,13 +111,27 @@ final class LoomFrameClock: NSObject {
 
     private func observe(_ window: NSWindow?) {
         guard window !== observedWindow else { return }
-        observers.forEach { NotificationCenter.default.removeObserver($0) }
-        observers = []
+        NotificationCenter.default.removeObserver(self)
+        observations = []
         observedWindow = window
         guard let window = window else { return }
-        for name in [NSWindow.didChangeOcclusionStateNotification, NSWindow.didMiniaturizeNotification, NSWindow.didDeminiaturizeNotification, NSWindow.didChangeScreenNotification] {
-            observers.append(NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in self?.refresh() })
+        let center = NotificationCenter.default
+        if #available(macOS 27.0, *) {
+            observations = [
+                center.addObserver(of: window, for: .didChangeOcclusionState) { [weak self] _ in self?.refresh() },
+                center.addObserver(of: window, for: .didMiniaturize) { [weak self] _ in self?.refresh() },
+                center.addObserver(of: window, for: .didDeminiaturize) { [weak self] _ in self?.refresh() },
+                center.addObserver(of: window, for: .didChangeScreen) { [weak self] _ in self?.refresh() }
+            ]
+        } else {
+            for name in [NSWindow.didChangeOcclusionStateNotification, NSWindow.didMiniaturizeNotification, NSWindow.didDeminiaturizeNotification, NSWindow.didChangeScreenNotification] {
+                center.addObserver(self, selector: #selector(windowChanged(_:)), name: name, object: window)
+            }
         }
+    }
+
+    @objc private func windowChanged(_ notification: Notification) {
+        refresh()
     }
 
     private var maxRate: Float {
@@ -153,12 +168,12 @@ final class LoomFrameClock: NSObject {
     }
 
     @available(macOS 12.0, *)
-    static func steadyRange(_ rate: Float) -> CAFrameRateRange {
+    nonisolated static func steadyRange(_ rate: Float) -> CAFrameRateRange {
         CAFrameRateRange(minimum: rate, maximum: rate, preferred: rate)
     }
 
     @available(macOS 12.0, *)
-    static func fastRange(screenRate: Float, lowPower: Bool) -> CAFrameRateRange? {
+    nonisolated static func fastRange(screenRate: Float, lowPower: Bool) -> CAFrameRateRange? {
         guard !lowPower, screenRate >= 80 else { return nil }
         let top = min(120, screenRate)
         return CAFrameRateRange(minimum: 80, maximum: top, preferred: top)
@@ -309,7 +324,7 @@ final class LoomFrameClock: NSObject {
     }
 }
 
-extension LoomView: LoomFrameDriver {
+extension LoomView: @MainActor LoomFrameDriver {
     static let untrustedFrameRate: Double = 30
 
     public func loomFrames(maxFps: Double, _ tick: @escaping (Double) -> Void) -> () -> Void {

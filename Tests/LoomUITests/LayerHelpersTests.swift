@@ -5,6 +5,7 @@ import LoomCompiler
 import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class LayerHelpersTests: XCTestCase {
     private func assertSuppressesActions(_ delegate: CALayerDelegate?, file: StaticString = #filePath, line: UInt = #line) throws {
         let resolved = try XCTUnwrap(delegate, file: file, line: line)

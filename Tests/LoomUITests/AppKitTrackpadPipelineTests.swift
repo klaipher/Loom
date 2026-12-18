@@ -71,20 +71,18 @@ private func pipelineCases() throws -> [PipelineCase] {
     }
 }
 
+@MainActor
 final class AppKitTrackpadPipelineTests: XCTestCase {
     private var ignoredOcclusion = false
     private var clock = 1000.0
     private let frame = 1.0 / 120
 
-    override func setUp() {
-        super.setUp()
+    private func prepareAppKitTrackpadPipeline() {
         ignoredOcclusion = LoomView.framesIgnoreOcclusion
         LoomView.framesIgnoreOcclusion = true
-    }
-
-    override func tearDown() {
-        LoomView.framesIgnoreOcclusion = ignoredOcclusion
-        super.tearDown()
+        addTeardownBlock { [self] in
+            LoomView.framesIgnoreOcclusion = ignoredOcclusion
+        }
     }
 
     private func make(documentHeight: Double, clipHeight: Double) throws -> (LoomView, NSWindow, Element, ScrollLayer) {
@@ -137,11 +135,13 @@ final class AppKitTrackpadPipelineTests: XCTestCase {
 
     @MainActor
     func testTheRecordedChainMatchesAppKitWhenEveryEventIsSynchronizedAtOnce() throws {
+        prepareAppKitTrackpadPipeline()
         try runRecordedChain(framePerEvent: false)
     }
 
     @MainActor
     func testTheRecordedChainMatchesAppKitWhenEveryEventGetsItsOwnFrame() throws {
+        prepareAppKitTrackpadPipeline()
         try runRecordedChain(framePerEvent: true)
     }
 

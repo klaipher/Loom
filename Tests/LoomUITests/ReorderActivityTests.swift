@@ -4,6 +4,7 @@ import LoomCore
 import LoomCompiler
 @testable import LoomUI
 
+@MainActor
 final class ReorderActivityTests: XCTestCase {
     private func view() throws -> LoomView {
         let source = """

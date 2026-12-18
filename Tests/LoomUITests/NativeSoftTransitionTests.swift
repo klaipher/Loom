@@ -4,7 +4,8 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
-private final class SoftMedia: LoomNativeControl {
+@MainActor
+private final class SoftMedia: @MainActor LoomNativeControl {
     let view: NSView = {
         let view = NSView()
         view.wantsLayer = true
@@ -13,6 +14,7 @@ private final class SoftMedia: LoomNativeControl {
     func update(_ element: Element, theme: LoomTheme, animated: Bool) {}
 }
 
+@MainActor
 final class NativeSoftTransitionTests: XCTestCase {
     static let behaviors = [
         "1. nativeSoftGrow@1.15/0.3 grows a hosted view from 1.15 on the TGUIKit soft spring (mass 3, stiffness 1000, damping 500, 0.5 s stretched to 0.3 s) with a 0.2 s fade-in",
@@ -24,14 +26,6 @@ final class NativeSoftTransitionTests: XCTestCase {
     ]
 
     private var made: [String: SoftMedia] = [:]
-    private var windows: [NSWindow] = []
-
-    override func tearDown() {
-        windows.forEach { $0.close() }
-        windows = []
-        super.tearDown()
-    }
-
     private func view(_ transition: String) throws -> LoomView {
         let view = LoomView(document: try LoomCompiler.compile("""
         state open = false
@@ -49,7 +43,7 @@ final class NativeSoftTransitionTests: XCTestCase {
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.updateNow()
         return view
     }

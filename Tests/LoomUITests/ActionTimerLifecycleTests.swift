@@ -4,15 +4,8 @@ import LoomCompiler
 import LoomUI
 import XCTest
 
+@MainActor
 final class ActionTimerLifecycleTests: XCTestCase {
-    private var windows: [NSWindow] = []
-
-    override func tearDown() {
-        windows.forEach { $0.contentView = nil; $0.close() }
-        windows = []
-        super.tearDown()
-    }
-
     private func document(_ display: String) throws -> Document {
         try LoomCompiler.compile("""
         state ticks = 0
@@ -38,7 +31,10 @@ final class ActionTimerLifecycleTests: XCTestCase {
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock {
+            window.contentView = nil
+            window.close()
+        }
         XCTAssertTrue(view.runtime.handle("start"))
         return view.runtime
     }

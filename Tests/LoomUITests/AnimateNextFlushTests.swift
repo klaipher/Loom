@@ -4,7 +4,8 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
-private final class ProbeControl: LoomNativeControl {
+@MainActor
+private final class ProbeControl: @MainActor LoomNativeControl {
     let view: NSView = {
         let view = NSView()
         view.wantsLayer = true
@@ -13,6 +14,7 @@ private final class ProbeControl: LoomNativeControl {
     func update(_ element: Element, theme: LoomTheme, animated: Bool) {}
 }
 
+@MainActor
 final class AnimateNextFlushTests: XCTestCase {
     private func make() throws -> LoomView {
         let view = LoomView(document: try Document(data: LoomCompiler.compile(#"""

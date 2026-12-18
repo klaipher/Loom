@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class ImageIdentityHandoffTests: XCTestCase {
     private final class Source: LoomImageSource {
         var synchronous: Set<String> = []

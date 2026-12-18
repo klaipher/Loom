@@ -4,6 +4,7 @@ import LoomUI
 @testable import LoomCore
 @testable import LoomTools
 
+@MainActor
 final class EditorThemeTests: XCTestCase {
     func testLayoutStoreDefaultsClampingAndPersistence() {
         let suite = "LoomEditorLayoutStoreTests.\(UUID().uuidString)"

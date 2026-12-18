@@ -2,6 +2,7 @@ import AppKit
 import XCTest
 @testable import LoomUI
 
+@MainActor
 final class MagnifyTests: XCTestCase {
     private func make() -> (LoomMagnifyView, NSView, NSWindow) {
         let content = NSView(frame: .zero)

@@ -3,6 +3,7 @@ import LoomTools
 import LoomUI
 import XCTest
 
+@MainActor
 final class EditorSidebarFilterTests: XCTestCase {
     func testTypingFurtherIntoTheSameMatchesKeepsTheSidebarRows() throws {
         _ = NSApplication.shared

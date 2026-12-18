@@ -243,6 +243,7 @@ struct LoomFramePacer {
     }
 }
 
+@MainActor
 enum LoomFramePacing {
     static let topRate: Float = 120
     static let pacedScreenRate: Float = 80
@@ -257,16 +258,28 @@ enum LoomFramePacing {
 
     private(set) static var generation = 0
     static var probe: ((LoomFrameSample) -> Void)?
-    private static var observers: [NSObjectProtocol] = []
+    private static var observers: [Any] = []
 
     static func observeSystem() {
         guard observers.isEmpty else { return }
         let center = NotificationCenter.default
-        observers.append(center.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { _ in readSystem() })
-        if #available(macOS 12.0, *) {
-            observers.append(center.addObserver(forName: Notification.Name.NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { _ in readSystem() })
+        if #available(macOS 26.0, *) {
+            observers.append(center.addObserver(of: ProcessInfo.self, for: .thermalStateDidChange) { _ in await readSystem() })
+            observers.append(center.addObserver(of: ProcessInfo.self, for: .powerStateDidChange) { _ in await readSystem() })
+        } else {
+            observeLegacyNotifications(in: center)
         }
         readSystem()
+    }
+
+    private static func observeLegacyNotifications(in center: NotificationCenter) {
+        var names = [ProcessInfo.thermalStateDidChangeNotification]
+        if #available(macOS 12.0, *) { names.append(.NSProcessInfoPowerStateDidChange) }
+        for name in names {
+            observers.append(center.addObserver(forName: name, object: nil, queue: nil) { _ in
+                DispatchQueue.main.async { readSystem() }
+            })
+        }
     }
 
     static func readSystem() {

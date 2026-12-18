@@ -4,8 +4,10 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class NativeScrollFollowTests: XCTestCase {
-    private final class SwitchControl: LoomNativeControl {
+    @MainActor
+    private final class SwitchControl: @MainActor LoomNativeControl {
         let view: NSView = {
             let v = NSView()
             v.wantsLayer = true
@@ -40,16 +42,13 @@ final class NativeScrollFollowTests: XCTestCase {
     private let frame = 1.0 / 120
     private var clock = 1000.0
 
-    override func setUp() {
-        super.setUp()
+    private func prepareNativeScrollFollow() {
         ignoredOcclusion = LoomView.framesIgnoreOcclusion
         LoomView.framesIgnoreOcclusion = true
         clock = 1000
-    }
-
-    override func tearDown() {
-        LoomView.framesIgnoreOcclusion = ignoredOcclusion
-        super.tearDown()
+        addTeardownBlock { [self] in
+            LoomView.framesIgnoreOcclusion = ignoredOcclusion
+        }
     }
 
     private func make(header: Bool = false, inset: CGFloat = 60) throws -> Scene {
@@ -259,6 +258,7 @@ final class NativeScrollFollowTests: XCTestCase {
     }
 
     func testNativesInsideAScrollLiveInItsContainerByDefault() throws {
+        prepareNativeScrollFollow()
         let s = try make()
         XCTAssertTrue(s.view.hostedViewsFollowScroll)
         let container = try XCTUnwrap(s.view.mediaContainers[ObjectIdentifier(s.scroll)])
@@ -272,6 +272,7 @@ final class NativeScrollFollowTests: XCTestCase {
     }
 
     func testTurningContainersOffMovesTheNativesBackToTheView() throws {
+        prepareNativeScrollFollow()
         let s = try make()
         s.view.hostedViewsFollowScroll = false
         s.view.updateNow()
@@ -285,6 +286,7 @@ final class NativeScrollFollowTests: XCTestCase {
 
     @MainActor
     func testNativesMoveWithTheirRowsWhileDragging() throws {
+        prepareNativeScrollFollow()
         let s = try make()
         s.view.scroll(s.scroll, toOffset: 800, animated: false)
         var m = Measure()
@@ -310,6 +312,7 @@ final class NativeScrollFollowTests: XCTestCase {
 
     @MainActor
     func testNativesMoveWithTheirRowsUnderAMouseWheel() throws {
+        prepareNativeScrollFollow()
         let s = try make()
         var m = Measure()
         for i in 0..<60 {
@@ -324,6 +327,7 @@ final class NativeScrollFollowTests: XCTestCase {
 
     @MainActor
     func testNativesMoveWithTheirRowsThroughAFlingAndRestOnThem() throws {
+        prepareNativeScrollFollow()
         for speed: CGFloat in [1200, -1800, 3600] {
             let s = try make()
             s.view.scroll(s.scroll, toOffset: 1500, animated: false)
@@ -340,6 +344,7 @@ final class NativeScrollFollowTests: XCTestCase {
 
     @MainActor
     func testNativesStayOnTheirRowsWhenTheSystemMomentumEndFreezesTheGlide() throws {
+        prepareNativeScrollFollow()
         let s = try make()
         s.view.scroll(s.scroll, toOffset: 1500, animated: false)
         var m = Measure()
@@ -356,6 +361,7 @@ final class NativeScrollFollowTests: XCTestCase {
 
     @MainActor
     func testNativesStayOnTheirRowsWhenATouchCatchesTheGlide() throws {
+        prepareNativeScrollFollow()
         let s = try make()
         s.view.scroll(s.scroll, toOffset: 1500, animated: false)
         var m = Measure()
@@ -373,6 +379,7 @@ final class NativeScrollFollowTests: XCTestCase {
 
     @MainActor
     func testNativesFollowAPullPastTheTopAndItsSpringBack() throws {
+        prepareNativeScrollFollow()
         let s = try make()
         var m = Measure()
         try send(s, 0, phase: 128)
@@ -392,6 +399,7 @@ final class NativeScrollFollowTests: XCTestCase {
     }
 
     func testNativesFollowAnAnimatedProgrammaticScroll() throws {
+        prepareNativeScrollFollow()
         let s = try make()
         s.view.scroll(s.scroll, toOffset: 1200, animated: true)
         CATransaction.flush()
@@ -407,6 +415,7 @@ final class NativeScrollFollowTests: XCTestCase {
 
     @MainActor
     func testNativesFollowContentInsertedAboveDuringAGlide() throws {
+        prepareNativeScrollFollow()
         let s = try make()
         s.view.scroll(s.scroll, toOffset: 1500, animated: false)
         var m = Measure()
@@ -422,6 +431,7 @@ final class NativeScrollFollowTests: XCTestCase {
 
     @MainActor
     func testNativesAboveTheScrollAreClippedByItsViewport() throws {
+        prepareNativeScrollFollow()
         let s = try make(header: true, inset: 30)
         var m = Measure()
         s.view.scroll(s.scroll, toOffset: 30, animated: false)

@@ -2,6 +2,7 @@ import AppKit
 import XCTest
 @testable import LoomTools
 
+@MainActor
 final class CodeEditorJSONHighlightTests: XCTestCase {
     func testJSONEditsMatchFullHighlight() throws {
         let source = "{\r\n  \"name\": \"Sample 👋\",\r\n  \"active\": true,\n  \"count\": 7\n}\n"

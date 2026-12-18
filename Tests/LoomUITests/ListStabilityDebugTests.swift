@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class ListStabilityDebugTests: XCTestCase {
     func testDebugStream() throws {
         guard let spec = ProcessInfo.processInfo.environment["LIST_DEBUG"] else { throw XCTSkip("debug only") }

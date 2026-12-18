@@ -2,6 +2,18 @@ import XCTest
 @testable import LoomCore
 
 final class MotionParsingTests: XCTestCase {
+    func testTransferRetainsTimingAndIndependentCurveValues() {
+        func transfer<T: Sendable>(_ value: T) -> T { value }
+
+        let timing = transfer(LoomTiming.named("linear"))
+        let curve = LoomCurve.timed(timing, duration: 2, delay: 1)
+        var copy = transfer(curve)
+        copy.duration = 4
+        XCTAssertEqual(transfer(copy.kind), .timing("linear"))
+        XCTAssertEqual(copy.progress(at: 2), 0.25)
+        XCTAssertEqual(curve.progress(at: 2), 0.5)
+    }
+
     func testTimingParseNamedBezierStringsListsAndRejections() {
         for name in ["linear", "easeIn", "easeOut", "easeInOut", "default"] {
             XCTAssertEqual(LoomTiming.parse(.string(name)), .named(name))

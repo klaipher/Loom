@@ -4,14 +4,8 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class DragThresholdTests: XCTestCase {
-    var windows: [NSWindow] = []
-
-    override func tearDown() {
-        windows.forEach { $0.contentView = nil; $0.close() }
-        windows = []
-    }
-
     func makeView(threshold: CGFloat? = nil) throws -> LoomView {
         let doc = try Document(data: LoomCompiler.compile("""
         state drags = 0
@@ -29,7 +23,10 @@ final class DragThresholdTests: XCTestCase {
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock {
+            window.contentView = nil
+            window.close()
+        }
         view.updateNow()
         return view
     }

@@ -181,6 +181,7 @@ private final class LoomSplitBackdrop: NSView {
     }
 }
 
+@MainActor
 final class LoomSplitTicker {
     static let shared = LoomSplitTicker()
     private var splits: [Weak] = []
@@ -193,7 +194,6 @@ final class LoomSplitTicker {
 
     var isRunning: Bool { stop != nil }
 
-    @MainActor
     func add(_ split: LoomSplitView) {
         if !split.tickerRegistered {
             split.tickerRegistered = true
@@ -204,7 +204,6 @@ final class LoomSplitTicker {
         }
     }
 
-    @MainActor
     func finished(_ split: LoomSplitView) {
         guard split.tickerRegistered else { return }
         split.tickerRegistered = false
@@ -226,7 +225,6 @@ final class LoomSplitTicker {
         clock = nil
     }
 
-    @MainActor
     private func attach(to split: LoomSplitView) {
         detach()
         let clock = LoomFrameClock(view: split)
@@ -236,7 +234,6 @@ final class LoomSplitTicker {
         }
     }
 
-    @MainActor
     private func tick() {
         let current = splits
         for entry in current {

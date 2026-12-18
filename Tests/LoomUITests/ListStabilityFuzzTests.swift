@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class ListStabilityFuzzTests: XCTestCase {
     static var env: [String: String] { ProcessInfo.processInfo.environment }
     static var seeds: Int { Int(env["LIST_FUZZ_SEEDS"] ?? "") ?? 6 }

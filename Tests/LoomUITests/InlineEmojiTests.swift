@@ -19,7 +19,8 @@ private final class EmojiSource: LoomImageSource {
     }
 }
 
-private final class TestInlineMedia: LoomInlineMedia {
+@MainActor
+private final class TestInlineMedia: @MainActor LoomInlineMedia {
     let layer = CALayer()
     let id: String
     let tint: CGColor
@@ -31,12 +32,13 @@ private final class TestInlineMedia: LoomInlineMedia {
         self.tint = tint
         TestInlineMedia.live += 1
     }
-    deinit { TestInlineMedia.live -= 1 }
+    isolated deinit { TestInlineMedia.live -= 1 }
     func setPlayable(_ playable: Bool) { self.playable.append(playable) }
     func hosted(in view: NSView?) { self.view = view }
 }
 
-private final class MediaSource: LoomImageSource {
+@MainActor
+private final class MediaSource: @MainActor LoomImageSource {
     var made: [TestInlineMedia] = []
     var names: [String] = []
     func handles(_ name: String) -> Bool { name.hasPrefix("emoji:") }
@@ -52,6 +54,7 @@ private final class MediaSource: LoomImageSource {
     }
 }
 
+@MainActor
 final class InlineEmojiTests: XCTestCase {
     func render(_ source: String, images: LoomImageSource) throws -> (LoomView, NSWindow) {
         let doc = try Document(data: LoomCompiler.compile(source).encoded())

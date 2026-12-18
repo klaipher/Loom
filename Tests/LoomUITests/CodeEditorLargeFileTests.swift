@@ -2,6 +2,7 @@ import AppKit
 import XCTest
 @testable import LoomTools
 
+@MainActor
 final class CodeEditorLargeFileTests: XCTestCase {
     static func largeSource(bytes: Int) -> String {
         var lines = ["import ui", "state tick = 0", "state items = [1, 2, 3]"]

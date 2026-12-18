@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class TextInputResponderTests: XCTestCase {
     func testFallbackTextFieldExposesItsDisabledStateToAppKit() throws {
         let doc = try LoomCompiler.compile("""

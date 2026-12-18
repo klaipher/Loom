@@ -8,18 +8,21 @@ private final class FlippedContainer: NSView {
     override var isFlipped: Bool { true }
 }
 
-private final class Box: LoomNativeControl {
+@MainActor
+private final class Box: @MainActor LoomNativeControl {
     let view = NSView()
     func update(_ element: Element, theme: LoomTheme, animated: Bool) {}
 }
 
-private final class FramedBox: LoomHostFramedControl {
+@MainActor
+private final class FramedBox: @MainActor LoomHostFramedControl {
     let view = NSView()
     var slots: [CGRect] = []
     func update(_ element: Element, theme: LoomTheme, animated: Bool) {}
     func slotChanged(_ frame: CGRect) { slots.append(frame) }
 }
 
+@MainActor
 final class AboveNativesInScrollTests: XCTestCase {
     static let behaviors = [
         "1. Without LoomView.aboveNativesInScrolls, aboveNatives inside a ScrollView is ignored (unchanged default)",
@@ -32,15 +35,7 @@ final class AboveNativesInScrollTests: XCTestCase {
         "8. Works with a host-framed Media and pass-through together (the profile head inside a page)",
     ]
 
-    private var windows: [NSWindow] = []
     private var boxes: [String: NSView] = [:]
-
-    override func tearDown() {
-        windows.forEach { $0.contentView = nil; $0.close() }
-        windows = []
-        boxes = [:]
-        super.tearDown()
-    }
 
     private func makeView(_ source: String, inScrolls: Bool = true, framed: FramedBox? = nil, configure: (LoomView) -> Void = { _ in }) throws -> (LoomView, FlippedContainer) {
         let size = NSSize(width: 300, height: 400)
@@ -59,7 +54,11 @@ final class AboveNativesInScrollTests: XCTestCase {
         let window = NSWindow(contentRect: container.frame, styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = container
-        windows.append(window)
+        addTeardownBlock { [weak self] in
+            window.contentView = nil
+            window.close()
+            self?.boxes = [:]
+        }
         view.updateNow()
         CATransaction.flush()
         return (view, container)

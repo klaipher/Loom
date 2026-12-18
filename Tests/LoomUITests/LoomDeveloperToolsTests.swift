@@ -5,6 +5,7 @@ import LoomCompiler
 import LoomUI
 import XCTest
 
+@MainActor
 final class LoomDeveloperToolsTests: XCTestCase {
     private func workspace() throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("loom-tools-\(UUID().uuidString)")

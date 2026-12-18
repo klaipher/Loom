@@ -4,18 +4,11 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class LayerScrollFrameRateTests: XCTestCase {
-    private var windows: [NSWindow] = []
-
     override class func setUp() {
         super.setUp()
         LoomCompilation.useInProcessCompiler()
-    }
-
-    override func tearDown() {
-        windows.forEach { $0.contentView = nil; $0.close() }
-        windows = []
-        super.tearDown()
     }
 
     private func makeView(visible: Bool) throws -> (LoomView, Element) {
@@ -33,7 +26,10 @@ final class LayerScrollFrameRateTests: XCTestCase {
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock {
+            window.contentView = nil
+            window.close()
+        }
         view.updateNow()
         let clock = LoomFrameClock(view: view)
         clock.visibilityOverride = visible

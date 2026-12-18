@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class SwipeDragTests: XCTestCase {
     static let behaviour = [
         "onSwipeDrag claims a horizontal swipe over its row like reveal and reports began, changed and ended with progress, velocity and translation",
@@ -16,18 +17,15 @@ final class SwipeDragTests: XCTestCase {
     private var window: NSWindow?
     private var ignoredOcclusion = false
 
-    override func setUp() {
-        super.setUp()
+    private func prepareSwipeDrag() {
         ignoredOcclusion = LoomView.framesIgnoreOcclusion
         LoomView.framesIgnoreOcclusion = true
-    }
-
-    override func tearDown() {
-        window?.contentView = nil
-        window?.close()
-        window = nil
-        LoomView.framesIgnoreOcclusion = ignoredOcclusion
-        super.tearDown()
+        addTeardownBlock { [self] in
+            window?.contentView = nil
+            window?.close()
+            window = nil
+            LoomView.framesIgnoreOcclusion = ignoredOcclusion
+        }
     }
 
     private func make(leading: Bool = true, trailing: Bool = true, strip: Bool = false) throws -> (LoomView, () -> [LoomRecord]) {
@@ -94,6 +92,7 @@ final class SwipeDragTests: XCTestCase {
     private let rowPoint = CGPoint(x: 200, y: 40)
 
     func testASwipeReportsPhasesWithSignedProgressAndLeavesTheRowInPlace() throws {
+        prepareSwipeDrag()
         let (view, events) = try make()
         let row = try XCTUnwrap(view.element(id: "row1")?.renderObject as? CALayer)
         swipe(view, at: rowPoint, dx: -40, finish: false)
@@ -112,6 +111,7 @@ final class SwipeDragTests: XCTestCase {
     }
 
     func testProgressIsClampedAndPositiveWhenTheContentMovesRight() throws {
+        prepareSwipeDrag()
         let (view, events) = try make()
         swipe(view, at: rowPoint, dx: 200, steps: 3)
         let changed = events().filter { $0["phase"]?.asString == "changed" }
@@ -121,6 +121,7 @@ final class SwipeDragTests: XCTestCase {
     }
 
     func testOnlyTheAllowedSideStartsADrag() throws {
+        prepareSwipeDrag()
         let (view, events) = try make(leading: true, trailing: false)
         swipe(view, at: rowPoint, dx: -40)
         XCTAssertTrue(events().isEmpty)
@@ -129,6 +130,7 @@ final class SwipeDragTests: XCTestCase {
     }
 
     func testAVerticalSwipeScrollsAndReportsNothing() throws {
+        prepareSwipeDrag()
         let (view, events) = try make()
         view.scrollWheel(with: wheel(dx: 0, phase: Self.began, ms: 0), at: rowPoint)
         view.scrollWheel(with: wheel(dx: 2, dy: -30, phase: Self.changed, ms: 16), at: rowPoint)
@@ -138,6 +140,7 @@ final class SwipeDragTests: XCTestCase {
     }
 
     func testMomentumAfterTheEndIsSwallowed() throws {
+        prepareSwipeDrag()
         let (view, events) = try make()
         swipe(view, at: rowPoint, dx: -30)
         let count = events().count
@@ -148,6 +151,7 @@ final class SwipeDragTests: XCTestCase {
     }
 
     func testAStripInTheRowKeepsTheSwipe() throws {
+        prepareSwipeDrag()
         let (view, events) = try make(strip: true)
         let strip = try XCTUnwrap(view.element(id: "strip"))
         let stripPoint = CGPoint(x: view.rect(of: strip).midX, y: view.rect(of: strip).midY)
@@ -158,6 +162,7 @@ final class SwipeDragTests: XCTestCase {
     }
 
     func testAVerticalScrollOrANewSwipeCancelsAnOpenDrag() throws {
+        prepareSwipeDrag()
         let (view, events) = try make()
         swipe(view, at: rowPoint, dx: -20, finish: false)
         view.closeReveal()
@@ -165,6 +170,7 @@ final class SwipeDragTests: XCTestCase {
     }
 
     func testTheModifierCompilesToADragReveal() throws {
+        prepareSwipeDrag()
         let document = try LoomCompiler.compile("Rect().frame(height: 40).fillWidth().onSwipeDrag(trailing: true) { emit(\"d\", phase) }.id(\"r\")")
         let view = LoomView(document: document, frame: NSRect(x: 0, y: 0, width: 200, height: 100))
         view.updateNow()

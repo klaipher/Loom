@@ -37,15 +37,18 @@ final class FakeImageSource: LoomImageSource {
         }
     }
 
-    private static var images: [String: CGImage] = [:]
+    private static let images = loomLocked([String: CGImage]())
 
     static func image(_ name: String) -> CGImage {
-        if let image = images[name] { return image }
+        if let image = images.read({ $0[name] }) { return image }
         let ctx = CGContext(data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)!
         ctx.setFillColor(CGColor(srgbRed: CGFloat(name.count % 7) / 7, green: 0.5, blue: 0.5, alpha: 1))
         ctx.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
         let image = ctx.makeImage()!
-        images[name] = image
-        return image
+        return images.update { cache in
+            if let cached = cache[name] { return cached }
+            cache[name] = image
+            return image
+        }
     }
 }

@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class SwipeActionsTests: XCTestCase {
     static let source = """
     state items = []
@@ -33,7 +34,8 @@ final class SwipeActionsTests: XCTestCase {
 
     final class Box { var events: [(String, [Value])] = [] }
 
-    private final class NativeMedia: LoomNativeControl {
+    @MainActor
+    private final class NativeMedia: @MainActor LoomNativeControl {
         let view = NSView()
 
         func update(_ element: Element, theme: LoomTheme, animated: Bool) {}

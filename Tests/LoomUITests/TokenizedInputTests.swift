@@ -2,6 +2,7 @@ import AppKit
 import XCTest
 @testable import LoomUI
 
+@MainActor
 final class TokenizedInputTests: XCTestCase {
     func make(width: CGFloat = 340) -> (NSWindow, LoomTokenizedView) {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 200), styleMask: [.borderless], backing: .buffered, defer: false)

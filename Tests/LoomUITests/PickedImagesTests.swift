@@ -15,13 +15,14 @@ private final class NamedSource: LoomImageSource {
     }
 }
 
+@MainActor
 final class PickedImagesTests: XCTestCase {
     override class func setUp() {
         super.setUp()
         LoomCompilation.useInProcessCompiler()
     }
 
-    static func image(side: Int = 8) -> CGImage {
+    nonisolated static func image(side: Int = 8) -> CGImage {
         let ctx = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         ctx.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1))
         ctx.fill(CGRect(x: 0, y: 0, width: side, height: side))

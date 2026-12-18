@@ -4,14 +4,15 @@ import LoomTools
 import LoomUI
 import XCTest
 
+@MainActor
 final class EditorFocusLayoutTests: XCTestCase {
     override class func setUp() {
         super.setUp()
-        _ = NSApplication.shared
         LoomCompilation.useInProcessCompiler()
     }
 
     func testClosingWhileFocusedKeepsTheNextWindowLayout() throws {
+        _ = NSApplication.shared
         let store = try makeStore()
         let (browser, window) = makeBrowser(store)
         let first = try awaitEditor("First", in: browser)
@@ -36,6 +37,7 @@ final class EditorFocusLayoutTests: XCTestCase {
     }
 
     func testSidebarFollowsTheDisplayedTabsFocusMode() throws {
+        _ = NSApplication.shared
         let store = try makeStore()
         let (browser, _) = makeBrowser(store)
         let first = try awaitEditor("First", in: browser)

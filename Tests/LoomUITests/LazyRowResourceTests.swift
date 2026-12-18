@@ -5,6 +5,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class LazyRowResourceTests: XCTestCase {
     private struct Version: Hashable {
         let key: String
@@ -84,6 +85,7 @@ final class LazyRowResourceTests: XCTestCase {
             return payload
         }
 
+        @MainActor
         func bind(_ view: LoomView, list: Element) -> Bool {
             view.bindLazyRowResources(to: list, prepare: { [self] lifetime, item in
                 XCTAssertTrue(Thread.isMainThread)

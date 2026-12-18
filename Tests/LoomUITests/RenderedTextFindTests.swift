@@ -5,18 +5,16 @@ import LoomCompiler
 import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class RenderedTextFindTests: XCTestCase {
     private var application: NSApplication?
 
-    override func setUp() {
-        super.setUp()
+    private func prepareRenderedTextFind() {
         application = NSApp
         if ProcessInfo.processInfo.environment["LOOM_WINDOWLESS_TESTS"] == "1" { XCTAssertNil(application) }
-    }
-
-    override func tearDown() {
-        XCTAssertTrue(NSApp === application)
-        super.tearDown()
+        addTeardownBlock { [self] in
+            XCTAssertTrue(NSApp === application)
+        }
     }
 
     private func view(_ source: String, height: CGFloat = 300) throws -> LoomView {
@@ -34,6 +32,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testUTF16LiteralCaseInsensitiveAndSegmentBoundaries() throws {
+        prepareRenderedTextFind()
         let view = try text("""
         Text("A😀café .*[x] 😀").selectable().id("one")
         Text("CAFÉ").selectable().id("two")
@@ -49,6 +48,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testLiteralReplacementSplitsFindableTextWithoutChangingUnicodeOffsets() throws {
+        prepareRenderedTextFind()
         let view = try text("""
         Text("left\u{fffc}right").selectable()
         Text("office café e\u{301} 😀").selectable()
@@ -65,6 +65,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testBidiUsesGlyphClustersNotEndpointRectangle() throws {
+        prepareRenderedTextFind()
         let view = try text("Text(\"abc אבג def\").selectable()")
         let snapshot = view.renderedTextSnapshot()
         let latin = view.rects(for: try XCTUnwrap(snapshot.matches("abc").first))
@@ -79,6 +80,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testLigaturesCombiningMarksAndWrappedRanges() throws {
+        prepareRenderedTextFind()
         let view = try text("Text(\"office é 😀 first second third fourth\").font(size: 18).frame(width: 115).selectable()")
         let snapshot = view.renderedTextSnapshot()
         for query in ["f", "é", "😀"] {
@@ -90,6 +92,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testTailHeadMiddleTruncationExcludesTokensAndUndrawnUTF16() throws {
+        prepareRenderedTextFind()
         for mode in ["tail", "head", "middle"] {
             let view = try text("Text(\"PREFIX a long hidden middle SUFFIX\").font(size: 16).lineLimit(1).lineBreak(.\(mode)).frame(width: 125).selectable().id(\"t\")")
             let snapshot = view.renderedTextSnapshot()
@@ -103,6 +106,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testQuotedTruncationDoesNotExposeTail() throws {
+        prepareRenderedTextFind()
         let view = try text("Text(spans: [[\"text\": \"visible long quoted secret suffix\", \"quote\": [\"id\": \"q\", \"color\": \"accent\"]]]).lineLimit(1).frame(width: 80).selectable()")
         let snapshot = view.renderedTextSnapshot()
         XCTAssertFalse(snapshot.segments.isEmpty)
@@ -111,6 +115,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testInlineAndSpoilersAreSeparateBoundariesUntilRevealed() throws {
+        prepareRenderedTextFind()
         let view = try text("""
         Text(spans: [["text": "ab"], ["text": "SECRET", "spoiler": true], ["text": "cd"], ["text": "INLINE", "emoji": "emoji"], ["text": "ef"]]).selectable().id("t")
         """)
@@ -127,6 +132,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testCollapsedHiddenOpacityAndTransparentInkExcluded() throws {
+        prepareRenderedTextFind()
         let view = try view("""
         state expanded = false
         VStack(alignment: .leading) {
@@ -147,6 +153,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testClippingExcludesUndrawnLinesAndClipsGeometry() throws {
+        prepareRenderedTextFind()
         let view = try view("""
         VStack(alignment: .leading) {
             ZStack(alignment: .topLeading) {
@@ -162,6 +169,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testSelectionPreservedAndHighlightsAreIndependent() throws {
+        prepareRenderedTextFind()
         let view = try text("Text(\"cat cat\").selectable().id(\"t\")")
         let element = try XCTUnwrap(view.element(id: "t"))
         view.setTextSelection(element, NSRange(location: 0, length: 3))
@@ -180,6 +188,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testRelayoutReplacementAndForeignViewsRejectOldResults() throws {
+        prepareRenderedTextFind()
         let view = try view("state value = \"old target\"\nVStack { Text(value).selectable().id(\"t\") }")
         let snapshot = view.renderedTextSnapshot()
         let match = try XCTUnwrap(snapshot.matches("target").first)
@@ -193,6 +202,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testScrollRevealAndViewportGeometryDoNotChangeSelection() throws {
+        prepareRenderedTextFind()
         let view = try view("""
         ScrollView {
             VStack(spacing: 0, alignment: .leading) {
@@ -217,6 +227,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testLazyListsReportIncompleteAndRecycleIDs() throws {
+        prepareRenderedTextFind()
         let view = try view("""
         state items = range(0, 1000)
         ScrollView { List(spacing: 0) {
@@ -235,6 +246,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testFlattenedTextIsSearchableWithoutRebuildingLayout() throws {
+        prepareRenderedTextFind()
         let view = try view("""
         ScrollView { List { for i in range(0, 3) key i {
             VStack(alignment: .leading) { Text("flat \\(i)").id("text_\\(i)") }.padding(8)
@@ -250,6 +262,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testLazyProjectionFindsNeverRealizedRowsWithoutChangingLiveTree() throws {
+        prepareRenderedTextFind()
         let view = try view("""
         state items = range(0, 100)
         state expanded = false
@@ -285,6 +298,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testLazyProjectionBudgetCancelAndStateInvalidation() throws {
+        prepareRenderedTextFind()
         let view = try view("""
         state value = "old"
         ScrollView { List { for i in range(0, 80) key i { Text(value).selectable() } } }
@@ -307,6 +321,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testLazyProjectionHonorsTruncationCollapseAndSpoilers() throws {
+        prepareRenderedTextFind()
         let view = try view("""
         state expanded = false
         ScrollView { List { for i in range(0, 20) key i {
@@ -327,6 +342,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testLazyProjectionNeverInvokesLiveLibrariesSourcesOrActions() throws {
+        prepareRenderedTextFind()
         var calls = 0, subscriptions = 0, actions = 0
         let libraries = LoomLibraries([LoomLibrary(name: "probe", summary: "", functions: [
             LoomFunction("label", ["index"], access: .app, summary: ""),
@@ -368,6 +384,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testLazyProjectionIncludesOffscreenHorizontalTableAndPreservesScrollBinding() throws {
+        prepareRenderedTextFind()
         let view = try view("""
         state scrollY = 0
         ScrollView(offset: $scrollY) { List(spacing: 0) {
@@ -399,6 +416,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testLazyProjectionDeclinesOversizedRowAndSupportsFixedMediaCaptions() throws {
+        prepareRenderedTextFind()
         let view = try view("""
         ScrollView { List {
             for i in range(0, 2) key i {
@@ -418,6 +436,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testLogicalLocationSurvivesRelayoutWithoutMovingSelection() throws {
+        prepareRenderedTextFind()
         let view = try view("""
         state ignored = 0
         ScrollView { List { for i in range(0, 30) key i { Text("target target").selectable().id("t_\\(i)") } } }
@@ -441,6 +460,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testThousandRowProjectionBatchesAreBoundedAndDoNotRetainRows() throws {
+        prepareRenderedTextFind()
         let view = try view("ScrollView { List { for i in range(0, 1000) key i { Text(\"needle \\(i)\").selectable() } } }", height: 80)
         let list = try XCTUnwrap(view.runtime.lazyForEaches.first)
         let count = view.runtime.liveElements
@@ -463,6 +483,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testLazyCustomEmojiExcludesOnlyInlineRange() throws {
+        prepareRenderedTextFind()
         let view = try view("""
         ScrollView { List { for i in range(0, 20) key i {
             Text(spans: [["text": "before"], ["text": "INLINE", "emoji": "123"], ["text": "after"]]).selectable()
@@ -478,6 +499,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testFindKeepsOnlySelectedLazyRowOutOfRecycling() throws {
+        prepareRenderedTextFind()
         let view = try view("ScrollView { List { for i in range(0, 1000) key i { Text(\"row \\(i)\").selectable().frame(height: 30).id(\"t_\\(i)\") } } }", height: 80)
         let list = try XCTUnwrap(view.runtime.lazyForEaches.first)
         let element = try XCTUnwrap(view.element(id: "t_0"))
@@ -497,6 +519,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testStateFreeRowReorderInvalidatesLogicalMatches() throws {
+        prepareRenderedTextFind()
         let view = try view("ScrollView { List { for i in range(0, 10) key i { Text(\"row \\(i)\").selectable() } } }", height: 80)
         let list = try XCTUnwrap(view.runtime.lazyForEaches.first)
         let search = try XCTUnwrap(view.makeTextSearch(in: list, query: "row"))
@@ -511,6 +534,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testBoundTextStateInvalidatesProjectedMatches() throws {
+        prepareRenderedTextFind()
         let view = try view("state value = \"old\"\nScrollView { List { for i in range(0, 20) key i { Text($value).selectable() } } }")
         let list = try XCTUnwrap(view.runtime.lazyForEaches.first)
         let search = try XCTUnwrap(view.makeTextSearch(in: list, query: "old"))
@@ -523,6 +547,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testHiddenViewAndInteractionHiddenContentCannotBeProjected() throws {
+        prepareRenderedTextFind()
         let view = try view("ScrollView { List { for i in range(0, 20) key i { Text(\"target\").selectable().id(\"row_\\(i)\") } } }")
         let list = try XCTUnwrap(view.runtime.lazyForEaches.first)
         let first = try XCTUnwrap(view.makeTextSearch(in: list, query: "target"))
@@ -541,6 +566,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testCachedDrawnBoxRemainsSearchableWhenImageIsUnchanged() throws {
+        prepareRenderedTextFind()
         let view = try view("""
         state label = "first"
         VStack {
@@ -558,6 +584,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testInactiveFitAlternativeAndPagerListsAreNotProjected() throws {
+        prepareRenderedTextFind()
         let fits = try view("""
         ViewThatFits {
             ScrollView { List { for i in range(0, 10) { Text("hidden target") } } }.frame(width: 1000)
@@ -579,6 +606,7 @@ final class RenderedTextFindTests: XCTestCase {
     }
 
     func testBoundedSnapshotReportsOmittedWork() throws {
+        prepareRenderedTextFind()
         let view = try text("Text(\"more glyphs than the budget\").selectable()")
         let snapshot = view.renderedTextSnapshot(maximumGlyphs: 2)
         XCTAssertTrue(snapshot.omissions.contains(.limitExceeded))

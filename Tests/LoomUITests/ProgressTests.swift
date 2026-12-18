@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class ProgressTests: XCTestCase {
     func view(_ source: String) throws -> LoomView {
         let doc = try Document(data: LoomCompiler.compile(source).encoded())

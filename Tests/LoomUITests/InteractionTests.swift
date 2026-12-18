@@ -5,6 +5,7 @@ import LoomCore
 import LoomTools
 @testable import LoomUI
 
+@MainActor
 final class InteractionTests: XCTestCase {
     override class func setUp() {
         super.setUp()

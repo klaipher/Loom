@@ -2,6 +2,7 @@ import AppKit
 import XCTest
 @testable import LoomUI
 
+@MainActor
 final class SearchTests: XCTestCase {
     func run(_ seconds: Double) {
         RunLoop.current.run(until: Date().addingTimeInterval(seconds))

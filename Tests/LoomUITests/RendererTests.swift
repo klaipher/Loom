@@ -5,6 +5,7 @@ import XCTest
 @testable import LoomUI
 @testable import LoomTools
 
+@MainActor
 final class RendererTests: XCTestCase {
     let source = """
     state count = 3000
@@ -190,6 +191,7 @@ final class PreviewTests: XCTestCase {
     }
 }
 
+@MainActor
 final class FocusTests: XCTestCase {
     func testTabCyclesControlsAndSpaceActivates() throws {
         let doc = try LoomCompiler.compile("""
@@ -274,6 +276,7 @@ final class ResolverTests: XCTestCase {
     }
 }
 
+@MainActor
 final class StructuralAnimationTests: XCTestCase {
     func testRemovedRowsFadeAndUnbind() throws {
         let doc = try LoomCompiler.compile("""
@@ -378,6 +381,7 @@ final class StructuralAnimationTests: XCTestCase {
     }
 }
 
+@MainActor
 final class InsetTests: XCTestCase {
     func testScrollInsetsShiftContent() throws {
         let view = LoomView(document: try LoomCompiler.compile("ScrollView { VStack { Text(\"a\") } }"), frame: NSRect(x: 0, y: 0, width: 200, height: 200))
@@ -404,6 +408,7 @@ final class InsetTests: XCTestCase {
     }
 }
 
+@MainActor
 final class DrawnTextBoxTests: XCTestCase {
     private func make(_ count: String = "12", animated: Bool = false) throws -> LoomView {
         let animation = animated ? ".animation(0.2)" : ""

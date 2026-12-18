@@ -3,6 +3,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class HostTextSpanTests: XCTestCase {
     func testDictionarySpanRecordHasSortedGenHostTextShape() throws {
         let dictionarySpan: Value = .record([

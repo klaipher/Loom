@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class ChatHistoryScrollOwnerTests: XCTestCase {
     static let behaviour = [
         "the chat history list (bottom-anchored, every row at the table's exact height) is the only scroller; the legacy table clip is a projection of its offset",
@@ -13,14 +14,6 @@ final class ChatHistoryScrollOwnerTests: XCTestCase {
         "the open position set before the first display stays put afterwards",
         "older history merged above keeps the visible message at the same place (E-138 anchor on the row key)",
     ]
-
-    private var windows: [NSWindow] = []
-
-    override func tearDown() {
-        windows.forEach { $0.close() }
-        windows = []
-        super.tearDown()
-    }
 
     private static func height(_ k: Int) -> Double {
         Double(40 + (k * 37) % 90)
@@ -48,7 +41,7 @@ final class ChatHistoryScrollOwnerTests: XCTestCase {
         let window = NSWindow(contentRect: ChatHistoryScrollOwnerTests.awayFromScreenEdges(NSSize(width: 300, height: 400)), styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.runtime.set("rows", rows(keys))
         view.updateNow()
         before?(view)
@@ -128,7 +121,7 @@ final class ChatHistoryScrollOwnerTests: XCTestCase {
         let window = NSWindow(contentRect: ChatHistoryScrollOwnerTests.awayFromScreenEdges(scrollView.frame.size), styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = scrollView
-        windows.append(window)
+        addTeardownBlock { window.close() }
         window.orderFrontRegardless()
         scrollView.contentView.scroll(to: NSMakePoint(0, 3000))
         scrollView.contentView.autoscroll(with: try drag(window, NSMakePoint(150, 200)))
@@ -268,7 +261,8 @@ final class ChatHistoryScrollOwnerTests: XCTestCase {
         func setPlayable(_ playable: Bool) {}
     }
 
-    private final class StagedReaction: LoomNativeControl {
+    @MainActor
+    private final class StagedReaction: @MainActor LoomNativeControl {
         let view = NSView()
 
         func update(_ element: Element, theme: LoomTheme, animated: Bool) {}

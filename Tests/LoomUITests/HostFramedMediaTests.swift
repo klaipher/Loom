@@ -4,7 +4,8 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
-private final class HostFramed: LoomHostFramedControl {
+@MainActor
+private final class HostFramed: @MainActor LoomHostFramedControl {
     let view = NSView()
     var slots: [CGRect] = []
     init() { view.wantsLayer = true }
@@ -12,12 +13,14 @@ private final class HostFramed: LoomHostFramedControl {
     func slotChanged(_ frame: CGRect) { slots.append(frame) }
 }
 
-private final class Plain: LoomNativeControl {
+@MainActor
+private final class Plain: @MainActor LoomNativeControl {
     let view = NSView()
     init() { view.wantsLayer = true }
     func update(_ element: Element, theme: LoomTheme, animated: Bool) {}
 }
 
+@MainActor
 final class HostFramedMediaTests: XCTestCase {
     static let behaviors = [
         "1. A LoomHostFramedControl keeps the frame its host gives it: no layout pass, move, structural animation or theme change writes it",
@@ -27,14 +30,6 @@ final class HostFramedMediaTests: XCTestCase {
         "5. The view stays a subview of the LoomView, in paint order with nativesFollowPaintOrder",
     ]
 
-    private var windows: [NSWindow] = []
-
-    override func tearDown() {
-        windows.forEach { $0.close() }
-        windows = []
-        super.tearDown()
-    }
-
     private func makeView(_ source: String, configure: (LoomView) -> Void = { _ in }, media: @escaping LoomNativeControlFactory) throws -> LoomView {
         let doc = try LoomCompiler.compile(source)
         let view = LoomView(document: try Document(data: doc.encoded()), frame: NSRect(x: 0, y: 0, width: 300, height: 300), trust: .app)
@@ -43,7 +38,7 @@ final class HostFramedMediaTests: XCTestCase {
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.updateNow()
         return view
     }

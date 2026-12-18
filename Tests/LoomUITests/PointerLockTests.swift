@@ -11,6 +11,7 @@ private final class PointerLockWindow: NSWindow {
     override var occlusionState: NSWindow.OcclusionState { shown ? [.visible] : [] }
 }
 
+@MainActor
 final class PointerLockTests: XCTestCase {
     private var windows: [NSWindow] = []
     private var locks = 0
@@ -18,23 +19,20 @@ final class PointerLockTests: XCTestCase {
     private var savedCapture = LoomView.pointerCapture
     private var savedActive = LoomView.appIsActive
 
-    override func setUp() {
-        super.setUp()
+    private func preparePointerLock() {
         _ = NSApplication.shared
         savedCapture = LoomView.pointerCapture
         savedActive = LoomView.appIsActive
         LoomView.pointerCapture = LoomPointerCapture(lock: { [weak self] in self?.locks += 1 }, unlock: { [weak self] in self?.unlocks += 1 })
         LoomView.appIsActive = { true }
-    }
-
-    override func tearDown() {
-        LoomView.releaseActivePointerLock()
-        windows.forEach { $0.contentView = nil; $0.close() }
-        windows = []
-        LoomView.pointerCapture = savedCapture
-        LoomView.appIsActive = savedActive
-        XCTAssertEqual(locks, unlocks)
-        super.tearDown()
+        addTeardownBlock { [self] in
+            LoomView.releaseActivePointerLock()
+            windows.forEach { $0.contentView = nil; $0.close() }
+            windows = []
+            LoomView.pointerCapture = savedCapture
+            LoomView.appIsActive = savedActive
+            XCTAssertEqual(locks, unlocks)
+        }
     }
 
     private let source = """
@@ -122,6 +120,7 @@ final class PointerLockTests: XCTestCase {
     }
 
     func testAClickLocksThePointerAndMovesArriveCoalescedOncePerFrame() throws {
+        preparePointerLock()
         let (view, window) = try makeView()
         window.acceptsMouseMovedEvents = false
         try click(view)
@@ -157,6 +156,7 @@ final class PointerLockTests: XCTestCase {
     }
 
     func testThePointerIsNeverLockedWithoutAUserClickInAKeyActiveWindow() throws {
+        preparePointerLock()
         let (view, window) = try makeView()
         _ = view.handle("poke")
         view.updateNow()
@@ -206,6 +206,7 @@ final class PointerLockTests: XCTestCase {
     }
 
     func testEscapeReleasesTheLockAndStillReachesTheDocument() throws {
+        preparePointerLock()
         let (view, window) = try lockedView()
         view.keyDown(with: try key(53, "\u{1b}", window: window))
         XCTAssertFalse(view.pointerLocked)
@@ -226,6 +227,7 @@ final class PointerLockTests: XCTestCase {
     }
 
     func testSystemShortcutsAndMenuClicksReleaseTheLock() throws {
+        preparePointerLock()
         let (view, window) = try lockedView()
         view.pointerLockMonitor(try key(0, "a", window: window))
         XCTAssertTrue(view.pointerLocked)
@@ -247,6 +249,7 @@ final class PointerLockTests: XCTestCase {
     }
 
     func testFocusAndWindowChangesReleaseTheLock() throws {
+        preparePointerLock()
         let (view, window) = try lockedView()
         window.makeFirstResponder(nil)
         XCTAssertFalse(view.pointerLocked)
@@ -284,6 +287,7 @@ final class PointerLockTests: XCTestCase {
     }
 
     func testLeavingTheWindowHidingPausingOrLosingTheViewReleasesTheLock() throws {
+        preparePointerLock()
         let (view, window) = try lockedView()
         view.isHidden = true
         XCTAssertFalse(view.pointerLocked)
@@ -322,6 +326,7 @@ final class PointerLockTests: XCTestCase {
     }
 
     func testOnlyOneViewHoldsTheLock() throws {
+        preparePointerLock()
         let (first, _) = try lockedView()
         let (second, _) = try lockedView()
         XCTAssertFalse(first.pointerLocked)
@@ -330,6 +335,7 @@ final class PointerLockTests: XCTestCase {
     }
 
     func testADroppedLockRestoresTheCursor() throws {
+        preparePointerLock()
         let doc = try Document(data: LoomCompiler.compile("state n = 0\nRect().onLook { n += 1 }").encoded())
         let view = LoomView(document: doc, frame: NSRect(x: 0, y: 0, width: 10, height: 10))
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
@@ -343,6 +349,7 @@ final class PointerLockTests: XCTestCase {
     }
 
     func testGesturesWhileLockedGoToTheDocumentAtTheLockPoint() throws {
+        preparePointerLock()
         let (view, _) = try lockedView()
         XCTAssertTrue(view.capturesGesture(try scrollEvent(-4, phase: 1)))
         XCTAssertTrue(view.routeCapturedPointer(try scrollEvent(-4, phase: 1)))
@@ -353,6 +360,7 @@ final class PointerLockTests: XCTestCase {
     }
 
     func testGestureCaptureDependsOnAHandlerUnderThePointer() throws {
+        preparePointerLock()
         let (view, _) = try makeView()
         XCTAssertTrue(view.capturesGesture(.scrollWheel, at: CGPoint(x: 150, y: 120)))
         XCTAssertFalse(view.capturesGesture(.magnify, at: CGPoint(x: 150, y: 120)))

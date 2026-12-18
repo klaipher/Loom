@@ -4,7 +4,8 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
-private final class OrderedMedia: LoomNativeControl {
+@MainActor
+private final class OrderedMedia: @MainActor LoomNativeControl {
     let view = NSView()
     let source: String
     init(_ source: String) {
@@ -14,7 +15,8 @@ private final class OrderedMedia: LoomNativeControl {
     func update(_ element: Element, theme: LoomTheme, animated: Bool) {}
 }
 
-private final class CurvedMedia: LoomNativeMotionControl {
+@MainActor
+private final class CurvedMedia: @MainActor LoomNativeMotionControl {
     let view = NSView()
     var moves: [(frame: CGRect, curve: LoomCurve?)] = []
     init() { view.wantsLayer = true }
@@ -25,6 +27,7 @@ private final class CurvedMedia: LoomNativeMotionControl {
     }
 }
 
+@MainActor
 final class NativeMediaOrderMotionTests: XCTestCase {
     static let behaviors = [
         "1. backdrop(material: \"dark\") is the system .dark material cloned whole, with no extra tint (the call's backdrop under the full-window video)",
@@ -35,14 +38,6 @@ final class NativeMediaOrderMotionTests: XCTestCase {
         "6. With nativeMovesFollowCurve, a plain hosted view moves on the owner's spring as Core Animation spring animations on position and bounds",
     ]
 
-    private var windows: [NSWindow] = []
-
-    override func tearDown() {
-        windows.forEach { $0.close() }
-        windows = []
-        super.tearDown()
-    }
-
     private func makeView(_ source: String, configure: (LoomView) -> Void = { _ in }, media: @escaping LoomNativeControlFactory) throws -> LoomView {
         let doc = try LoomCompiler.compile(source)
         let view = LoomView(document: try Document(data: doc.encoded()), frame: NSRect(x: 0, y: 0, width: 300, height: 300), trust: .app)
@@ -51,7 +46,7 @@ final class NativeMediaOrderMotionTests: XCTestCase {
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.updateNow()
         return view
     }

@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class RenderBugTests: XCTestCase {
     func render(_ source: String, width: CGFloat = 400, height: CGFloat = 600) throws -> (LoomView, NSWindow) {
         let doc = try Document(data: LoomCompiler.compile(source).encoded())

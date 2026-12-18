@@ -4,15 +4,8 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class ThemeSwitchCostTests: XCTestCase {
-    private var windows: [NSWindow] = []
-
-    override func tearDown() {
-        windows.forEach { $0.close() }
-        windows = []
-        super.tearDown()
-    }
-
     private let source = """
     state on = true
     ScrollView {
@@ -45,7 +38,7 @@ final class ThemeSwitchCostTests: XCTestCase {
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.updateNow()
         return view
     }
@@ -167,7 +160,8 @@ final class ThemeSwitchCostTests: XCTestCase {
     }
 
     func testNativeControlsAreUpdatedNotRecreated() throws {
-        final class FakeControl: LoomNativeControl {
+        @MainActor
+        final class FakeControl: @MainActor LoomNativeControl {
             let view = NSView()
             var themes: [Bool] = []
             func update(_ element: Element, theme: LoomTheme, animated: Bool) { themes.append(theme.isDark) }
@@ -181,7 +175,7 @@ final class ThemeSwitchCostTests: XCTestCase {
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.updateNow()
         XCTAssertEqual(made.count, 1)
         var dark = context
@@ -211,7 +205,7 @@ final class ThemeSwitchCostTests: XCTestCase {
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.structuralAnimation = 0.25
         view.updateNow()
         let before = view.themeBindingCount

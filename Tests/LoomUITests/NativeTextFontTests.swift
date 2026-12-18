@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class NativeTextFontTests: XCTestCase {
     private final class Window: NSWindow {
         var rasterScale: CGFloat = 1

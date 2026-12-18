@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @_spi(LoomTools) @testable import LoomUI
 
+@MainActor
 final class FieldBaselineTests: XCTestCase {
     private func make(size: Int, monospaced: Bool) throws -> (NSWindow, LoomView) {
         let mono = monospaced ? ".monospaced()" : ""

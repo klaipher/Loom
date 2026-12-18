@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class ThemeImagesTests: XCTestCase {
     private final class Provider {
         private let lock = NSLock()
@@ -39,7 +40,7 @@ final class ThemeImagesTests: XCTestCase {
         }
     }
 
-    static func image(side: Int) -> CGImage {
+    nonisolated static func image(side: Int) -> CGImage {
         let ctx = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
         ctx.setFillColor(CGColor(srgbRed: 0.2, green: 0.5, blue: 0.9, alpha: 1))
         ctx.fill(CGRect(x: 0, y: 0, width: side, height: side))

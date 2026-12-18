@@ -8,18 +8,21 @@ private final class FlippedContainer: NSView {
     override var isFlipped: Bool { true }
 }
 
-private final class Box: LoomNativeControl {
+@MainActor
+private final class Box: @MainActor LoomNativeControl {
     let view = NSView()
     func update(_ element: Element, theme: LoomTheme, animated: Bool) {}
 }
 
-private final class FramedBox: LoomHostFramedControl {
+@MainActor
+private final class FramedBox: @MainActor LoomHostFramedControl {
     let view = NSView()
     var slots: [CGRect] = []
     func update(_ element: Element, theme: LoomTheme, animated: Bool) {}
     func slotChanged(_ frame: CGRect) { slots.append(frame) }
 }
 
+@MainActor
 final class PassThroughTests: XCTestCase {
     static let behaviors = [
         "1. Without passesThroughUnpainted a LoomView takes every click in its bounds (unchanged default)",
@@ -30,14 +33,6 @@ final class PassThroughTests: XCTestCase {
         "6. Hosted native views keep their own clicks; a Media slot itself never takes one",
         "7. Together with a host-framed Media and an aboveNatives button: the button takes its click over the native, the native takes clicks in its host frame, empty space reaches the view below",
     ]
-
-    private var windows: [NSWindow] = []
-
-    override func tearDown() {
-        windows.forEach { $0.close() }
-        windows = []
-        super.tearDown()
-    }
 
     private func makeView(_ source: String, media: @escaping LoomNativeControlFactory, configure: (LoomView) -> Void = { _ in }) throws -> (LoomView, NSView, FlippedContainer) {
         let size = NSSize(width: 300, height: 200)
@@ -52,7 +47,7 @@ final class PassThroughTests: XCTestCase {
         let window = NSWindow(contentRect: container.frame, styleMask: [.borderless], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
         window.contentView = container
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.updateNow()
         CATransaction.flush()
         return (view, below, container)

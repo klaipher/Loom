@@ -4,15 +4,17 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class ImageNamesTests: XCTestCase {
     private var published: [String: CGImage] = [:]
     private var watched: [String] = []
 
-    override func tearDown() {
-        watched.forEach { LoomImageNames.unwatch($0) }
-        watched = []
-        published = [:]
-        super.tearDown()
+    private func prepareImages() {
+        addTeardownBlock { [self] in
+            watched.forEach { LoomImageNames.unwatch($0) }
+            watched = []
+            published = [:]
+        }
     }
 
     private func image(_ gray: CGFloat) -> CGImage {
@@ -40,6 +42,7 @@ final class ImageNamesTests: XCTestCase {
     }
 
     func testArrivalRepaintsOnlyTheLayersShowingTheName() throws {
+        prepareImages()
         let name = "dyn.\(UUID().uuidString).thumb"
         watch(name)
         let view = try makeView("""
@@ -63,6 +66,7 @@ final class ImageNamesTests: XCTestCase {
     }
 
     func testAFullImageReplacesTheThumbnailWithoutABlankFrame() throws {
+        prepareImages()
         let name = "dyn.\(UUID().uuidString).photo"
         watch(name)
         let thumb = image(0.3)
@@ -78,6 +82,7 @@ final class ImageNamesTests: XCTestCase {
     }
 
     func testUnwatchedNamesAreNotTracked() throws {
+        prepareImages()
         let name = "dyn.\(UUID().uuidString).plain"
         let view = try makeView("VStack { Image(\"\(name)\").frame(width: 40, height: 40).id(\"a\") }")
         XCTAssertNil(LoomImageNames.layers[name])
@@ -91,6 +96,7 @@ final class ImageNamesTests: XCTestCase {
     }
 
     func testForgetDropsTheRegistryCacheForTheName() throws {
+        prepareImages()
         let name = "dyn.\(UUID().uuidString).cached"
         watch(name)
         published[name] = image(0.4)
@@ -101,6 +107,7 @@ final class ImageNamesTests: XCTestCase {
     }
 
     func testWatchCountsAndUnwatchDropsTheLayers() throws {
+        prepareImages()
         let name = "dyn.\(UUID().uuidString).counted"
         LoomImageNames.watch(name)
         LoomImageNames.watch(name)
@@ -114,6 +121,7 @@ final class ImageNamesTests: XCTestCase {
     }
 
     func testWatchedImagesKeepListRowsUnflattened() throws {
+        prepareImages()
         let name = "dyn.\(UUID().uuidString).row"
         let view = try makeView("List { for r in [1] key r { HStack { Image(\"\(name)\").frame(width: 20, height: 20) }.background(.card) } }")
         var row: Element?

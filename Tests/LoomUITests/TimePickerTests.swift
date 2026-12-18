@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class TimePickerTests: XCTestCase {
     static let legacyBehaviour = [
         "fields: hours and minutes, plus seconds while the time has seconds, two-digit text + 6 x text + 4, grey colons; minutes 30 pt from the trailing edge without seconds, centred with them: testIsANativeFieldInputWithTwoFieldsAndTheLegacyLayout, testSecondsAddAThirdFieldAndCentreTheMinutes",

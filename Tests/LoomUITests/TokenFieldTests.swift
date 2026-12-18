@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class TokenFieldTests: XCTestCase {
     func make(_ source: String, theme: LoomTheme = .light) throws -> (NSWindow, LoomView) {
         let doc = try LoomCompiler.compile(source)

@@ -3,6 +3,7 @@ import LoomCore
 import LoomUI
 import XCTest
 
+@MainActor
 final class EditorStateCompilationTests: XCTestCase {
     func testStateExpressionUsesInstalledCompilerAndPolicy() throws {
         let previous = LoomCompilation.compile

@@ -2,6 +2,7 @@ import AppKit
 import XCTest
 @testable import LoomTools
 
+@MainActor
 final class LoomCodeScannerTests: XCTestCase {
     func testColorTokenScannerCoversModifiersNamedColorAndHexLiterals() {
         XCTAssertEqual(

@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class ScrollObserverFlushTests: XCTestCase {
     private func make(coalesces: Bool) throws -> LoomView {
         let view = LoomView(document: try Document(data: LoomCompiler.compile(#"""

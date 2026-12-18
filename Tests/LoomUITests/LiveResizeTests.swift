@@ -31,15 +31,8 @@ extension TextBox {
     }
 }
 
+@MainActor
 final class LiveResizeTests: XCTestCase {
-    private var windows: [NSWindow] = []
-
-    override func tearDown() {
-        windows.forEach { $0.close() }
-        windows = []
-        super.tearDown()
-    }
-
     func testTextBoxServesWideningMatchesDirectShaping() {
         let system = TextSystem(theme: .light)
         system.sharedBoxes = nil
@@ -168,7 +161,7 @@ final class LiveResizeTests: XCTestCase {
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.updateNow()
         view.waitForTextWarming()
 
@@ -203,7 +196,7 @@ final class LiveResizeTests: XCTestCase {
         window.isReleasedWhenClosed = false
         window.colorSpace = .sRGB
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.updateNow()
 
         func liveLayer(_ id: String) throws -> LiveTextLayer {
@@ -276,7 +269,7 @@ final class LiveResizeTests: XCTestCase {
         window.isReleasedWhenClosed = false
         window.colorSpace = .sRGB
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.updateNow()
 
         let color = CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 1)
@@ -331,7 +324,7 @@ final class LiveResizeTests: XCTestCase {
         window2.isReleasedWhenClosed = false
         window2.colorSpace = .sRGB
         window2.contentView = view2
-        windows.append(window2)
+        addTeardownBlock { window2.close() }
         view2.updateNow()
 
         let rendered0 = TextRasterizer.shared.rendered
@@ -391,7 +384,7 @@ final class LiveResizeTests: XCTestCase {
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.updateNow()
 
         let scroll = try XCTUnwrap(view.firstScroll())
@@ -466,7 +459,7 @@ final class LiveResizeTests: XCTestCase {
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.updateNow()
 
         let scroll = try XCTUnwrap(view.firstScroll())
@@ -501,7 +494,8 @@ final class LiveResizeTests: XCTestCase {
     }
 
     func testSplitViewCoalescesSlotRelayoutWhenFrameSizeChanges() {
-        final class MockPane: LoomSplitPane {
+        @MainActor
+        final class MockPane: @MainActor LoomSplitPane {
             let view = NSView(frame: NSRect(x: 0, y: 0, width: 200, height: 400))
             var relayoutFlags: [Bool] = []
             var slot: (CGFloat, CGFloat) = (0, 0)
@@ -542,7 +536,7 @@ final class LiveResizeTests: XCTestCase {
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.updateNow()
         view.updateTrackingAreas()
 
@@ -584,7 +578,7 @@ final class LiveResizeTests: XCTestCase {
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.updateNow()
 
         view.viewWillStartLiveResize()
@@ -595,7 +589,7 @@ final class LiveResizeTests: XCTestCase {
 
         let other = NSWindow(contentRect: view.frame, styleMask: [.titled, .resizable], backing: .buffered, defer: false)
         other.isReleasedWhenClosed = false
-        windows.append(other)
+        addTeardownBlock { other.close() }
         window.contentView = NSView()
         other.contentView = view
         XCTAssertFalse(view.layoutEngine.visibleResizeOnly)
@@ -607,7 +601,8 @@ final class LiveResizeTests: XCTestCase {
     }
 
     func testLiveResizeSkipsRedundantNativeControlUpdates() throws {
-        final class CountingControl: LoomNativeControl {
+        @MainActor
+        final class CountingControl: @MainActor LoomNativeControl {
             let view = NSView()
             var updates = 0
             func update(_ element: Element, theme: LoomTheme, animated: Bool) {
@@ -643,7 +638,7 @@ final class LiveResizeTests: XCTestCase {
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = view
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.updateNow()
 
         let field = try XCTUnwrap(fieldControl)

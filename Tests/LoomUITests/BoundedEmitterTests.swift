@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class BoundedEmitterTests: XCTestCase {
     let source = """
     state shown = true

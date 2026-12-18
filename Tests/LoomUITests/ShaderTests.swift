@@ -5,6 +5,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class ShaderTests: XCTestCase {
     override func setUpWithError() throws {
         try XCTSkipUnless(LoomShaders.isAvailable, "no Metal device")

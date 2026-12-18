@@ -8,20 +8,14 @@ private final class FlippedContainer: NSView {
     override var isFlipped: Bool { true }
 }
 
-private final class Box: LoomNativeControl {
+@MainActor
+private final class Box: @MainActor LoomNativeControl {
     let view = NSView()
     func update(_ element: Element, theme: LoomTheme, animated: Bool) {}
 }
 
+@MainActor
 final class HitThroughTests: XCTestCase {
-    private var windows: [NSWindow] = []
-
-    override func tearDown() {
-        windows.forEach { $0.close() }
-        windows = []
-        super.tearDown()
-    }
-
     private func makeView(_ source: String) throws -> (LoomView, NSView, FlippedContainer) {
         let size = NSSize(width: 300, height: 200)
         let doc = try LoomCompiler.compile(source)
@@ -36,7 +30,7 @@ final class HitThroughTests: XCTestCase {
         let window = NSWindow(contentRect: container.frame, styleMask: [.borderless], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
         window.contentView = container
-        windows.append(window)
+        addTeardownBlock { window.close() }
         view.updateNow()
         CATransaction.flush()
         return (view, below, container)

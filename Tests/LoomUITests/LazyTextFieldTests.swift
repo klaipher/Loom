@@ -4,7 +4,8 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
-private final class FakeInput: LoomNativeTextInput {
+@MainActor
+private final class FakeInput: @MainActor LoomNativeTextInput {
     static var created = 0
     let field = NSTextField()
     var shakes = 0
@@ -23,6 +24,7 @@ private final class FakeInput: LoomNativeTextInput {
     func shake() { shakes += 1 }
 }
 
+@MainActor
 final class LazyTextFieldTests: XCTestCase {
     override class func setUp() {
         super.setUp()

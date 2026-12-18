@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class MenuPanelChromeTests: XCTestCase {
     private let fill = CGColor(gray: 1, alpha: 1)
 
@@ -17,6 +18,7 @@ final class MenuPanelChromeTests: XCTestCase {
         return panel
     }
 
+    @MainActor
     private struct Options {
         var cornerRadius = LoomMenuPanel.cornerRadius
         var rim = true

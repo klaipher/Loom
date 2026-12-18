@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class ListStabilityRegressionTests: XCTestCase {
     func replay(_ kind: String, _ seed: UInt64, steps: Int = 100) throws -> [String] {
         var rng = FuzzRNG(seed: seed)

@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class PagerRevealEdgeTests: XCTestCase {
     static let behaviour = [
         "a swipe over a reveal row inside a Pager reveals it as before when the row has no edge: option",
@@ -15,18 +16,15 @@ final class PagerRevealEdgeTests: XCTestCase {
     private var window: NSWindow?
     private var ignoredOcclusion = false
 
-    override func setUp() {
-        super.setUp()
+    private func preparePagerRevealEdge() {
         ignoredOcclusion = LoomView.framesIgnoreOcclusion
         LoomView.framesIgnoreOcclusion = true
-    }
-
-    override func tearDown() {
-        window?.contentView = nil
-        window?.close()
-        window = nil
-        LoomView.framesIgnoreOcclusion = ignoredOcclusion
-        super.tearDown()
+        addTeardownBlock { [self] in
+            window?.contentView = nil
+            window?.close()
+            window = nil
+            LoomView.framesIgnoreOcclusion = ignoredOcclusion
+        }
     }
 
     private func source(edge: String, pager: Bool = true) -> String {
@@ -85,6 +83,7 @@ final class PagerRevealEdgeTests: XCTestCase {
     private let nearTrailing = CGPoint(x: 380, y: 100)
 
     func testWithoutEdgeTheRowKeepsTheSwipeAndThePagerStaysPut() throws {
+        preparePagerRevealEdge()
         let view = try make(source(edge: ""))
         swipe(view, at: middle, finish: false)
         XCTAssertTrue(view.isRevealActive)
@@ -92,6 +91,7 @@ final class PagerRevealEdgeTests: XCTestCase {
     }
 
     func testTheMiddleOfAnEdgeRowPagesAndTheEdgeReveals() throws {
+        preparePagerRevealEdge()
         let view = try make(source(edge: ", edge: 60"))
         swipe(view, at: middle)
         XCTAssertFalse(view.isRevealActive)
@@ -104,6 +104,7 @@ final class PagerRevealEdgeTests: XCTestCase {
     }
 
     func testTheEdgeFollowsState() throws {
+        preparePagerRevealEdge()
         let view = try make("state w = 60\n" + source(edge: ", edge: w"))
         swipe(view, at: middle)
         XCTAssertEqual(view.runtime.value(of: "page")?.asInt, 1)
@@ -114,6 +115,7 @@ final class PagerRevealEdgeTests: XCTestCase {
     }
 
     func testAnOpenEdgeRowKeepsThePagerFromPaging() throws {
+        preparePagerRevealEdge()
         let view = try make(source(edge: ", edge: 60"))
         swipe(view, at: nearTrailing)
         XCTAssertTrue(view.isRevealOpen || view.isRevealActive)
@@ -122,6 +124,7 @@ final class PagerRevealEdgeTests: XCTestCase {
     }
 
     func testOutsideAPagerEdgeStillLimitsWhereTheRevealStarts() throws {
+        preparePagerRevealEdge()
         let view = try make(source(edge: ", edge: 60", pager: false))
         swipe(view, at: middle, finish: false)
         XCTAssertFalse(view.isRevealActive)

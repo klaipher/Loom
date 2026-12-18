@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class TabGroupElasticSelectionTests: XCTestCase {
     private var application: NSApplication?
     private var savedReduceMotion = LoomTabGroup.reduceMotion
@@ -11,8 +12,7 @@ final class TabGroupElasticSelectionTests: XCTestCase {
     private var savedNow = LoomTabGroup.now
     private var savedEventTime = LoomTabGroup.eventTime
 
-    override func setUp() {
-        super.setUp()
+    private func prepareTabGroupElasticSelection() {
         application = NSApp
         if ProcessInfo.processInfo.environment["LOOM_WINDOWLESS_TESTS"] == "1" { XCTAssertNil(application) }
         savedReduceMotion = LoomTabGroup.reduceMotion
@@ -24,15 +24,13 @@ final class TabGroupElasticSelectionTests: XCTestCase {
         LoomTabGroup.lensEnabled = { false }
         LoomTabGroup.now = { 10 }
         LoomTabGroup.eventTime = { 10 }
-    }
-
-    override func tearDown() {
-        LoomTabGroup.reduceMotion = savedReduceMotion
-        LoomTabGroup.lensEnabled = savedLensEnabled
-        LoomTabGroup.now = savedNow
-        LoomTabGroup.eventTime = savedEventTime
-        XCTAssertTrue(NSApp === application)
-        super.tearDown()
+        addTeardownBlock { [self] in
+            LoomTabGroup.reduceMotion = savedReduceMotion
+            LoomTabGroup.lensEnabled = savedLensEnabled
+            LoomTabGroup.now = savedNow
+            LoomTabGroup.eventTime = savedEventTime
+            XCTAssertTrue(NSApp === application)
+        }
     }
 
     private func document(elastic: Bool? = true, reorder: Bool = false, width: CGFloat = 333, count: Int = 4, selected: Int = 1) throws -> Document {
@@ -133,11 +131,13 @@ final class TabGroupElasticSelectionTests: XCTestCase {
 
     @MainActor
     func testFallbackTwoAxisTrackingAndLensCompensationWithStableSlots() throws {
+        prepareTabGroupElasticSelection()
         try checkTwoAxisTracking(nativeLens: false)
     }
 
     @MainActor
     func testNativeTwoAxisTrackingAndLensCompensationWithStableSlots() throws {
+        prepareTabGroupElasticSelection()
         guard LoomLensRuntime.shared != nil else {
             if ProcessInfo.processInfo.environment["LOOM_REQUIRE_NATIVE_LENS"] == "1" { XCTFail("Native lens runtime required") }
             throw XCTSkip("Native lens runtime unavailable")
@@ -194,6 +194,7 @@ final class TabGroupElasticSelectionTests: XCTestCase {
 
     @MainActor
     func testSubthresholdAndClampedMovementUpdateTheForegroundOnBothAxes() throws {
+        prepareTabGroupElasticSelection()
         let view = try makeView(selected: 0)
         let plugin = try plugin(view)
         let layer = try layer(plugin)
@@ -214,6 +215,7 @@ final class TabGroupElasticSelectionTests: XCTestCase {
 
     @MainActor
     func testOptInDoesNotAffectOtherGroupsOrReorderingEnabledSelection() throws {
+        prepareTabGroupElasticSelection()
         for elastic in [nil, false, true] as [Bool?] {
             for reorder in [false, true] where elastic != true || reorder {
                 let view = try makeView(elastic: elastic, reorder: reorder)
@@ -233,6 +235,7 @@ final class TabGroupElasticSelectionTests: XCTestCase {
 
     @MainActor
     func testAnimatedAndImmediateCancellationAndNewPressCleanup() throws {
+        prepareTabGroupElasticSelection()
         for animated in [false, true] {
             let view = try makeView(selected: 2)
             let plugin = try plugin(view)
@@ -255,6 +258,7 @@ final class TabGroupElasticSelectionTests: XCTestCase {
 
     @MainActor
     func testStructuralChangesAndProgrammaticSelectionCancelTracking() throws {
+        prepareTabGroupElasticSelection()
         for change in ["resize", "remove", "replace", "reorder", "hidden", "policy", "selected", "motion", "transparency", "viewHidden", "viewDetached"] {
             let view = try makeView(selected: 2)
             let plugin = try plugin(view)
@@ -294,6 +298,7 @@ final class TabGroupElasticSelectionTests: XCTestCase {
 
     @MainActor
     func testStructuralChangesAfterReleaseRemoveTheRemainingSpring() throws {
+        prepareTabGroupElasticSelection()
         for change in ["resize", "replace", "hidden", "motion", "document"] {
             let view = try makeView()
             let plugin = try plugin(view)
@@ -323,6 +328,7 @@ final class TabGroupElasticSelectionTests: XCTestCase {
 
     @MainActor
     func testCancellationNeverChangesALayerReusedByAnotherElement() throws {
+        prepareTabGroupElasticSelection()
         let view = try makeView()
         let plugin = try plugin(view)
         let group = try XCTUnwrap(plugin.group)
@@ -349,6 +355,7 @@ final class TabGroupElasticSelectionTests: XCTestCase {
 
     @MainActor
     func testReduceMotionPreventsStretchAndReleaseSpringAfterEffectReuse() throws {
+        prepareTabGroupElasticSelection()
         let view = try makeView()
         let plugin = try plugin(view)
         plugin.beginSelection(at: try center(plugin, 0), timestamp: 1)
@@ -368,6 +375,7 @@ final class TabGroupElasticSelectionTests: XCTestCase {
 
     @MainActor
     func testDocumentReplacementDetachesTheOldGestureAndLayers() throws {
+        prepareTabGroupElasticSelection()
         let view = try makeView()
         let plugin = try plugin(view)
         let oldLayer = try layer(plugin)
@@ -386,6 +394,7 @@ final class TabGroupElasticSelectionTests: XCTestCase {
 
     @MainActor
     func testPluginMouseDispatchUsesUntransformedLayoutCoordinates() throws {
+        prepareTabGroupElasticSelection()
         let view = try makeView()
         let plugin = try plugin(view)
         let origin = try XCTUnwrap(plugin.group).frame.origin

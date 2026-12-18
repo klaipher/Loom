@@ -2,6 +2,7 @@ import AppKit
 import LoomTools
 import XCTest
 
+@MainActor
 final class EditorChangedLinesTests: XCTestCase {
     func testTrailingDeletionKeepsTheLastSurvivingGutterMark() throws {
         let document = #"Text("Example")"#

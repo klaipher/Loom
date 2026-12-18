@@ -4,15 +4,13 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class TextInkCropTests: XCTestCase {
-    override func setUp() {
-        super.setUp()
+    private func prepareTextInkCrop() {
         TextLayer.drawsIntoStores = false
-    }
-
-    override func tearDown() {
-        TextLayer.drawsIntoStores = true
-        super.tearDown()
+        addTeardownBlock {
+            TextLayer.drawsIntoStores = true
+        }
     }
 
     private let source = """
@@ -50,6 +48,7 @@ final class TextInkCropTests: XCTestCase {
     }
 
     func testCroppedTextKeepsEveryInkedPixel() throws {
+        prepareTextInkCrop()
         let doc = try Document(data: LoomCompiler.compile(source).encoded())
         let view = LoomView(document: doc, frame: NSRect(x: 0, y: 0, width: 420, height: 900))
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
@@ -102,6 +101,7 @@ final class TextInkCropTests: XCTestCase {
     }
 
     func testTextLayerShowsTheCentredCrop() throws {
+        prepareTextInkCrop()
         let doc = try Document(data: LoomCompiler.compile(#"VStack { Text("Popcorn").id("p") }.padding(10)"#).encoded())
         let view = LoomView(document: doc, frame: NSRect(x: 0, y: 0, width: 200, height: 100))
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
@@ -122,6 +122,7 @@ final class TextInkCropTests: XCTestCase {
     }
 
     func testResizingDropsBoxesLaidOutAtTheOldWidth() throws {
+        prepareTextInkCrop()
         let doc = try Document(data: LoomCompiler.compile(#"VStack { HStack { Text("Popcorn").id("p"); Spacer() } }.padding(10)"#).encoded())
         let view = LoomView(document: doc, frame: .zero)
         view.updateNow()

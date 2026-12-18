@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @_spi(LoomTools) @testable import LoomUI
 
+@MainActor
 final class KeyRoutingTests: XCTestCase {
     func make(_ source: String, width: CGFloat = 400, height: CGFloat = 600) throws -> LoomView {
         let view = LoomView(document: try LoomCompiler.compile(source), frame: NSRect(x: 0, y: 0, width: width, height: height))
@@ -84,6 +85,7 @@ final class KeyRoutingTests: XCTestCase {
     }
 }
 
+@MainActor
 final class ShortcutKeyRoutingTests: XCTestCase {
     private var marks: [Bool] = []
 

@@ -2,6 +2,7 @@ import AppKit
 import XCTest
 @testable import LoomUI
 
+@MainActor
 final class FrameCommitTests: XCTestCase {
     private func waitForDrain() {
         let deadline = Date().addingTimeInterval(5)

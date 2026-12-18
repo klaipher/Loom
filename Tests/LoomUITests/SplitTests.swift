@@ -3,7 +3,8 @@ import XCTest
 @testable import LoomCompiler
 @testable import LoomUI
 
-final class SplitTestPane: LoomSplitPane {
+@MainActor
+final class SplitTestPane: @MainActor LoomSplitPane {
     let view: NSView
     var insets = NSEdgeInsets()
     var slot: (CGFloat, CGFloat) = (0, 0)
@@ -31,7 +32,8 @@ private final class SplitTestWindow: NSWindow {
     override var mouseLocationOutsideOfEventStream: NSPoint { pointer }
 }
 
-private final class DragDelegate: LoomSplitViewDelegate {
+@MainActor
+private final class DragDelegate: @MainActor LoomSplitViewDelegate {
     weak var split: LoomSplitView?
     let leading = SplitTestPane(width: 300)
     let trailing = SplitTestPane(width: 400)
@@ -78,6 +80,7 @@ private final class DragDelegate: LoomSplitViewDelegate {
     func splitResizeCursor(at point: NSPoint) -> NSCursor? { compact ? .resizeRight : .resizeLeftRight }
 }
 
+@MainActor
 private final class DragFixture {
     let window: SplitTestWindow
     let split: LoomSplitView
@@ -145,7 +148,7 @@ private final class DragFixture {
         XCTAssertTrue(split.isHandleActive)
     }
 
-    deinit {
+    isolated deinit {
         window.close()
     }
 }
@@ -162,7 +165,10 @@ final class SplitTests: XCTestCase {
         previousCursor.set()
         super.tearDown()
     }
+}
 
+@MainActor
+extension SplitTests {
     func testDualLayoutFramesAndSlots() {
         let split = LoomSplitView(frame: NSRect(x: 0, y: 0, width: 1000, height: 600))
         let sidebar = SplitTestPane(), left = SplitTestPane(), right = SplitTestPane()

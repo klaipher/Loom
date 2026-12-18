@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class HorizontalScrollViewTests: XCTestCase {
     static func source(count: Int, reveal: String = "", center: Bool = false) -> String {
         """
@@ -215,6 +216,7 @@ final class HorizontalScrollViewTests: XCTestCase {
     }
 }
 
+@MainActor
 final class CornerCurveTests: XCTestCase {
     func testContinuousCornersFollowTheStyleAndResetWhenDropped() throws {
         let source = """

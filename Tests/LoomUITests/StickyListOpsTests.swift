@@ -4,6 +4,7 @@ import LoomCompiler
 import LoomCore
 import LoomUI
 
+@MainActor
 final class StickyListOpsTests: XCTestCase {
     func testStickyBatchTracksIndicesFixedHeadersAndDependencies() throws {
         let doc = try LoomCompiler.compile("""
