@@ -15,13 +15,8 @@ final class LoomCaptureMask: AVSampleBufferDisplayLayer {
         }
     }
 
-    private static let queue: OperationQueue = {
-        let q = OperationQueue()
-        q.name = "loom.capture-mask"
-        q.qualityOfService = .userInitiated
-        q.maxConcurrentOperationCount = 4
-        return q
-    }()
+    private static var requests: ArraySlice<(@MainActor () -> Void)?> = []
+    private static var deliveryScheduled = false
     private static var requestKey = 0
 
     static var isAvailable: Bool {
@@ -29,27 +24,61 @@ final class LoomCaptureMask: AVSampleBufferDisplayLayer {
         return false
     }
 
-    static func make(_ done: @escaping (LoomCaptureMask) -> Void) {
-        queue.addOperation {
-            guard #available(macOS 10.15, *), let sample = opaqueSample else { return }
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            let mask = LoomCaptureMask()
-            mask.preventsCapture = true
-            mask.videoGravity = .resize
-            if let timebase = stoppedTimebase { mask.controlTimebase = timebase }
-            CATransaction.commit()
-            if #available(macOS 14.0, *) {
-                mask.sampleBufferRenderer.enqueue(sample)
-            } else {
-                mask.enqueue(sample)
-            }
-            LoomImagePipeline.onMain { done(mask) }
+    static func enqueueRequest(_ request: @escaping @MainActor () -> Void) {
+        requests.append(request)
+        scheduleDelivery()
+    }
+
+    private static func scheduleDelivery() {
+        guard !deliveryScheduled, !requests.isEmpty else { return }
+        deliveryScheduled = true
+        LoomImagePipeline.onMain {
+            drainBatch()
+            deliveryScheduled = false
+            scheduleDelivery()
         }
     }
 
+    static func drainBatch() {
+        drainRequests(limit: 2)
+    }
+
+    private static func drainRequests(limit: Int) {
+        let count = min(requests.count, limit)
+        for _ in 0 ..< count {
+            guard !requests.isEmpty else { break }
+            let index = requests.startIndex
+            let request = requests[index]
+            requests[index] = nil
+            requests.removeFirst()
+            request?()
+        }
+        if requests.isEmpty {
+            requests = []
+        } else if requests.startIndex >= 64 && requests.startIndex > requests.count {
+            requests = Array(requests)[...]
+        }
+    }
+
+    static func make() -> LoomCaptureMask? {
+        guard #available(macOS 10.15, *), let sample = opaqueSample else { return nil }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let mask = LoomCaptureMask()
+        mask.preventsCapture = true
+        mask.videoGravity = .resize
+        if let timebase = stoppedTimebase { mask.controlTimebase = timebase }
+        CATransaction.commit()
+        if #available(macOS 14.0, *) {
+            mask.sampleBufferRenderer.enqueue(sample)
+        } else {
+            mask.enqueue(sample)
+        }
+        return mask
+    }
+
     static func drainForTesting() {
-        queue.waitUntilAllOperationsAreFinished()
+        drainRequests(limit: requests.count)
     }
 
     static func request(on layer: CALayer) -> Request? {

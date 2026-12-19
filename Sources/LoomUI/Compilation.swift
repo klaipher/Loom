@@ -55,23 +55,18 @@ public enum LoomCompilation {
         return (try body(), capture.warnings)
     }
 
-    private static let warningsLock = NSLock()
-    private static var storedWarnings: [Failure] = []
+    private static let storedWarnings = loomLocked([Failure]())
 
     public static var lastWarnings: [Failure] {
         get {
-            warningsLock.lock()
-            defer { warningsLock.unlock() }
-            return storedWarnings
+            storedWarnings.read { $0 }
         }
         set {
             if let capture = Thread.current.threadDictionary[warningKey] as? WarningCapture {
                 capture.warnings = newValue
                 return
             }
-            warningsLock.lock()
-            storedWarnings = newValue
-            warningsLock.unlock()
+            storedWarnings.update { $0 = newValue }
         }
     }
 

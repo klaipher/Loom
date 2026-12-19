@@ -306,8 +306,7 @@ final class HostTextBoxCache: NSObject {
 
 public final class LoomHostText {
     public static let shared = LoomHostText()
-    private static let generationLock = NSLock()
-    private static var generation: UInt64 = 0
+    private static let generation = loomLocked(UInt64(0))
     private let lock = NSLock()
 
     private struct Retired {
@@ -318,12 +317,13 @@ public final class LoomHostText {
     }
 
     private static func nextGenerations(_ count: Int) -> UInt64? {
-        generationLock.lock()
-        defer { generationLock.unlock() }
-        guard UInt64(count) <= UInt64.max - generation else { return nil }
-        let first = generation + 1
-        generation += UInt64(count)
-        return first
+        guard let count = UInt64(exactly: count) else { return nil }
+        return generation.update { current in
+            guard current < UInt64.max, count <= UInt64.max - current else { return nil }
+            let first = current + 1
+            current += count
+            return first
+        }
     }
 
     private struct Entry {

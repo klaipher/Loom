@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import LoomCore
 
 final class LoomBitmap {
     static let bgra = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
@@ -10,13 +11,8 @@ final class LoomBitmap {
     }
 
     #if DEBUG
-    private static var liveCount = 0
-    private static let liveLock = NSLock()
-    static var live: Int {
-        liveLock.lock()
-        defer { liveLock.unlock() }
-        return liveCount
-    }
+    private static let liveCount = loomLocked(0)
+    static var live: Int { liveCount.read { $0 } }
     #endif
 
     let context: CGContext
@@ -76,9 +72,7 @@ final class LoomBitmap {
 
     @inline(__always) private static func track(_ delta: Int) {
         #if DEBUG
-        liveLock.lock()
-        liveCount += delta
-        liveLock.unlock()
+        liveCount.update { $0 += delta }
         #endif
     }
 }

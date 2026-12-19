@@ -176,14 +176,11 @@ struct TextInk: Equatable {
 }
 
 final class TextBox {
-    private static let serialLock = NSLock()
-    private static var nextSerial: UInt64 = 0
-    let serial: UInt64 = {
-        TextBox.serialLock.lock()
-        defer { TextBox.serialLock.unlock() }
-        TextBox.nextSerial &+= 1
-        return TextBox.nextSerial
-    }()
+    private static let nextSerial = loomLocked(UInt64(0))
+    let serial: UInt64 = TextBox.nextSerial.update { current in
+        current &+= 1
+        return current
+    }
     let key: TextKey
     let checksHostRegistration: Bool
     let width: CGFloat
@@ -2276,15 +2273,11 @@ public final class TextSystem: TextMeasurer {
         return (height - metrics.height) / 2 + metrics.baseline
     }
 
-    private static let fieldMetricsLock = NSLock()
-    private static var fieldMetricsCache: [String: (height: CGFloat, baseline: CGFloat)] = [:]
+    private static let fieldMetricsCache = loomLocked([String: (height: CGFloat, baseline: CGFloat)]())
 
     static func fieldMetrics(_ font: NSFont) -> (height: CGFloat, baseline: CGFloat)? {
         let key = font.fontName + "|" + String(Double(font.pointSize))
-        fieldMetricsLock.lock()
-        let cached = fieldMetricsCache[key]
-        fieldMetricsLock.unlock()
-        if let cached { return cached }
+        if let cached = fieldMetricsCache.read({ $0[key] }) { return cached }
         guard Thread.isMainThread else { return nil }
         let field = NSTextField()
         field.isBordered = false
@@ -2296,10 +2289,10 @@ public final class TextSystem: TextMeasurer {
         let height = ceil(field.intrinsicContentSize.height)
         field.frame = NSRect(x: 0, y: 0, width: 200, height: height)
         let metrics = (height: height, baseline: field.firstBaselineOffsetFromTop)
-        fieldMetricsLock.lock()
-        if fieldMetricsCache.count > 64 { fieldMetricsCache.removeAll() }
-        fieldMetricsCache[key] = metrics
-        fieldMetricsLock.unlock()
+        fieldMetricsCache.update { cache in
+            if cache.count > 64 { cache.removeAll() }
+            cache[key] = metrics
+        }
         return metrics
     }
 

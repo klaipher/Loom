@@ -1,8 +1,9 @@
 import AppKit
+import LoomCore
 
 public final class LoomPickedImages: LoomImageSource {
     public static let prefix = "picked:"
-    private static var serial = 0
+    private static let serial = loomLocked(UInt64(0))
 
     public let limit: Int
     private let fallback: LoomImageSource?
@@ -16,8 +17,11 @@ public final class LoomPickedImages: LoomImageSource {
     public var count: Int { images.count }
 
     public func add(_ image: CGImage) -> String {
-        LoomPickedImages.serial += 1
-        let name = LoomPickedImages.prefix + String(LoomPickedImages.serial)
+        let token = LoomPickedImages.serial.update { value in
+            value += 1
+            return value
+        }
+        let name = LoomPickedImages.prefix + String(token)
         images.append((name, image))
         if images.count > limit { images.removeFirst(images.count - limit) }
         return name

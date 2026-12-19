@@ -3,17 +3,16 @@ import LoomCore
 
 enum LoomRasterSpace {
     static let sRGB = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
-    private static let lock = NSLock()
-    private static var known: [CGColorSpace] = [sRGB]
+    private static let known = loomLocked([sRGB])
 
     static func canonical(_ space: CGColorSpace?) -> CGColorSpace {
         guard let space = space, space.model == .rgb else { return sRGB }
-        lock.lock()
-        defer { lock.unlock() }
-        if let hit = known.first(where: { $0 === space }) ?? known.first(where: { $0 == space }) { return hit }
-        if known.count >= 16 { known.removeLast() }
-        known.append(space)
-        return space
+        return known.update { spaces in
+            if let hit = spaces.first(where: { $0 === space }) ?? spaces.first(where: { $0 == space }) { return hit }
+            if spaces.count >= 16 { spaces.removeLast() }
+            spaces.append(space)
+            return space
+        }
     }
 
     static func of(_ window: NSWindow?) -> CGColorSpace {

@@ -233,15 +233,12 @@ extension LoomScreenResolver {
         return catalog.lockReason(of: id)
     }
 
-    private static let listingLock = NSLock()
-    private static var listings: [String: (stamp: Date, generation: Int, ids: [String])] = [:]
+    private static let listings = loomLocked([String: (stamp: Date, generation: Int, ids: [String])]())
 
     func moduleOverrideIDs(in dir: URL, catalog: LoomSourceCatalog) -> [String] {
         let stamp = (try? dir.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
         let generation = catalog.generation
-        LoomScreenResolver.listingLock.lock()
-        let cached = LoomScreenResolver.listings[dir.path]
-        LoomScreenResolver.listingLock.unlock()
+        let cached = LoomScreenResolver.listings.read { $0[dir.path] }
         if let cached, cached.stamp == stamp, cached.generation == generation, stamp != .distantPast {
             return cached.ids
         }
@@ -250,9 +247,7 @@ extension LoomScreenResolver {
             .map { String($0.dropLast(".loom".count)) }
             .filter { catalog.isModule($0) }
             .sorted()
-        LoomScreenResolver.listingLock.lock()
-        LoomScreenResolver.listings[dir.path] = (stamp, generation, ids)
-        LoomScreenResolver.listingLock.unlock()
+        LoomScreenResolver.listings.update { $0[dir.path] = (stamp, generation, ids) }
         return ids
     }
 

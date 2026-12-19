@@ -1,5 +1,6 @@
 import AppKit
 import Accelerate
+import LoomCore
 
 public final class LoomImagePipeline: LoomImageSource {
     public typealias Deliver = (_ image: CGImage?, _ final: Bool) -> Void
@@ -457,14 +458,11 @@ public enum LoomImageTransform {
     }
 
     private struct MaskKey: Hashable { let kind: Int; let radius: Int; let scale: CGFloat }
-    private static let maskLock = NSLock()
-    private static var masks: [MaskKey: (bytes: [UInt8], side: Int, rowBytes: Int)] = [:]
+    private static let masks = loomLocked([MaskKey: (bytes: [UInt8], side: Int, rowBytes: Int)]())
 
     private static func mask(kind: Int, radius: Int, scale: CGFloat) -> (bytes: [UInt8], side: Int, rowBytes: Int)? {
         let key = MaskKey(kind: kind, radius: radius, scale: scale)
-        maskLock.lock()
-        if let m = masks[key] { maskLock.unlock(); return m }
-        maskLock.unlock()
+        if let cached = masks.read({ $0[key] }) { return cached }
         let side = Int(CGFloat(radius) * scale)
         guard side > 0, let ctx = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: LoomRasterSpace.sRGB, bitmapInfo: LoomBitmap.bgra), let data = ctx.data else { return nil }
         ctx.scaleBy(x: scale, y: scale)
@@ -481,10 +479,10 @@ public enum LoomImageTransform {
         ctx.fillEllipse(in: rect)
         let bytes = Array(UnsafeBufferPointer(start: data.assumingMemoryBound(to: UInt8.self), count: ctx.bytesPerRow * side))
         let m = (bytes, side, ctx.bytesPerRow)
-        maskLock.lock()
-        if masks.count >= 64 { masks.removeAll() }
-        masks[key] = m
-        maskLock.unlock()
+        masks.update { cache in
+            if cache.count >= 64 { cache.removeAll() }
+            cache[key] = m
+        }
         return m
     }
 

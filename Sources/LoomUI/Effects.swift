@@ -926,8 +926,9 @@ extension Renderer {
                     placeholder.frame = bounds
                     l.mask = placeholder
                 }
-                LoomCaptureMask.make { [weak self, weak l, weak request] mask in
-                    guard let self, let l, let request, LoomCaptureMask.request(on: l) === request, let e = request.element else { return }
+                LoomCaptureMask.enqueueRequest { [weak self, weak l, weak request] in
+                    guard let self, let l, let request, LoomCaptureMask.request(on: l) === request,
+                          let e = request.element, let mask = LoomCaptureMask.make() else { return }
                     LoomCaptureMask.setRequest(nil, on: l)
                     l.mask = mask
                     self.applyMask(l, e.style)
