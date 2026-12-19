@@ -39,6 +39,7 @@ final class LoomBelowView: NSView {
 }
 
 extension Renderer {
+    @MainActor
     func routeLowered(_ e: Element, host: CALayer, offset: CGPoint, forced: Bool, visible: CGRect?, revisit: Bool) -> Bool {
         let id = ObjectIdentifier(e)
         let existing = lowered[id]
@@ -76,6 +77,7 @@ extension Renderer {
         return existing?.layer.superlayer ?? loweredHost?()
     }
 
+    @MainActor
     private func unrouteLowered(_ e: Element, _ a: LoomRaisedAnchor) {
         detach(e)
         a.layer.removeFromSuperlayer()

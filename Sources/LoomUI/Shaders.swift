@@ -109,7 +109,11 @@ public final class LoomShaders {
         }
         s.compiling[key] = [ready]
         let options = MTLCompileOptions()
-        options.fastMathEnabled = true
+        if #available(macOS 15.0, *) {
+            options.mathMode = .fast
+        } else {
+            options.fastMathEnabled = true
+        }
         device.makeLibrary(source: program, options: options) { library, error in
             DispatchQueue.main.async {
                 let s = LoomShaders.shared

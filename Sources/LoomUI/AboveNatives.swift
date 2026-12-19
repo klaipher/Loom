@@ -126,6 +126,7 @@ extension Renderer {
         return false
     }
 
+    @MainActor
     func routeRaised(_ e: Element, host: CALayer, offset: CGPoint, forced: Bool, visible: CGRect?, revisit: Bool) -> Bool {
         let id = ObjectIdentifier(e)
         if !e.style.aboveNatives, (!overMedia.isEmpty && overMedia[id]?.element === e) || (!scrollRaised.isEmpty && scrollRaised[id] != nil) {
@@ -167,6 +168,7 @@ extension Renderer {
         return true
     }
 
+    @MainActor
     private func routeOverMedia(_ e: Element, host: CALayer, offset: CGPoint, forced: Bool, visible: CGRect?, revisit: Bool) -> Bool {
         let id = ObjectIdentifier(e)
         var rerouted = false
@@ -234,6 +236,7 @@ extension Renderer {
         return (top, s.content)
     }
 
+    @MainActor
     private func unroute(_ e: Element, _ a: LoomRaisedAnchor) {
         let id = ObjectIdentifier(e)
         detach(e)

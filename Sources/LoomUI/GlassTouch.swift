@@ -88,6 +88,7 @@ final class LoomGlassTouch {
         return m
     }
 
+    @MainActor
     static func apply(_ l: LoomLayer, _ press: CATransform3D?, spring: LoomSpring?) {
         l.pressTransform = press
         let style = l.owner.flatMap { Renderer.localTransform($0, $0.style, pose: true) } ?? CATransform3DIdentity

@@ -166,13 +166,9 @@ public struct LoomOverrideHistory: Equatable {
         guard numbers.contains(current) else { throw LoomOverrideError("not a Loom change history") }
     }
 
-    private static let reportDateFormatter = ISO8601DateFormatter()
-    private static let reportDateLock = NSLock()
-
     public static func reportDate(_ date: Date) -> String {
-        reportDateLock.lock()
-        defer { reportDateLock.unlock() }
-        return reportDateFormatter.string(from: date)
+        if #available(macOS 12.0, *) { return date.ISO8601Format() }
+        return ISO8601DateFormatter().string(from: date)
     }
 
     public static let originalSummary = "Original"

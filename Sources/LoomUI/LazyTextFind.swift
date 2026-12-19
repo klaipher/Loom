@@ -112,6 +112,7 @@ public final class LoomLazyTextSearch {
         matches.removeAll()
     }
 
+    @MainActor
     public func advance(maximumRows: Int = 8) {
         precondition(Thread.isMainThread)
         guard status == .searching, validate(), let view, let list, let runtime else { return }

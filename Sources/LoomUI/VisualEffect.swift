@@ -323,6 +323,7 @@ enum LoomMaterialEdge {
     }
 }
 
+@MainActor
 extension Renderer {
     func applyMaterial(_ l: LoomLayer, _ e: Element) {
         let v = e.style.backdrop

@@ -12,6 +12,7 @@ struct LoomGlassKey: Hashable {
 
 enum LoomGlassTemplates {
     static let side: CGFloat = 64
+    @MainActor
     static var cache: [LoomGlassKey: Data] = [:]
 
     static var available: Bool = {
@@ -22,6 +23,7 @@ enum LoomGlassTemplates {
         #endif
     }()
 
+    @MainActor
     static func data(_ key: LoomGlassKey) -> Data? {
         if let d = cache[key] { return d }
         guard available, let cls = NSClassFromString("NSGlassEffectView") as? NSView.Type else { return nil }
@@ -68,6 +70,7 @@ enum LoomGlassTemplates {
         }
     }
 
+    @MainActor
     static func clone(_ key: LoomGlassKey) -> [CALayer]? {
         guard let d = data(key) else { return nil }
         let u = try? NSKeyedUnarchiver(forReadingFrom: d)
@@ -76,6 +79,7 @@ enum LoomGlassTemplates {
     }
 }
 
+@MainActor
 final class LoomGlass {
     let root = LoomGlassLayer()
     private(set) var key: LoomGlassKey?
@@ -242,6 +246,7 @@ final class LoomGlassHostView: NSView {
     override func accessibilityChildren() -> [Any]? { nil }
 }
 
+@MainActor
 final class LoomHostedGlassSlot {
     private(set) var standaloneHost: LoomGlassHostView?
     let glass: LoomHostedGlass
@@ -281,6 +286,7 @@ final class LoomHostedGlassSlot {
     var layer: CALayer? { standaloneHost?.layer }
 }
 
+@MainActor
 extension Renderer {
     static func glassSpec(_ v: Value, _ e: Element, theme: LoomTheme) -> LoomGlassSpec {
         let radius = LoomSurfaceValues.number(v, "radius", "cornerRadius", default: e.style.cornerRadius > 0 ? e.style.cornerRadius : 16)

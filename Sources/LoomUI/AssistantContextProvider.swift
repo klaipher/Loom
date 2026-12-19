@@ -109,6 +109,7 @@ public final class AssistantContextAttachmentBox: NSObject {
     }
 }
 
+@MainActor
 private var assistantContextProviderAssociationKey: UInt8 = 0
 
 public extension NSView {

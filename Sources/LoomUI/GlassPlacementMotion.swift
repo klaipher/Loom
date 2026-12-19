@@ -151,6 +151,7 @@ struct LoomGlassPlacementGeometry {
 }
 
 extension Renderer {
+    @MainActor
     func blendingGlassMotion(from member: CALayer, to group: CALayer, joining: Bool, now: CFTimeInterval)
         -> (motion: LoomGlassPlacementMotion, initialFrame: CGRect, layer: CALayer, key: String)? {
         guard LoomGlassPlacementMotion.hasUnitLayerSpeed(from: member) else { return nil }

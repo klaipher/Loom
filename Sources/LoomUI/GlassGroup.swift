@@ -1,6 +1,7 @@
 import AppKit
 import LoomCore
 
+@MainActor
 final class LoomGlassTier {
     let host = LoomGlassHostView(frame: .zero)
     let group: LoomHostedGlassGroup
@@ -61,6 +62,7 @@ final class LoomBlendingGlassContext {
     }
 }
 
+@MainActor
 extension Renderer {
     static let glassTierLimit = 3
     private static let glassPressKey = "loom.glassGroupPress"

@@ -344,6 +344,7 @@ struct LoomEffectSublayers {
 }
 
 extension Renderer {
+    @MainActor
     func applyEffects(_ l: LoomLayer, _ e: Element, _ s: ElementStyle) {
         var fx = LoomEffectSublayers(l)
         applyGradient(l, e, s, &fx)
@@ -895,6 +896,7 @@ extension Renderer {
         return theme.images?(name)
     }
 
+    @MainActor
     private func applyMask(_ l: LoomLayer, _ s: ElementStyle) {
         let bounds = l is TextLayer ? l.bounds.insetBy(dx: -TextLayer.outset.width, dy: -TextLayer.outset.height) : l.bounds
         if s.preventsCapture {
@@ -1068,6 +1070,7 @@ extension Renderer {
         return (scale, center)
     }
 
+    @MainActor
     func recycleCaptureMask(_ l: CALayer) {
         if let mask = l.mask as? LoomCaptureMask, captureMasks.count < 32 {
             let nested = mask.mask as? LoomSlicedImageMask
@@ -1083,6 +1086,7 @@ extension Renderer {
         slicedMasks.append(mask)
     }
 
+    @MainActor
     func resetEffects(_ l: LoomLayer) {
         LoomCaptureMask.setRequest(nil, on: l)
         LoomCardFlip.finish(on: l)

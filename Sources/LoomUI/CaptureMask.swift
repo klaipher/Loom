@@ -72,13 +72,12 @@ final class LoomCaptureMask: AVSampleBufferDisplayLayer {
     }()
 
     private static func hostClockTimebase() -> CMTimebase? {
+        guard #available(macOS 10.15, *) else { return nil }
         if #available(macOS 12.0, *) {
             return try? CMTimebase(sourceClock: CMClockGetHostTimeClock())
-        }
-        if #available(macOS 10.15, *) {
+        } else {
             return try? CMTimebase(masterClock: CMClockGetHostTimeClock())
         }
-        return nil
     }
 
     private static let opaqueSample: CMSampleBuffer? = {

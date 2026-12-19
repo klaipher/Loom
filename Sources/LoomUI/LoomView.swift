@@ -1168,25 +1168,14 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    deinit {
+    isolated deinit {
         imageReleaseTimer?.invalidate()
         DispatchQueue.main.async { TextRasterizer.shared.removeOrphans() }
-        if let placed = pendingReveal?.takePlacementCompletion() {
-            if Thread.isMainThread { placed() } else { DispatchQueue.main.async(execute: placed) }
-        }
+        pendingReveal?.takePlacementCompletion()?()
         guard textSystem.requiresMainThreadHostText else { return }
-        let runtime = runtime
-        let renderer = renderer
-        let teardown = {
-            if runtime.endLazyRowResources(detach: { renderer.detach($0) }) {
-                runtime.delegate = nil
-                runtime.stopSources()
-            }
-        }
-        if Thread.isMainThread {
-            teardown()
-        } else {
-            DispatchQueue.main.async(execute: teardown)
+        if runtime.endLazyRowResources(detach: { renderer.detach($0) }) {
+            runtime.delegate = nil
+            runtime.stopSources()
         }
     }
 

@@ -91,6 +91,7 @@ extension Renderer {
         LoomSurfaceValues.field(v, "look")?.text == "baked"
     }
 
+    @MainActor
     func applyBakedGlass(_ l: LoomLayer, _ e: Element, _ v: Value) {
         let spec = Renderer.glassSpec(v, e, theme: theme)
         let dark: Bool

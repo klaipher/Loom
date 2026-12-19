@@ -146,6 +146,7 @@ final class Renderer {
         guard hostedLayers != nil else { return false }
         return hostedLayerFilter?(e) ?? true
     }
+    @MainActor
     weak var lifted: Element? {
         didSet {
             guard lifted !== oldValue else { return }
@@ -605,6 +606,7 @@ final class Renderer {
         }
     }
 
+    @MainActor
     private func recycle(_ l: LoomLayer) {
         l.themeBits = []
         if pausedLayers.count > 0 { unpause(within: l) }
@@ -749,6 +751,7 @@ final class Renderer {
         CATransaction.commit()
     }
 
+    @MainActor
     private func detachKeepingSourceImages(_ e: Element) {
         if e.renderObject is ImageLayer, isSourceImage(e) { return }
         guard images != nil else {
@@ -770,6 +773,7 @@ final class Renderer {
         }
     }
 
+    @MainActor
     func detach(_ e: Element, preserveBlendingGlassContext: Bool = false) {
         LoomLayer.geometryGeneration &+= 1
         if !preserveBlendingGlassContext { detachFromBlendingGlassTree(e) }
@@ -777,6 +781,7 @@ final class Renderer {
         for c in e.children { detach(c) }
     }
 
+    @MainActor
     private func detachNode(_ e: Element) {
         detaches &+= 1
         if e.kind == .scroll { setScroll(ObjectIdentifier(e), nil) }
@@ -1127,6 +1132,7 @@ final class Renderer {
         weak var layer: CALayer?
     }
 
+    @MainActor
     func ghostRow(_ row: Element, key: Value) {
         guard key != .null, pendingGhosts[key] == nil else { return }
         var tops: [LoomLayer] = []
@@ -1208,6 +1214,7 @@ final class Renderer {
         CATransaction.commit()
     }
 
+    @MainActor
     private func retire(_ e: Element, crossfade: LoomCurve? = nil, scrollShift: CGFloat = 0, ghost: Bool = false) {
         let own = Renderer.ownFade(e)
         let fades = animation > 0 || own != nil
@@ -1323,6 +1330,7 @@ final class Renderer {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
+    @MainActor
     func moveCoveredList(_ scroll: Element, padding: CGFloat, margin: CGFloat, keep lazyKeep: CGFloat,
                          refill: CGFloat, layerOnly: Bool) -> (ScrollLayer, needsPrefetch: Bool)? {
         guard !initial, scroll.dirty.isEmpty,
@@ -1388,6 +1396,7 @@ final class Renderer {
         return (layer, needsPrefetch)
     }
 
+    @MainActor
     func scopedScrollHost(_ scroll: Element) -> CALayer? {
         guard !initial, lifted == nil, !pagers, activePresentation == nil, LoomShaders.live == 0,
               let layer = scroll.renderObject as? ScrollLayer, layer.owner === scroll, let host = layer.superlayer else { return nil }
@@ -1412,6 +1421,7 @@ final class Renderer {
         removed.allSatisfy { transitionHost($0) == nil }
     }
 
+    @MainActor
     func renderScroll(_ scroll: Element, host: CALayer, removed: [Element] = [], asyncText: Bool) {
         (hostView as? LoomView)?.invalidateRenderedText()
         scopedRenders &+= 1
@@ -1452,6 +1462,7 @@ final class Renderer {
         if !ImageLayer.handoff.isEmpty { ImageLayer.handoff.removeAll() }
     }
 
+    @MainActor
     private func coveredLayerOnlyList(_ list: Element, viewport: CGRect, reach: CGRect?, padding: CGFloat, margin: CGFloat, keep lazyKeep: CGFloat) -> Bool? {
         guard !list.children.isEmpty, lifted == nil, !routesRaised, viewportImages.isEmpty, !gradientSpaces.hasBindings,
               liveGlassGroups.isEmpty, pendingBlendingGlass.isEmpty, !hasPendingImagePriorities,
@@ -1507,6 +1518,7 @@ final class Renderer {
         return needsPrefetch
     }
 
+    @MainActor
     func render(_ rootElement: Element, removed: [Element], animation: Double, explicit: Bool = false, flushCurve: LoomCurve? = nil, asyncText: Bool = false,
                 rootFrame: CGRect? = nil, crossfades: [LoomListRowCrossfade] = []) {
         (hostView as? LoomView)?.invalidateRenderedText()
@@ -1598,6 +1610,7 @@ final class Renderer {
         initial = false
     }
 
+    @MainActor
     func renderMotion(_ changed: [Element], root element: Element) -> Bool {
         guard !initial, !presentationRoutesChanged, lifted == nil, LoomShaders.live == 0 else { return false }
         if changed.isEmpty {
@@ -1734,6 +1747,7 @@ final class Renderer {
 
     private func snapY(_ y: CGFloat) -> CGFloat { (y * scale).rounded() / scale }
 
+    @MainActor
     private func applyPin(_ e: Element, _ pin: (row: Element, dy: CGFloat)?, host: CALayer, offset: CGPoint, visible v: CGRect, forced: Bool = false) {
         let old = e.pinnedRow
         if let o = old?.row, o !== pin?.row {
@@ -1960,6 +1974,7 @@ final class Renderer {
         l.add(a, forKey: "loom.slide.\(slideSerial)")
     }
 
+    @MainActor
     func isLifted(_ e: Element) -> Bool {
         guard let g = lifted else { return false }
         var p: Element? = e
@@ -1982,6 +1997,7 @@ final class Renderer {
         return nil
     }
 
+    @MainActor
     private func walkLifted(_ e: Element, into liftHost: CALayer, forced: Bool, revisit: Bool) {
         guard forced || e.touched || revisit else { return }
         var top = CGFloat.infinity, left = CGFloat.infinity
@@ -1998,6 +2014,7 @@ final class Renderer {
         e.dirty = []
     }
 
+    @MainActor
     func walk(_ e: Element, host: CALayer, offset: CGPoint, forced: Bool, visible: CGRect?, revisit: Bool = false, shallow: Bool = false, cull: Bool = false) {
         if !e.dirty.isSubset(of: .moved) { observeBlendingGlassChange(e) }
         if let activePresentation {
@@ -2502,6 +2519,7 @@ final class Renderer {
         case below(CALayer)
     }
 
+    @MainActor
     private func attach(_ l: LoomLayer, _ e: Element, to host: CALayer) {
         observeBlendingGlassChange(e, structureChanged: true)
         if initial {
@@ -2623,6 +2641,7 @@ final class Renderer {
     var flattenRows = true
     var flattenDrawnBoxes = true
 
+    @MainActor
     private func renderFlat(_ e: Element, host: CALayer, frame: CGRect, still: Bool = false, cached: Bool = false, shift: CGFloat = 0) {
         var layer = e.renderObject as? FlatLayer
         let created = layer == nil
@@ -2827,6 +2846,7 @@ final class Renderer {
         return out
     }
 
+    @MainActor
     private func placeSourceImages(_ e: Element, in flat: FlatLayer, origin: CGPoint, appears: Bool) {
         if e.style.hidden {
             if e.renderObject != nil { detach(e) }
@@ -2978,6 +2998,7 @@ final class Renderer {
         }
     }
 
+    @MainActor
     private func paint(_ e: Element, _ l: LoomLayer) {
         let s = e.style
         var bits: ThemeBits = []
@@ -3103,6 +3124,7 @@ final class Renderer {
         deadBindings = 0
     }
 
+    @MainActor
     func recolor() -> LoomRecolorResult {
         (hostView as? LoomView)?.invalidateRenderedText()
         var result = LoomRecolorResult()
@@ -3137,6 +3159,7 @@ final class Renderer {
         return ok
     }
 
+    @MainActor
     private func recolor(_ e: Element, _ l: LoomLayer, _ bits: ThemeBits) -> Bool {
         let s = e.style
         if bits.contains(.flat), let f = l as? FlatLayer {
@@ -3231,6 +3254,7 @@ final class Renderer {
         return t
     }
 
+    @MainActor
     @inline(__always) private func skipsPage(_ c: Element) -> Bool {
         guard let owner = pagerOwner, !c.kind.isTransparent, !owner.pageAttached(c) else { return false }
         if c.rendered || c.renderObject != nil { detach(c) }
@@ -3250,6 +3274,7 @@ final class Renderer {
         return l.superlayer === host && l.surface == nil && l.shader == nil && l.keyframes == nil && !walkingLifted
     }
 
+    @MainActor
     private func paintMotion(_ e: Element, _ l: LoomLayer) {
         if e.dirty.contains(.transform) {
             switch e.kind {

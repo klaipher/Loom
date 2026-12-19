@@ -165,6 +165,7 @@ extension Renderer {
         e.style.anchor == .null || e.kind.isScroll ? CGPoint(x: 0.5, y: 0.5) : LoomSurfaceValues.anchor(e.style.anchor)
     }
 
+    @MainActor
     func applySurface(_ l: LoomLayer, _ e: Element) {
         let s = e.style
         let anchor = Renderer.anchorPoint(e)
@@ -444,6 +445,7 @@ extension Renderer {
         return host
     }
 
+    @MainActor
     func resetSurface(_ l: LoomLayer) {
         if let s = l.surface {
             s.replicator?.removeFromSuperlayer()
