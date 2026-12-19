@@ -10,6 +10,7 @@ public struct LoomPointerCapture {
         self.unlock = unlock
     }
 
+    @MainActor
     public static let system = LoomPointerCapture(lock: {
         NSCursor.hide()
         _ = CGAssociateMouseAndMouseCursorPosition(0)
@@ -19,13 +20,14 @@ public struct LoomPointerCapture {
     })
 }
 
+@MainActor
 final class LoomPointerLock {
     weak var element: Element?
     weak var window: NSWindow?
     let point: CGPoint
     var dx: CGFloat = 0
     var dy: CGFloat = 0
-    var observers: [NSObjectProtocol] = []
+    var observers: [Any] = []
     var monitor: Any?
     var stopFrames: (() -> Void)?
     var restoresMouseMoved = false
@@ -43,7 +45,6 @@ final class LoomPointerLock {
     func end() {
         guard captured else { return }
         captured = false
-        for observer in observers { NotificationCenter.default.removeObserver(observer) }
         observers = []
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
@@ -53,25 +54,12 @@ final class LoomPointerLock {
         capture.unlock()
     }
 
-    deinit {
-        guard captured else { return }
-        if Thread.isMainThread {
-            end()
-            return
-        }
-        let observers = observers
-        let monitor = monitor
-        let stopFrames = stopFrames
-        let capture = capture
-        DispatchQueue.main.async {
-            for observer in observers { NotificationCenter.default.removeObserver(observer) }
-            if let monitor { NSEvent.removeMonitor(monitor) }
-            stopFrames?()
-            capture.unlock()
-        }
+    isolated deinit {
+        end()
     }
 }
 
+@MainActor
 final class LoomCaptureHintPill {
     static var visibleDuration: TimeInterval = 2.5
     let layer = CALayer()
@@ -212,15 +200,29 @@ extension LoomView {
             lock.restoresMouseMoved = true
         }
         let center = NotificationCenter.default
-        let release: (Notification) -> Void = { [weak self] _ in self?.releasePointerLock() }
-        for name in [NSWindow.didResignKeyNotification, NSWindow.willBeginSheetNotification, NSWindow.willCloseNotification, NSWindow.didMiniaturizeNotification] {
-            lock.observers.append(center.addObserver(forName: name, object: window, queue: .main, using: release))
-        }
-        lock.observers.append(center.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main) { [weak self, weak window] _ in
+        let release: @MainActor () -> Void = { [weak self] in self?.releasePointerLock() }
+        let occlusionChanged: @MainActor () -> Void = { [weak self, weak window] in
             if window?.occlusionState.contains(.visible) != true { self?.releasePointerLock() }
-        })
-        for name in [NSApplication.willResignActiveNotification, NSApplication.didResignActiveNotification, NSApplication.willTerminateNotification] {
-            lock.observers.append(center.addObserver(forName: name, object: nil, queue: .main, using: release))
+        }
+        if #available(macOS 27, *) {
+            lock.observers = [
+                center.addObserver(of: window, for: .didResignKey) { _ in release() },
+                center.addObserver(of: window, for: .willBeginSheet) { _ in release() },
+                center.addObserver(of: window, for: .willClose) { _ in release() },
+                center.addObserver(of: window, for: .didMiniaturize) { _ in release() },
+                center.addObserver(of: window, for: .didChangeOcclusionState) { _ in occlusionChanged() },
+                center.addObserver(of: NSApplication.self, for: .willResignActive) { _ in release() },
+                center.addObserver(of: NSApplication.self, for: .didResignActive) { _ in release() },
+                center.addObserver(of: NSApplication.self, for: .willTerminate) { _ in release() }
+            ]
+        } else {
+            for name in [NSWindow.didResignKeyNotification, NSWindow.willBeginSheetNotification, NSWindow.willCloseNotification, NSWindow.didMiniaturizeNotification] {
+                lock.observers.append(LoomMainCallback.observing(name, object: window, action: release))
+            }
+            lock.observers.append(LoomMainCallback.observing(NSWindow.didChangeOcclusionStateNotification, object: window, action: occlusionChanged))
+            for name in [NSApplication.willResignActiveNotification, NSApplication.didResignActiveNotification, NSApplication.willTerminateNotification] {
+                lock.observers.append(LoomMainCallback.observing(name, object: nil, action: release))
+            }
         }
         lock.monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown]) { [weak self] event in
             self?.pointerLockMonitor(event)

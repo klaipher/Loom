@@ -1,5 +1,6 @@
 import AppKit
 
+@MainActor
 final class LoomOpeningPress {
     private static var dispatching: LoomOpeningPress?
     private static var tracking: LoomOpeningPress?
@@ -11,10 +12,9 @@ final class LoomOpeningPress {
     private var dragged = false
     private var isProtected = false
     private var monitor: Any?
-    private var deactivation: NSObjectProtocol?
+    private var deactivation: Any?
     var onRelease: ((NSPoint, Bool) -> Void)?
 
-    @MainActor
     private init(event: NSEvent, source: LoomView, window: NSWindow) {
         self.event = event
         self.source = source
@@ -22,7 +22,6 @@ final class LoomOpeningPress {
         self.start = window.convertPoint(toScreen: event.locationInWindow)
     }
 
-    @MainActor
     static func dispatch(_ event: NSEvent, from source: LoomView, activate: () -> Void) {
         let previous = dispatching
         tracking?.finish(at: nil)
@@ -41,7 +40,6 @@ final class LoomOpeningPress {
         return nil
     }
 
-    @MainActor
     static func event(for source: LoomView) -> NSEvent? {
         guard let press = tracking, press.source === source, press.window === source.window else { return nil }
         return press.event
@@ -56,8 +54,10 @@ final class LoomOpeningPress {
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp]) { [weak self] event in
             self?.consume(event) == true ? nil : event
         }
-        deactivation = NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: nil) { [weak self] _ in
-            self?.finish(at: nil)
+        if #available(macOS 27, *) {
+            deactivation = NotificationCenter.default.addObserver(of: NSApplication.self, for: .didResignActive) { [weak self] _ in self?.finish(at: nil) }
+        } else {
+            deactivation = LoomMainCallback.observing(NSApplication.didResignActiveNotification, object: nil) { [weak self] in self?.finish(at: nil) }
         }
     }
 
@@ -101,10 +101,7 @@ final class LoomOpeningPress {
             NSEvent.removeMonitor(monitor)
             self.monitor = nil
         }
-        if let deactivation {
-            NotificationCenter.default.removeObserver(deactivation)
-            self.deactivation = nil
-        }
+        deactivation = nil
         let release = onRelease
         onRelease = nil
         if isProtected { source?.openingPressDidFinish(at: point) }

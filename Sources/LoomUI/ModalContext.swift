@@ -1,5 +1,6 @@
 import AppKit
 
+@MainActor
 public enum LoomModalMorphContext {
     public struct Snapshot {
         public let image: CGImage
@@ -73,6 +74,7 @@ public enum LoomModalMorphContext {
     }
 }
 
+@MainActor
 public final class LoomModalOverlayPresentation {
     final class OverlayWindow: NSWindow {
         override var canBecomeKey: Bool { true }
@@ -90,11 +92,10 @@ public final class LoomModalOverlayPresentation {
     public let window: NSWindow
     public private(set) weak var sourceWindow: NSWindow?
     public private(set) weak var mainWindow: NSWindow?
-    private var observers: [NSObjectProtocol] = []
+    private var observers: [Any] = []
     private let hostedPresentation: AnyObject?
     private var removeHostedCloseObserver: (() -> Void)?
 
-    @MainActor
     public static func resolve(for requested: NSWindow) -> LoomModalOverlayPresentation? {
         active.removeAll { $0.presentation == nil }
         let live = active.compactMap(\.presentation)
@@ -143,7 +144,6 @@ public final class LoomModalOverlayPresentation {
         hostedPresentation = host
     }
 
-    @MainActor
     init(main: NSWindow, source: NSWindow) {
         mainWindow = main
         sourceWindow = source
@@ -163,26 +163,35 @@ public final class LoomModalOverlayPresentation {
         updateFrame()
         source.addChildWindow(window, ordered: .above)
         LoomModalOverlayPresentation.active.append(Weak(presentation: self))
-        for name in [NSWindow.didResizeNotification, NSWindow.didMoveNotification] {
-            observers.append(NotificationCenter.default.addObserver(forName: name, object: main, queue: .main) { [weak self] _ in
-                self?.updateFrame()
-            })
+        let update: @MainActor () -> Void = { [weak self] in self?.updateFrame() }
+        let dismiss: @MainActor () -> Void = { [weak self] in
+            guard let self else { return }
+            LoomModalView.dismissAll(in: self)
         }
-        for closing in [main, source] {
-            observers.append(NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: closing, queue: .main) { [weak self] _ in
-                guard let self else { return }
-                LoomModalView.dismissAll(in: self)
-            })
+        if #available(macOS 27, *) {
+            let center = NotificationCenter.default
+            observers = [
+                center.addObserver(of: main, for: .didResize) { _ in update() },
+                center.addObserver(of: main, for: .didMove) { _ in update() },
+                center.addObserver(of: main, for: .willClose) { _ in dismiss() },
+                center.addObserver(of: source, for: .willClose) { _ in dismiss() }
+            ]
+        } else {
+            observers = [
+                LoomMainCallback.observing(NSWindow.didResizeNotification, object: main, action: update),
+                LoomMainCallback.observing(NSWindow.didMoveNotification, object: main, action: update),
+                LoomMainCallback.observing(NSWindow.willCloseNotification, object: main, action: dismiss),
+                LoomMainCallback.observing(NSWindow.willCloseNotification, object: source, action: dismiss)
+            ]
         }
     }
 
-    deinit {
+    isolated deinit {
         removeHostedCloseObserver?()
         guard hostedPresentation == nil else { return }
         let wasKey = window.isKeyWindow
         window.parent?.removeChildWindow(window)
         window.orderOut(nil)
-        observers.forEach(NotificationCenter.default.removeObserver)
         if wasKey, let sourceWindow, sourceWindow.isVisible {
             sourceWindow.makeKey()
         }

@@ -613,29 +613,6 @@ final class LoomMenuTracker: NSView {
 }
 
 @MainActor
-private final class MenuCallback: NSObject {
-    private let action: @MainActor () -> Void
-
-    init(_ action: @escaping @MainActor () -> Void) {
-        self.action = action
-    }
-
-    @objc func invoke(_ sender: Any) {
-        action()
-    }
-
-    static func after(_ interval: TimeInterval, action: @escaping @MainActor () -> Void) -> Timer {
-        Timer.scheduledTimer(timeInterval: interval, target: MenuCallback(action), selector: #selector(invoke(_:)), userInfo: nil, repeats: false)
-    }
-
-    static func observing(_ name: Notification.Name, object: NSWindow?, action: @escaping @MainActor () -> Void) -> MenuCallback {
-        let callback = MenuCallback(action)
-        NotificationCenter.default.addObserver(callback, selector: #selector(invoke(_:)), name: name, object: object)
-        return callback
-    }
-}
-
-@MainActor
 public final class LoomMenuPresenter {
     public enum AppearMode {
         case click
@@ -1070,7 +1047,7 @@ public final class LoomMenuPresenter {
             if let row = gainedSelected, level.selected == row {
                 presentSubmenu(from: level, row: row)
             } else if let row = gainedHovered, level.submenuTimer == nil {
-                level.submenuTimer = MenuCallback.after(LoomMenuPresenter.submenuDelay) { [weak self, weak level] in
+                level.submenuTimer = LoomMainCallback.after(LoomMenuPresenter.submenuDelay) { [weak self, weak level] in
                     guard let self, let level, !self.isClosed, self.row(in: level, at: NSEvent.mouseLocation) == row else { return }
                     self.presentSubmenu(from: level, row: row)
                 }
@@ -1175,21 +1152,21 @@ public final class LoomMenuPresenter {
                 observers.append(center.addObserver(of: parentWindow, for: .didResignKey) { _ in resigned() })
                 observers.append(center.addObserver(of: parentWindow, for: .willClose) { [weak self] _ in self?.close() })
             } else {
-                observers.append(MenuCallback.observing(NSWindow.didMoveNotification, object: parentWindow, action: moved))
-                observers.append(MenuCallback.observing(NSWindow.didResignKeyNotification, object: parentWindow, action: resigned))
-                observers.append(MenuCallback.observing(NSWindow.willCloseNotification, object: parentWindow) { [weak self] in self?.close() })
+                observers.append(LoomMainCallback.observing(NSWindow.didMoveNotification, object: parentWindow, action: moved))
+                observers.append(LoomMainCallback.observing(NSWindow.didResignKeyNotification, object: parentWindow, action: resigned))
+                observers.append(LoomMainCallback.observing(NSWindow.willCloseNotification, object: parentWindow) { [weak self] in self?.close() })
             }
         }
         if #available(macOS 27, *) {
             observers.append(center.addObserver(of: NSApplication.self, for: .didResignActive) { [weak self] _ in self?.closeAll() })
         } else {
-            observers.append(MenuCallback.observing(NSApplication.didResignActiveNotification, object: nil) { [weak self] in self?.closeAll() })
+            observers.append(LoomMainCallback.observing(NSApplication.didResignActiveNotification, object: nil) { [weak self] in self?.closeAll() })
         }
-        let target = MenuCallback { [weak self] in
+        let target = LoomMainCallback { [weak self] in
             guard let self else { return }
             if self.parentView?.window == nil { self.close() }
         }
-        let tick = Timer(timeInterval: 0.05, target: target, selector: #selector(MenuCallback.invoke(_:)), userInfo: nil, repeats: true)
+        let tick = Timer(timeInterval: 0.05, target: target, selector: #selector(LoomMainCallback.invoke(_:)), userInfo: nil, repeats: true)
         RunLoop.main.add(tick, forMode: .common)
         self.tick = tick
     }
@@ -1329,7 +1306,7 @@ public final class LoomMenuPresenter {
         if !typed.isEmpty, !event.modifierFlags.contains(.command) {
             query += typed
             queryTimer?.invalidate()
-            queryTimer = MenuCallback.after(LoomMenuPresenter.searchReset) { [weak self] in self?.query = "" }
+            queryTimer = LoomMainCallback.after(LoomMenuPresenter.searchReset) { [weak self] in self?.query = "" }
             if let row = LoomMenuNavigation.search(level.entries, query: query) { select(level, row) }
             return true
         }
@@ -1401,7 +1378,7 @@ public final class LoomMenuPresenter {
         level.hoverTimer?.invalidate()
         level.hoverTimer = nil
         guard let row, onHover != nil, row >= 0, row < level.entries.count, level.entries[row].hovers, level.entries[row].selectable, level.entries[row].enabled else { return }
-        level.hoverTimer = MenuCallback.after(LoomMenuPresenter.hoverDelay) { [weak self, weak level] in
+        level.hoverTimer = LoomMainCallback.after(LoomMenuPresenter.hoverDelay) { [weak self, weak level] in
             guard let self, let level, !self.isClosed, level.hoverArmed == row, self.levels.contains(where: { $0 === level }) else { return }
             level.hoverTimer = nil
             self.onHover?(self.path(level, row: row), level.entries[row])
@@ -1468,7 +1445,7 @@ public final class LoomMenuPresenter {
         level.submenuTimer = nil
         guard let hovered, level.entries[hovered].hasSubmenu, level.entries[hovered].enabled else { return }
         if index + 1 < levels.count, levels[index + 1].parentRow == hovered { return }
-        level.submenuTimer = MenuCallback.after(LoomMenuPresenter.submenuDelay) { [weak self, weak level] in
+        level.submenuTimer = LoomMainCallback.after(LoomMenuPresenter.submenuDelay) { [weak self, weak level] in
             guard let self, let level, !self.isClosed, self.row(in: level, at: NSEvent.mouseLocation) == hovered else { return }
             self.presentSubmenu(from: level, row: hovered)
         }
@@ -1598,7 +1575,7 @@ public final class LoomMenuPresenter {
             hoverCloseTimer?.invalidate()
             hoverCloseTimer = nil
         } else if hoverCloseTimer == nil {
-            hoverCloseTimer = MenuCallback.after(0.1) { [weak self] in self?.closeAll() }
+            hoverCloseTimer = LoomMainCallback.after(0.1) { [weak self] in self?.closeAll() }
         }
     }
 
