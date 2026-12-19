@@ -26,6 +26,7 @@ struct Sample {
     }
 }
 
+@MainActor
 final class Frames: ObservableObject {
     static var count = 0
 }
@@ -73,6 +74,7 @@ VStack(spacing: 8, alignment: .leading) {
 }.padding(16).frame(width: 320, height: 120).background("blue").cornerRadius(14).clip().shader("wave", 4, 40, 2, animated: ANIMATED)
 """
 
+@MainActor
 func measure(engine: String, animated: Bool, count: Int) {
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
@@ -114,6 +116,7 @@ func measure(engine: String, animated: Bool, count: Int) {
     app.run()
 }
 
+@MainActor
 func capture(_ window: NSWindow) -> CGImage? {
     typealias CaptureFunction = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
     guard let handle = dlopen("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics", RTLD_NOW), let symbol = dlsym(handle, "CGWindowListCreateImage") else { return nil }
@@ -138,6 +141,7 @@ VStack(spacing: 12, alignment: .leading) {
 }.padding(16).background("background").fillHeight()
 """
 
+@MainActor
 func parity(output: String?) {
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
@@ -233,6 +237,7 @@ ScrollView(anchor: .bottom) {
 }.fillWidth().fillHeight()
 """
 
+@MainActor
 func hitBench() {
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)

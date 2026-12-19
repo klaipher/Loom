@@ -4,6 +4,7 @@ import LoomCompiler
 import LoomUI
 import LoomBenchSupport
 
+@MainActor
 func createBench(sections: Int, iterations: Int) {
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)

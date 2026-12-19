@@ -25,6 +25,7 @@ enum PluginGameBench {
         return Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1e6
     }
 
+    @MainActor
     static func run(seconds: Int, crowd: Bool) {
         Loom2D.install()
         guard let doc = try? LoomCompiler.compile(source) else { print("compile failed"); return }

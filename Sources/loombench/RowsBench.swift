@@ -118,6 +118,7 @@ private func benchMedian(_ xs: [Double]) -> Double {
     return s.isEmpty ? 0 : s[s.count / 2]
 }
 
+@MainActor
 func rowsBench(count: Int, iterations: Int, variant: String) {
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
