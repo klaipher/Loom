@@ -1,5 +1,6 @@
 import Foundation
 import LoomAtomic
+import Synchronization
 
 public final class LoomShape: Sendable {
     public let id: UInt32
@@ -40,42 +41,47 @@ public final class LoomShape: Sendable {
         keys.isEmpty ? empty : LoomShape(id: UInt32.max, keys: keys)
     }
 
-    static let lock = NSLock()
-    private static var table: [[String]: LoomShape] = [[]: empty]
-    private static var nextId: UInt32 = 2
     static let internLimit = 1 << 14
-    private static var recentShapes = [LoomShape?](repeating: nil, count: 16)
+
+    private struct Interned: Sendable {
+        var table: [[String]: LoomShape] = [[]: empty]
+        var nextID: UInt32 = 2
+        var recent = [LoomShape?](repeating: nil, count: 16)
+    }
+
+    @available(macOS 15.0, *)
+    private static let native = Mutex(Interned())
+    private static let legacy = loomLocked(Interned())
+
+    @inline(__always)
+    private static func intern(_ state: inout Interned, keys: [String]) -> LoomShape {
+        let index = keys.count & 15
+        if let hit = state.recent[index], hit.keys == keys { return hit }
+        if let hit = state.table[keys] {
+            state.recent[index] = hit
+            return hit
+        }
+        let shape = LoomShape(id: state.nextID, keys: keys)
+        state.nextID &+= 1
+        if state.nextID == 0 { state.nextID = 2 }
+        if state.table.count < internLimit { state.table[keys] = shape }
+        state.recent[index] = shape
+        return shape
+    }
 
     public static func of(sorted keys: [String]) -> LoomShape {
         if keys.isEmpty { return empty }
-        lock.lock()
-        defer { lock.unlock() }
-        let recent = recentShapes[keys.count & 15]
-        if let s = recent, s.keys == keys { return s }
-        if let s = table[keys] {
-            remember(s, at: keys.count & 15)
-            return s
+        if #available(macOS 15.0, *) {
+            return native.withLock { intern(&$0, keys: keys) }
         }
-        let s = LoomShape(id: nextId, keys: keys)
-        nextId &+= 1
-        if nextId == 0 { nextId = 2 }
-        if table.count < internLimit { table[keys] = s }
-        remember(s, at: keys.count & 15)
-        return s
-    }
-
-    private static func remember(_ s: LoomShape, at i: Int) {
-        var list: [LoomShape?] = []
-        swap(&list, &recentShapes)
-        list[i] = s
-        swap(&list, &recentShapes)
+        return legacy.update { intern(&$0, keys: keys) }
     }
 
     static func recent(count: Int) -> LoomShape? {
-        lock.lock()
-        defer { lock.unlock() }
-        let recent = recentShapes[count & 15]
-        return recent
+        if #available(macOS 15.0, *) {
+            return native.withLock { $0.recent[count & 15] }
+        }
+        return legacy.read { $0.recent[count & 15] }
     }
 
     public static func of(_ keys: [String]) -> LoomShape {
