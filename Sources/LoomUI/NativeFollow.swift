@@ -1,5 +1,6 @@
 import AppKit
 import LoomCore
+import Synchronization
 
 struct LoomFollowStamp {
     let serial: UInt64
@@ -28,7 +29,9 @@ final class LoomFollowHub {
 }
 
 enum LoomNativeFollow {
-    static var serial: UInt64 = 0
+    @available(macOS 15, *)
+    private static let serial = Atomic<UInt64>(0)
+    private static let legacySerial = loomLocked(UInt64(0))
     static let keyPrefix = "loom.follow."
     static let transformPaths: Set<String> = ["transform", "transform.translation.x", "transform.translation.y", "transform.scale", "transform.scale.x", "transform.scale.y"]
     static let layerPaths: Set<String> = transformPaths.union(["opacity"])
@@ -40,8 +43,16 @@ enum LoomNativeFollow {
     static let lateAge: CFTimeInterval = 0.02
 
     static func stamp() -> LoomFollowStamp {
-        serial &+= 1
-        return LoomFollowStamp(serial: serial, at: CACurrentMediaTime())
+        let next: UInt64
+        if #available(macOS 15, *) {
+            next = serial.wrappingAdd(1, ordering: .relaxed).newValue
+        } else {
+            next = legacySerial.update { value in
+                value &+= 1
+                return value
+            }
+        }
+        return LoomFollowStamp(serial: next, at: CACurrentMediaTime())
     }
 
     static func skipsKey(_ key: String) -> Bool {

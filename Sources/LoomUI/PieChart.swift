@@ -839,7 +839,7 @@ enum PieChartText {
 
     private static let baseFont = Style().font
     private static var fonts: [CGFloat: NSFont] = [:]
-    private static var digitWidths: [CGFloat: CGFloat] = [:]
+    private static let digitWidths = loomLocked([CGFloat: CGFloat]())
 
     static func font(_ size: CGFloat) -> NSFont {
         if let f = fonts[size] { return f }
@@ -940,15 +940,17 @@ enum PieChartText {
     }
 
     static func digitWidth(_ size: CGFloat) -> CGFloat {
-        if let w = digitWidths[size] { return w }
+        if let w = digitWidths.read({ $0[size] }) { return w }
         let font = font(size)
         var width: CGFloat = 0
         for digit in 0...9 {
             let line = CTLineCreateWithAttributedString(NSAttributedString(string: "\(digit)", attributes: [.font: font]))
             width = max(width, ceil(CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil)) - CGFloat(CTLineGetTrailingWhitespaceWidth(line))))
         }
-        if digitWidths.count > 64 { digitWidths.removeAll() }
-        digitWidths[size] = width
+        digitWidths.update { entries in
+            if entries.count > 64 { entries.removeAll() }
+            entries[size] = width
+        }
         return width
     }
 
@@ -1010,15 +1012,17 @@ enum PieChartText {
         let space: CGColorSpace
     }
 
-    private static var labels: [LabelKey: (image: CGImage?, size: CGSize)] = [:]
+    private static let labels = loomLocked([LabelKey: (image: CGImage?, size: CGSize)]())
 
     static func labelImage(_ text: String, size: CGFloat, color: CGColor, scale: CGFloat, space: CGColorSpace) -> (image: CGImage?, size: CGSize) {
         let key = LabelKey(text: text, size: size, color: color, scale: scale, space: space)
-        if let hit = labels[key] { return hit }
+        if let hit = labels.read({ $0[key] }) { return hit }
         let l = line(text, size: size)
         let made = (image(l, size: l.labelSize, color: color, scale: scale, space: space), l.labelSize)
-        if labels.count >= 256 { labels.removeAll(keepingCapacity: true) }
-        labels[key] = made
+        labels.update { entries in
+            if entries.count >= 256 { entries.removeAll(keepingCapacity: true) }
+            entries[key] = made
+        }
         return made
     }
 

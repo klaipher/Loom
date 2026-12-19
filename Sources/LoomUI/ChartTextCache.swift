@@ -79,8 +79,8 @@ enum ChartTextCache {
         let weightRaw: Int
     }
 
-    private static var images: [Key: (image: CGImage, size: CGSize)] = [:]
-    private static var widths: [WidthKey: CGFloat] = [:]
+    private static let images = loomLocked([Key: (image: CGImage, size: CGSize)]())
+    private static let widths = loomLocked([WidthKey: CGFloat]())
 
     static func font(size: CGFloat, weight: NSFont.Weight, rounded: Bool = false) -> NSFont {
         let base = NSFont.systemFont(ofSize: size, weight: weight)
@@ -101,13 +101,15 @@ enum ChartTextCache {
 
     static func measureWidth(_ text: String, size: CGFloat, weight: NSFont.Weight) -> CGFloat {
         let wk = WidthKey(text: text, sizeTenths: Int((size * 10).rounded()), weightRaw: weightCode(weight))
-        if let hit = widths[wk] { return hit }
+        if let hit = widths.read({ $0[wk] }) { return hit }
         let f = font(size: size, weight: weight)
         let attr = NSAttributedString(string: text, attributes: [.font: f])
         let line = CTLineCreateWithAttributedString(attr)
         let w = ceil(CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil)) - CGFloat(CTLineGetTrailingWhitespaceWidth(line)))
-        if widths.count > 1024 { widths.removeAll(keepingCapacity: true) }
-        widths[wk] = w
+        widths.update { entries in
+            if entries.count > 1024 { entries.removeAll(keepingCapacity: true) }
+            entries[wk] = w
+        }
         return w
     }
 
@@ -132,7 +134,7 @@ enum ChartTextCache {
             currencyIcon: currencyIcon,
             space: space
         )
-        if let hit = images[key] { return hit }
+        if let hit = images.read({ $0[key] }) { return hit }
 
         let f = font(size: size, weight: weight, rounded: rounded)
         let attr = NSAttributedString(string: text, attributes: [
@@ -167,8 +169,10 @@ enum ChartTextCache {
 
         guard let img = bitmap.makeImage() else { return nil }
         let out = (img, CGSize(width: ptW, height: ptH))
-        if images.count > 1024 { images.removeAll(keepingCapacity: true) }
-        images[key] = out
+        images.update { entries in
+            if entries.count > 1024 { entries.removeAll(keepingCapacity: true) }
+            entries[key] = out
+        }
         return out
     }
 
@@ -214,8 +218,8 @@ enum ChartTextCache {
     }
 
     static func clear() {
-        images.removeAll()
-        widths.removeAll()
+        images.update { $0.removeAll() }
+        widths.update { $0.removeAll() }
     }
 }
 

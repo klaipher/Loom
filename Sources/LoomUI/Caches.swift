@@ -1,4 +1,5 @@
 import AppKit
+import LoomCore
 
 final class LoomImageCache<Key: Hashable> {
     private struct Entry {
@@ -94,7 +95,12 @@ final class LoomImageCache<Key: Hashable> {
 }
 
 public enum LoomCaches {
-    private static var pressure: DispatchSourceMemoryPressure?
+    private static let pressure: DispatchSourceMemoryPressure = {
+        let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .main)
+        source.setEventHandler { purge() }
+        source.resume()
+        return source
+    }()
 
     public static var textBytes: Int { TextRasterizer.shared.cacheBytes }
     public static var imageBytes: Int { ImageLayer.cache.bytes + LoomDrawnBox.cache.bytes + FlatImageKey.cache.bytes + LoomImagePipeline.cachedBytes }
@@ -114,13 +120,15 @@ public enum LoomCaches {
         FireTimerPainter.masks.removeAll()
     }
 
-    private static var reliefGeneration = 0
+    private static let reliefGeneration = loomLocked(0)
 
     public static func relieveAllocatorSoon(after delay: Double = 2) {
-        reliefGeneration += 1
-        let generation = reliefGeneration
+        let generation = reliefGeneration.update { value in
+            value += 1
+            return value
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-            guard generation == reliefGeneration else { return }
+            guard reliefGeneration.read({ $0 == generation }) else { return }
             DispatchQueue.global(qos: .utility).async {
                 _ = malloc_zone_pressure_relief(nil, 0)
             }
@@ -128,10 +136,6 @@ public enum LoomCaches {
     }
 
     static func watchMemoryPressure() {
-        guard pressure == nil else { return }
-        let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .main)
-        source.setEventHandler { purge() }
-        source.resume()
-        pressure = source
+        _ = pressure
     }
 }

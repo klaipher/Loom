@@ -55,7 +55,7 @@ class LoomLayer: CALayer {
     var hostedRect = CGRect.null
     var hostedGeneration = -1
     weak var hostedScrollContent: CALayer?
-    static var geometryGeneration = 0
+    @MainActor static var geometryGeneration = 0
     var hasEffectSublayers = false
     var mayMove = false
     var hasFilters = false

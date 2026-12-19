@@ -97,10 +97,10 @@ struct LoomShimmerImageKey: Hashable {
     var space: CGColorSpace
 }
 
+@MainActor
 enum LoomShimmer {
-    static let animationKey = "shimmer"
-    static let staticPeriod: Double = 2
-    private static let lock = NSLock()
+    nonisolated static let animationKey = "shimmer"
+    nonisolated static let staticPeriod: Double = 2
     private static var bands: [LoomShimmerImageKey: CGImage] = [:]
     private static var order: [LoomShimmerImageKey] = []
     private static var corners: [LoomShimmerCornerKey: CGImage] = [:]
@@ -109,15 +109,8 @@ enum LoomShimmer {
     private static let limit = 16
 
     static func image(_ key: LoomShimmerImageKey) -> CGImage? {
-        lock.lock()
-        if let hit = bands[key] {
-            lock.unlock()
-            return hit
-        }
-        lock.unlock()
+        if let hit = bands[key] { return hit }
         guard let made = draw(key) else { return nil }
-        lock.lock()
-        defer { lock.unlock() }
         if bands[key] == nil {
             if order.count >= limit { bands.removeValue(forKey: order.removeFirst()) }
             order.append(key)
@@ -193,8 +186,6 @@ enum LoomShimmer {
     }
 
     static func cornerImage(_ key: LoomShimmerCornerKey) -> CGImage? {
-        lock.lock()
-        defer { lock.unlock() }
         if let hit = corners[key] { return hit }
         let image = nineSlice(radius: key.radius, scale: key.scale, space: LoomRasterSpace.sRGB) { ctx, rect, r in
             ctx.clear(rect)
@@ -209,8 +200,6 @@ enum LoomShimmer {
     }
 
     static func outsideImage(_ key: LoomShimmerOutsideKey) -> CGImage? {
-        lock.lock()
-        defer { lock.unlock() }
         if let hit = outsides[key] { return hit }
         let image = nineSlice(radius: key.corner.radius, scale: key.corner.scale, space: key.space) { ctx, rect, r in
             ctx.setBlendMode(.copy)

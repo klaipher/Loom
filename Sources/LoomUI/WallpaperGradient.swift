@@ -113,29 +113,33 @@ enum LoomWallpaperGradient {
         let duration: Double
     }
 
-    private static var stills: [Key: CGImage] = [:]
-    private static var morphs: [Key: [CGImage]] = [:]
+    private static let stills = loomLocked([Key: CGImage]())
+    private static let morphs = loomLocked([Key: [CGImage]]())
 
     static func purgeImages() {
-        stills.removeAll()
-        morphs.removeAll()
+        stills.update { $0.removeAll() }
+        morphs.update { $0.removeAll() }
     }
 
     static func still(size: CGSize, colors: [[Float]], phase: Int) -> CGImage? {
         let key = Key(width: Int(size.width), height: Int(size.height), colors: colors, from: phase, to: phase, duration: 0)
-        if let hit = stills[key] { return hit }
+        if let hit = stills.read({ $0[key] }) { return hit }
         guard let made = image(size: size, colors: colors, positions: positions(phase)) else { return nil }
-        if stills.count >= 16 { stills.removeAll() }
-        stills[key] = made
+        stills.update { entries in
+            if entries.count >= 16 { entries.removeAll() }
+            entries[key] = made
+        }
         return made
     }
 
     static func morph(size: CGSize, colors: [[Float]], from: Int, to: Int, duration: Double) -> [CGImage] {
         let key = Key(width: Int(size.width), height: Int(size.height), colors: colors, from: from, to: to, duration: duration)
-        if let hit = morphs[key] { return hit }
+        if let hit = morphs.read({ $0[key] }) { return hit }
         let made = frames(size: size, colors: colors, from: from, to: to, duration: duration)
-        if morphs.count >= 8 { morphs.removeAll() }
-        morphs[key] = made
+        morphs.update { entries in
+            if entries.count >= 8 { entries.removeAll() }
+            entries[key] = made
+        }
         return made
     }
 

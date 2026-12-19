@@ -498,7 +498,7 @@ extension Renderer {
         }
     }
 
-    private func applyWallpaper(_ l: LoomLayer, _ e: Element, _ s: ElementStyle, _ fx: inout LoomEffectSublayers) -> Bool {
+    @MainActor private func applyWallpaper(_ l: LoomLayer, _ e: Element, _ s: ElementStyle, _ fx: inout LoomEffectSublayers) -> Bool {
         let existing = fx.wallpaper
         guard case let .record(g) = s.gradient, g["type"]?.text == "wallpaper" else {
             existing?.dropPattern()
@@ -640,7 +640,7 @@ extension Renderer {
 
     static let screenCanvas = CGSize(width: -1, height: -1)
 
-    private func applyShimmer(_ l: LoomLayer, _ e: Element, _ s: ElementStyle, _ fx: inout LoomEffectSublayers) -> Bool {
+    @MainActor private func applyShimmer(_ l: LoomLayer, _ e: Element, _ s: ElementStyle, _ fx: inout LoomEffectSublayers) -> Bool {
         guard case let .record(g) = s.gradient, g["type"]?.text == "shimmer", case let .list(items)? = g["colors"], items.count >= 2 else {
             fx.shimmer?.removeFromSuperlayer()
             fx.shimmer = nil
@@ -741,7 +741,7 @@ extension Renderer {
         return true
     }
 
-    private func finishShimmer(_ l: LoomLayer, _ s: ElementStyle, _ band: LoomShimmerBandLayer) {
+    @MainActor private func finishShimmer(_ l: LoomLayer, _ s: ElementStyle, _ band: LoomShimmerBandLayer) {
         let square = band.drawnRadius != 0
         if square, l.cornerRadius != 0 { l.cornerRadius = 0 }
         if s.mask == .null {
@@ -772,7 +772,7 @@ extension Renderer {
         }
     }
 
-    private func applyGradient(_ l: LoomLayer, _ e: Element, _ s: ElementStyle, _ fx: inout LoomEffectSublayers) {
+    @MainActor private func applyGradient(_ l: LoomLayer, _ e: Element, _ s: ElementStyle, _ fx: inout LoomEffectSublayers) {
         let gradient = s.gradient
         if gradient.isNull, !l.hasEffectSublayers { return }
         if applyWallpaper(l, e, s, &fx) { return }
