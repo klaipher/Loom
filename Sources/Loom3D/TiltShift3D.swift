@@ -71,26 +71,29 @@ struct TiltShiftFrame {
     var pixelsPerPoint: Float
 }
 
-final class TiltShiftPipelines {
+final class TiltShiftPipelines: Sendable {
     let down: MTLRenderPipelineState
     let up: MTLRenderPipelineState
 
-    private static let lock = NSLock()
-    private static var built: [ObjectIdentifier: TiltShiftPipelines] = [:]
-    private static var building: Set<ObjectIdentifier> = []
-    private static var failed: Set<ObjectIdentifier> = []
+    private struct Cache: Sendable {
+        var built: [ObjectIdentifier: TiltShiftPipelines] = [:]
+        var building: Set<ObjectIdentifier> = []
+        var failed: Set<ObjectIdentifier> = []
+    }
+
+    private static let cache = loomLocked(Cache())
 
     static func unavailable(on device: MTLDevice) -> Bool {
-        lock.withLock { failed.contains(ObjectIdentifier(device)) }
+        cache.read { $0.failed.contains(ObjectIdentifier(device)) }
     }
 
     static func shared(_ device: MTLDevice, wait: Bool) -> TiltShiftPipelines? {
         let id = ObjectIdentifier(device)
-        let state = lock.withLock { () -> (ready: TiltShiftPipelines?, usable: Bool, starts: Bool) in
-            if let ready = built[id] { return (ready, true, false) }
-            if failed.contains(id) { return (nil, false, false) }
-            if wait || building.contains(id) { return (nil, true, false) }
-            building.insert(id)
+        let state = cache.update { cache -> (ready: TiltShiftPipelines?, usable: Bool, starts: Bool) in
+            if let ready = cache.built[id] { return (ready, true, false) }
+            if cache.failed.contains(id) { return (nil, false, false) }
+            if wait || cache.building.contains(id) { return (nil, true, false) }
+            cache.building.insert(id)
             return (nil, true, true)
         }
         if let ready = state.ready { return ready }
@@ -103,14 +106,14 @@ final class TiltShiftPipelines {
     }
 
     private static func finish(_ made: TiltShiftPipelines?, _ id: ObjectIdentifier) -> TiltShiftPipelines? {
-        lock.withLock {
-            building.remove(id)
+        cache.update { cache in
+            cache.building.remove(id)
             if let made {
-                if built[id] == nil { built[id] = made }
-            } else if built[id] == nil {
-                failed.insert(id)
+                if cache.built[id] == nil { cache.built[id] = made }
+            } else if cache.built[id] == nil {
+                cache.failed.insert(id)
             }
-            return built[id]
+            return cache.built[id]
         }
     }
 

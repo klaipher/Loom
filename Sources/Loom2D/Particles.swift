@@ -148,22 +148,16 @@ final class P2MetalParticleRenderer: P2ParticleRenderer {
     static let textureMemoryCap = 24 << 20
     static let framesInFlight = 3
 
-    struct Shared {
+    struct Shared: Sendable {
         let device: MTLDevice
         let queue: MTLCommandQueue
         let pipeline: MTLRenderPipelineState
     }
 
-    static var sharedState: Shared?
-    static var failed = false
-
-    static func shared() -> Shared? {
-        if let s = sharedState { return s }
-        if failed { return nil }
+    private static let sharedState: Shared? = {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(),
               let library = try? device.makeLibrary(source: shaderSource, options: nil),
               let vertex = library.makeFunction(name: "loom2dParticleVertex"), let fragment = library.makeFunction(name: "loom2dParticleFragment") else {
-            failed = true
             return nil
         }
         let d = MTLRenderPipelineDescriptor()
@@ -176,14 +170,9 @@ final class P2MetalParticleRenderer: P2ParticleRenderer {
         a.sourceAlphaBlendFactor = .one
         a.destinationRGBBlendFactor = .oneMinusSourceAlpha
         a.destinationAlphaBlendFactor = .oneMinusSourceAlpha
-        guard let pipeline = try? device.makeRenderPipelineState(descriptor: d) else {
-            failed = true
-            return nil
-        }
-        let s = Shared(device: device, queue: queue, pipeline: pipeline)
-        sharedState = s
-        return s
-    }
+        guard let pipeline = try? device.makeRenderPipelineState(descriptor: d) else { return nil }
+        return Shared(device: device, queue: queue, pipeline: pipeline)
+    }()
 
     static let shaderSource = """
     #include <metal_stdlib>
@@ -219,7 +208,7 @@ final class P2MetalParticleRenderer: P2ParticleRenderer {
     let inFlight = DispatchSemaphore(value: P2MetalParticleRenderer.framesInFlight)
 
     init?() {
-        guard let s = P2MetalParticleRenderer.shared() else { return nil }
+        guard let s = P2MetalParticleRenderer.sharedState else { return nil }
         shared = s
         metalLayer.device = s.device
         metalLayer.pixelFormat = .bgra8Unorm

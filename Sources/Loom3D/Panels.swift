@@ -154,7 +154,7 @@ final class PanelTexture {
         pixelHeight = height
         dirty = true
         for _ in 0..<2 {
-            let props: [IOSurfacePropertyKey: Any] = [.width: width, .height: height, .bytesPerElement: 4, .pixelFormat: UInt32(0x4247_5241)]
+            let props: [IOSurfacePropertyKey: any Sendable] = [.width: width, .height: height, .bytesPerElement: 4, .pixelFormat: UInt32(0x4247_5241)]
             guard let s = IOSurface(properties: props) else { return false }
             let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
             d.usage = .shaderRead

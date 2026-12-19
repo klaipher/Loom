@@ -165,7 +165,7 @@ struct LiveGlyphs3D: Hashable {
 }
 
 final class GlyphCodes3D {
-    static let ascii = GlyphCodes3D(extended: false)
+    static var ascii: GlyphCodes3D { GlyphCodes3D(extended: false) }
     static let firstExtended = 128
     let extended: Bool
     private(set) var scalars: [UInt32] = []

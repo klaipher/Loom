@@ -187,12 +187,10 @@ final class Metal3D {
     }
 
     private var preparingTerrain = false
-    private let terrainPipelineLock = NSLock()
-    private var terrainPipeline: MTLRenderPipelineState?
-    var terrainMain: MTLRenderPipelineState? { terrainPipelineLock.withLock { terrainPipeline } }
-
-    private var clearShadowPipeline: MTLRenderPipelineState?
-    var shadowClear: MTLRenderPipelineState? { terrainPipelineLock.withLock { clearShadowPipeline } }
+    private let terrainPipeline = loomLocked(Optional<MTLRenderPipelineState>.none)
+    private let clearShadowPipeline = loomLocked(Optional<MTLRenderPipelineState>.none)
+    var terrainMain: MTLRenderPipelineState? { terrainPipeline.read { $0 } }
+    var shadowClear: MTLRenderPipelineState? { clearShadowPipeline.read { $0 } }
     lazy var blankHeights: MTLTexture? = {
         let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r32Float, width: 1, height: 1, mipmapped: false)
         d.usage = .shaderRead
@@ -220,9 +218,8 @@ final class Metal3D {
         let clear = MTLRenderPipelineDescriptor()
         clear.vertexFunction = library.makeFunction(name: "loom3dClearShadow")
         clear.depthAttachmentPixelFormat = .depth32Float
-        device.makeRenderPipelineState(descriptor: clear) { [weak self] pipeline, _ in
-            guard let self else { return }
-            self.terrainPipelineLock.withLock { self.clearShadowPipeline = pipeline }
+        device.makeRenderPipelineState(descriptor: clear) { [clearShadowPipeline] pipeline, _ in
+            clearShadowPipeline.update { $0 = pipeline }
         }
         guard let vertex = library.makeFunction(name: "loom3dTerrainVertex"),
               let fragment = library.makeFunction(name: "loom3dTerrainFragment") else { return }
@@ -232,9 +229,8 @@ final class Metal3D {
         descriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
         descriptor.depthAttachmentPixelFormat = .depth32Float
         descriptor.rasterSampleCount = Metal3D.sampleCount
-        device.makeRenderPipelineState(descriptor: descriptor) { [weak self] pipeline, _ in
-            guard let self else { return }
-            self.terrainPipelineLock.withLock { self.terrainPipeline = pipeline }
+        device.makeRenderPipelineState(descriptor: descriptor) { [terrainPipeline] pipeline, _ in
+            terrainPipeline.update { $0 = pipeline }
         }
     }
 
@@ -462,7 +458,11 @@ final class Metal3D {
 
     static var sharedState: Metal3D?
     static var failed = false
-    public static var disabled = false
+    private static let disabledState = loomLocked(false)
+    public static var disabled: Bool {
+        get { disabledState.read { $0 } }
+        set { disabledState.update { $0 = newValue } }
+    }
 
     static func shared() -> Metal3D? {
         if let s = sharedState { return s }
@@ -1711,7 +1711,8 @@ final class SceneRenderer {
     private var cullCamera: M4?
     private var cullMargin: Float = 0
     var stats = Frame3DStats()
-    var lastGPUMs: Double = 0
+    private let gpuTime = loomLocked(0.0)
+    var lastGPUMs: Double { gpuTime.read { $0 } }
     var asciiSets = AsciiNodeSets()
     let tiltShiftPass = TiltShiftPass()
 
@@ -2438,8 +2439,11 @@ final class SceneRenderer {
             calls += tiltShiftPass.encode(commands, target: target, frame: tiltShift, device: metal.device, sampler: sampler, wait: snapshot != nil)
         }
         let s = inFlight
-        commands.addCompletedHandler { [weak self] cb in
-            if #available(macOS 10.15, *), cb.gpuEndTime > cb.gpuStartTime { self?.lastGPUMs = (cb.gpuEndTime - cb.gpuStartTime) * 1000 }
+        commands.addCompletedHandler { [gpuTime] cb in
+            if #available(macOS 10.15, *), cb.gpuEndTime > cb.gpuStartTime {
+                let elapsed = (cb.gpuEndTime - cb.gpuStartTime) * 1000
+                gpuTime.update { $0 = elapsed }
+            }
             s.signal()
         }
         if let drawable { commands.present(drawable) }

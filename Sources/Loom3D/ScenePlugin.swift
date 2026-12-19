@@ -1555,8 +1555,6 @@ public final class LoomScenePlugin: LoomViewPlugin {
                                            "y": .double(Double(hit.point.y)), "z": .double(Double(hit.point.z))]))
             }
             return .string(hit.id)
-        case "g3d.time":
-            return .double((scene.time * 10000).rounded() / 10000)
         case "g3d.velocity":
             guard let ph = physics, let id = args.first?.asString, let n = scene.node(id), n.body >= 0 else { return .null }
             let v = ph.world.linearVelocity(n.body)

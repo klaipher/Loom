@@ -257,7 +257,7 @@ final class AsciiGlyphAtlas {
     }
 }
 
-final class AsciiPipelines {
+final class AsciiPipelines: Sendable {
     let dog: MTLRenderPipelineState
     let edge: MTLRenderPipelineState
     let cell: MTLRenderPipelineState
@@ -787,16 +787,19 @@ final class AsciiRenderer {
     private(set) var textureBytes = 0
     var glyphs: AsciiGlyphSet? { atlas?.glyphs }
 
-    static var pipelineCache: [ObjectIdentifier: AsciiPipelines] = [:]
+    private static let pipelineCache = loomLocked([ObjectIdentifier: AsciiPipelines]())
 
     init?(metal: Metal3D) {
         let id = ObjectIdentifier(metal.device)
-        if let cached = AsciiRenderer.pipelineCache[id] {
+        if let cached = AsciiRenderer.pipelineCache.read({ $0[id] }) {
             pipelines = cached
         } else {
             guard let made = AsciiPipelines(device: metal.device) else { return nil }
-            AsciiRenderer.pipelineCache[id] = made
-            pipelines = made
+            pipelines = AsciiRenderer.pipelineCache.update { cache in
+                if let cached = cache[id] { return cached }
+                cache[id] = made
+                return made
+            }
         }
         device = metal.device
         memoryless = metal.memoryless
