@@ -2,22 +2,29 @@ import AppKit
 import LoomCore
 
 public enum LoomTabGroup {
-    public static var lensEnabled: () -> Bool = { !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency }
-    public static var reduceMotion: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
-    public static var now: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
-    public static var eventTime: () -> TimeInterval = { NSApp.currentEvent?.timestamp ?? now() }
+    private static let lensPolicy = loomLocked({ @MainActor @Sendable in
+        !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+    })
+    public static var lensEnabled: @MainActor @Sendable () -> Bool {
+        get { lensPolicy.read { $0 } }
+        set { lensPolicy.update { $0 = newValue } }
+    }
+
+    @MainActor public static var reduceMotion: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    @MainActor public static var now: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+    @MainActor public static var eventTime: () -> TimeInterval = { NSApp.currentEvent?.timestamp ?? now() }
     static let settleDuration: TimeInterval = 0.22
     static let holdDuration: TimeInterval = 0.25
     static let selectionDuration: TimeInterval = 0.4
     static let restingBlurRadius: CGFloat = 16
-    private static var installed = false
-
-    public static func install() {
-        guard !installed else { return }
-        installed = true
+    private static let registration: Void = {
         LoomPlugins.register { view, document in
             LoomTabGroupPlugin.applies(to: document) ? LoomTabGroupPlugin(view: view, document: document) : nil
         }
+    }()
+
+    public static func install() {
+        _ = registration
     }
 }
 

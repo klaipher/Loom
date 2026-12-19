@@ -153,14 +153,15 @@ final class LoomHapticState {
     }
 }
 
+@MainActor
 public enum LoomHaptics {
     public static var performer: LoomHapticPerformer = LoomSystemHapticPerformer()
     public static var schedule: (Double, @escaping () -> Void) -> Void = { delay, work in
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+        let callback = LoomMainCallback(work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { callback.run() }
     }
     public static var presentedOverride: Bool?
 
-    @MainActor
     static let installed: Void = {
         LoomStandardLibrary.pluginActions["haptic.tap"] = { args, call in
             guard let view = call.origin as? LoomView else { return }
@@ -176,7 +177,6 @@ public enum LoomHaptics {
 
     static var uptime: Double { ProcessInfo.processInfo.systemUptime }
 
-    @MainActor
     static func isPresented(_ view: LoomView) -> Bool {
         if let presentedOverride { return presentedOverride }
         return NSApplication.shared.isActive && view.loomIsVisible

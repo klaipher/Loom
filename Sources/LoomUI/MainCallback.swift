@@ -12,8 +12,12 @@ final class LoomMainCallback: NSObject {
         NotificationCenter.default.removeObserver(self)
     }
 
-    @objc func invoke(_ sender: Any) {
+    func run() {
         action()
+    }
+
+    @objc func invoke(_ sender: Any) {
+        run()
     }
 
     static func after(_ interval: TimeInterval, action: @escaping @MainActor () -> Void) -> Timer {
