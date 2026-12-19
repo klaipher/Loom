@@ -44,16 +44,16 @@ public struct LoomOverrideBase: Equatable {
     }
 }
 
-public struct LoomOverrideVersioning {
+public struct LoomOverrideVersioning: Sendable {
     public var flavour: String
     public var build: String
     public var abi: String
-    public var revision: () -> Int64
-    public var screen: (String) -> String
-    public var baselineDocument: ((String) -> Document?)?
-    public var baselineModules: ((String) -> LoomModuleResolver?)?
+    public var revision: @Sendable () -> Int64
+    public var screen: @Sendable (String) -> String
+    public var baselineDocument: (@Sendable (String) -> Document?)?
+    public var baselineModules: (@Sendable (String) -> LoomModuleResolver?)?
 
-    public init(flavour: String, build: String, abi: String, revision: @escaping () -> Int64 = { 0 }, screen: @escaping (String) -> String = { _ in "" }) {
+    public init(flavour: String, build: String, abi: String, revision: @escaping @Sendable () -> Int64 = { 0 }, screen: @escaping @Sendable (String) -> String = { _ in "" }) {
         self.flavour = flavour
         self.build = build
         self.abi = abi

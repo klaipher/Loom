@@ -7,7 +7,6 @@ import XCTest
 final class OverrideAccessTests: XCTestCase {
     let key = Data((0..<32).map { UInt8($0 &* 7 &+ 3) })
     var bases: [String: String] = [:]
-    var served: [String: String] = [:]
     var build = "100"
 
     let base = """
@@ -35,7 +34,7 @@ final class OverrideAccessTests: XCTestCase {
     }
 
     func refreshVersioning() {
-        LoomScreenResolver.versioning = LoomOverrideVersioning(flavour: "beta", build: build, abi: String(repeating: "b", count: 64), revision: { 0 }, screen: { [unowned self] in self.served[$0] ?? "" })
+        LoomScreenResolver.versioning = LoomOverrideVersioning(flavour: "beta", build: build, abi: String(repeating: "b", count: 64))
     }
 
     static func libraries() -> LoomLibraries {

@@ -8,8 +8,8 @@ final class OverrideVersioningTests: XCTestCase {
     let key = Data((0..<32).map { UInt8($0 &* 5 &+ 1) })
     var build = "100"
     var abi = String(repeating: "a", count: 64)
-    var revision: Int64 = 0
-    var served: [String: String] = [:]
+    private let revision = loomLocked(Int64(0))
+    private let served = loomLocked([String: String]())
     var bases: [String: String] = [:]
 
     let v1 = """
@@ -30,10 +30,10 @@ final class OverrideVersioningTests: XCTestCase {
         LoomCompilation.useInProcessCompiler()
         build = "100"
         abi = String(repeating: "a", count: 64)
-        revision = 0
-        served = [:]
+        revision.update { $0 = 0 }
+        served.update { $0 = [:] }
         bases = ["s": v1]
-        LoomScreenResolver.versioning = LoomOverrideVersioning(flavour: "beta", build: "100", abi: abi, revision: { [unowned self] in self.revision }, screen: { [unowned self] in self.served[$0] ?? "" })
+        LoomScreenResolver.versioning = LoomOverrideVersioning(flavour: "beta", build: "100", abi: abi, revision: { [revision] in revision.read { $0 } }, screen: { [served] id in served.read { $0[id] ?? "" } })
         refreshVersioning()
     }
 
@@ -44,7 +44,7 @@ final class OverrideVersioningTests: XCTestCase {
     }
 
     func refreshVersioning() {
-        LoomScreenResolver.versioning = LoomOverrideVersioning(flavour: "beta", build: build, abi: abi, revision: { [unowned self] in self.revision }, screen: { [unowned self] in self.served[$0] ?? "" })
+        LoomScreenResolver.versioning = LoomOverrideVersioning(flavour: "beta", build: build, abi: abi, revision: { [revision] in revision.read { $0 } }, screen: { [served] id in served.read { $0[id] ?? "" } })
     }
 
     func tempDir() -> URL {
@@ -132,10 +132,10 @@ final class OverrideVersioningTests: XCTestCase {
         XCTAssertFalse(LoomScreenResolver.isOutdated(.rejectedOverride(URL(fileURLWithPath: "/x"), "signature does not match")))
         build = "100"
         refreshVersioning()
-        served["s"] = String(repeating: "c", count: 64)
-        revision = 7
+        served.update { $0["s"] = String(repeating: "c", count: 64) }
+        revision.update { $0 = 7 }
         XCTAssertFalse(try shown(resolver), "a channel revision that changed the screen hides the stale copy")
-        served["s"] = nil
+        served.update { $0["s"] = nil }
         XCTAssertTrue(try shown(resolver), "a revision that didn't touch the screen keeps it")
         abi = String(repeating: "b", count: 64)
         refreshVersioning()
@@ -265,14 +265,14 @@ final class OverrideVersioningTests: XCTestCase {
         let dir = tempDir()
         let resolver = resolver(dir)
         try resolver.writeOverride(id: "s", source: mine(v1), baseSource: v1)
-        served["s"] = String(repeating: "9", count: 64)
-        revision = 12
+        served.update { $0["s"] = String(repeating: "9", count: 64) }
+        revision.update { $0 = 12 }
         bases["s"] = nil
         let reconciler = reconciler(resolver)
         guard case let .pending(reason) = reconciler.reconcile(id: "s") else { return XCTFail() }
         XCTAssertTrue(reason.contains("not available"), reason)
         XCTAssertFalse(try shown(resolver))
-        served["s"] = nil
+        served.update { $0["s"] = nil }
         bases["s"] = v1
         XCTAssertEqual(reconciler.reconcile(id: "s"), .reapplied, "when the old screen returns, the change comes back")
         XCTAssertTrue(try shown(resolver))
@@ -344,8 +344,8 @@ final class OverrideVersioningTests: XCTestCase {
         XCTAssertFalse(record.diff.isEmpty)
         XCTAssertEqual(LoomTextMerge.reverse(record.diff, appliedTo: ours).map(LoomOverrideRecord.sha256), LoomOverrideRecord.sha256(base))
         build = "101"
-        revision = 2
-        served["s"] = "new-screen"
+        revision.update { $0 = 2 }
+        served.update { $0["s"] = "new-screen" }
         bases["s"] = mine(base)
         refreshVersioning()
         XCTAssertEqual(reconciler(resolver).reconcile(id: "s"), .reapplied)

@@ -71,7 +71,11 @@ public struct LoomScreenResolver {
         get { lockedScreenCheck.read { $0 } }
         set { lockedScreenCheck.update { $0 = newValue } }
     }
-    public static var versioning: LoomOverrideVersioning?
+    private static let installedVersioning = loomLocked(Optional<LoomOverrideVersioning>.none)
+    public static var versioning: LoomOverrideVersioning? {
+        get { installedVersioning.read { $0 } }
+        set { installedVersioning.update { $0 = newValue } }
+    }
 
     public var directory: URL?
     public var prelude: String?
