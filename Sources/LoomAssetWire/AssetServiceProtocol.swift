@@ -9,7 +9,7 @@ public enum LoomAssetServiceInterface {
     public static let maxPendingBytes = 64 << 20
     public static let maxRequests = 8
 
-    public enum Operation: Int32 {
+    public enum Operation: Int32, Sendable {
         case archive = 1
         case installedPackage = 2
         case json = 3
@@ -53,7 +53,7 @@ public enum LoomAssetServiceInterface {
         public var totalSeconds: TimeInterval { valueLimits == nil ? 15 : 3 }
     }
 
-    public enum Status: Int32 {
+    public enum Status: Int32, Sendable {
         case success
         case malformed
         case unavailable
