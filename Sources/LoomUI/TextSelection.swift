@@ -214,13 +214,9 @@ final class LoomTextSelection {
     weak var anchorElement: Element?
     var anchor: CGPoint?
     var downLocation: CGPoint?
-    var observers: [NSObjectProtocol] = []
+    var observers: [Any] = []
 
     var hasSelection: Bool { element != nil && range.location != NSNotFound }
-
-    deinit {
-        for o in observers { NotificationCenter.default.removeObserver(o) }
-    }
 }
 
 extension LoomView {
@@ -310,26 +306,41 @@ extension LoomView {
     }
 
     func observeKeyWindow(_ window: NSWindow?) {
-        for o in textSelection.observers { NotificationCenter.default.removeObserver(o) }
         textSelection.observers = []
         guard let window = window else { return }
-        for name in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification] {
-            textSelection.observers.append(NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
-                self?.refreshSelectionColor()
-                self?.refreshSpoilerPlayback()
-                self?.syncInactivePause()
-                self?.syncWindowMaterials()
-            })
+        let keyChanged: @MainActor () -> Void = { [weak self] in
+            self?.refreshSelectionColor()
+            self?.refreshSpoilerPlayback()
+            self?.syncInactivePause()
+            self?.syncWindowMaterials()
         }
-        for (name, object) in [(NSWindow.didBecomeMainNotification, window as AnyObject?), (NSWindow.didResignMainNotification, window as AnyObject?), (NSApplication.didBecomeActiveNotification, nil), (NSApplication.didResignActiveNotification, nil)] {
-            textSelection.observers.append(NotificationCenter.default.addObserver(forName: name, object: object, queue: .main) { [weak self] _ in
-                self?.syncWindowMaterials()
-            })
-        }
-        if LoomView.nativeEmojiPlayback {
-            textSelection.observers.append(NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main) { [weak self] _ in
-                self?.refreshInlinePlayback()
-            })
+        let syncMaterials: @MainActor () -> Void = { [weak self] in self?.syncWindowMaterials() }
+        let occlusionChanged: @MainActor () -> Void = { [weak self] in self?.refreshInlinePlayback() }
+        if #available(macOS 27.0, *) {
+            let center = NotificationCenter.default
+            textSelection.observers = [
+                center.addObserver(of: window, for: .didBecomeKey) { _ in keyChanged() },
+                center.addObserver(of: window, for: .didResignKey) { _ in keyChanged() },
+                center.addObserver(of: window, for: .didBecomeMain) { _ in syncMaterials() },
+                center.addObserver(of: window, for: .didResignMain) { _ in syncMaterials() },
+                center.addObserver(of: NSApplication.self, for: .didBecomeActive) { _ in syncMaterials() },
+                center.addObserver(of: NSApplication.self, for: .didResignActive) { _ in syncMaterials() }
+            ]
+            if LoomView.nativeEmojiPlayback {
+                textSelection.observers.append(center.addObserver(of: window, for: .didChangeOcclusionState) { _ in occlusionChanged() })
+            }
+        } else {
+            textSelection.observers = [
+                LoomMainCallback.observing(NSWindow.didBecomeKeyNotification, object: window, action: keyChanged),
+                LoomMainCallback.observing(NSWindow.didResignKeyNotification, object: window, action: keyChanged),
+                LoomMainCallback.observing(NSWindow.didBecomeMainNotification, object: window, action: syncMaterials),
+                LoomMainCallback.observing(NSWindow.didResignMainNotification, object: window, action: syncMaterials),
+                LoomMainCallback.observing(NSApplication.didBecomeActiveNotification, object: nil, action: syncMaterials),
+                LoomMainCallback.observing(NSApplication.didResignActiveNotification, object: nil, action: syncMaterials)
+            ]
+            if LoomView.nativeEmojiPlayback {
+                textSelection.observers.append(LoomMainCallback.observing(NSWindow.didChangeOcclusionStateNotification, object: window, action: occlusionChanged))
+            }
         }
         refreshSpoilerPlayback()
         syncInactivePause()

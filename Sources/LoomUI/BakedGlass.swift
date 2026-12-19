@@ -16,6 +16,7 @@ struct LoomBakedGlassKey: Hashable {
 
 enum LoomBakedGlass {
     static let pad: CGFloat = 8
+    @MainActor
     static var cache: [LoomBakedGlassKey: CGImage] = [:]
 
     static func fill(_ spec: LoomGlassSpec, dark: Bool, card: CGColor) -> [CGFloat] {
@@ -37,6 +38,7 @@ enum LoomBakedGlass {
         }
     }
 
+    @MainActor
     static func image(_ key: LoomBakedGlassKey) -> CGImage? {
         if let image = cache[key] { return image }
         let side = 2 * (pad + key.radius) + 1

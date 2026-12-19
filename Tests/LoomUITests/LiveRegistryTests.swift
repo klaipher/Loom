@@ -114,10 +114,10 @@ final class LiveRegistryTests: XCTestCase {
 
     func testIdenticalBytesAreNotPublishedAgain() {
         let revisions = LoomLiveRevisions()
-        var notified = 0
+        let notified = loomLocked(0)
         let changed = expectation(description: "notify")
         let subscription = revisions.subscribe(id: "screen") {
-            notified += 1
+            notified.update { $0 += 1 }
             changed.fulfill()
         }
         XCTAssertTrue(revisions.publish(id: "screen", compiled: Data([1, 2, 3])))
@@ -127,9 +127,9 @@ final class LiveRegistryTests: XCTestCase {
         wait(for: [changed], timeout: 3)
         let more = expectation(description: "no second notify")
         more.isInverted = true
-        DispatchQueue.main.async { if notified > 1 { more.fulfill() } }
+        DispatchQueue.main.async { if notified.read({ $0 }) > 1 { more.fulfill() } }
         wait(for: [more], timeout: 0.3)
-        XCTAssertEqual(notified, 1)
+        XCTAssertEqual(notified.read { $0 }, 1)
         XCTAssertTrue(revisions.publish(id: "screen", compiled: Data([1, 2, 4])))
         XCTAssertNotEqual(revisions.snapshot(for: "screen")?.revision, revision)
         withExtendedLifetime(subscription) {}

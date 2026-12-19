@@ -13,27 +13,28 @@ public struct LoomServedSource: Equatable {
     }
 }
 
-public final class LoomSourceCatalog {
-    public typealias Validate = (URL, Data) throws -> Void
+public final class LoomSourceCatalog: Sendable {
+    public typealias Validate = @Sendable (URL, Data) throws -> Void
 
     public static let maxImporters = 64
     static let maxDepth = 32
 
-    private let lock = NSLock()
-    private var screens: [String: URL] = [:]
-    private var modules: [String: URL] = [:]
-    private var imports: [String: [String]] = [:]
-    private var reverse: [String: [String]]?
-    private var lockReasons: [String: String]?
-    private var check: Validate?
-    private var version = 0
+    private struct State: Sendable {
+        var screens: [String: URL] = [:]
+        var modules: [String: URL] = [:]
+        var imports: [String: [String]] = [:]
+        var reverse: [String: [String]]?
+        var lockReasons: [String: String]?
+        var check: Validate?
+        var version = 0
+    }
+
+    private let state = loomLocked(State())
 
     public init() {}
 
     public var generation: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        return version
+        state.read { $0.version }
     }
 
     public func update(screens next: [String: URL], validate: Validate? = nil) {
@@ -54,57 +55,46 @@ public final class LoomSourceCatalog {
         for id in ambiguous {
             found[id] = nil
         }
-        lock.lock()
-        if screens != next || modules != found {
-            screens = next
-            modules = found
-            imports = [:]
-            reverse = nil
-            lockReasons = nil
-            version += 1
+        state.update { value in
+            if value.screens != next || value.modules != found {
+                value.screens = next
+                value.modules = found
+                value.imports = [:]
+                value.reverse = nil
+                value.lockReasons = nil
+                value.version += 1
+            }
+            value.check = validate
         }
-        check = validate
-        lock.unlock()
     }
 
     public var screenIDs: [String] {
-        lock.lock()
-        defer { lock.unlock() }
-        return screens.keys.sorted()
+        state.read { $0.screens.keys.sorted() }
     }
 
     public var moduleIDs: [String] {
-        lock.lock()
-        defer { lock.unlock() }
-        return modules.keys.sorted()
+        state.read { $0.modules.keys.sorted() }
     }
 
     public var hasModules: Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return !modules.isEmpty
+        state.read { !$0.modules.isEmpty }
     }
 
     public func isModule(_ id: String) -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return modules[id] != nil
+        state.read { $0.modules[id] != nil }
     }
 
     public func url(of id: String) -> URL? {
-        lock.lock()
-        defer { lock.unlock() }
-        return screens[id] ?? modules[id]
+        state.read { $0.screens[id] ?? $0.modules[id] }
     }
 
     public var validate: Validate? {
-        lock.lock()
-        defer { lock.unlock() }
-        return check
+        state.read { $0.check }
     }
 
     public func source(of id: String) -> LoomServedSource? {
-        guard let url = url(of: id) else { return nil }
+        let (url, validate) = state.read { ($0.screens[id] ?? $0.modules[id], $0.check) }
+        guard let url else { return nil }
         let file = url.standardizedFileURL.resolvingSymlinksInPath()
         guard let info = try? file.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]), info.isRegularFile == true,
               let size = info.fileSize, size <= LoomRuntimeLimits.sourceBytes, let data = try? Data(contentsOf: file) else { return nil }
@@ -133,17 +123,13 @@ public final class LoomSourceCatalog {
     }
 
     public func directImports(of id: String) -> [String] {
-        lock.lock()
-        if let cached = imports[id] {
-            lock.unlock()
-            return cached
-        }
-        lock.unlock()
+        let (version, cached) = state.read { ($0.version, $0.imports[id]) }
+        if let cached { return cached }
         let found = source(of: id).map { LoomSourceCatalog.localImports(in: $0.text) } ?? []
         let known = found.filter { isModule($0) }
-        lock.lock()
-        imports[id] = known
-        lock.unlock()
+        state.update { value in
+            if value.version == version { value.imports[id] = known }
+        }
         return known
     }
 
@@ -161,22 +147,18 @@ public final class LoomSourceCatalog {
     }
 
     public func importers() -> [String: [String]] {
-        lock.lock()
-        if let reverse {
-            lock.unlock()
-            return reverse
-        }
-        let ids = screens.keys.sorted()
-        lock.unlock()
+        let (version, cached) = state.read { ($0.version, $0.reverse) }
+        if let cached { return cached }
+        let ids = screenIDs
         var built: [String: [String]] = [:]
         for screen in ids {
             for module in closure(of: screen) {
                 built[module, default: []].append(screen)
             }
         }
-        lock.lock()
-        reverse = built
-        lock.unlock()
+        state.update { value in
+            if value.version == version { value.reverse = built }
+        }
         return built
     }
 
@@ -185,12 +167,8 @@ public final class LoomSourceCatalog {
     }
 
     public func lockReason(of module: String) -> String? {
-        lock.lock()
-        if let cached = lockReasons {
-            lock.unlock()
-            return cached[module]
-        }
-        lock.unlock()
+        let (version, cached) = state.read { ($0.version, $0.lockReasons) }
+        if let cached { return cached[module] }
         var reasons: [String: String] = [:]
         var sensitive: [String: Bool] = [:]
         for (id, screens) in importers() {
@@ -207,9 +185,9 @@ public final class LoomSourceCatalog {
                 }
             }
         }
-        lock.lock()
-        lockReasons = reasons
-        lock.unlock()
+        state.update { value in
+            if value.version == version { value.lockReasons = reasons }
+        }
         return reasons[module]
     }
 
@@ -222,7 +200,11 @@ public final class LoomSourceCatalog {
 }
 
 extension LoomScreenResolver {
-    public static var sources: LoomSourceCatalog?
+    private static let sourceCatalog = loomLocked(Optional<LoomSourceCatalog>.none)
+    public static var sources: LoomSourceCatalog? {
+        get { sourceCatalog.read { $0 } }
+        set { sourceCatalog.update { $0 = newValue } }
+    }
 
     public func isModule(_ id: String) -> Bool {
         LoomScreenResolver.sources?.isModule(id) == true

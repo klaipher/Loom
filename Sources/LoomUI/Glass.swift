@@ -15,13 +15,18 @@ enum LoomGlassTemplates {
     @MainActor
     static var cache: [LoomGlassKey: Data] = [:]
 
-    static var available: Bool = {
+    private static let availability = loomLocked({
         #if arch(x86_64)
         return false
         #else
         return NSClassFromString("NSGlassEffectView") != nil
         #endif
-    }()
+    }())
+
+    static var available: Bool {
+        get { availability.read { $0 } }
+        set { availability.update { $0 = newValue } }
+    }
 
     @MainActor
     static func data(_ key: LoomGlassKey) -> Data? {

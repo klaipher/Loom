@@ -90,22 +90,28 @@ final class ImagePipelineTests: XCTestCase {
     }
 
     func testDeliveriesQueuedTogetherRunInOneMainBlock() {
-        var order: [Int] = []
-        var turn = 0
-        var turns: Set<Int> = []
+        let delivery = loomLocked((order: [Int](), turn: 0, turns: Set<Int>()))
         let group = DispatchGroup()
         group.enter()
         DispatchQueue.global().async {
-            for i in 0 ..< 10 { LoomImagePipeline.onMain { order.append(i); turns.insert(turn) } }
+            for i in 0 ..< 10 {
+                LoomImagePipeline.onMain {
+                    delivery.update { state in
+                        state.order.append(i)
+                        state.turns.insert(state.turn)
+                    }
+                }
+            }
             group.leave()
         }
         group.wait()
         let done = expectation(description: "main batch drained")
         DispatchQueue.main.async {
-            turn += 1
+            delivery.update { $0.turn += 1 }
             done.fulfill()
         }
         wait(for: [done], timeout: 5)
+        let (order, _, turns) = delivery.read { $0 }
         XCTAssertEqual(order, Array(0 ..< 10))
         XCTAssertEqual(turns, [0])
     }

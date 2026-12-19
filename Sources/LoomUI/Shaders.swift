@@ -6,9 +6,13 @@ import LoomCore
 public final class LoomShaders {
     static var live = 0
     private static var refreshScheduled = false
-    public static var ignoresVisibility = false
-    public static var allowsDocumentPrograms = true
-    public internal(set) static var drawCount = 0
+    @MainActor public static var ignoresVisibility = false
+    private static let allowsDocumentProgramsState = loomLocked(true)
+    public static var allowsDocumentPrograms: Bool {
+        get { allowsDocumentProgramsState.read { $0 } }
+        set { allowsDocumentProgramsState.update { $0 = newValue } }
+    }
+    @MainActor public internal(set) static var drawCount = 0
     private static var instance: LoomShaders?
     private static var pendingBundles: [Bundle] = []
 
@@ -190,16 +194,16 @@ public final class LoomShaders {
         return ctx.makeImage()
     }
 
-    static func refresh() {
+    @MainActor static func refresh() {
         guard let s = instance else { return }
         autoreleasepool {
             for state in s.states.all { state.refresh() }
         }
     }
 
-    private static var captureScheduled = false
+    @MainActor private static var captureScheduled = false
 
-    static func scheduleCaptures() {
+    @MainActor static func scheduleCaptures() {
         guard !captureScheduled else { return }
         captureScheduled = true
         DispatchQueue.main.async {
@@ -386,7 +390,13 @@ final class LoomShaderState {
         return v.text
     }
 
-    func recordGPUTime(_ seconds: Double) {
+    @MainActor private lazy var record = gpuTimeRecorder()
+
+    @MainActor private func gpuTimeRecorder() -> @MainActor @Sendable (Double) -> Void {
+        { [weak self] in self?.recordGPUTime($0) }
+    }
+
+    @MainActor func recordGPUTime(_ seconds: Double) {
         guard seconds > 0 else { return }
         if seconds > budget { overBudget += 1 } else { overBudget = 0 }
         guard overBudget >= 3, let owner else { return }
@@ -396,7 +406,7 @@ final class LoomShaderState {
 
     var trippedKey: String { "\(library ?? 0):\(name)" }
 
-    func update(_ v: Value, theme: LoomTheme, bounded: Bool = false) {
+    @MainActor func update(_ v: Value, theme: LoomTheme, bounded: Bool = false) {
         var name = ""
         var values: [Value] = []
         var animated = false
@@ -429,7 +439,7 @@ final class LoomShaderState {
         }
     }
 
-    func refresh() {
+    @MainActor func refresh() {
         guard let owner = owner else { return }
         mirror(owner)
         if fill {
@@ -445,7 +455,7 @@ final class LoomShaderState {
         if needsDraw { draw() }
     }
 
-    func captureIfNeeded() {
+    @MainActor func captureIfNeeded() {
         guard needsCapture, let owner = owner else { return }
         if pending(source) || (contents == nil && (owner as? TextLayer).map { $0.box != nil && !$0.hasGlyphs } == true) { return }
         needsCapture = false
@@ -523,12 +533,16 @@ final class LoomShaderState {
         return false
     }
 
-    static var keepsCaptures = false
+    private static let keepsCapturesState = loomLocked(false)
+    static var keepsCaptures: Bool {
+        get { keepsCapturesState.read { $0 } }
+        set { keepsCapturesState.update { $0 = newValue } }
+    }
     private(set) var lastCapture: CGImage?
     private(set) var captures = 0
     private(set) var draws = 0
 
-    func prepareCapture() {
+    @MainActor func prepareCapture() {
         guard needsCapture, let owner = owner else { return }
         let scale = owner.contentsScale
         let pw = Int((owner.bounds.width * scale).rounded(.up)), ph = Int((owner.bounds.height * scale).rounded(.up))
@@ -559,7 +573,7 @@ final class LoomShaderState {
         if source.superlayer !== canvas { canvas.addSublayer(source) }
     }
 
-    private func capture() {
+    @MainActor private func capture() {
         guard let renderer = renderer, let texture = texture, texture.width == Int(renderer.bounds.width), texture.height == Int(renderer.bounds.height) else { return }
         renderer.beginFrame(atTime: CACurrentMediaTime(), timeStamp: nil)
         renderer.addUpdate(renderer.bounds)
@@ -586,7 +600,7 @@ final class LoomShaderState {
         }
     }
 
-    func draw() {
+    @MainActor func draw() {
         guard let owner = owner else { return }
         let s = LoomShaders.shared
         guard let queue = s.queue, let pipeline = s.pipeline(name, library: library) else {
@@ -620,10 +634,10 @@ final class LoomShaderState {
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         encoder.endEncoding()
         if #available(macOS 10.15, *) {
-            buffer.addCompletedHandler { [weak self] b in
+            buffer.addCompletedHandler { [record] b in
                 let t = b.gpuEndTime - b.gpuStartTime
                 guard t > 0 else { return }
-                DispatchQueue.main.async { self?.recordGPUTime(t) }
+                DispatchQueue.main.async { record(t) }
             }
         }
         buffer.commit()
@@ -640,19 +654,19 @@ final class LoomShaderState {
         if metal.isHidden { metal.isHidden = false }
     }
 
-    func tick() {
+    @MainActor func tick() {
         needsDraw = true
         draw()
     }
 
     private var rendererSpace: CGColorSpace?
 
-    var displaySpace: CGColorSpace {
+    @MainActor var displaySpace: CGColorSpace {
         let w = window
         return w?.colorSpace?.cgColorSpace ?? (w?.screen ?? NSScreen.main)?.colorSpace?.cgColorSpace ?? LoomRasterSpace.sRGB
     }
 
-    var window: NSWindow? {
+    @MainActor var window: NSWindow? {
         var l: CALayer? = owner
         while let x = l {
             if let v = x.delegate as? NSView { return v.window }
@@ -783,7 +797,7 @@ extension Renderer {
         return (shadedFrameInRoot(owner, frame: owner.bounds).map { CGRect(origin: CGPoint(x: $0.minX + r.minX, y: $0.minY + r.minY), size: r.size) }) ?? owner.convert(r, to: root)
     }
 
-    func applyShader(_ l: LoomLayer, _ e: Element, _ style: ElementStyle) {
+    @MainActor func applyShader(_ l: LoomLayer, _ e: Element, _ style: ElementStyle) {
         let v = style.shader
         guard v != .null else {
             if l.shader != nil { l.endShading() }
@@ -811,9 +825,10 @@ final class LoomShaderTicker: NSObject {
     private let states = LoomShaderSet()
     private var timer: Timer?
     private var link: AnyObject?
+    private var observations: [Any] = []
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
 
-    func add(_ s: LoomShaderState) {
+    @MainActor func add(_ s: LoomShaderState) {
         states.add(s)
         observe()
         wake()
@@ -829,25 +844,26 @@ final class LoomShaderTicker: NSObject {
 
     var isRunning: Bool { timer != nil || link != nil }
 
-    private var systemPaused: Bool {
+    @MainActor private var systemPaused: Bool {
         ProcessInfo.processInfo.loomLowPowerMode || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
 
-    private func eligible(_ s: LoomShaderState) -> Bool {
+    @MainActor private func eligible(_ s: LoomShaderState) -> Bool {
         guard s.owner != nil, !systemPaused else { return false }
         if LoomShaders.ignoresVisibility { return true }
         guard let w = s.window, w.isVisible, w.occlusionState.contains(.visible) else { return false }
         return true
     }
 
-    func wake() {
+    @MainActor func wake() {
         guard !isRunning, states.all.contains(where: eligible) else { return }
         if #available(macOS 14.0, *), let screen = NSScreen.main {
             let l = screen.displayLink(target: self, selector: #selector(step))
             l.add(to: .main, forMode: .common)
             link = l
         } else {
-            let t = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in self?.step() }
+            let callback = LoomMainCallback { [weak self] in self?.step() }
+            let t = Timer(timeInterval: 1.0 / 60.0, target: callback, selector: #selector(LoomMainCallback.invoke(_:)), userInfo: nil, repeats: true)
             RunLoop.main.add(t, forMode: .common)
             timer = t
         }
@@ -860,7 +876,7 @@ final class LoomShaderTicker: NSObject {
         link = nil
     }
 
-    @objc private func step() {
+    @MainActor @objc private func step() {
         var any = false
         autoreleasepool {
             CATransaction.begin()
@@ -879,19 +895,34 @@ final class LoomShaderTicker: NSObject {
         if !any { stop() }
     }
 
-    private func observe() {
-        guard observers.isEmpty else { return }
-        let wakeUp: (Notification) -> Void = { [weak self] _ in self?.wake() }
+    @MainActor private func observe() {
+        guard observations.isEmpty, observers.isEmpty else { return }
+        let resume: @MainActor @Sendable () -> Void = { [weak self] in self?.wake() }
         let center = NotificationCenter.default
-        observers.append((center, center.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: nil, queue: .main, using: wakeUp)))
-        if #available(macOS 12.0, *) {
-            observers.append((center, center.addObserver(forName: NSNotification.Name.NSProcessInfoPowerStateDidChange, object: nil, queue: .main, using: wakeUp)))
+        if #available(macOS 27.0, *) {
+            observations.append(center.addObserver(of: NSWindow.self, for: .didChangeOcclusionState) { _ in resume() })
+        } else {
+            observations.append(LoomMainCallback.observing(NSWindow.didChangeOcclusionStateNotification, object: nil, action: resume))
         }
         let ws = NSWorkspace.shared.notificationCenter
-        observers.append((ws, ws.addObserver(forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main, using: wakeUp)))
+        if #available(macOS 26.0, *) {
+            observations.append(center.addObserver(of: ProcessInfo.self, for: .powerStateDidChange) { _ in await resume() })
+            observations.append(ws.addObserver(of: NSWorkspace.self, for: .accessibilityDisplayOptionsDidChange) { _ in resume() })
+        } else {
+            observeLegacySystemChanges(center, ws, resume: resume)
+        }
+    }
+
+    @MainActor private func observeLegacySystemChanges(_ center: NotificationCenter, _ ws: NotificationCenter, resume: @escaping @MainActor @Sendable () -> Void) {
+        let wakeUp: @Sendable (Notification) -> Void = { _ in DispatchQueue.main.async(execute: resume) }
+        if #available(macOS 12.0, *) {
+            observers.append((center, center.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: nil, using: wakeUp)))
+        }
+        observers.append((ws, ws.addObserver(forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: nil, using: wakeUp)))
     }
 
     private func unobserve() {
+        observations.removeAll()
         for (center, o) in observers { center.removeObserver(o) }
         observers.removeAll()
     }

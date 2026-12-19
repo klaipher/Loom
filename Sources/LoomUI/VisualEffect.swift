@@ -26,10 +26,19 @@ struct LoomMaterialKey: Hashable {
 enum LoomMaterialTemplates {
     static let side: CGFloat = 64
     static let kept: Set<String> = ["gaussianBlur", "colorSaturate"]
-    static var cache: [LoomMaterialKey: Data] = [:]
-    static var fills: [LoomMaterialKey: CGColor] = [:]
-    static var missing: Set<LoomMaterialKey> = []
-    static var reduceTransparency: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency }
+    struct Cache: Sendable {
+        var layers: [LoomMaterialKey: Data] = [:]
+        var fills: [LoomMaterialKey: CGColor] = [:]
+        var missing: Set<LoomMaterialKey> = []
+    }
+
+    static let templates = loomLocked(Cache())
+    static var fills: [LoomMaterialKey: CGColor] { templates.read { $0.fills } }
+    private static let transparency = loomLocked({ @Sendable in NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency })
+    static var reduceTransparency: @Sendable () -> Bool {
+        get { transparency.read { $0 } }
+        set { transparency.update { $0 = newValue } }
+    }
 
     static let appearanceBasedRaw = 0
     static let lightRaw = 1
@@ -55,12 +64,19 @@ enum LoomMaterialTemplates {
     static func isFull(_ material: Int) -> Bool { material == lightRaw || material == ultraDarkRaw || material == darkRaw || material == menuRaw }
 
     static func data(_ key: LoomMaterialKey) -> Data? {
-        if let d = cache[key] { return d }
-        guard !key.reduced, !missing.contains(key) else { return nil }
+        let (cached, missing) = templates.read { ($0.layers[key], $0.missing.contains(key)) }
+        if let cached { return cached }
+        guard !key.reduced, !missing else { return nil }
         guard let data = capture(key) else {
-            if missing.count >= 16 { missing.removeAll() }
-            missing.insert(key)
+            templates.update { cache in
+                if cache.missing.count >= 16 { cache.missing.removeAll() }
+                cache.missing.insert(key)
+            }
             return nil
+        }
+        templates.update { cache in
+            if cache.layers.count >= 16 { cache.layers.removeAll() }
+            cache.layers[key] = data
         }
         return data
     }
@@ -91,8 +107,10 @@ enum LoomMaterialTemplates {
         guard alpha > 0 else { return nil }
         let color = CGColor(colorSpace: space, components: [CGFloat(pixel[0]) / 255 / alpha, CGFloat(pixel[1]) / 255 / alpha, CGFloat(pixel[2]) / 255 / alpha, 1])
         if let color {
-            if fills.count >= 16 { fills.removeAll() }
-            fills[key] = color
+            templates.update { cache in
+                if cache.fills.count >= 16 { cache.fills.removeAll() }
+                cache.fills[key] = color
+            }
         }
         return color
     }
@@ -119,8 +137,6 @@ enum LoomMaterialTemplates {
             group.sublayers = flat
             for s in flat { s.autoresizingMask = [] }
             guard let data = try? NSKeyedArchiver.archivedData(withRootObject: group, requiringSecureCoding: false) else { return nil }
-            if cache.count >= 16 { cache.removeAll() }
-            cache[key] = data
             return data
         }
         guard let backdrop = find(view.layer) else { return nil }
@@ -129,8 +145,6 @@ enum LoomMaterialTemplates {
             group.autoresizingMask = []
             for s in group.sublayers ?? [] { s.autoresizingMask = [] }
             guard let data = try? NSKeyedArchiver.archivedData(withRootObject: group, requiringSecureCoding: false) else { return nil }
-            if cache.count >= 16 { cache.removeAll() }
-            cache[key] = data
             return data
         }
         backdrop.filters = (backdrop.filters as? [NSObject])?.filter { kept.contains(String(describing: $0)) }
@@ -140,8 +154,6 @@ enum LoomMaterialTemplates {
         backdrop.sublayers = nil
         backdrop.mask = nil
         guard let data = try? NSKeyedArchiver.archivedData(withRootObject: backdrop, requiringSecureCoding: false) else { return nil }
-        if cache.count >= 16 { cache.removeAll() }
-        cache[key] = data
         return data
     }
 
@@ -153,7 +165,7 @@ enum LoomMaterialTemplates {
     }
 
     static func captured(_ key: LoomMaterialKey) -> Bool {
-        key.reduced ? fills[key] != nil : cache[key] != nil
+        templates.read { key.reduced ? $0.fills[key] != nil : $0.layers[key] != nil }
     }
 
     static func clone(_ key: LoomMaterialKey) -> CALayer? {

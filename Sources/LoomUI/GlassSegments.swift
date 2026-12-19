@@ -159,7 +159,11 @@ final class LoomSelectionLens {
     static let dropDuration: TimeInterval = 0.45
     static let restingBlurRadius: CGFloat = 16
 
-    static var reduceMotion: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    private static let motionPolicy = loomLocked({ @Sendable in NSWorkspace.shared.accessibilityDisplayShouldReduceMotion })
+    static var reduceMotion: @Sendable () -> Bool {
+        get { motionPolicy.read { $0 } }
+        set { motionPolicy.update { $0 = newValue } }
+    }
 
     private struct Request {
         let selection: CGRect?

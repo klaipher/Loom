@@ -649,7 +649,11 @@ final class TextLayer: LoomLayer {
     private(set) var morph: TextMorph?
     private var shown: (size: CGSize, origin: CGPoint)?
 
-    static var reducesMotion: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    private static let motionPolicy = loomLocked({ @Sendable in NSWorkspace.shared.accessibilityDisplayShouldReduceMotion })
+    static var reducesMotion: @Sendable () -> Bool {
+        get { motionPolicy.read { $0 } }
+        set { motionPolicy.update { $0 = newValue } }
+    }
 
     func beginLetters() -> LoomLetters? {
         if let l = letters { return l }
@@ -695,7 +699,11 @@ final class TextLayer: LoomLayer {
         return true
     }
 
-    static var drawsIntoStores = true
+    private static let drawsIntoStoresState = loomLocked(true)
+    static var drawsIntoStores: Bool {
+        get { drawsIntoStoresState.read { $0 } }
+        set { drawsIntoStoresState.update { $0 = newValue } }
+    }
 
     static func storable(_ box: TextBox) -> Bool {
         drawsIntoStores && box.spoilers.isEmpty && box.images.isEmpty && box.backgrounds.isEmpty && box.quotes.isEmpty && box.emojis.isEmpty && box.singleInk != nil
@@ -2599,6 +2607,7 @@ final class ScrollLayer: LoomLayer {
 
     private(set) var indicatorExpanded = false
 
+    @MainActor
     func setIndicatorExpanded(_ expanded: Bool) {
         guard indicatorExpanded != expanded else { return }
         indicatorExpanded = expanded
@@ -2861,15 +2870,19 @@ final class ScrollLayer: LoomLayer {
 
     var indicatorScrollable: Bool { !horizontal && showsIndicator && lastContentSize.height > bounds.height + 1 }
 
+    @MainActor
     static var indicatorClock: () -> CFTimeInterval = CACurrentMediaTime
+    @MainActor
     static var scheduleIndicatorWork: (CFTimeInterval, @escaping () -> Void) -> Void = { delay, work in
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+        let callback = LoomMainCallback(work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { callback.run() }
     }
 
     private var indicatorHideAt: CFTimeInterval = 0
     private var indicatorFadeScheduled = false
     private var indicatorFading = false
 
+    @MainActor
     func flashIndicator() {
         guard indicatorScrollable else { return }
         indicatorHideAt = ScrollLayer.indicatorClock() + ScrollLayer.indicatorHold
@@ -2897,6 +2910,7 @@ final class ScrollLayer: LoomLayer {
         indicator.removeAnimation(forKey: "flash")
     }
 
+    @MainActor
     private func scheduleIndicatorFade(after delay: CFTimeInterval) {
         indicatorFadeScheduled = true
         ScrollLayer.scheduleIndicatorWork(delay) { [weak self] in
@@ -2906,6 +2920,7 @@ final class ScrollLayer: LoomLayer {
         }
     }
 
+    @MainActor
     private func fadeIndicatorIfDue() {
         guard indicatorHideAt.isFinite, indicatorHideAt > 0 else { return }
         let left = indicatorHideAt - ScrollLayer.indicatorClock()

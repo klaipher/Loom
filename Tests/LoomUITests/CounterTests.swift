@@ -7,11 +7,11 @@ import XCTest
 @MainActor
 final class CounterTests: XCTestCase {
     private var windows: [NSWindow] = []
-    private static var time: CFTimeInterval = 0
+    private let time = loomLocked(CFTimeInterval.zero)
 
     private func prepareCounter() {
         addTeardownBlock { [self] in
-            CounterLayer.clock = CACurrentMediaTime
+            CounterLayer.clock = { CACurrentMediaTime() }
             windows.forEach { $0.close() }
             windows = []
         }
@@ -39,8 +39,8 @@ final class CounterTests: XCTestCase {
 
     private func freeze(_ layers: [CounterLayer]) -> CFTimeInterval {
         let start = CACurrentMediaTime()
-        CounterTests.time = start
-        CounterLayer.clock = { CounterTests.time }
+        time.update { $0 = start }
+        CounterLayer.clock = { [time] in time.read { $0 } }
         for l in layers {
             l.clip.speed = 0
             l.clip.timeOffset = start
@@ -51,7 +51,7 @@ final class CounterTests: XCTestCase {
 
     private func advance(_ layers: [CounterLayer], to t: CFTimeInterval) {
         CATransaction.flush()
-        CounterTests.time = t
+        time.update { $0 = t }
         for l in layers { l.clip.timeOffset = t }
         CATransaction.flush()
     }

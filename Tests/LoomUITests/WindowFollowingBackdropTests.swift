@@ -33,8 +33,8 @@ final class WindowFollowingBackdropTests: XCTestCase {
             XCTAssertNotEqual(active, inactive)
             XCTAssertNotNil(LoomMaterialTemplates.data(active), "active \(raw)")
             XCTAssertNotNil(LoomMaterialTemplates.data(inactive), "inactive \(raw)")
-            XCTAssertNotNil(LoomMaterialTemplates.cache[active])
-            XCTAssertNotNil(LoomMaterialTemplates.cache[inactive])
+            XCTAssertNotNil(LoomMaterialTemplates.templates.read { $0.layers[active] })
+            XCTAssertNotNil(LoomMaterialTemplates.templates.read { $0.layers[inactive] })
         }
     }
 
@@ -82,12 +82,15 @@ final class WindowFollowingBackdropTests: XCTestCase {
 
     func testAnUncapturableInactiveTemplateFallsBackToTheActiveOne() throws {
         let inactiveKey = LoomMaterialKey(material: LoomMaterialTemplates.lightRaw, dark: false, reduced: false, inactive: true)
-        let saved = LoomMaterialTemplates.cache[inactiveKey]
-        LoomMaterialTemplates.cache[inactiveKey] = nil
-        LoomMaterialTemplates.missing.insert(inactiveKey)
+        let saved = LoomMaterialTemplates.templates.update { cache in
+            cache.missing.insert(inactiveKey)
+            return cache.layers.removeValue(forKey: inactiveKey)
+        }
         defer {
-            LoomMaterialTemplates.missing.remove(inactiveKey)
-            LoomMaterialTemplates.cache[inactiveKey] = saved
+            LoomMaterialTemplates.templates.update { cache in
+                cache.missing.remove(inactiveKey)
+                cache.layers[inactiveKey] = saved
+            }
         }
         let (view, _) = try makeView(", followsWindow: true")
         let m = try material(view)

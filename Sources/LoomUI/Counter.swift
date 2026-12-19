@@ -231,7 +231,11 @@ final class CounterLayer: LoomLayer {
     static let pad: CGFloat = 4
     static let sweepSlack: CFTimeInterval = 1.0 / 30
     #if DEBUG
-    static var clock: () -> CFTimeInterval = CACurrentMediaTime
+    private static let clockSource = loomLocked({ @Sendable in CACurrentMediaTime() })
+    static var clock: @Sendable () -> CFTimeInterval {
+        get { clockSource.read { $0 } }
+        set { clockSource.update { $0 = newValue } }
+    }
     #else
     @inline(__always) static func clock() -> CFTimeInterval { CACurrentMediaTime() }
     #endif

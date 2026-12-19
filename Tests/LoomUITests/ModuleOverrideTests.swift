@@ -109,6 +109,27 @@ final class ModuleOverrideTests: XCTestCase {
         tools.call("loom_edit_screen", ["id": id, "edits": [["old": old, "new": new]], "request": "remove the avatar"])
     }
 
+    func testUpdatedCatalogDoesNotCacheImportsFromAnEarlierGeneration() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let first = folder.appendingPathComponent("first.loom")
+        let second = folder.appendingPathComponent("second.loom")
+        try "import \"./list.loom\"".write(to: first, atomically: true, encoding: .utf8)
+        try "import \"./post.loom\"".write(to: second, atomically: true, encoding: .utf8)
+        for id in ["list", "post"] {
+            try "".write(to: folder.appendingPathComponent(id + ".loom"), atomically: true, encoding: .utf8)
+        }
+        let catalog = LoomSourceCatalog()
+        catalog.update(screens: ["home": first]) { [weak catalog] _, _ in
+            catalog?.update(screens: ["home": second])
+        }
+        _ = catalog.importers()
+        XCTAssertEqual(catalog.directImports(of: "home"), ["post"])
+        XCTAssertEqual(catalog.importers(of: "list"), [])
+        XCTAssertEqual(catalog.importers(of: "post"), ["home"])
+    }
+
     func testTheCatalogFindsModulesAndTheirImporters() throws {
         _ = try makeHost()
         let catalog = try XCTUnwrap(LoomScreenResolver.sources)

@@ -4,6 +4,7 @@ import XCTest
 @testable import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class ListOpsTests: XCTestCase {
     private struct SimpleRNG {
         var state: UInt64
@@ -654,7 +655,7 @@ final class ListOpsTests: XCTestCase {
         XCTAssertEqual(rt.keyedListSlots, discovered)
     }
 
-    private func runOffMain(_ queue: DispatchQueue, _ body: @escaping () -> Void) {
+    private func runOffMain(_ queue: DispatchQueue, _ body: @escaping @Sendable () -> Void) {
         let done = DispatchSemaphore(value: 0)
         let onMain = loomLocked(true)
         queue.async {
@@ -674,7 +675,7 @@ final class ListOpsTests: XCTestCase {
         wait(for: [done], timeout: 5)
     }
 
-    private func deliverSymmetric(on queue: DispatchQueue, ops: @escaping () -> Void, full: @escaping () -> Void) {
+    private func deliverSymmetric(on queue: DispatchQueue, ops: @escaping @Sendable () -> Void, full: @escaping @MainActor @Sendable () -> Void) {
         runOffMain(queue) { ops() }
         DispatchQueue.main.async { full() }
         let done = expectation(description: "main")
@@ -744,7 +745,7 @@ final class ListOpsTests: XCTestCase {
             }
             var current = (0..<60).map { _ in makeItem() }
             let seedVal = Value.list(current.map(\.value))
-            deliverSymmetric(on: bgQueue, ops: { opsEmit?(seedVal) }, full: { fullEmit?(seedVal) })
+            deliverSymmetric(on: bgQueue, ops: { [opsEmit] in opsEmit?(seedVal) }, full: { fullEmit?(seedVal) })
             opsView.updateNow()
             fullView.updateNow()
 
@@ -806,7 +807,7 @@ final class ListOpsTests: XCTestCase {
                 }
 
                 let published = overrideValue ?? .list(next.map(\.value))
-                deliverSymmetric(on: bgQueue, ops: { opsEmit?(published) }, full: { fullEmit?(published) })
+                deliverSymmetric(on: bgQueue, ops: { [opsEmit] in opsEmit?(published) }, full: { fullEmit?(published) })
                 if rng.bool(20), let s1 = firstScroll(in: opsView.runtime.root), let s2 = firstScroll(in: fullView.runtime.root) {
                     let dy = CGFloat(rng.int(400) - 200)
                     opsView.scroll(s1, by: dy)
@@ -838,7 +839,7 @@ final class ListOpsTests: XCTestCase {
                     let reset = (0..<40).map { _ in makeItem() }
                     current = reset
                     let rv = Value.list(reset.map(\.value))
-                    deliverSymmetric(on: bgQueue, ops: { opsEmit?(rv) }, full: { fullEmit?(rv) })
+                    deliverSymmetric(on: bgQueue, ops: { [opsEmit] in opsEmit?(rv) }, full: { fullEmit?(rv) })
                     opsView.updateNow()
                     fullView.updateNow()
                 }
@@ -999,7 +1000,7 @@ final class ListOpsTests: XCTestCase {
         var step3 = step2
         step3.remove(at: 5)
 
-        runOffMain(bgQueue) {
+        runOffMain(bgQueue) { [step1, step2] in
             opsView.publish("rows", .list(step1))
             opsView.publish("rows", .list(step2))
         }
@@ -1008,7 +1009,7 @@ final class ListOpsTests: XCTestCase {
         fullView.runtime.set("rows", .list(mainOverride))
         opsView.updateNow()
         fullView.updateNow()
-        deliverSymmetric(on: bgQueue, ops: { opsView.publish("rows", .list(step3)) }, full: { fullView.runtime.set("rows", .list(step3)) })
+        deliverSymmetric(on: bgQueue, ops: { [step3] in opsView.publish("rows", .list(step3)) }, full: { fullView.runtime.set("rows", .list(step3)) })
         opsView.updateNow()
         fullView.updateNow()
 
@@ -1018,7 +1019,7 @@ final class ListOpsTests: XCTestCase {
         LoomListOps.enabled = false
         var step4 = step3
         step4[0] = makeRec("a", 0, "DisabledOpsEdit")
-        deliverSymmetric(on: bgQueue, ops: { opsView.publish("rows", .list(step4)) }, full: { fullView.runtime.set("rows", .list(step4)) })
+        deliverSymmetric(on: bgQueue, ops: { [step4] in opsView.publish("rows", .list(step4)) }, full: { fullView.runtime.set("rows", .list(step4)) })
         opsView.updateNow()
         fullView.updateNow()
         XCTAssertEqual(opsView.runtime.value(of: "rows"), fullView.runtime.value(of: "rows"))
@@ -1027,7 +1028,7 @@ final class ListOpsTests: XCTestCase {
         LoomListOps.enabled = true
         var step5 = step4
         step5[1] = makeRec("c", 99, "ReEnabledOpsEdit")
-        deliverSymmetric(on: bgQueue, ops: { opsView.publish("rows", .list(step5)) }, full: { fullView.runtime.set("rows", .list(step5)) })
+        deliverSymmetric(on: bgQueue, ops: { [step5] in opsView.publish("rows", .list(step5)) }, full: { fullView.runtime.set("rows", .list(step5)) })
         opsView.updateNow()
         fullView.updateNow()
         XCTAssertEqual(opsView.runtime.value(of: "rows"), fullView.runtime.value(of: "rows"))
@@ -1137,7 +1138,7 @@ final class ListOpsTests: XCTestCase {
             }
         }.fillHeight()
         """
-        func rows(_ tag: String) -> Value {
+        @Sendable func rows(_ tag: String) -> Value {
             .list((0..<40).map { .record(["id": .string("r\($0)"), "title": .string("\(tag)\($0)")]) })
         }
         let view = try makeView(src, initial: [:])
@@ -1189,7 +1190,7 @@ final class ListOpsTests: XCTestCase {
         context.libraries = libraries
         let view = LoomView(document: doc, context: context, frame: NSRect(x: 0, y: 0, width: 400, height: 600), startsSources: true)
         view.updateNow()
-        func rows(_ tag: String) -> Value {
+        @Sendable func rows(_ tag: String) -> Value {
             .list((0..<30).map { .record(["id": .string("r\($0)"), "title": .string("\(tag)\($0)")]) })
         }
         let bgQueue = DispatchQueue(label: "loom.listops.cancel")

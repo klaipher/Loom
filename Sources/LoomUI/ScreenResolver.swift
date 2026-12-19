@@ -66,7 +66,11 @@ public struct LoomScreenResolver {
     #if DEBUG
     public static var developmentPrelude: (() -> String?)?
     #endif
-    public static var lockedScreen: ((String) -> Bool)?
+    private static let lockedScreenCheck = loomLocked(Optional<@Sendable (String) -> Bool>.none)
+    public static var lockedScreen: (@Sendable (String) -> Bool)? {
+        get { lockedScreenCheck.read { $0 } }
+        set { lockedScreenCheck.update { $0 = newValue } }
+    }
     public static var versioning: LoomOverrideVersioning?
 
     public var directory: URL?

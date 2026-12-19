@@ -235,7 +235,11 @@ final class PieChartLayer: LoomLayer {
         var time: CGFloat
     }
 
-    static var reduceMotion: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    private static let motionPolicy = loomLocked({ @Sendable in NSWorkspace.shared.accessibilityDisplayShouldReduceMotion })
+    static var reduceMotion: @Sendable () -> Bool {
+        get { motionPolicy.read { $0 } }
+        set { motionPolicy.update { $0 = newValue } }
+    }
     static let countRate: CFTimeInterval = 60
 
     private(set) var counting: [String: Count] = [:]
