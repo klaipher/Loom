@@ -220,31 +220,31 @@ final class Loom3DTests: XCTestCase {
         }.frame(width: 320, height: 240)
         """)
         XCTAssertNotNil(v.plugin(LoomScenePlugin.self))
-        func query(_ x: Int) -> Value {
+        func query(_ x: Int) throws -> Value {
             XCTAssertTrue(v.runtime.handle("query", [.int(x)]))
-            return v.runtime.value(of: "nearest") ?? .null
+            return try XCTUnwrap(v.runtime.value(of: "nearest"))
         }
-        XCTAssertEqual(query(0), .null)
+        XCTAssertEqual(try query(0), .null)
 
         v.runtime.set("active", .bool(true))
         v.updateNow()
-        XCTAssertEqual(query(0).asList?.compactMap(\.asDouble), [0, 0, 0])
+        XCTAssertEqual(try query(0).asList?.compactMap(\.asDouble), [0, 0, 0])
 
         v.runtime.set("x", .int(10))
         v.updateNow()
-        XCTAssertEqual(query(10).asList?.compactMap(\.asDouble), [10, 0, 0])
+        XCTAssertEqual(try query(10).asList?.compactMap(\.asDouble), [10, 0, 0])
 
         v.runtime.set("active", .bool(false))
         v.updateNow()
-        XCTAssertEqual(query(10), .null)
+        XCTAssertEqual(try query(10), .null)
 
         v.runtime.set("active", .bool(true))
         v.updateNow()
-        XCTAssertEqual(query(10).asList?.compactMap(\.asDouble), [10, 0, 0])
+        XCTAssertEqual(try query(10).asList?.compactMap(\.asDouble), [10, 0, 0])
 
         v.runtime.set("visible", .bool(false))
         v.updateNow()
-        XCTAssertEqual(query(10), .null)
+        XCTAssertEqual(try query(10), .null)
     }
 
     func testNavmeshConnectivityChangesWhenABridgeMoves() throws {
