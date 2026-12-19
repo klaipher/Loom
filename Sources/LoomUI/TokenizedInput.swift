@@ -95,14 +95,14 @@ public final class LoomTokenizedView: NSView, NSTextViewDelegate, NSViewToolTipO
     public var query: String { input.string }
     public var responder: NSResponder? { input }
 
-    static let between = NSPoint(x: 5, y: 4)
+    nonisolated static let between = NSPoint(x: 5, y: 4)
     nonisolated static let tokenHeight: CGFloat = 22
-    static let tokenChrome: CGFloat = 34
+    nonisolated static let tokenChrome: CGFloat = 34
     static let titleInset: CGFloat = 9
     static let clearInset: CGFloat = 8
     static let poppedScale: CGFloat = 0.6
-    static let minInputWidth: CGFloat = 80
-    static let maxHeight: CGFloat = 108
+    nonisolated static let minInputWidth: CGFloat = 80
+    nonisolated static let maxHeight: CGFloat = 108
     nonisolated static let noActions: [String: CAAction & Sendable] = ["position": NSNull(), "bounds": NSNull(), "opacity": NSNull(), "contents": NSNull(), "hidden": NSNull(), "backgroundColor": NSNull(), "sublayers": NSNull(), "onOrderIn": NSNull(), "onOrderOut": NSNull()]
 
     let container = CALayer()
@@ -232,7 +232,7 @@ public final class LoomTokenizedView: NSView, NSTextViewDelegate, NSViewToolTipO
         NSRect(x: frame.minX - pad.left, y: frame.minY - pad.top, width: frame.width + pad.left + pad.right, height: frame.height + pad.top + pad.bottom)
     }
 
-    static func line(_ string: String, font: NSFont, color: NSColor?, maxWidth: CGFloat) -> (line: CTLine, width: CGFloat, fullWidth: CGFloat) {
+    nonisolated static func line(_ string: String, font: NSFont, color: NSColor?, maxWidth: CGFloat) -> (line: CTLine, width: CGFloat, fullWidth: CGFloat) {
         var attributes: [NSAttributedString.Key: Any] = [.font: font]
         if let color { attributes[.foregroundColor] = color }
         var line = CTLineCreateWithAttributedString(NSAttributedString(string: string, attributes: attributes))
@@ -480,7 +480,7 @@ public final class LoomTokenizedView: NSView, NSTextViewDelegate, NSViewToolTipO
         tokenLayers.first { !$0.removing && $0.frame.contains(point) }?.toolTip ?? ""
     }
 
-    public static func layout(widths: [CGFloat], width mainw: CGFloat) -> (origins: [NSPoint], end: NSPoint, contentHeight: CGFloat) {
+    nonisolated public static func layout(widths: [CGFloat], width mainw: CGFloat) -> (origins: [NSPoint], end: NSPoint, contentHeight: CGFloat) {
         let between = LoomTokenizedView.between
         var point = between
         var origins: [NSPoint] = []
@@ -497,7 +497,7 @@ public final class LoomTokenizedView: NSView, NSTextViewDelegate, NSViewToolTipO
         return (origins, point, max(point.y + LoomTokenizedView.tokenHeight + between.y, 30))
     }
 
-    public static func height(titles: [String], width: CGFloat, font: NSFont = .systemFont(ofSize: 14)) -> CGFloat {
+    nonisolated public static func height(titles: [String], width: CGFloat, font: NSFont = .systemFont(ofSize: 14)) -> CGFloat {
         let widths = titles.map { line($0, font: font, color: nil, maxWidth: width - 40).width + tokenChrome }
         return min(layout(widths: widths, width: width).contentHeight, maxHeight)
     }

@@ -134,8 +134,6 @@ public final class LoomTimePickerView: NSView {
         }
     }
 
-    static let font = NSFont.systemFont(ofSize: 13)
-
     init(style: Style, names: Names) {
         self.style = style
         self.names = names
@@ -395,7 +393,7 @@ final class LoomTimeTextLayer: CALayer {
     var radius: CGFloat = 0
     var inset: CGSize = .zero
     var centered = false
-    var font: NSFont = LoomTimePickerView.font
+    var font: NSFont = .systemFont(ofSize: 13)
 
     override init() {
         super.init()
