@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Keep common palette data immutable and UI-owned work on its actor. Use a
+  synchronized reader for active versions and isolate the record shape pool
+  (0d0ed51, 99666b8, 58aa882, 3360bbd).
+- Initialize GPU pipelines once and synchronize GPU time updates (b391e4f).
+  Keep recycled images with the renderer that owns their transaction. A nested
+  render from a different view must not inherit its pixels (2e9aa2f).
+- Test fixtures opt out of AppKit window transitions without altering the
+  display-link clock. Build hostless text keys where they are used. Run developer
+  commands on the UI actor (75758f8, 8fe9076, 7ec4436, 88f255e).
+
 - Frame and UI work (7b51ad5, 4729f65, 9c815ee, 0b66790, 2938b33).
   Isolate window, pointer, menu, modal and haptic callbacks. Use typed system
   notifications when available. Keep the original compatibility paths for older systems.

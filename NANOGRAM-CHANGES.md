@@ -1,5 +1,14 @@
 # Fork changes
 
+## Renderer ownership and testing
+
+- Handoffs last for the owning renderer's transaction. Use the nested-render
+  regression in ImageIdentityHandoffTests when updating the layer cache.
+- The record shape table, recent slot and identifier counter share a lock.
+  On modern systems use Mutex directly. Preserve the older package runtime path.
+- Window tests must not depend on completion of the system's window-order
+  transition. Keep the real split animation ticker observable on a live display.
+
 ## UI and service isolation
 
 - Keep the UI on the main actor and match the client protocols when importing
