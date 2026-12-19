@@ -6,6 +6,7 @@ import LoomCompiler
 import LoomCore
 import LoomGame
 
+@MainActor
 final class GameCoreTests: XCTestCase {
     override func setUp() {
         Loom2D.install()
@@ -473,12 +474,12 @@ final class GameCoreTests: XCTestCase {
         """
         let (view, physics) = try view(source, size: CGSize(width: 68, height: 8))
         let map = try XCTUnwrap(physics.game.tilemaps.first)
-        func bitmap(at index: Int) throws -> CGImage {
+        func bitmap<T>(at index: Int, as type: T.Type) throws -> T {
             let contents = try XCTUnwrap(map.chunks[index]?.layer.contents)
-            return try XCTUnwrap(CFGetTypeID(contents as CFTypeRef) == CGImage.typeID ? contents as! CGImage : nil)
+            return try XCTUnwrap(CFGetTypeID(contents as CFTypeRef) == CGImage.typeID ? contents as? T : nil)
         }
-        let first = try bitmap(at: 0)
-        let edge = try bitmap(at: 1)
+        let first = try bitmap(at: 0, as: CGImage.self)
+        let edge = try bitmap(at: 1, as: CGImage.self)
 
         func pixel(_ image: CGImage, x: Int, y: Int) throws -> [UInt8] {
             let data = try XCTUnwrap(image.dataProvider?.data) as Data

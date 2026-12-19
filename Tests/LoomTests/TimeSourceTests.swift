@@ -33,11 +33,11 @@ private final class ManualClock {
 final class TimeSourceTests: XCTestCase {
     func testTickCountsToItsLimitAndStops() throws {
         let clock = ManualClock()
-        LoomStandardLibrary.clockFactory = clock.make
-        defer { LoomStandardLibrary.clockFactory = nil }
+        let libraries = LoomLibraries.standard.merged(with: LoomLibraries())
+        LoomStandardLibrary.implement(libraries, sourceClock: clock.make)
         let source = "import time\nstate t = -1 from time.tick(10, 3)\nstate now = 0 from time.now(1000)\nText(\"\\(t)\")"
-        let doc = try LoomCompiler.compile(source, libraries: .standard, trust: .untrusted)
-        var runtime: LoomRuntime? = LoomRuntime(document: doc, libraries: .standard, trust: .untrusted)
+        let doc = try LoomCompiler.compile(source, libraries: libraries, trust: .untrusted)
+        var runtime: LoomRuntime? = LoomRuntime(document: doc, libraries: libraries, trust: .untrusted)
         runtime!.activateSources()
         XCTAssertEqual(runtime!.value(of: "t"), .int(0))
         let now = try XCTUnwrap(runtime!.value(of: "now")?.asDouble)
@@ -143,10 +143,10 @@ final class SourceRestartTests: XCTestCase {
 
     func testTickRestartsPausesAndResumes() throws {
         let clock = ManualClock()
-        LoomStandardLibrary.clockFactory = clock.make
-        defer { LoomStandardLibrary.clockFactory = nil }
-        let doc = try LoomCompiler.compile("import time\nstate run = 0\nstate on = true\nstate t = 0 from time.tick(33, 0, run, on)\nText(\"\\(t)\")", libraries: .standard, trust: .untrusted)
-        let r = LoomRuntime(document: doc, libraries: .standard, trust: .untrusted)
+        let libraries = LoomLibraries.standard.merged(with: LoomLibraries())
+        LoomStandardLibrary.implement(libraries, sourceClock: clock.make)
+        let doc = try LoomCompiler.compile("import time\nstate run = 0\nstate on = true\nstate t = 0 from time.tick(33, 0, run, on)\nText(\"\\(t)\")", libraries: libraries, trust: .untrusted)
+        let r = LoomRuntime(document: doc, libraries: libraries, trust: .untrusted)
         r.activateSources()
         for _ in 0..<3 { clock.tickUnaligned() }
         _ = r.flush()

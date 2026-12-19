@@ -165,26 +165,24 @@ final class LibraryStandardHelpersTests: XCTestCase {
         XCTAssertEqual(libs.callPure("format.time", [.null]), .null)
 
         let group = DispatchGroup()
-        let lock = NSLock()
-        var mismatches = 0
+        let mismatches = loomLocked(0)
         for worker in 0..<6 {
             group.enter()
             DispatchQueue.global(qos: .userInitiated).async {
                 defer { group.leave() }
+                let libraries = LoomLibraries.standard
                 for i in 0..<150 {
-                    let dt = self.libs.callPure("format.dateTime", [.double(ts)])
-                    let tm = self.libs.callPure("format.time", [.double(ts)])
-                    let num = self.libs.callPure("format.number", [.int(1000 + worker * 1000 + i)])
-                    let parts = self.libs.callPure("time.dateParts", [.double(ts), .bool(true)])
+                    let dt = libraries.callPure("format.dateTime", [.double(ts)])
+                    let tm = libraries.callPure("format.time", [.double(ts)])
+                    let num = libraries.callPure("format.number", [.int(1000 + worker * 1000 + i)])
+                    let parts = libraries.callPure("time.dateParts", [.double(ts), .bool(true)])
                     if dt != .string(expectedDateTime) || tm != .string(expectedTime) || num.asString == nil || parts != utcParts {
-                        lock.lock()
-                        mismatches += 1
-                        lock.unlock()
+                        mismatches.update { $0 += 1 }
                     }
                 }
             }
         }
         group.wait()
-        XCTAssertEqual(mismatches, 0)
+        XCTAssertEqual(mismatches.read { $0 }, 0)
     }
 }

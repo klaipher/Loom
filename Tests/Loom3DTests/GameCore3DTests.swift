@@ -10,6 +10,7 @@ import LoomTools
 @testable import Loom2D
 import LoomGalleryDemos
 
+@MainActor
 final class GameCore3DTests: XCTestCase {
     override func setUp() {
         Loom3D.install()
@@ -219,6 +220,7 @@ final class GameCore3DTests: XCTestCase {
     }
 }
 
+@MainActor
 final class GameCoreGalleryTests: XCTestCase {
     override func setUp() {
         Loom2D.install()

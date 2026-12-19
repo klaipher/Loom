@@ -27,8 +27,6 @@ final class LoomActionTimers {
         let name: String
     }
 
-    static var scheduleFactory: ((LoomTimerKind, Double, @escaping () -> Void) -> () -> Void)?
-
     private let clock: ((LoomTimerKind, Double, @escaping () -> Void) -> (() -> Void)?)?
 
     init(clock: ((LoomTimerKind, Double, @escaping () -> Void) -> (() -> Void)?)? = nil) {
@@ -85,8 +83,6 @@ final class LoomActionTimers {
         let cancelTimer: () -> Void
         if let clock, let cancel = clock(kind, interval, eventHandler) {
             cancelTimer = cancel
-        } else if let scheduleFactory = LoomActionTimers.scheduleFactory {
-            cancelTimer = scheduleFactory(kind, interval, eventHandler)
         } else {
             let timer = DispatchSource.makeTimerSource(queue: .main)
             let start = DispatchTime.now()

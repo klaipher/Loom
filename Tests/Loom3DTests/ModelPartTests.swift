@@ -7,15 +7,16 @@ import LoomCompiler
 import LoomCore
 import LoomModelPayload
 
+@MainActor
 final class ModelPartTests: XCTestCase {
-    static let boxes: [(name: String, center: F3, material: Int32)] = [
+    nonisolated static let boxes: [(name: String, center: F3, material: Int32)] = [
         ("entry.a", F3(-2, 0.5, 0), 0),
         ("entry.b", F3(0, 0.5, 0), 1),
         ("entry.c", F3(2, 0.5, 0), 0),
         ("entry.c.top", F3(2, 1.5, 0), 1),
     ]
 
-    static func payload() -> ModelPreviewPayload {
+    nonisolated static func payload() -> ModelPreviewPayload {
         let parents: [Int32] = [-1, 0, 0, 0, 3]
         var joints = [ModelPreviewPayload.Joint(name: "root", parentIndex: -1, bindTranslation: .zero, bindRotation: SIMD4(0, 0, 0, 1), bindScale: F3(1, 1, 1), inverseBindMatrix: matrix_identity_float4x4)]
         for (i, b) in boxes.enumerated() {

@@ -4,6 +4,7 @@ import XCTest
 import LoomCompiler
 import LoomCore
 
+@MainActor
 final class WetSheenTests: XCTestCase {
     override func setUp() {
         super.setUp()

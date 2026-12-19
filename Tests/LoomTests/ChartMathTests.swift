@@ -503,8 +503,7 @@ final class ChartMathTests: XCTestCase {
         let expectedDetail = ChartMath.formatDetailDate(timestamp)
         let expectedRange = ChartMath.formatRangeTitle(x: dates, range: 0...1, xFormat: .day, stepInterval: 86_400)
 
-        let lock = NSLock()
-        var failures: [String] = []
+        let failures = loomLocked([String]())
         DispatchQueue.concurrentPerform(iterations: 6) { worker in
             for i in 0..<25 {
                 let ticks = ChartMath.verticalTicks(scale: scale, displayedRange: scale.range).map(\.label)
@@ -514,12 +513,11 @@ final class ChartMathTests: XCTestCase {
                 let detail = ChartMath.formatDetailDate(timestamp)
                 let range = ChartMath.formatRangeTitle(x: dates, range: 0...1, xFormat: .day, stepInterval: 86_400)
                 if ticks != expectedTicks || ton != expectedTon || xDay != expectedXDay || xHour != expectedXHour || detail != expectedDetail || range != expectedRange {
-                    lock.lock()
-                    failures.append("worker \(worker) iter \(i)")
-                    lock.unlock()
+                    failures.update { $0.append("worker \(worker) iter \(i)") }
                 }
             }
         }
-        XCTAssertTrue(failures.isEmpty, "Mismatches: \(failures.prefix(5))")
+        let results = failures.read { $0 }
+        XCTAssertTrue(results.isEmpty, "Mismatches: \(results.prefix(5))")
     }
 }

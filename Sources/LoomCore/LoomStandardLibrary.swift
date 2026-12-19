@@ -182,10 +182,9 @@ public enum LoomStandardLibrary {
     }
 
     static let minimumTickMs = 33.0
-    static var clockFactory: ((Double, Bool, @escaping () -> Bool) -> () -> Void)?
+    typealias SourceClock = (Double, Bool, @escaping () -> Bool) -> () -> Void
 
     static func clock(intervalMs: Double, aligned: Bool, fire: @escaping () -> Bool) -> () -> Void {
-        if let clockFactory { return clockFactory(intervalMs, aligned, fire) }
         let interval = max(minimumTickMs, intervalMs.isFinite ? intervalMs : 1000) / 1000
         let timer = DispatchSource.makeTimerSource(queue: .main)
         let first = aligned ? interval - Date().timeIntervalSince1970.truncatingRemainder(dividingBy: interval) : interval
@@ -532,7 +531,7 @@ public enum LoomStandardLibrary {
         }
     }
 
-    static func implement(_ l: LoomLibraries) {
+    static func implement(_ l: LoomLibraries, sourceClock: @escaping SourceClock = clock) {
         for f in p2d.functions + g3d.functions + audio.functions + scroll.functions + haptic.functions {
             let name = f.name
             switch f.kind {
@@ -549,7 +548,7 @@ public enum LoomStandardLibrary {
             var count = resume ? max(0, call.current.asInt ?? 0) : 0
             if !resume { emit(.int(0)) }
             guard running, limit == 0 || count < limit else { return {} }
-            return clock(intervalMs: args.first?.asDouble ?? 1000, aligned: false) {
+            return sourceClock(args.first?.asDouble ?? 1000, false) {
                 count += 1
                 emit(.int(count))
                 return limit == 0 || count < limit
@@ -570,7 +569,7 @@ public enum LoomStandardLibrary {
         l.implementSource("time.now") { args, _, emit in
             emit(.double(Date().timeIntervalSince1970))
             guard args.count < 2 || args[1].isTruthy else { return {} }
-            return clock(intervalMs: args.first?.asDouble ?? 1000, aligned: true) {
+            return sourceClock(args.first?.asDouble ?? 1000, true) {
                 emit(.double(Date().timeIntervalSince1970))
                 return true
             }

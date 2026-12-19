@@ -51,7 +51,11 @@ public enum Loom3D {
         }
     }()
 
-    public static var headless = false
+    private static let headlessMode = loomLocked(false)
+    public static var headless: Bool {
+        get { headlessMode.read { $0 } }
+        set { headlessMode.update { $0 = newValue } }
+    }
 
     public static var forceNoMetal: Bool {
         get { Metal3D.disabled }
@@ -323,28 +327,52 @@ public final class LoomScenePlugin: LoomViewPlugin {
     }
 
     static let releaseHiddenAfter: Double = 3
-    static var trimModelsAfter: Double = 10
-    private(set) static var liveScenes = 0
-    private static var trimModels: DispatchWorkItem?
+    private struct Activity {
+        var count = 0
+        var trimAfter = 10.0
+        var timer: DispatchSourceTimer?
+    }
+
+    private static let activity = loomLocked(Activity())
+    static var trimModelsAfter: Double {
+        get { activity.read { $0.trimAfter } }
+        set { activity.update { $0.trimAfter = newValue } }
+    }
+    static var liveScenes: Int { activity.read { $0.count } }
     private var countsAsLive = false
 
     private func enterLive() {
-        guard !countsAsLive else { return }
-        countsAsLive = true
-        Self.liveScenes += 1
-        Self.trimModels?.cancel()
-        Self.trimModels = nil
+        Self.activity.update { state in
+            guard !countsAsLive else { return }
+            countsAsLive = true
+            state.count += 1
+            state.timer?.cancel()
+            state.timer = nil
+        }
     }
 
     private func leaveLive() {
-        guard countsAsLive else { return }
-        countsAsLive = false
-        Self.liveScenes -= 1
-        guard Self.liveScenes == 0 else { return }
-        let work = DispatchWorkItem { if LoomScenePlugin.liveScenes == 0 { ModelLibrary.clearCache() } }
-        Self.trimModels = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.trimModelsAfter, execute: work)
+        Self.activity.update { state in
+            guard countsAsLive else { return }
+            countsAsLive = false
+            state.count -= 1
+            guard state.count == 0 else { return }
+            let timer = DispatchSource.makeTimerSource(queue: .main)
+            timer.schedule(deadline: .now() + state.trimAfter)
+            timer.setEventHandler { [weak timer] in
+                guard let timer else { return }
+                timer.cancel()
+                LoomScenePlugin.activity.update { current in
+                    guard current.timer === timer, current.count == 0 else { return }
+                    current.timer = nil
+                    ModelLibrary.clearCache()
+                }
+            }
+            state.timer = timer
+            timer.resume()
+        }
     }
+
     private var visibilityObservers: [NSObjectProtocol] = []
     private weak var observedWindow: NSWindow?
     private var pendingRelease: DispatchWorkItem?

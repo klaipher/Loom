@@ -41,7 +41,11 @@ public enum Loom2D {
     public static let maxTicksPerSecond: [LoomTrust: Double] = [.untrusted: 15, .user: 30, .app: 60]
     public static let minReadBackMs: [LoomTrust: Double] = [.untrusted: 100, .user: 16, .app: 0]
     public static let maxJointsPerWorld: [LoomTrust: Int] = [.untrusted: 100, .user: 1000, .app: 4000]
-    public static var forceLayerParticles = false
+    private static let layerParticles = loomLocked(false)
+    public static var forceLayerParticles: Bool {
+        get { layerParticles.read { $0 } }
+        set { layerParticles.update { $0 = newValue } }
+    }
 }
 
 public struct LoomPhysicsStats {

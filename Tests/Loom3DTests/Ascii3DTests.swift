@@ -10,6 +10,7 @@ import LoomCore
 import LoomGalleryDemos
 import LoomTools
 
+@MainActor
 final class Ascii3DTests: XCTestCase {
     override func setUp() {
         Loom3D.install()

@@ -5,6 +5,7 @@ import AppKit
 import LoomCompiler
 import LoomCore
 
+@MainActor
 final class GameTests: XCTestCase {
     override func setUp() {
         Loom2D.install()

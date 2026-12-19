@@ -8,6 +8,7 @@ import LoomModelPayload
 import LoomGLTF
 @testable import Loom3D
 
+@MainActor
 final class AnimationLayers3DTests: XCTestCase {
     override func setUp() {
         super.setUp()

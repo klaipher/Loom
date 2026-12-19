@@ -85,7 +85,7 @@ final class VMSafetyTests: XCTestCase {
         }
     }
 
-    private static let fuzzSites = [LoomFieldSite.make("a"), LoomFieldSite.make("b"), LoomFieldSite.make("x")]
+    private let fuzzSites = [LoomFieldSite.make("a"), LoomFieldSite.make("b"), LoomFieldSite.make("x")]
     private static let fuzzLiteral = LoomRecordLiteral(["a", "b"])
     private static let fuzzValues: [Value] = [.null, .bool(true), .int(3), .int(-2), .int(Int.max), .double(2.5), .double(.nan), .string("s"),
                                               .list([.int(1), .double(2), .record(["a": .int(1), "b": .double(2)])]),
@@ -93,7 +93,7 @@ final class VMSafetyTests: XCTestCase {
 
     private func randomInstr(_ rng: inout SystemRandomNumberGenerator) -> Instr {
         let n = Int32.random(in: -3...6, using: &rng)
-        let sites = VMSafetyTests.fuzzSites
+        let sites = self.fuzzSites
         let ops: [BinaryOp] = [.add, .sub, .mul, .div, .mod, .lt, .le, .gt, .ge, .eq, .ne, .and, .or, .coalesce]
         let builtins: [Builtin] = [.range, .count, .min, .max, .abs, .sqrt, .floor, .str, .sin, .pow, .atan2]
         let each: [EachOp] = [.map, .filter, .any, .all, .count, .sum, .reduce, .find, .findIndex, .minBy, .maxBy]

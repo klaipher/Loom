@@ -6,6 +6,7 @@ import LoomCore
 import LoomModelPayload
 import LoomUI
 
+@MainActor
 final class GlyphVariantLimitTests: XCTestCase {
     override func setUp() {
         super.setUp()

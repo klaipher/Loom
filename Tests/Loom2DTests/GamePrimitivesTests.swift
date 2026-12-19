@@ -5,6 +5,7 @@ import LoomUI
 import XCTest
 @testable import Loom2D
 
+@MainActor
 final class GamePrimitivesTests: XCTestCase {
     private func makeView(_ source: String) throws -> LoomView {
         Loom2D.install()

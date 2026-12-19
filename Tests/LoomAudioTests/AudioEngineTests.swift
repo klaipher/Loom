@@ -41,6 +41,7 @@ final class AudioEngineTests: XCTestCase {
         return b
     }
 
+    @MainActor
     func testDurationReadsHostPayloadOnceAndReusesDecodedClip() throws {
         final class Source: LoomAudioAssetSource {
             let audioAssetScope = UUID().uuidString
@@ -77,6 +78,7 @@ final class AudioEngineTests: XCTestCase {
         XCTAssertEqual(source.reads, 4)
     }
 
+    @MainActor
     func testAudioConfigurationFollowsViewChangesWithAndWithoutEmitters() throws {
         for withEmitter in [false, true] {
             let emitter = withEmitter ? ".sound(\"builtin:coin\", trigger: hits, spatial: false)" : ""

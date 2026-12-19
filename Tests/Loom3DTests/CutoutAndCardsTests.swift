@@ -7,6 +7,7 @@ import LoomCore
 import LoomModelPayload
 import LoomUI
 
+@MainActor
 final class CutoutAndCardsTests: XCTestCase {
     override func setUp() {
         super.setUp()

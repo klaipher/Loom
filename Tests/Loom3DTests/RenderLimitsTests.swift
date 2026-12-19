@@ -8,6 +8,7 @@ import LoomCompiler
 import LoomCore
 import LoomModelPayload
 
+@MainActor
 final class RenderLimitsTests: XCTestCase {
     static let artifacts = ProcessInfo.processInfo.environment["LOOM_RENDER_ARTIFACTS"].map { URL(fileURLWithPath: $0) }
 

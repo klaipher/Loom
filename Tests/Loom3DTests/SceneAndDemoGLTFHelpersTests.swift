@@ -6,6 +6,7 @@ import LoomGLTF
 import LoomUI
 @testable import Loom3D
 
+@MainActor
 final class SceneAndDemoGLTFHelpersTests: XCTestCase {
     override func setUp() {
         super.setUp()

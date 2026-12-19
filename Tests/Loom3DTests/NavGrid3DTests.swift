@@ -7,6 +7,7 @@ import LoomCompiler
 import LoomCore
 import LoomGame
 
+@MainActor
 final class NavGrid3DTests: XCTestCase {
     override func setUp() {
         Loom3D.install()

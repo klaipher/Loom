@@ -7,6 +7,7 @@ import LoomCompiler
 import LoomCore
 import LoomUI
 
+@MainActor
 final class DrawableRelayTests: XCTestCase {
     override func setUp() {
         super.setUp()

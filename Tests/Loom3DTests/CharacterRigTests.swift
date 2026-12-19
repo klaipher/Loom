@@ -7,6 +7,7 @@ import simd
 import LoomCompiler
 import LoomCore
 
+@MainActor
 final class CharacterRigTests: XCTestCase {
     override func setUp() {
         Loom3D.install()

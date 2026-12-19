@@ -5,6 +5,7 @@ import LoomCompiler
 import LoomCore
 @testable import LoomUI
 
+@MainActor
 final class LettersTests: XCTestCase {
     override func setUp() {
         Loom2D.install()

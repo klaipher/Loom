@@ -5,6 +5,7 @@ import LoomCompiler
 import LoomCore
 import LoomUI
 
+@MainActor
 final class ContinuousPhysicsTests: XCTestCase {
     override func setUp() {
         Loom2D.install()

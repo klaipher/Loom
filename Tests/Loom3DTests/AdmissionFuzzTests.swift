@@ -47,6 +47,7 @@ struct Scene3DFuzzRandom {
     }
 }
 
+@MainActor
 final class Scene3DAdmissionFuzzTests: XCTestCase {
     override func setUp() {
         Loom3D.install()

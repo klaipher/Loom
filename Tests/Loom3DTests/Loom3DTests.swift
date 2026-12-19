@@ -6,6 +6,7 @@ import simd
 import LoomCompiler
 import LoomCore
 
+@MainActor
 final class Loom3DTests: XCTestCase {
     override func setUp() {
         Loom3D.install()
@@ -209,6 +210,8 @@ final class Loom3DTests: XCTestCase {
         state active = false
         state visible = true
         state x = 0
+        state nearest = nil
+        on query(position) { nearest = g3d.navNearest(position, 2, 0) }
         Scene3D(shadows: false) {
             if visible {
                 Mesh(.box).size([2, 1, 2]).position([x, -0.5, 0]).navmesh(active)
@@ -217,8 +220,10 @@ final class Loom3DTests: XCTestCase {
         }.frame(width: 320, height: 240)
         """)
         XCTAssertNotNil(v.plugin(LoomScenePlugin.self))
-        let nearest = try XCTUnwrap(LoomStandardLibrary.scopedPluginQueries["g3d.navNearest"])
-        func query(_ x: Int) -> Value { nearest([.int(x), .int(2), .int(0)], v) }
+        func query(_ x: Int) -> Value {
+            XCTAssertTrue(v.runtime.handle("query", [.int(x)]))
+            return v.runtime.value(of: "nearest") ?? .null
+        }
         XCTAssertEqual(query(0), .null)
 
         v.runtime.set("active", .bool(true))

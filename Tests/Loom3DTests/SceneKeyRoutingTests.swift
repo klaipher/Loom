@@ -5,6 +5,7 @@ import LoomCompiler
 import LoomCore
 import LoomUI
 
+@MainActor
 final class SceneKeyRoutingTests: XCTestCase {
     override func setUp() {
         Loom3D.install()

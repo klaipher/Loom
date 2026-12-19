@@ -20,7 +20,8 @@ public final class LoomLetters {
     private let align: Align
 
     #if DEBUG
-    static var live = 0
+    private static let liveCount = loomLocked(0)
+    static var live: Int { liveCount.read { $0 } }
     #endif
 
     public func setTransform(_ i: Int, _ t: CATransform3D) {
@@ -48,7 +49,7 @@ public final class LoomLetters {
 
     deinit {
         #if DEBUG
-        LoomLetters.live -= 1
+        LoomLetters.liveCount.update { $0 -= 1 }
         #endif
     }
 
@@ -97,7 +98,7 @@ public final class LoomLetters {
         self.inset = inset
         self.align = align
         #if DEBUG
-        LoomLetters.live += 1
+        LoomLetters.liveCount.update { $0 += 1 }
         #endif
     }
 }

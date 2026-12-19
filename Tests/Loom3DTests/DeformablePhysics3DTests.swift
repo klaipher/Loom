@@ -9,6 +9,7 @@ import XCTest
 @testable import Loom3D
 import LoomGalleryDemos
 
+@MainActor
 final class DeformablePhysics3DTests: XCTestCase {
     override func setUp() {
         Loom3D.install()

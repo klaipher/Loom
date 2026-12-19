@@ -8,6 +8,7 @@ import LoomUI
 import LoomModelPayload
 @testable import Loom3D
 
+@MainActor
 final class Model3DTests: XCTestCase {
 
     override func setUp() {

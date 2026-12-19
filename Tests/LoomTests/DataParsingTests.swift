@@ -129,12 +129,9 @@ final class DataParsingTests: XCTestCase {
         let expectedNYRange = LoomDate.dayRange(expectedDate, in: ny)
         let expectedTokyoRange = LoomDate.dayRange(expectedDate, in: tokyo)
         let group = DispatchGroup()
-        let lock = NSLock()
-        var failures: [String] = []
-        func fail(_ message: String) {
-            lock.lock()
-            failures.append(message)
-            lock.unlock()
+        let failures = loomLocked([String]())
+        @Sendable func fail(_ message: String) {
+            failures.update { $0.append(message) }
         }
         for worker in 0..<6 {
             group.enter()
@@ -157,7 +154,7 @@ final class DataParsingTests: XCTestCase {
             }
         }
         XCTAssertEqual(group.wait(timeout: .now() + 10), .success)
-        XCTAssertEqual(failures, [])
+        XCTAssertEqual(failures.read { $0 }, [])
     }
 
     func testJSONSchemaMatching() {

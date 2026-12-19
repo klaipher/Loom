@@ -7,6 +7,7 @@ import Loom3DPhysics
 import LoomCompiler
 import LoomCore
 
+@MainActor
 final class Physics3DFlowTests: XCTestCase {
     override func setUp() {
         Loom3D.install()
@@ -283,6 +284,7 @@ final class Physics3DFlowTests: XCTestCase {
     }
 }
 
+@MainActor
 final class Scene3DPhysicsLeakTests: XCTestCase {
     func testPhysicsWorldIsFreedWithTheView() throws {
         Loom3D.install()

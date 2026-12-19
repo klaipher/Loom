@@ -6,6 +6,7 @@ import LoomCompiler
 import LoomCore
 import LoomUI
 
+@MainActor
 final class Particles3DTests: XCTestCase {
     override func setUp() {
         super.setUp()

@@ -9,6 +9,7 @@ import XCTest
 @testable import Loom2D
 import LoomGalleryDemos
 
+@MainActor
 final class DeformablePhysicsTests: XCTestCase {
     private func makeView(_ source: String) throws -> LoomView {
         let doc = try LoomCompiler.compile(source)

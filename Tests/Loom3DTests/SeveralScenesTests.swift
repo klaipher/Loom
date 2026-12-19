@@ -7,6 +7,7 @@ import simd
 import LoomCompiler
 import LoomCore
 
+@MainActor
 final class SeveralScenesTests: XCTestCase {
     override func setUp() {
         super.setUp()

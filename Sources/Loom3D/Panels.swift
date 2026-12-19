@@ -187,7 +187,11 @@ final class PanelTexture {
 
 extension LoomScenePlugin {
     static let panelAnimationSeconds = 0.45
-    static var panelRasterBudget: CFTimeInterval = 0.004
+    private static let rasterBudget = loomLocked(0.004)
+    static var panelRasterBudget: CFTimeInterval {
+        get { rasterBudget.read { $0 } }
+        set { rasterBudget.update { $0 = newValue } }
+    }
     static let panelTextureCap: [LoomTrust: Int] = [.untrusted: 8 << 20, .user: 32 << 20, .app: 64 << 20]
     static let hiddenPanel = CATransform3DMakeScale(0, 0, 1)
 

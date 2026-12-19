@@ -69,6 +69,7 @@ struct P2FuzzRandom: RandomNumberGenerator {
     }
 }
 
+@MainActor
 final class Physics2DAdmissionFuzzTests: XCTestCase {
     static let worlds = 2500
     static let operations = 160

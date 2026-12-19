@@ -95,10 +95,10 @@ final class AssetArchiveTests: XCTestCase {
         listener.resume()
         defer { listener.invalidate() }
         let endpoint = listener.endpoint
-        let client = LoomAssetClient { NSXPCConnection(listenerEndpoint: endpoint) }
         let finished = expectation(description: "The client decodes the reply on its worker")
         DispatchQueue.global().async {
             defer { finished.fulfill() }
+            let client = LoomAssetClient { NSXPCConnection(listenerEndpoint: endpoint) }
             do {
                 let decoded = try client.files(fixture, operation: .archive)
                 XCTAssertEqual(decoded, expected)
@@ -128,11 +128,11 @@ final class AssetArchiveTests: XCTestCase {
             listener.resume()
             defer { listener.invalidate() }
             let endpoint = listener.endpoint
-            let client = LoomAssetClient { NSXPCConnection(listenerEndpoint: endpoint) }
             let archive = self.archive
             let finished = expectation(description: "The client rejects the file record")
             DispatchQueue.global().async {
                 defer { finished.fulfill() }
+                let client = LoomAssetClient { NSXPCConnection(listenerEndpoint: endpoint) }
                 do {
                     _ = try client.files(archive, operation: .archive)
                     XCTFail("Expected the client to reject an unvalidated file record")
@@ -154,6 +154,7 @@ final class AssetArchiveTests: XCTestCase {
         let finished = expectation(description: "The client reports missing service")
         DispatchQueue.global().async {
             defer { finished.fulfill() }
+            let client = LoomAssetClient { nil }
             do {
                 _ = try client.files(fixture, operation: .archive)
                 XCTFail("Missing connection should fail")

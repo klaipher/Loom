@@ -6,6 +6,7 @@ import simd
 import LoomCompiler
 import LoomCore
 
+@MainActor
 final class SceneVisibilityAndPanelTests: XCTestCase {
     override func setUp() {
         Loom3D.install()

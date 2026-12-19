@@ -8,6 +8,7 @@ import LoomCore
 import LoomTools
 import LoomGalleryDemos
 
+@MainActor
 final class FlightModuleTests: XCTestCase {
     override func setUp() {
         Loom3D.install()
@@ -133,6 +134,7 @@ final class FlightModuleTests: XCTestCase {
     }
 }
 
+@MainActor
 final class FlightGalleryTests: XCTestCase {
     func testFlightPageDeliversTheLetter() throws {
         Loom3D.install()

@@ -236,7 +236,7 @@ public struct ChartBarBucket: Equatable {
     }
 }
 
-public struct ChartVerticalScale: Equatable {
+public struct ChartVerticalScale: Equatable, Sendable {
     var start = 0.0
     var step = 1.0
     var count = 0

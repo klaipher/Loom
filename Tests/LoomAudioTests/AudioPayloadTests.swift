@@ -122,7 +122,7 @@ final class AudioPayloadTests: XCTestCase {
             ("builtin:music1", [0.05341665, 0.05131409, 0.09840129, 0.04079590, 0.01383862, 0.01318817, 0.02085208]),
             ("builtin:music2", [0.03862915, 0.04373150, 0.01191466, 0.04079590, 0.01195571, 0.01318817, 0.02106835]),
         ]
-        for (index, track) in tracks.enumerated() {
+        for track in tracks {
             let (name, expected) = track
             let clip = try XCTUnwrap(LoomAudioSynth.make(name))
             XCTAssertEqual(clip.channels, 2)

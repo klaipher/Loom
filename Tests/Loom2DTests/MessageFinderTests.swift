@@ -7,6 +7,7 @@ import XCTest
 @testable import LoomUI
 import LoomGalleryDemos
 
+@MainActor
 final class MessageFinderTests: XCTestCase {
     private let messages = LoomHostProfile.current.tooling.galleryMessages.name
 

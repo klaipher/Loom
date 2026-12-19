@@ -8,6 +8,7 @@ import LoomCore
 import LoomTools
 import LoomGalleryDemos
 
+@MainActor
 final class Vehicle3DTests: XCTestCase {
     override func setUp() {
         Loom3D.install()

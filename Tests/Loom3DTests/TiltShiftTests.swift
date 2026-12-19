@@ -6,6 +6,7 @@ import LoomCompiler
 import LoomCore
 import LoomUI
 
+@MainActor
 final class TiltShiftTests: XCTestCase {
     override func setUp() {
         super.setUp()
@@ -72,6 +73,7 @@ final class TiltShiftTests: XCTestCase {
     }
     """
 
+    @MainActor
     private struct ShiftScene {
         let view: LoomView
         let plugin: LoomScenePlugin

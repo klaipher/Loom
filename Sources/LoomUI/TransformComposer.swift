@@ -16,7 +16,7 @@ final class LoomTransformComposer {
     private var tweens: [ObjectIdentifier: Tween] = [:]
     private var lastLocal: [ObjectIdentifier: CATransform3D] = [:]
     private var stopFrames: (() -> Void)?
-    static var now: () -> Double = { CACurrentMediaTime() }
+    var now: () -> Double = { CACurrentMediaTime() }
 
     init(view: LoomView, transformers: [LoomViewPlugin], hitters: [LoomViewPlugin]) {
         self.view = view
@@ -50,7 +50,7 @@ final class LoomTransformComposer {
     }
 
     private func local(_ e: Element, _ s: ElementStyle, owns: Bool) -> CATransform3D {
-        if !tweens.isEmpty, let t = tweens[ObjectIdentifier(e)] { return value(t, at: LoomTransformComposer.now()) }
+        if !tweens.isEmpty, let t = tweens[ObjectIdentifier(e)] { return value(t, at: self.now()) }
         return Renderer.localTransform(e, s, pose: !owns) ?? CATransform3DIdentity
     }
 
@@ -63,7 +63,7 @@ final class LoomTransformComposer {
             return CATransform3DIsIdentity(target) ? c : CATransform3DConcat(target, c)
         }
         let target = Renderer.localTransform(e, s, pose: !(contributed?.1 ?? (s.body != .null))) ?? CATransform3DIdentity
-        let now = LoomTransformComposer.now()
+        let now = self.now()
         if contributed != nil, let curve, curve.duration + curve.delay > 0, let last = lastLocal[id], !CATransform3DEqualToTransform(last, target) {
             let from = tweens[id].map { value($0, at: now) } ?? last
             tweens[id] = Tween(from: from, to: target, start: now, curve: curve, element: e)
@@ -116,7 +116,7 @@ final class LoomTransformComposer {
     }
 
     func frame() {
-        let now = LoomTransformComposer.now()
+        let now = self.now()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         var done: [ObjectIdentifier] = []

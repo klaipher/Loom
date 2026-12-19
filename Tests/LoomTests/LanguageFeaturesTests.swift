@@ -213,8 +213,6 @@ final class LanguageFeaturesTests: XCTestCase {
 
     func testAfterDebounceAndCancelledInterval() throws {
         let timers = ManualTimers()
-        LoomActionTimers.scheduleFactory = timers.schedule
-        defer { LoomActionTimers.scheduleFactory = nil }
         let document = try compile("""
         state count = 0
         on start {
@@ -227,6 +225,7 @@ final class LanguageFeaturesTests: XCTestCase {
         Text(count)
         """)
         let runtime = LoomRuntime(document: document)
+        runtime.actionTimerClock = timers.schedule
         XCTAssertTrue(runtime.handle("start"))
         timers.fireAll()
         XCTAssertEqual(runtime.value(of: "count"), .int(11))
@@ -563,8 +562,6 @@ final class LanguageFeaturesTests: XCTestCase {
 
     func testTimersCaptureLocalsAndCancelWhenRuntimeIsReplaced() throws {
         let timers = ManualTimers()
-        LoomActionTimers.scheduleFactory = timers.schedule
-        defer { LoomActionTimers.scheduleFactory = nil }
         let document = try compile("""
         state count = 0
         on schedule(amount) {
@@ -576,6 +573,7 @@ final class LanguageFeaturesTests: XCTestCase {
         Text(count)
         """)
         let runtime = LoomRuntime(document: document, trust: .user)
+        runtime.actionTimerClock = timers.schedule
         XCTAssertTrue(runtime.handle("schedule", [4]))
         XCTAssertTrue(runtime.handle("schedule", [5]))
         timers.fireAll(maxDelay: 0.5)
@@ -590,11 +588,10 @@ final class LanguageFeaturesTests: XCTestCase {
 
     func testUserTimerLimitsAndRuntimeLifetime() throws {
         let timers = ManualTimers()
-        LoomActionTimers.scheduleFactory = timers.schedule
-        defer { LoomActionTimers.scheduleFactory = nil }
         let schedules = Array(repeating: "after(0.03) { count += 1 }", count: 33).joined(separator: "\n")
         let document = try compile("state count = 0\non start { \(schedules) }\nText(count)")
         var runtime: LoomRuntime? = LoomRuntime(document: document, trust: .user)
+        runtime?.actionTimerClock = timers.schedule
         XCTAssertTrue(runtime?.handle("start") == true)
         timers.fireAll()
         XCTAssertEqual(runtime?.value(of: "count"), 32)
@@ -606,8 +603,6 @@ final class LanguageFeaturesTests: XCTestCase {
 
     func testRejectedDebouncePreservesPendingWorkAndReturnsNil() throws {
         let timers = ManualTimers()
-        LoomActionTimers.scheduleFactory = timers.schedule
-        defer { LoomActionTimers.scheduleFactory = nil }
         let document = try compile("""
         state result = ""
         state rejected = "previous handle"
@@ -618,6 +613,7 @@ final class LanguageFeaturesTests: XCTestCase {
         Text(result)
         """)
         let runtime = LoomRuntime(document: document, trust: .user)
+        runtime.actionTimerClock = timers.schedule
         runtime.handle("schedule")
         XCTAssertEqual(runtime.lastActionError, "timer limit")
         XCTAssertEqual(runtime.value(of: "rejected"), "previous handle")

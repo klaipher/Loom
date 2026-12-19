@@ -6,6 +6,7 @@ import LoomCore
 @testable import LoomUI
 @testable import Loom3D
 
+@MainActor
 final class TerrainSceneTests: XCTestCase {
     override func setUp() {
         Loom3D.install()

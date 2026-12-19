@@ -7,6 +7,7 @@ import simd
 import LoomCompiler
 import LoomCore
 
+@MainActor
 final class ComposeTests: XCTestCase {
     override func setUp() {
         Loom3D.install()
@@ -163,8 +164,6 @@ final class ComposeTests: XCTestCase {
     }
 
     func testBodiesTweenTheirOwnScaleWhileTheyFly() throws {
-        LoomTransformComposer.now = { 0 }
-        defer { LoomTransformComposer.now = { CACurrentMediaTime() } }
         let v = try view("""
         state big = false
         Physics(gravity: [0, 0]) {
@@ -174,20 +173,22 @@ final class ComposeTests: XCTestCase {
         let p = try XCTUnwrap(v.plugin(LoomPhysicsPlugin.self))
         let box = try XCTUnwrap(v.element(withId: "box"))
         let layer = try XCTUnwrap(box.renderObject as? CALayer)
+        let composer = try XCTUnwrap(v.composer)
+        composer.now = { 0 }
         p.perform("p2d.velocity", [.string("box"), .double(50), .double(0)])
         for _ in 0..<30 { p.tick(1 / 60) }
         let before = layer.transform
         XCTAssertEqual(hypot(before.m11, before.m12), 1, accuracy: 1e-3)
         v.runtime.set("big", .bool(true))
         v.updateNow()
-        LoomTransformComposer.now = { 0.5 }
+        composer.now = { 0.5 }
         p.tick(1 / 60)
         let mid = layer.transform
         let midScale = hypot(mid.m11, mid.m12)
         XCTAssertGreaterThan(midScale, 1.2, "the scale tweens")
         XCTAssertLessThan(midScale, 1.9)
         XCTAssertEqual(atan2(mid.m12, mid.m11) * 180 / .pi, atan2(before.m12, before.m11) * 180 / .pi, accuracy: 3, "the body keeps its own angle")
-        LoomTransformComposer.now = { 2 }
+        composer.now = { 2 }
         p.tick(1 / 60)
         let end = layer.transform
         XCTAssertEqual(hypot(end.m11, end.m12), 2, accuracy: 1e-3)
@@ -197,7 +198,7 @@ final class ComposeTests: XCTestCase {
     }
 
     func testNativeControlsInAPanelSitOnTheProjectedPanel() throws {
-        final class Stub: LoomNativeControl {
+        @MainActor final class Stub: @MainActor LoomNativeControl {
             let view = NSView()
             func update(_ element: Element, theme: LoomTheme, animated: Bool) {}
         }

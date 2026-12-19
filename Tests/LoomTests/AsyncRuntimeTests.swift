@@ -104,12 +104,6 @@ final class AsyncRuntimeTests: XCTestCase {
             init(fire: @escaping () -> Void) { self.fire = fire }
         }
         var entries: [Entry] = []
-        LoomActionTimers.scheduleFactory = { _, _, fire in
-            let entry = Entry(fire: fire)
-            entries.append(entry)
-            return { entry.cancelled = true }
-        }
-        defer { LoomActionTimers.scheduleFactory = nil }
         var pending: LoomCall?
         let libs = makeLibraries(onFetch: { _, call in pending = call })
         let doc = try LoomCompiler.compile("""
@@ -129,6 +123,11 @@ final class AsyncRuntimeTests: XCTestCase {
         Text("ok")
         """, libraries: libs)
         let rt = LoomRuntime(document: try Document(data: doc.encoded()), libraries: libs, trust: .app)
+        rt.actionTimerClock = { _, _, fire in
+            let entry = Entry(fire: fire)
+            entries.append(entry)
+            return { entry.cancelled = true }
+        }
         XCTAssertTrue(rt.handle("go"))
         try XCTUnwrap(pending).reply(.int(5))
         spin(5) { entries.count >= 2 }

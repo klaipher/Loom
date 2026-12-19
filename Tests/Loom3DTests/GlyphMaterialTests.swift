@@ -8,6 +8,7 @@ import LoomCompiler
 import LoomCore
 import LoomUI
 
+@MainActor
 final class GlyphMaterialTests: XCTestCase {
     override func setUp() {
         super.setUp()

@@ -70,16 +70,14 @@ final class RecordTests: XCTestCase {
         let site = LoomFieldSite.make("name")
         let shapes = [LoomRecord(["name": "p", "id": 1]), LoomRecord(["name": "q", "title": "t", "id": 2]), LoomRecord(["id": 3]), LoomRecord(["a": 0, "name": "r"])]
         let expected: [Value] = ["p", "q", .null, "r"]
-        let wrong = UnsafeMutablePointer<Int>.allocate(capacity: 8)
-        wrong.initialize(repeating: 0, count: 8)
-        defer { wrong.deallocate() }
+        let wrong = loomLocked(0)
         DispatchQueue.concurrentPerform(iterations: 8) { t in
             for i in 0..<20_000 {
                 let k = (i + t) & 3
-                if site.read(shapes[k]) != expected[k] { wrong[t] += 1 }
+                if site.read(shapes[k]) != expected[k] { wrong.update { $0 += 1 } }
             }
         }
-        XCTAssertEqual((0..<8).reduce(0) { $0 + wrong[$1] }, 0)
+        XCTAssertEqual(wrong.read { $0 }, 0)
     }
 
     func testSlotsByNameInLargeAndSmallDocuments() throws {

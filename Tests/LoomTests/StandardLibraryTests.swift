@@ -4,7 +4,7 @@ import XCTest
 @testable import LoomCore
 
 final class StandardLibraryTests: XCTestCase {
-    private final class FixedEnvironment: LoomEnvironment {
+    private final class FixedEnvironment: LoomEnvironment, Sendable {
         let loomLocale: Locale
         let loomTimeZone: TimeZone
 
@@ -193,27 +193,32 @@ final class StandardLibraryTests: XCTestCase {
             _ = rt.handle("run")
             return rt.value(of: "out") ?? .null
         }
+        let bytes = doc.encoded()
         let group = DispatchGroup()
-        let lock = NSLock()
-        var mismatches = 0
+        let mismatches = loomLocked(0)
         for worker in 0 ..< 6 {
             group.enter()
             DispatchQueue.global(qos: .userInitiated).async {
                 defer { group.leave() }
+                let doc: Document
+                do {
+                    doc = try Document(data: bytes)
+                } catch {
+                    XCTFail("Worker could not decode the compiled document: \(error)")
+                    return
+                }
                 for iteration in 0 ..< 40 {
                     let index = (worker + iteration) % envs.count
                     let rt = LoomRuntime(document: doc, environment: envs[index])
                     _ = rt.handle("run")
                     let actual = rt.value(of: "out") ?? .null
                     if actual != expected[index] {
-                        lock.lock()
-                        mismatches += 1
-                        lock.unlock()
+                        mismatches.update { $0 += 1 }
                     }
                 }
             }
         }
         XCTAssertEqual(group.wait(timeout: .now() + 30), .success)
-        XCTAssertEqual(mismatches, 0)
+        XCTAssertEqual(mismatches.read { $0 }, 0)
     }
 }
