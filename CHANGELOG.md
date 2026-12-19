@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Keep UI input callbacks on the main actor (dd792d5), make geometry measurements
+  independent of views (98d5321), and preserve synchronous fixture compatibility
+  (a277027).
 - Keep common palette data immutable and UI-owned work on its actor. Use a
   synchronized reader for active versions and isolate the record shape pool
   (0d0ed51, 99666b8, 58aa882, 3360bbd).

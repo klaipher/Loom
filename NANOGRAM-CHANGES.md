@@ -1,5 +1,11 @@
 # Fork changes
 
+## Invocation boundaries
+
+- View plugin input callbacks run on the main actor. Installing plugins and
+  measuring content still support non-UI contexts. Keep the synchronous fixture
+  entry point compatible while migrating the caller graph.
+
 ## Renderer ownership and testing
 
 - Handoffs last for the owning renderer's transaction. Use the nested-render
