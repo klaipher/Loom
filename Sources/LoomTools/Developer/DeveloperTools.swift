@@ -93,7 +93,6 @@ public final class LoomDeveloperTools {
         return local
     }
 
-    @MainActor
     public func test(fixture file: URL, document: Document, registry: LoomLibraries, trust: LoomTrust = .app,
                      invoke: (name: String, arguments: [Value])? = nil, filter: String? = nil) throws -> LoomTestReport {
         let source = try String(contentsOf: file, encoding: .utf8)
@@ -115,7 +114,6 @@ public final class LoomDeveloperTools {
         return LoomTestReport(tests: results)
     }
 
-    @MainActor
     private func run(_ cases: [LoomFixtureBlock], file: String, selected: String?, scenarios: LoomScenarioFile,
                      session make: (LoomScenario) throws -> LoomDeveloperSession) -> [LoomTestReport.Result] {
         var results: [LoomTestReport.Result] = []
@@ -310,7 +308,6 @@ struct FixtureArgs {
     }
 }
 
-@MainActor
 final class LoomDeveloperSession {
     let view: LoomView
     let mocks: LoomMockSession

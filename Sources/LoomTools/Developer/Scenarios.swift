@@ -242,7 +242,6 @@ extension Value {
     }
 }
 
-@MainActor
 final class LoomMockSession {
     struct Call {
         let name: String
@@ -251,7 +250,7 @@ final class LoomMockSession {
 
     private struct Delivery {
         let due: Double
-        let run: @MainActor @Sendable () -> Void
+        let run: () -> Void
         var timer: TimerHandle? = nil
     }
 
@@ -384,7 +383,7 @@ final class LoomMockSession {
         return delay
     }
 
-    private func schedule(_ delay: Double, _ work: @escaping @MainActor @Sendable () -> Void) {
+    private func schedule(_ delay: Double, _ work: @escaping () -> Void) {
         if automatic {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay / 1000, execute: work)
         } else {
@@ -403,7 +402,7 @@ final class LoomMockSession {
     }
 
     private func armTimer(_ handle: TimerHandle, interval: Double, repeats: Bool, fire: @escaping () -> Void) {
-        let run: @MainActor @Sendable () -> Void = { [weak self] in
+        let run: () -> Void = { [weak self] in
             guard !handle.cancelled else { return }
             if repeats { self?.armTimer(handle, interval: interval, repeats: true, fire: fire) }
             fire()
