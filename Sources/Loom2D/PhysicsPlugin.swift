@@ -1246,7 +1246,7 @@ public final class LoomPhysicsPlugin: LoomViewPlugin {
 
     // MARK: input
 
-    func local(_ p: CGPoint, _ view: LoomView) -> CGPoint? {
+    @MainActor func local(_ p: CGPoint, _ view: LoomView) -> CGPoint? {
         guard let c = container, let l = c.renderObject as? CALayer else { return nil }
         let q = l.convert(p, from: view.contentLayer)
         guard l.bounds.contains(q) else { return nil }
@@ -1279,7 +1279,7 @@ public final class LoomPhysicsPlugin: LoomViewPlugin {
         return mouseUpHere(view, at: p)
     }
 
-    func mouseDownHere(_ view: LoomView, at p: CGPoint, event: NSEvent) -> Bool {
+    @MainActor func mouseDownHere(_ view: LoomView, at p: CGPoint, event: NSEvent) -> Bool {
         guard let q = local(p, view) else { return false }
         if handlers.contains("key") || handlers.contains("keyUp") || drivesKeys, view.window?.firstResponder !== view { view.window?.makeFirstResponder(view) }
         let wp = V2(Float(q.x), Float(q.y)) / config.scale
@@ -1327,7 +1327,7 @@ public final class LoomPhysicsPlugin: LoomViewPlugin {
         return false
     }
 
-    func mouseDraggedHere(_ view: LoomView, at p: CGPoint) -> Bool {
+    @MainActor func mouseDraggedHere(_ view: LoomView, at p: CGPoint) -> Bool {
         guard let press = pressed else { return false }
         guard let c = container, let l = c.renderObject as? CALayer else { return true }
         let q = contentPoint(l.convert(p, from: view.contentLayer))
@@ -1345,7 +1345,7 @@ public final class LoomPhysicsPlugin: LoomViewPlugin {
         return true
     }
 
-    func mouseUpHere(_ view: LoomView, at p: CGPoint) -> Bool {
+    @MainActor func mouseUpHere(_ view: LoomView, at p: CGPoint) -> Bool {
         guard let press = pressed else { return false }
         pressed = nil
         pointerActions &+= 1

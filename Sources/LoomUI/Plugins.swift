@@ -4,16 +4,16 @@ import LoomCore
 public protocol LoomViewPlugin: AnyObject {
     func didRender(_ view: LoomView)
     func transform(for element: Element) -> CATransform3D?
-    func mouseDown(_ view: LoomView, at point: CGPoint, event: NSEvent) -> Bool
-    func mouseDragged(_ view: LoomView, at point: CGPoint) -> Bool
-    func mouseUp(_ view: LoomView, at point: CGPoint) -> Bool
+    @MainActor func mouseDown(_ view: LoomView, at point: CGPoint, event: NSEvent) -> Bool
+    @MainActor func mouseDragged(_ view: LoomView, at point: CGPoint) -> Bool
+    @MainActor func mouseUp(_ view: LoomView, at point: CGPoint) -> Bool
     func scrollWheel(_ view: LoomView, at point: CGPoint, event: NSEvent) -> Bool
-    func mouseMoved(_ view: LoomView, at point: CGPoint?)
+    @MainActor func mouseMoved(_ view: LoomView, at point: CGPoint?)
     func detach(_ view: LoomView)
     func windowChanged(_ view: LoomView)
-    func keyDown(_ view: LoomView, event: NSEvent) -> Bool
-    func keyUp(_ view: LoomView, event: NSEvent) -> Bool
-    func didScroll(_ view: LoomView, _ scroll: Element)
+    @MainActor func keyDown(_ view: LoomView, event: NSEvent) -> Bool
+    @MainActor func keyUp(_ view: LoomView, event: NSEvent) -> Bool
+    @MainActor func didScroll(_ view: LoomView, _ scroll: Element)
     func hitTransform(for element: Element) -> CATransform3D?
     func contentTransform(for element: Element) -> CGAffineTransform?
     var needs: LoomPluginNeeds { get }

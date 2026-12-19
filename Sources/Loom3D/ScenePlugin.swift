@@ -1371,7 +1371,7 @@ public final class LoomScenePlugin: LoomViewPlugin {
         return target.press(view, at: p, event: event)
     }
 
-    func press(_ view: LoomView, at p: CGPoint, event: NSEvent) -> Bool {
+    @MainActor func press(_ view: LoomView, at p: CGPoint, event: NSEvent) -> Bool {
         noteInteraction()
         pendingTap = nil
         if usesPanels, panelTarget(view, at: p) != nil { return false }
@@ -1391,7 +1391,7 @@ public final class LoomScenePlugin: LoomViewPlugin {
         return true
     }
 
-    func tap(_ view: LoomView, at p: CGPoint) {
+    @MainActor func tap(_ view: LoomView, at p: CGPoint) {
         guard let q = local(p, view), let (o, d) = ray(q) else { return }
         if let hit = scene.pick(origin: o, direction: d) {
             _ = view.handle("tap3d", [.string(hit.id), r3(hit.point.x), r3(hit.point.y), r3(hit.point.z)])
@@ -1443,7 +1443,7 @@ public final class LoomScenePlugin: LoomViewPlugin {
         (pressedScene ?? self).drag(view, at: point)
     }
 
-    func drag(_ view: LoomView, at point: CGPoint) -> Bool {
+    @MainActor func drag(_ view: LoomView, at point: CGPoint) -> Bool {
         noteInteraction()
         if let press = pendingTap {
             let travel = max(press.travel, hypot(point.x - press.point.x, point.y - press.point.y))
@@ -1460,7 +1460,7 @@ public final class LoomScenePlugin: LoomViewPlugin {
         return target.release(view, at: point)
     }
 
-    func release(_ view: LoomView, at point: CGPoint) -> Bool {
+    @MainActor func release(_ view: LoomView, at point: CGPoint) -> Bool {
         noteInteraction()
         if pressing {
             pressing = false
