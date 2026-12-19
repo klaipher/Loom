@@ -382,6 +382,7 @@ public enum LoomMenuLayout {
         return view.layoutEngine.size(view.runtime.root, CGSize(width: CGFloat.infinity, height: CGFloat.infinity))
     }
 
+    @MainActor
     public static func measure(_ view: LoomView, maxHeight: CGFloat, screenHeight: CGFloat) -> CGSize {
         let natural = naturalSize(view)
         let limit = min(maxHeight, screenHeight - 200)
@@ -540,7 +541,7 @@ final class LoomMenuWindow: NSPanel {
             context.duration = LoomMenuPanel.fadeDuration
             animator().alphaValue = 0
         }, completionHandler: {
-            self.finishDismissal()
+            DispatchQueue.main.async { self.finishDismissal() }
         })
     }
 
@@ -577,14 +578,16 @@ final class LoomMenuRoot: NSView {
         return view
     }
 
-    func dismiss(completion: @escaping () -> Void) {
+    func dismiss(completion: @escaping @MainActor @Sendable () -> Void) {
         isDismissed = true
         NSAnimationContext.runAnimationGroup({ context in
             context.duration = LoomMenuPanel.fadeDuration
             animator().alphaValue = 0
         }, completionHandler: {
-            self.removeFromSuperview()
-            completion()
+            DispatchQueue.main.async {
+                self.removeFromSuperview()
+                completion()
+            }
         })
     }
 }
@@ -609,6 +612,30 @@ final class LoomMenuTracker: NSView {
     override func mouseExited(with event: NSEvent) { exited?(event) }
 }
 
+@MainActor
+private final class MenuCallback: NSObject {
+    private let action: @MainActor () -> Void
+
+    init(_ action: @escaping @MainActor () -> Void) {
+        self.action = action
+    }
+
+    @objc func invoke(_ sender: Any) {
+        action()
+    }
+
+    static func after(_ interval: TimeInterval, action: @escaping @MainActor () -> Void) -> Timer {
+        Timer.scheduledTimer(timeInterval: interval, target: MenuCallback(action), selector: #selector(invoke(_:)), userInfo: nil, repeats: false)
+    }
+
+    static func observing(_ name: Notification.Name, object: NSWindow?, action: @escaping @MainActor () -> Void) -> MenuCallback {
+        let callback = MenuCallback(action)
+        NotificationCenter.default.addObserver(callback, selector: #selector(invoke(_:)), name: name, object: object)
+        return callback
+    }
+}
+
+@MainActor
 public final class LoomMenuPresenter {
     public enum AppearMode {
         case click
@@ -634,6 +661,7 @@ public final class LoomMenuPresenter {
         }
     }
 
+    @MainActor
     final class Level {
         var entries: [LoomMenuEntry]
         let window: LoomMenuWindow
@@ -725,7 +753,7 @@ public final class LoomMenuPresenter {
     private weak var parentView: NSView?
     private var monitor: Any?
     private var openingPress: LoomOpeningPress?
-    private var observers: [NSObjectProtocol] = []
+    private var observers: [Any] = []
     private var tick: Timer?
     private var interacted = false
     private var query = ""
@@ -749,7 +777,7 @@ public final class LoomMenuPresenter {
         self.makeContent = makeContent
     }
 
-    deinit {
+    isolated deinit {
         teardown()
     }
 
@@ -1042,7 +1070,7 @@ public final class LoomMenuPresenter {
             if let row = gainedSelected, level.selected == row {
                 presentSubmenu(from: level, row: row)
             } else if let row = gainedHovered, level.submenuTimer == nil {
-                level.submenuTimer = Timer.scheduledTimer(withTimeInterval: LoomMenuPresenter.submenuDelay, repeats: false) { [weak self, weak level] _ in
+                level.submenuTimer = MenuCallback.after(LoomMenuPresenter.submenuDelay) { [weak self, weak level] in
                     guard let self, let level, !self.isClosed, self.row(in: level, at: NSEvent.mouseLocation) == row else { return }
                     self.presentSubmenu(from: level, row: row)
                 }
@@ -1134,21 +1162,34 @@ public final class LoomMenuPresenter {
         let center = NotificationCenter.default
         if let parentWindow {
             let parentOrigin = parentWindow.frame.origin
-            observers.append(center.addObserver(forName: NSWindow.didMoveNotification, object: parentWindow, queue: .main) { [weak self, weak parentWindow] _ in
+            let moved: @MainActor () -> Void = { [weak self, weak parentWindow] in
                 guard let parentWindow, parentWindow.frame.origin != parentOrigin else { return }
                 self?.closeAll()
-            })
-            observers.append(center.addObserver(forName: NSWindow.didResignKeyNotification, object: parentWindow, queue: .main) { [weak self] _ in
+            }
+            let resigned: @MainActor () -> Void = { [weak self] in
                 guard let self else { return }
                 if NSApp.keyWindow == nil || !self.windows.contains(where: { $0 === NSApp.keyWindow }) { self.closeAll() }
-            })
-            observers.append(center.addObserver(forName: NSWindow.willCloseNotification, object: parentWindow, queue: .main) { [weak self] _ in self?.close() })
+            }
+            if #available(macOS 27, *) {
+                observers.append(center.addObserver(of: parentWindow, for: .didMove) { _ in moved() })
+                observers.append(center.addObserver(of: parentWindow, for: .didResignKey) { _ in resigned() })
+                observers.append(center.addObserver(of: parentWindow, for: .willClose) { [weak self] _ in self?.close() })
+            } else {
+                observers.append(MenuCallback.observing(NSWindow.didMoveNotification, object: parentWindow, action: moved))
+                observers.append(MenuCallback.observing(NSWindow.didResignKeyNotification, object: parentWindow, action: resigned))
+                observers.append(MenuCallback.observing(NSWindow.willCloseNotification, object: parentWindow) { [weak self] in self?.close() })
+            }
         }
-        observers.append(center.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.closeAll() })
-        let tick = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
+        if #available(macOS 27, *) {
+            observers.append(center.addObserver(of: NSApplication.self, for: .didResignActive) { [weak self] _ in self?.closeAll() })
+        } else {
+            observers.append(MenuCallback.observing(NSApplication.didResignActiveNotification, object: nil) { [weak self] in self?.closeAll() })
+        }
+        let target = MenuCallback { [weak self] in
             guard let self else { return }
             if self.parentView?.window == nil { self.close() }
         }
+        let tick = Timer(timeInterval: 0.05, target: target, selector: #selector(MenuCallback.invoke(_:)), userInfo: nil, repeats: true)
         RunLoop.main.add(tick, forMode: .common)
         self.tick = tick
     }
@@ -1288,7 +1329,7 @@ public final class LoomMenuPresenter {
         if !typed.isEmpty, !event.modifierFlags.contains(.command) {
             query += typed
             queryTimer?.invalidate()
-            queryTimer = Timer.scheduledTimer(withTimeInterval: LoomMenuPresenter.searchReset, repeats: false) { [weak self] _ in self?.query = "" }
+            queryTimer = MenuCallback.after(LoomMenuPresenter.searchReset) { [weak self] in self?.query = "" }
             if let row = LoomMenuNavigation.search(level.entries, query: query) { select(level, row) }
             return true
         }
@@ -1360,7 +1401,7 @@ public final class LoomMenuPresenter {
         level.hoverTimer?.invalidate()
         level.hoverTimer = nil
         guard let row, onHover != nil, row >= 0, row < level.entries.count, level.entries[row].hovers, level.entries[row].selectable, level.entries[row].enabled else { return }
-        level.hoverTimer = Timer.scheduledTimer(withTimeInterval: LoomMenuPresenter.hoverDelay, repeats: false) { [weak self, weak level] _ in
+        level.hoverTimer = MenuCallback.after(LoomMenuPresenter.hoverDelay) { [weak self, weak level] in
             guard let self, let level, !self.isClosed, level.hoverArmed == row, self.levels.contains(where: { $0 === level }) else { return }
             level.hoverTimer = nil
             self.onHover?(self.path(level, row: row), level.entries[row])
@@ -1427,7 +1468,7 @@ public final class LoomMenuPresenter {
         level.submenuTimer = nil
         guard let hovered, level.entries[hovered].hasSubmenu, level.entries[hovered].enabled else { return }
         if index + 1 < levels.count, levels[index + 1].parentRow == hovered { return }
-        level.submenuTimer = Timer.scheduledTimer(withTimeInterval: LoomMenuPresenter.submenuDelay, repeats: false) { [weak self, weak level] _ in
+        level.submenuTimer = MenuCallback.after(LoomMenuPresenter.submenuDelay) { [weak self, weak level] in
             guard let self, let level, !self.isClosed, self.row(in: level, at: NSEvent.mouseLocation) == hovered else { return }
             self.presentSubmenu(from: level, row: hovered)
         }
@@ -1557,7 +1598,7 @@ public final class LoomMenuPresenter {
             hoverCloseTimer?.invalidate()
             hoverCloseTimer = nil
         } else if hoverCloseTimer == nil {
-            hoverCloseTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: false) { [weak self] _ in self?.closeAll() }
+            hoverCloseTimer = MenuCallback.after(0.1) { [weak self] in self?.closeAll() }
         }
     }
 
@@ -1592,7 +1633,6 @@ public final class LoomMenuPresenter {
         openingPress = nil
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
-        for observer in observers { NotificationCenter.default.removeObserver(observer) }
         observers.removeAll()
         tick?.invalidate()
         tick = nil
