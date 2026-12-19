@@ -36,6 +36,23 @@ final class LazyRowResourceTests: XCTestCase {
         }
     }
 
+    private func backgroundKey(_ key: TextKey) -> @Sendable () -> TextKey {
+        XCTAssertNil(key.host)
+        let make: @Sendable () -> TextKey = {
+            [text = key.text, font = key.font, limit = key.lineLimit, align = key.align,
+             strike = key.strike, underline = key.underline, markdown = key.markdown, ink = key.ink,
+             boldInk = key.boldInk, spans = key.spans, weight = key.linkWeight, truncation = key.truncation,
+             smooth = key.smooth, legacy = key.legacyStrike, indent = key.firstLineIndent,
+             fallback = key.hostFallback, natural = key.naturalAlignment, secret = key.secret] in
+            TextKey(text: text, font: font, lineLimit: limit, align: align, strike: strike, underline: underline,
+                    markdown: markdown, ink: ink, boldInk: boldInk, spans: spans, linkWeight: weight,
+                    truncation: truncation, smooth: smooth, legacyStrike: legacy, firstLineIndent: indent,
+                    hostFallback: fallback, naturalAlignment: natural, secret: secret)
+        }
+        XCTAssertEqual(make(), key)
+        return make
+    }
+
     private final class Probe {
         let registry = LoomHostText()
         var current: [LoomLazyRowLifetime: Payload] = [:]
@@ -431,12 +448,15 @@ final class LazyRowResourceTests: XCTestCase {
         ordinaryText.hostTextTrust = .app
         XCTAssertEqual(text.cachedBox(hostKey, width: .greatestFiniteMagnitude)?.key.host?.generation, first.generation)
         let shaped = expectation(description: "background layout and warm cache lookup")
+        let makeKey = backgroundKey(hostKey)
+        let expectedGeneration = first.generation
         DispatchQueue.global().async {
+            let hostKey = makeKey()
             let generation = text.currentGeneration
             text.warm([(hostKey, [80])], generation: generation)
             XCTAssertNil(text.cachedBox(hostKey, width: .greatestFiniteMagnitude)?.key.host)
             XCTAssertNil(text.layout(hostKey, width: 80, generation: generation)?.key.host)
-            XCTAssertEqual(ordinaryText.layout(hostKey, width: 80, generation: nil)?.key.host?.generation, first.generation)
+            XCTAssertEqual(ordinaryText.layout(hostKey, width: 80, generation: nil)?.key.host?.generation, expectedGeneration)
             shaped.fulfill()
         }
         wait(for: [shaped], timeout: 2)
@@ -466,11 +486,12 @@ final class LazyRowResourceTests: XCTestCase {
 
         let third = try XCTUnwrap(probe.stage(token, revision: 3))
         let oldLayout = try XCTUnwrap(probe.registry.layout(second.id))
-        let previousKey = TextSystem.key(text: "", like: element)
+        let makePreviousKey = backgroundKey(TextSystem.key(text: "", like: element))
         let mayRead = DispatchSemaphore(value: 0)
         let staleJob = expectation(description: "queued host layout after retirement")
         DispatchQueue.global().async {
             mayRead.wait()
+            let previousKey = makePreviousKey()
             let generation = text.currentGeneration
             text.warm([(previousKey, [80])], generation: generation)
             XCTAssertNil(text.cachedBox(previousKey, width: .greatestFiniteMagnitude)?.key.host)
@@ -648,7 +669,7 @@ final class LazyRowResourceTests: XCTestCase {
         let expected = Set(probe.realized)
         let token = try XCTUnwrap(probe.lifetime("r0"))
         let payload = try XCTUnwrap(probe.current[token])
-        let rawKey = TextSystem.key(text: "", like: first)
+        let makeRawKey = backgroundKey(TextSystem.key(text: "", like: first))
         let text = view.textSystem
         let staleGeneration = text.currentGeneration
         let layout = try XCTUnwrap(probe.registry.layout(payload.id))
@@ -686,6 +707,7 @@ final class LazyRowResourceTests: XCTestCase {
         defer { probe.registry.unregister(payload.id) }
         let shaped = expectation(description: "stale and fresh host shaping after the last retirement")
         DispatchQueue.global().async {
+            let rawKey = makeRawKey()
             text.warm([(rawKey, [])], generation: staleGeneration)
             XCTAssertNil(text.cachedBox(rawKey, width: .greatestFiniteMagnitude, generation: staleGeneration))
             XCTAssertNil(text.layout(rawKey, width: 80, generation: staleGeneration))

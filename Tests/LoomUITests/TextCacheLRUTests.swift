@@ -6,6 +6,10 @@ import XCTest
 
 final class TextCacheLRUTests: XCTestCase {
     func key(_ text: String, size: CGFloat = 13, weight: String? = nil) -> TextKey {
+        Self.makeKey(text, size: size, weight: weight)
+    }
+
+    private static func makeKey(_ text: String, size: CGFloat, weight: String?) -> TextKey {
         TextKey(text: text, font: FontSpec(size: size, weight: weight), lineLimit: 0, align: .start, strike: false, underline: false)
     }
 
@@ -56,12 +60,13 @@ final class TextCacheLRUTests: XCTestCase {
         ts.sharedBoxes = nil
         let limit = 4
         ts.cacheLimit = limit
-        let keys = (0..<128).map { key("warm \($0)") }
+        let keys = (0..<128).map { "warm \($0)" }
         let start = DispatchSemaphore(value: 0)
         let done = DispatchSemaphore(value: 0)
         DispatchQueue.global().async {
+            let jobs = keys.map { Self.makeKey($0, size: 13, weight: nil) }
             start.wait()
-            ts.warm(keys)
+            ts.warm(jobs)
             done.signal()
         }
         start.signal()
