@@ -21,6 +21,7 @@ final class LoomAudioStream {
     private var slotEnds: [AVAudioFramePosition] = []
     private var scheduledEnd: AVAudioFramePosition = 0
     private var generation = 0
+    private var refills: [DispatchSourceUserDataAdd] = []
     private var clip: LoomAudioClip?
     private var loop = false
     private var cursor = 0
@@ -46,7 +47,7 @@ final class LoomAudioStream {
     }
 
     func start(_ clip: LoomAudioClip, loop: Bool) {
-        serial { generation += 1 }
+        serial { cancelRefills() }
         player.stop()
         serial {
             prepare(for: clip)
@@ -57,6 +58,13 @@ final class LoomAudioStream {
             scheduledEnd = 0
             for slot in 0..<ring.count {
                 slotEnds[slot] = -1
+                if !offline {
+                    let ticket = generation
+                    let source = DispatchSource.makeUserDataAddSource(queue: Self.queue)
+                    source.setEventHandler { [weak self] in self?.consumed(slot, ticket) }
+                    refills.append(source)
+                    source.resume()
+                }
                 schedule(slot)
             }
         }
@@ -64,7 +72,7 @@ final class LoomAudioStream {
 
     func stop() {
         serial {
-            generation += 1
+            cancelRefills()
             clip = nil
             ended = true
         }
@@ -80,6 +88,12 @@ final class LoomAudioStream {
             schedule(slot)
             if ended { break }
         }
+    }
+
+    private func cancelRefills() {
+        generation += 1
+        for source in refills { source.cancel() }
+        refills.removeAll(keepingCapacity: true)
     }
 
     private func consumed(_ slot: Int, _ ticket: Int) {
@@ -125,9 +139,11 @@ final class LoomAudioStream {
             player.scheduleBuffer(buffer, at: nil, options: [], completionHandler: nil)
             return
         }
-        let ticket = generation
-        player.scheduleBuffer(buffer, at: nil, options: [], completionCallbackType: .dataConsumed) { [weak self] _ in
-            Self.queue.async { self?.consumed(slot, ticket) }
+        // One outstanding buffer per slot. A late callback signals the retired
+        // generation's source and never enters the player's mutable state.
+        let refill = refills[slot]
+        player.scheduleBuffer(buffer, at: nil, options: [], completionCallbackType: .dataConsumed) { _ in
+            refill.add(data: 1)
         }
     }
 

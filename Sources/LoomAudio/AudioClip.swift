@@ -172,7 +172,7 @@ public enum LoomAudioLibrary {
     static let maxReferencedBytes = 128 << 20
     static let syncBuildBytes = 384 << 10
     static let persistentScopes: Set<String> = ["builtin", "app"]
-    private static var pending: [Key: [(LoomAudioClip?) -> Void]] = [:]
+    @MainActor private static var pending: [Key: [(LoomAudioClip?) -> Void]] = [:]
     static let buildQueue = DispatchQueue(label: "loom.audio.build", qos: .userInitiated)
 
     public static func limits(for trust: LoomTrust) -> LoomAudioLimits {
@@ -263,25 +263,32 @@ public enum LoomAudioLibrary {
         clips.read { $0.cache[Key(scope: scope, name: name)] }
     }
 
+    @MainActor
     static func load(scope: String, name: String, data: Data, limits: LoomAudioLimits, completion: @escaping (LoomAudioClip?) -> Void) {
         build(scope: scope, name: name, make: { try? LoomAudioClip(name: name, data: data, limits: limits) },
               async: data.count > syncBuildBytes, completion: completion)
     }
 
+    static func buildSync(scope: String, name: String, make: () -> LoomAudioClip?) -> LoomAudioClip? {
+        if let clip = cached(scope: scope, name: name) { return clip }
+        let clip = make()
+        if let clip { store(Key(scope: scope, name: name), clip) }
+        return clip
+    }
+
+    @MainActor
     static func build(scope: String, name: String, make: @escaping @Sendable () -> LoomAudioClip?, async: Bool, completion: @escaping (LoomAudioClip?) -> Void) {
+        if !async {
+            completion(buildSync(scope: scope, name: name, make: make))
+            return
+        }
         let key = Key(scope: scope, name: name)
         if let c = cached(scope: scope, name: name) {
             completion(c)
             return
         }
-        if !async {
-            let clip = make()
-            if let clip { store(key, clip) }
-            completion(clip)
-            return
-        }
         if pending[key] != nil {
-            pending[key]!.append(completion)
+            pending[key, default: []].append(completion)
             return
         }
         pending[key] = [completion]

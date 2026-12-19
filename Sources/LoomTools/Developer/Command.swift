@@ -41,6 +41,7 @@ public struct LoomDeveloperCommand {
         self.program = program
     }
 
+    @MainActor
     public func run(_ input: [String]) -> Result {
         do {
             return try dispatch(input)
@@ -50,6 +51,7 @@ public struct LoomDeveloperCommand {
         }
     }
 
+    @MainActor
     private func dispatch(_ arguments: [String]) throws -> Result {
         let input = arguments.filter { $0 != "--json" }
         guard let command = input.first, !["help", "--help", "-h"].contains(command) else {
@@ -454,6 +456,7 @@ public struct LoomDeveloperCommand {
         return issues
     }
 
+    @MainActor
     private func runShotAll(_ file: URL, folder: URL, tools: LoomDeveloperTools) throws -> Result {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let stem = file.deletingPathExtension().lastPathComponent

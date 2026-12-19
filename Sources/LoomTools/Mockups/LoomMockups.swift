@@ -145,7 +145,7 @@ public final class LoomMockupFolder {
         deinit { timer.cancel() }
     }
 
-    public func watch(interval: DispatchTimeInterval = .milliseconds(120), _ handler: @escaping (Set<String>) -> Void) -> Watch {
+    public func watch(interval: DispatchTimeInterval = .milliseconds(120), _ handler: @escaping @MainActor @Sendable (Set<String>) -> Void) -> Watch {
         let queue = DispatchQueue(label: "loom.mockups", qos: .userInitiated)
         let timer = DispatchSource.makeTimerSource(queue: queue)
         var last = stamps()

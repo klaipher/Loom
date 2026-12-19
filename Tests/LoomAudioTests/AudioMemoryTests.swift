@@ -3,6 +3,7 @@ import AVFoundation
 @testable import LoomAudio
 import LoomAudioPayload
 
+@MainActor
 final class AudioMemoryTests: XCTestCase {
     static func farmPayloads() -> [(String, Data)] {
         func payload(seconds: Double, rate: Int, channels: Int, freq: Double) -> Data {

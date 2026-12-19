@@ -58,6 +58,7 @@ final class OverrideHistoryTests: XCTestCase {
                                  context: { LoomUIContext(theme: .light, localize: { $0 }) }, signer: LoomOverrideSigner { [key] in key }, requireSignatures: true)
     }
 
+    @MainActor
     func edit(_ tools: LoomAgentTools, _ old: String, _ new: String, _ request: String, id: String = "s") -> [String: Any] {
         tools.call("loom_edit_screen", ["id": id, "edits": [["old": old, "new": new]], "request": request])
     }
@@ -68,6 +69,7 @@ final class OverrideHistoryTests: XCTestCase {
         return try String(contentsOf: url, encoding: .utf8)
     }
 
+    @MainActor
     func testUndoRedoAndOriginalWalkTheVersions() throws {
         let host = try host(tempDir())
         let tools = LoomAgentTools(host: host)
@@ -118,6 +120,7 @@ final class OverrideHistoryTests: XCTestCase {
         XCTAssertEqual(versions[1]["summary"] as? String, "Changed 1 line")
     }
 
+    @MainActor
     func testNewChangeAfterUndoDropsTheRedoBranch() throws {
         let host = try host(tempDir())
         let tools = LoomAgentTools(host: host)
@@ -136,6 +139,7 @@ final class OverrideHistoryTests: XCTestCase {
         XCTAssertEqual(history.requests(upTo: 2), "a\nd")
     }
 
+    @MainActor
     func testHistoryKeepsTheLastFiftyVersions() throws {
         let host = try host(tempDir())
         let tools = LoomAgentTools(host: host)
@@ -152,6 +156,7 @@ final class OverrideHistoryTests: XCTestCase {
         XCTAssertTrue(try shown(host)?.contains("Text(\"v6\")") == true)
     }
 
+    @MainActor
     func testTamperedHistoryIsRefusedButOriginalStillWorks() throws {
         let host = try host(tempDir())
         let tools = LoomAgentTools(host: host)
@@ -181,6 +186,7 @@ final class OverrideHistoryTests: XCTestCase {
         XCTAssertEqual(try host.history(id: "s").versions.count, 0)
     }
 
+    @MainActor
     func testRestoreGoesThroughTheSignedWritePathWithItsRecord() throws {
         track()
         let host = try host(tempDir())
@@ -204,6 +210,7 @@ final class OverrideHistoryTests: XCTestCase {
         XCTAssertEqual(host.resolver.record(id: "s")?.request, "first wish")
     }
 
+    @MainActor
     func testReapplyAfterABaseChangeKeepsTheCurrentVersion() throws {
         track()
         let root = tempDir()
@@ -232,6 +239,7 @@ final class OverrideHistoryTests: XCTestCase {
         XCTAssertTrue(newer.contains("Text(\"2\")") && newer.contains("Text(\"six\")"), newer)
     }
 
+    @MainActor
     func testResultsMatchTheContractShapes() throws {
         let host = try host(tempDir())
         let tools = LoomAgentTools(host: host)
@@ -268,6 +276,7 @@ final class OverrideHistoryTests: XCTestCase {
         XCTAssertEqual(dry["installed"] as? Bool, false)
     }
 
+    @MainActor
     func testComponentsKeepTheirOwnHistory() throws {
         let host = try host(tempDir())
         let tools = LoomAgentTools(host: host)
@@ -286,6 +295,7 @@ final class OverrideHistoryTests: XCTestCase {
         XCTAssertEqual(tools.call("loom_history", ["id": "components"])["current"] as? Int, 1)
     }
 
+    @MainActor
     func testAnEarlierOverrideBecomesTheFirstVersion() throws {
         let host = try host(tempDir())
         try host.resolver.writeOverride(id: "s", source: base.replacingOccurrences(of: "Text(\"one\")", with: "Text(\"earlier\")"), request: "earlier wish")
@@ -298,6 +308,7 @@ final class OverrideHistoryTests: XCTestCase {
         XCTAssertTrue(try shown(host)?.contains("Text(\"earlier\")") == true)
     }
 
+    @MainActor
     func testLockedAndSensitiveScreensRefuseHistoryMoves() throws {
         let sensitive = "meta sensitive = true\nstate on = false\nText(\"secret\")"
         let host = try host(tempDir(), extra: ["auth.code": base, "pay": sensitive])

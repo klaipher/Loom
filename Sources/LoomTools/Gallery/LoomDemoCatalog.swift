@@ -6,7 +6,7 @@ import LoomAssetClient
 import LoomAssetWire
 import LoomCore
 
-public final class LoomDemoCatalog {
+public final class LoomDemoCatalog: Sendable {
     public struct Snapshot: Sendable {
         public let engine: [LoomGalleryPage]
         public let telegram: [LoomGalleryPage]
@@ -69,11 +69,13 @@ public final class LoomDemoCatalog {
     private let revisionEndpoint: URL?
     private let session: URLSession
     private let queue = DispatchQueue(label: "LoomDemoCatalog", qos: .utility)
-    private let lock = NSLock()
-    private var loaded: Snapshot?
-    private var refreshing: [(Snapshot?) -> Void] = []
-    private var progressHandlers: [(Int, Int) -> Void] = []
-    private var cancelled = false
+    private struct State: Sendable {
+        var loaded: Snapshot?
+        var refreshing: [@MainActor @Sendable (Snapshot?) -> Void] = []
+        var progressHandlers: [@MainActor @Sendable (Int, Int) -> Void] = []
+        var cancelled = false
+    }
+    private let state = loomLocked(State())
 
     public convenience init(root: URL? = nil, base: URL? = nil, session: URLSession = .shared) {
         let defaultBase = URL(string: "https://raw.githubusercontent.com/\(Self.repository)/\(Self.branch)/")!
@@ -100,15 +102,10 @@ public final class LoomDemoCatalog {
         return root.appendingPathComponent("current", isDirectory: true)
     }
 
-    public func load(_ completion: @escaping (Snapshot) -> Void) {
+    public func load(_ completion: @escaping @MainActor @Sendable (Snapshot) -> Void) {
         queue.async { [self] in
-            lock.lock()
-            let cached = loaded
-            lock.unlock()
-            let snapshot = cached ?? LoomDemoCatalog.read(current)
-            lock.lock()
-            loaded = snapshot
-            lock.unlock()
+            let snapshot = state.read { $0.loaded } ?? LoomDemoCatalog.read(current)
+            state.update { $0.loaded = snapshot }
             DispatchQueue.main.async { completion(snapshot) }
         }
     }
@@ -119,29 +116,27 @@ public final class LoomDemoCatalog {
     }
 
     public func cancel() {
-        lock.lock()
-        cancelled = true
-        lock.unlock()
+        state.update { $0.cancelled = true }
     }
 
-    public func refresh(progress: ((Int, Int) -> Void)? = nil, completion: @escaping (Snapshot?) -> Void) {
-        lock.lock()
-        refreshing.append(completion)
-        if let progress { progressHandlers.append(progress) }
-        let first = refreshing.count == 1
-        if first { cancelled = false }
-        lock.unlock()
+    public func refresh(progress: (@MainActor @Sendable (Int, Int) -> Void)? = nil, completion: @escaping @MainActor @Sendable (Snapshot?) -> Void) {
+        let first = state.update { state in
+            state.refreshing.append(completion)
+            if let progress { state.progressHandlers.append(progress) }
+            guard state.refreshing.count == 1 else { return false }
+            state.cancelled = false
+            return true
+        }
         guard first else { return }
         queue.async { [self] in
             let snapshot = download() ? LoomDemoCatalog.read(current) : nil
-            lock.lock()
-            if let snapshot {
-                loaded = snapshot
+            let waiting = state.update { state in
+                if let snapshot { state.loaded = snapshot }
+                let waiting = state.refreshing
+                state.refreshing = []
+                state.progressHandlers = []
+                return waiting
             }
-            let waiting = refreshing
-            refreshing = []
-            progressHandlers = []
-            lock.unlock()
             DispatchQueue.main.async {
                 waiting.forEach { $0(snapshot) }
             }
@@ -249,15 +244,11 @@ public final class LoomDemoCatalog {
     }
 
     private var isCancelled: Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return cancelled
+        state.read { $0.cancelled }
     }
 
     private func report(_ done: Int, _ total: Int) {
-        lock.lock()
-        let handlers = progressHandlers
-        lock.unlock()
+        let handlers = state.read { $0.progressHandlers }
         guard !handlers.isEmpty else { return }
         DispatchQueue.main.async {
             handlers.forEach { $0(done, total) }

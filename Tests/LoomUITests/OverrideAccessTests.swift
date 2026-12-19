@@ -203,6 +203,7 @@ final class OverrideAccessTests: XCTestCase {
                                  }, signer: LoomOverrideSigner { [key] in key }, requireSignatures: true, grantsAppAccess: true)
     }
 
+    @MainActor
     func testEditScreenAppliesExactEditsAndKeepsTheRecord() throws {
         let dir = tempDir()
         let host = try host(dir, screens: tempDir())
@@ -233,6 +234,7 @@ final class OverrideAccessTests: XCTestCase {
         XCTAssertEqual(record.baseSource, LoomOverrideRecord.sha256(base))
     }
 
+    @MainActor
     func testEditScreenRefusesAmbiguousMissingAndSensitiveEdits() throws {
         let tools = LoomAgentTools(host: try host(tempDir(), screens: tempDir()))
         let missing = tools.call("loom_edit_screen", ["id": "player", "edits": [["old": "Text(\"Nope\")", "new": "x"]]])
@@ -271,6 +273,7 @@ final class OverrideAccessTests: XCTestCase {
         return LoomLibraries.standard.merged(with: navigate)
     }
 
+    @MainActor
     func testRenderRecordsAppActionsInsteadOfRunningThem() throws {
         var linked = false
         let libraries = navigateLibraries { linked = true }

@@ -2,6 +2,7 @@ import AppKit
 import LoomCore
 import LoomUI
 
+@MainActor
 public enum LoomEditorWindowStyle {
     public static let headerHeight: CGFloat = 46
     public static let trafficLightInset: CGFloat = 78
@@ -113,7 +114,7 @@ public enum LoomPreviewDevicePreset: String, CaseIterable, Equatable {
 }
 
 public final class LoomEditorLayoutStore {
-    public static var shared = LoomEditorLayoutStore()
+    @MainActor public static var shared = LoomEditorLayoutStore()
 
     private let defaults: UserDefaults
     private let prefix: String

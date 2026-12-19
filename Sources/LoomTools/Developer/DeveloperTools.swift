@@ -48,6 +48,7 @@ public final class LoomDeveloperTools {
         strings = root.flatMap { root in profile.tooling.stringsPath.map { LoomDirectoryHost.loadStrings(root.appendingPathComponent($0)) } } ?? [:]
     }
 
+    @MainActor
     public func test(_ path: URL, filter: String? = nil, scenario selected: String? = nil) throws -> LoomTestReport {
         let files = try Self.testFiles(path)
         guard !files.isEmpty else { throw LoomToolError("no .test.loom files in \(path.path)") }
@@ -92,6 +93,7 @@ public final class LoomDeveloperTools {
         return local
     }
 
+    @MainActor
     public func test(fixture file: URL, document: Document, registry: LoomLibraries, trust: LoomTrust = .app,
                      invoke: (name: String, arguments: [Value])? = nil, filter: String? = nil) throws -> LoomTestReport {
         let source = try String(contentsOf: file, encoding: .utf8)
@@ -113,6 +115,7 @@ public final class LoomDeveloperTools {
         return LoomTestReport(tests: results)
     }
 
+    @MainActor
     private func run(_ cases: [LoomFixtureBlock], file: String, selected: String?, scenarios: LoomScenarioFile,
                      session make: (LoomScenario) throws -> LoomDeveloperSession) -> [LoomTestReport.Result] {
         var results: [LoomTestReport.Result] = []
@@ -172,16 +175,19 @@ public final class LoomDeveloperTools {
         }
     }
 
+    @MainActor
     public func shot(_ screen: URL, scenario name: String? = nil, dark: Bool = false, to output: URL) throws -> [String: Any] {
         try shotSummary(screen, scenario: name, dark: dark, to: output).dictionary
     }
 
+    @MainActor
     func shotSummary(_ screen: URL, scenario name: String? = nil, dark: Bool = false, to output: URL) throws -> ShotSummary {
         let scenario = try LoomScenarioFile.load(beside: screen).resolve(name)
         let document = try compile(screen)
         return try shotSummary(document, scenario: scenario, name: name ?? "default", dark: dark, to: output)
     }
 
+    @MainActor
     func shotSummary(_ document: Document, scenario: LoomScenario, name: String, dark: Bool, to output: URL) throws -> ShotSummary {
         var scenario = scenario
         if dark { scenario.theme = "dark" }
@@ -202,6 +208,7 @@ public final class LoomDeveloperTools {
         }
     }
 
+    @MainActor
     public func tree(_ screen: URL, scenario name: String? = nil) throws -> [[String: Any]] {
         let scenario = try LoomScenarioFile.load(beside: screen).resolve(name)
         let document = try compile(screen)
@@ -222,8 +229,10 @@ public final class LoomDeveloperTools {
         }.joined(separator: "\n")
     }
 
-    public static let standaloneTheme = LoomThemeVocabulary(colors: Array(LoomTheme.light.colors.keys) + Array(LoomTheme.dark.colors.keys),
+    public static var standaloneTheme: LoomThemeVocabulary {
+        LoomThemeVocabulary(colors: Array(LoomTheme.light.colors.keys) + Array(LoomTheme.dark.colors.keys),
                                                              fonts: Array(LoomTheme.light.fontSizes.keys) + Array(LoomTheme.dark.fontSizes.keys))
+    }
 
     var themeVocabulary: LoomThemeVocabulary? {
         themes.isEmpty && profile.name == LoomHostProfile.engine.name ? Self.standaloneTheme : nil
@@ -241,6 +250,7 @@ public final class LoomDeveloperTools {
         return document
     }
 
+    @MainActor
     func makeSession(_ document: Document, scenario: LoomScenario, registry: LoomLibraries? = nil,
                      diagnostics: LoomDiagnostics? = nil, recordCalls: Bool = true, profiler: LoomProfiler? = nil) throws -> LoomDeveloperSession {
         return try LoomDeveloperSession(document, context: context(for: scenario), registry: registry ?? self.registry, scenario: scenario,
@@ -300,6 +310,7 @@ struct FixtureArgs {
     }
 }
 
+@MainActor
 final class LoomDeveloperSession {
     let view: LoomView
     let mocks: LoomMockSession

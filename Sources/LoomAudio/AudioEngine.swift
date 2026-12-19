@@ -8,7 +8,7 @@ public final class LoomAudioEngine {
     static let stereoFormat = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2)!
     static let monoFormat = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1)!
 
-    public static var shared = LoomAudioEngine(offline: false)
+    @MainActor public static var shared = LoomAudioEngine(offline: false)
 
     public let engine = AVAudioEngine()
     public let offline: Bool
@@ -17,7 +17,7 @@ public final class LoomAudioEngine {
     public var idleStopSeconds = 4.0
     var sessions = 0
     private var idleTimer: DispatchSourceTimer?
-    private var observer: NSObjectProtocol?
+    private var observer: ConfigurationObserver?
     private var renderBuffer: AVAudioPCMBuffer?
     var configurationChanged: [() -> Void] = []
     var failed = false
@@ -67,14 +67,36 @@ public final class LoomAudioEngine {
         }
         nextBus = engine.mainMixerNode.nextAvailableInputBus
         if !offline {
-            observer = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
-                self?.reconfigure()
-            }
+            observer = ConfigurationObserver(self)
+        }
+    }
+
+    // AVAudioEngine posts on its internal queue. Never stop or reconfigure it
+    // on that queue, and never wait on the main thread from its notification.
+    private final class ConfigurationObserver: NSObject {
+        private weak var owner: LoomAudioEngine?
+
+        init(_ owner: LoomAudioEngine) {
+            self.owner = owner
+            super.init()
+            NotificationCenter.default.addObserver(self, selector: #selector(receive(_:)), name: .AVAudioEngineConfigurationChange, object: owner.engine)
+        }
+
+        @objc private func receive(_ notification: Notification) {
+            performSelector(onMainThread: #selector(refresh), with: nil, waitUntilDone: false)
+        }
+
+        @objc private func refresh() {
+            owner?.reconfigure()
+        }
+
+        deinit {
+            NotificationCenter.default.removeObserver(self)
         }
     }
 
     deinit {
-        if let observer { NotificationCenter.default.removeObserver(observer) }
+        observer = nil
         idleTimer?.cancel()
         startPoll?.cancel()
         engine.stop()
@@ -319,7 +341,11 @@ public final class LoomAudioSession {
     public var position: ((AnyObject) -> SIMD3<Float>?)?
     public var is3D: ((AnyObject) -> Bool)?
 
-    public init(engine: LoomAudioEngine = .shared) {
+    @MainActor public convenience init() {
+        self.init(engine: .shared)
+    }
+
+    public init(engine: LoomAudioEngine) {
         self.engine = engine
         engine.sessions += 1
         engine.configurationChanged.append { [weak self] in self?.restartAfterReset() }

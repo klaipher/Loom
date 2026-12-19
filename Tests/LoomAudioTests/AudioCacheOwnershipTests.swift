@@ -12,10 +12,9 @@ final class AudioCacheOwnershipTests: XCTestCase {
             let scope = scopes[index]
             LoomAudioLibrary.hold(scope: scope)
             LoomAudioLibrary.hold(scope: scope)
-            LoomAudioLibrary.build(scope: scope, name: clip.name, make: { clip }, async: false) { result in
-                XCTAssertTrue(result === clip)
-                XCTAssertTrue(LoomAudioLibrary.cached(scope: scope, name: clip.name) === clip)
-            }
+            let result = LoomAudioLibrary.buildSync(scope: scope, name: clip.name, make: { clip })
+            XCTAssertTrue(result === clip)
+            XCTAssertTrue(LoomAudioLibrary.cached(scope: scope, name: clip.name) === clip)
             LoomAudioLibrary.release(scope: scope)
             XCTAssertTrue(LoomAudioLibrary.cached(scope: scope, name: clip.name) === clip)
             LoomAudioLibrary.release(scope: scope)

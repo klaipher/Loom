@@ -72,6 +72,7 @@ final class DemoReplayScrollTests: XCTestCase {
         horizontal ? scroll.scrollOffset.x : scroll.scrollOffset.y
     }
 
+    @MainActor
     private func checkExport(_ body: String, screen: String) throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("loom-scroll-replay-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

@@ -291,6 +291,7 @@ final class OverrideVersioningTests: XCTestCase {
         XCTAssertEqual(resolver.resolve(id: "auth.phone", bundled: try bundled("auth.phone")).1, .bundled)
     }
 
+    @MainActor
     func testAgentWriteReloadsWithBaselineImportsAndHonoursSignedSibling() throws {
         let dir = tempDir()
         let screens = tempDir()
@@ -378,6 +379,7 @@ final class OverrideVersioningTests: XCTestCase {
         XCTAssertFalse(try XCTUnwrap(resolver.record(id: "s")).diff.isEmpty)
     }
 
+    @MainActor
     func testAgentToolsRecordTheRequestAndReportVersions() throws {
         let dir = tempDir()
         let screens = tempDir()

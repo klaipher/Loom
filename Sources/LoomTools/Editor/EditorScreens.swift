@@ -4,6 +4,7 @@ import LoomCore
 import LoomUI
 
 extension LoomEditorConfiguration {
+    @MainActor
     public static func bundledScreen(id: String, bundledURL: URL, binaryURL: URL? = nil, resolver: LoomScreenResolver, context: LoomUIContext, completion: LoomCompletionData, themes: [(name: String, theme: LoomTheme)] = [], state: [String: Value] = [:]) -> LoomEditorConfiguration? {
         guard let bundledSource = try? resolver.baselineText(for: id, bundledURL: bundledURL) else { return nil }
         let binaryURL = binaryURL ?? bundledURL.deletingPathExtension().appendingPathExtension("loomb")

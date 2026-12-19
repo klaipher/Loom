@@ -6,6 +6,7 @@ import LoomUI
 import XCTest
 
 final class EngineGapsFlowTests: XCTestCase {
+    @MainActor
     private func run(_ name: String, _ screen: String, _ tests: String, mock: String? = nil) throws -> LoomTestReport {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("loom-gaps-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -17,6 +18,7 @@ final class EngineGapsFlowTests: XCTestCase {
         return try LoomDeveloperTools().test(fixture)
     }
 
+    @MainActor
     func testHeader() throws {
         let report = try run("header", """
         state y = 0
@@ -50,6 +52,7 @@ final class EngineGapsFlowTests: XCTestCase {
         XCTAssertGreaterThan(report.passed, 0)
     }
 
+    @MainActor
     func testChat() throws {
         let report = try run("chat", """
         import scroll
@@ -93,6 +96,7 @@ final class EngineGapsFlowTests: XCTestCase {
         XCTAssertGreaterThan(report.passed, 0)
     }
 
+    @MainActor
     func testGrid() throws {
         let report = try run("grid", """
         state items = map(range(300), i => ["id": i + 1])
@@ -114,6 +118,7 @@ final class EngineGapsFlowTests: XCTestCase {
         XCTAssertGreaterThan(report.passed, 0)
     }
 
+    @MainActor
     func testMenu() throws {
         let report = try run("menu", """
         state menu = ["open": false, "x": 0, "y": 0, "id": ""]
@@ -150,6 +155,7 @@ final class EngineGapsFlowTests: XCTestCase {
         XCTAssertGreaterThan(report.passed, 0)
     }
 
+    @MainActor
     func testViewer() throws {
         let report = try run("viewer", """
         state open = true

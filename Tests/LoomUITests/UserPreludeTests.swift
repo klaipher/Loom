@@ -450,6 +450,7 @@ final class UserPreludeTests: XCTestCase {
         withExtendedLifetime(subscription) {}
     }
 
+    @MainActor
     func testAgentToolsWriteDryRunAndRevertTheComponents() throws {
         let renders = directory.deletingLastPathComponent().appendingPathComponent("renders")
         let host = LoomDirectoryHost(bundled: { [:] }, overrides: directory, renderDirectory: renders, prelude: prelude, context: { LoomUIContext(theme: .light, localize: { $0 }) }, signer: LoomOverrideSigner { [key] in key }, requireSignatures: true, grantsAppAccess: true)

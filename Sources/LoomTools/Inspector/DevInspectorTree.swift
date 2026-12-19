@@ -4,6 +4,7 @@ import AppKit
 import LoomCore
 
 public enum DevInspectorTree {
+    @MainActor
     public static func windowRect(_ rect: CGRect, in view: NSView) -> CGRect {
         let converted = view.convert(rect, to: nil)
         let height = view.window?.contentView?.bounds.height ?? converted.maxY
@@ -15,6 +16,7 @@ public enum DevInspectorTree {
         return [clamp(rect.minX), clamp(rect.minY), clamp(rect.width), clamp(rect.height)]
     }
 
+    @MainActor
     public static func loom(_ view: LoomView, screen: String?, depth: Int, limit: Int) -> [String: Any] {
         var flags: [String: Element] = [:]
         for element in view.elements(where: { !$0.style.id.isEmpty }, limit: max(limit, 1) * 4) where flags[element.style.id] == nil {
@@ -43,11 +45,13 @@ public enum DevInspectorTree {
         return out
     }
 
+    @MainActor
     public static func element(_ id: String, in view: LoomView) -> CGRect? {
         guard let element = view.elements(where: { $0.style.id == id }, limit: 1).first else { return nil }
         return view.absoluteFrame(element)
     }
 
+    @MainActor
     public static func loomViews(in root: NSView) -> [LoomView] {
         var out: [LoomView] = []
         func visit(_ view: NSView) {
@@ -61,6 +65,7 @@ public enum DevInspectorTree {
         return out
     }
 
+    @MainActor
     public static func legacy(_ root: NSView, depth: Int, limit: Int) -> [[String: Any]] {
         var out: [[String: Any]] = []
         func visit(_ view: NSView, _ level: Int) {
@@ -81,6 +86,7 @@ public enum DevInspectorTree {
         return out
     }
 
+    @MainActor
     public static func view(axid: String, in root: NSView) -> NSView? {
         if root.accessibilityIdentifier() == axid { return root }
         for child in root.subviews where !child.isHidden {

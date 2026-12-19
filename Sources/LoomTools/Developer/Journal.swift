@@ -57,6 +57,7 @@ public final class LoomJournal {
 }
 
 extension LoomDeveloperTools {
+    @MainActor
     public func run(_ screen: URL, scenario name: String? = nil, writing output: URL? = nil) throws -> LoomJournal {
         guard LoomDiagnostics.isAvailable else { throw LoomToolError("journal requires a diagnostics build: a Debug build or one compiled with -DLOOM_DIAGNOSTICS") }
         let journal = LoomJournal()

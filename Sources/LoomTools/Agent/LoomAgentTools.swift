@@ -24,6 +24,7 @@ public protocol LoomAgentHost: AnyObject {
     func writeComponents(_ source: String) throws
     func revertComponents() throws
     func strings(matching query: String, limit: Int) -> [(key: String, value: String)]
+    @MainActor
     func demo(source: String, title: String, id: String?)
     var libraries: LoomLibraries { get }
     var overrideLibraries: LoomLibraries { get }
@@ -104,6 +105,7 @@ public final class LoomAgentTools {
 
     static let editsDescription = "[{\"old\": exact text from the current source, \"new\": its replacement}, ...]; each old must occur exactly once"
 
+    @MainActor
     public func callJSON(_ name: String, _ arguments: String) -> String {
         let args = LoomJSON.decodeUTF8(Data(arguments.utf8), maxBytes: 1 << 20, maxNodes: 32_768)?.json as? [String: Any] ?? [:]
         let result = call(name, args)
@@ -111,6 +113,7 @@ public final class LoomAgentTools {
         return String(decoding: data, as: UTF8.self)
     }
 
+    @MainActor
     public func call(_ name: String, _ args: [String: Any]) -> [String: Any] {
         do {
             var result = try dispatch(name, args)
@@ -125,6 +128,7 @@ public final class LoomAgentTools {
         [host.prelude, host.components()].compactMap { $0 }.joined(separator: "\n")
     }
 
+    @MainActor
     private func dispatch(_ name: String, _ args: [String: Any]) throws -> [String: Any] {
         switch name {
         case "loom_docs":
@@ -442,6 +446,7 @@ public final class LoomAgentTools {
         return text
     }
 
+    @MainActor
     private func render(_ args: [String: Any]) throws -> [String: Any] {
         let id = try args["id"] == nil ? nil : screenId(args)
         let supplied: String?

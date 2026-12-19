@@ -25,6 +25,7 @@ final class DeveloperCommandDiagnosticsTests: XCTestCase {
         return folder
     }
 
+    @MainActor
     func testAScreenErrorIsReportedOnceUnderTheScreen() throws {
         let folder = try brokenScreen()
         let result = LoomDeveloperCommand(currentDirectory: folder).run(["check", "a.screen.loom"])
@@ -36,6 +37,7 @@ final class DeveloperCommandDiagnosticsTests: XCTestCase {
         XCTAssertTrue(lines.contains { $0.hasSuffix("a.screen.mock.json skipped: a.screen.loom does not compile") })
     }
 
+    @MainActor
     func testAMockCheckedAloneNamesTheScreen() throws {
         let folder = try brokenScreen()
         let result = LoomDeveloperCommand(currentDirectory: folder).run(["check", "a.screen.mock.json"])
@@ -44,6 +46,7 @@ final class DeveloperCommandDiagnosticsTests: XCTestCase {
         XCTAssertFalse(result.message.contains("a.screen.mock.json:"))
     }
 
+    @MainActor
     func testCheckReportsUnknownCommandsAndMisplacedFixtureSelection() throws {
         let folder = try workspace()
         try write("screen.loom", "Text(\"Ready\")", to: folder)
@@ -75,6 +78,7 @@ final class DeveloperCommandDiagnosticsTests: XCTestCase {
         XCTAssertTrue(cli.run(["test", "screen.loom"]).ok)
     }
 
+    @MainActor
     func testCheckReportsOnlyLiteralLocalizationReferencesInSourceOrder() throws {
         let folder = try workspace()
         try write("values.plist", "<plist version=\"1.0\"><dict><key>Known</key><string>Known value</string></dict></plist>", to: folder)
@@ -105,6 +109,7 @@ final class DeveloperCommandDiagnosticsTests: XCTestCase {
         ])
     }
 
+    @MainActor
     func testATestRunNamesTheScreenThatDoesNotCompile() throws {
         let folder = try brokenScreen()
         let report = try LoomDeveloperTools().test(folder.appendingPathComponent("a.screen.loom"))
@@ -116,6 +121,7 @@ final class DeveloperCommandDiagnosticsTests: XCTestCase {
         XCTAssertEqual(result.error?.hasPrefix("unknown function Double. Numbers need no casts"), true)
     }
 
+    @MainActor
     func testDeveloperCommandsAcceptSeveralExplicitLibraryManifests() throws {
         let folder = try workspace()
         try write("host.json", """
@@ -153,6 +159,7 @@ final class DeveloperCommandDiagnosticsTests: XCTestCase {
         XCTAssertEqual(duplicate.message, "--trust requires one value")
     }
 
+    @MainActor
     func testDocsPreludeWithoutAHostProfileExplainsAndSucceeds() throws {
         let folder = try workspace()
         let result = LoomDeveloperCommand(currentDirectory: folder).run(["docs", "prelude", "--json"])
@@ -161,6 +168,7 @@ final class DeveloperCommandDiagnosticsTests: XCTestCase {
         XCTAssertFalse(LoomDeveloperCommand(currentDirectory: folder).run(["docs", "nosuch", "--json"]).ok)
     }
 
+    @MainActor
     func testShotNamesTheScenarioAndTheTheme() throws {
         let folder = try workspace()
         try write("s.loom", "VStack { Text(\"x\") }.frame(width: 100, height: 60)\n", to: folder)
@@ -183,6 +191,7 @@ final class DeveloperCommandDiagnosticsTests: XCTestCase {
         return count
     }
 
+    @MainActor
     func testShotDrawsTheTextOfNativeFields() throws {
         let folder = try workspace()
         try write("typed.loom", "state t = \"WWWWWWWW\"\nVStack { TextField(\"\", text: $t).frame(width: 180, height: 30) }.padding(10)\n", to: folder)
@@ -196,6 +205,7 @@ final class DeveloperCommandDiagnosticsTests: XCTestCase {
         XCTAssertGreaterThan(try darkPixels(folder.appendingPathComponent("typed.png")), 100)
     }
 
+    @MainActor
     func testSwipeRunsTheRowsRevealAction() throws {
         let folder = try workspace()
         try write("rows.loom", """
@@ -227,6 +237,7 @@ final class DeveloperCommandDiagnosticsTests: XCTestCase {
         XCTAssertEqual(errors["no reveal"]??.hasPrefix("cannot swipe #nothing: no element has this id."), true)
     }
 
+    @MainActor
     func testTapTypeAndFocusSayWhyTheyCannotAct() throws {
         let folder = try workspace()
         try write("far.loom", """
@@ -277,6 +288,7 @@ final class DeveloperCommandDiagnosticsTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testNewWritesIntoTheFolderOfItsPath() throws {
         let folder = try workspace()
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("screens"), withIntermediateDirectories: true)

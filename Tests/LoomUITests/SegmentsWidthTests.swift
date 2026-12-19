@@ -3,6 +3,7 @@ import AppKit
 import XCTest
 
 final class SegmentsWidthTests: XCTestCase {
+    @MainActor
     func testDefaultWidthFitsLongTitlesAndKeepsExplicitWidths() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("loom-segments-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)

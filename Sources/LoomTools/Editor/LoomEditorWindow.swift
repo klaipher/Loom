@@ -72,6 +72,7 @@ final class EmptyHintView: NSView {
     }
 }
 
+@MainActor
 public enum LoomEditorWindow {
     @discardableResult
     public static func present(_ config: LoomEditorConfiguration) -> NSWindow {

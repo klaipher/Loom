@@ -105,6 +105,7 @@ final class ModuleOverrideTests: XCTestCase {
         return (document, origin, bundled)
     }
 
+    @MainActor
     func edit(_ tools: LoomAgentTools, _ id: String, _ old: String, _ new: String) -> [String: Any] {
         tools.call("loom_edit_screen", ["id": id, "edits": [["old": old, "new": new]], "request": "remove the avatar"])
     }
@@ -141,6 +142,7 @@ final class ModuleOverrideTests: XCTestCase {
         XCTAssertEqual(LoomSourceCatalog.localImports(in: "import parts from \"./parts.loom\"\nimport \"./a.loom\"\nimport ui\nimport \"./x/y.loom\"\nText(\"import \\\"./no.loom\\\"\")"), ["parts", "a"])
     }
 
+    @MainActor
     func testAnOverrideOfAScreenThatImportsABundledModuleCompiles() throws {
         let host = try makeHost()
         let tools = LoomAgentTools(host: host)
@@ -152,6 +154,7 @@ final class ModuleOverrideTests: XCTestCase {
         XCTAssertNotEqual(shown.document, shown.bundled)
     }
 
+    @MainActor
     func testAModuleOverrideChangesTheImportingScreenAndUndoRestoresIt() throws {
         let host = try makeHost()
         let tools = LoomAgentTools(host: host)
@@ -219,6 +222,7 @@ final class ModuleOverrideTests: XCTestCase {
         XCTAssertThrowsError(try importedText())
     }
 
+    @MainActor
     func testAModuleEditThatBreaksAnImporterIsRefused() throws {
         let host = try makeHost()
         let tools = LoomAgentTools(host: host)
@@ -228,6 +232,7 @@ final class ModuleOverrideTests: XCTestCase {
         XCTAssertEqual(try shown(host).origin, .bundled)
     }
 
+    @MainActor
     func testModulesInheritTheLockOfTheirScreens() throws {
         let host = try makeHost()
         let tools = LoomAgentTools(host: host)
@@ -242,6 +247,7 @@ final class ModuleOverrideTests: XCTestCase {
         XCTAssertThrowsError(try host.resolver.writeOverride(id: "locked.parts", source: lockedParts))
     }
 
+    @MainActor
     func testAModuleChangeIsReappliedAfterAnAppUpdate() throws {
         let host = try makeHost()
         let tools = LoomAgentTools(host: host)

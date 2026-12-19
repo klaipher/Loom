@@ -9,7 +9,7 @@ public final class LoomDirectoryHost: LoomAgentHost {
     public let resolver: LoomScreenResolver
     public let renderDirectory: URL
     public var vocabulary: LoomDocs.HostVocabulary
-    public var onDemo: ((String, String, String?) -> Void)?
+    public var onDemo: (@MainActor (String, String, String?) -> Void)?
     public var drafts: (read: (String) -> String?, write: (String, String) -> Bool)?
     private let overrides: URL
     private let bundled: () -> [String: URL]
@@ -261,6 +261,7 @@ public final class LoomDirectoryHost: LoomAgentHost {
         return hits.prefix(limit).map { ($0.key, $0.value) }
     }
 
+    @MainActor
     public func demo(source: String, title: String, id: String?) {
         if let onDemo = onDemo { return onDemo(source, title, id) }
         let completion = LoomCompletionData(prelude: prelude, colorTokens: vocabulary.colors, fontStyles: vocabulary.fonts, images: vocabulary.images, localizationKeys: Array(table().keys))

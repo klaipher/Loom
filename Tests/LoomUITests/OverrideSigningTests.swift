@@ -173,6 +173,7 @@ final class OverrideSigningTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: sidecar.path))
     }
 
+    @MainActor
     func testAgentToolsSignTheirWrites() throws {
         let root = tempDir()
         let bundledURL = root.appendingPathComponent("demo.screen.loom")

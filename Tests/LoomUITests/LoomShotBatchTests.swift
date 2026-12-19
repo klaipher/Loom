@@ -3,6 +3,7 @@ import LoomTools
 import XCTest
 
 final class LoomShotBatchTests: XCTestCase {
+    @MainActor
     func testBatchRejectsAnExplicitScenarioThatSharesADarkOutput() throws {
         let folder = try makeWorkspace(scenarios: """
         {
@@ -30,6 +31,7 @@ final class LoomShotBatchTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: output.path), ["receipt-checkout-dark.png"])
     }
 
+    @MainActor
     func testBatchUsesTheOutputVolumeCaseSensitivity() throws {
         let folder = try makeWorkspace(scenarios: """
         {

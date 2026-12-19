@@ -65,12 +65,14 @@ private final class ProfileTrace {
 }
 
 extension LoomDeveloperTools {
+    @MainActor
     public func profile(_ screen: URL, scenario name: String? = nil) throws -> LoomProfileReport {
         let scenario = try LoomScenarioFile.load(beside: screen).resolve(name)
         let document = try compile(screen)
         return try Self.profile(document, context: context(for: scenario), scenario: scenario, name: name ?? "default", libraries: registry, trust: trust)
     }
 
+    @MainActor
     static func profile(_ document: Document, context: LoomUIContext, scenario: LoomScenario, name: String, libraries: LoomLibraries, trust: LoomTrust = .app) throws -> LoomProfileReport {
         let trace = ProfileTrace()
 

@@ -1,4 +1,5 @@
 import XCTest
+import LoomCore
 @testable import LoomTools
 
 final class LoomDemoCatalogTests: XCTestCase {
@@ -33,7 +34,7 @@ final class LoomDemoCatalogTests: XCTestCase {
         )
     }
 
-    private func prepareRemote(revision: String, source: String, status: Int = 200, beforeResponse: ((URLRequest) -> Void)? = nil) {
+    private func prepareRemote(revision: String, source: String, status: Int = 200, beforeResponse: (@Sendable (URLRequest) -> Void)? = nil) {
         CatalogURLProtocol.configure { request in
             beforeResponse?(request)
             let path = request.url!.path
@@ -58,13 +59,13 @@ final class LoomDemoCatalogTests: XCTestCase {
 
     private func refresh(_ catalog: LoomDemoCatalog) -> LoomDemoCatalog.Snapshot? {
         let finished = expectation(description: "catalog refresh")
-        var result: LoomDemoCatalog.Snapshot?
-        catalog.refresh {
-            result = $0
+        let result = loomLocked(Optional<LoomDemoCatalog.Snapshot>.none)
+        catalog.refresh { snapshot in
+            result.update { $0 = snapshot }
             finished.fulfill()
         }
         wait(for: [finished], timeout: 5)
-        return result
+        return result.read { $0 }
     }
 
     func testRefreshReusesVerifiedInstallationAfterReopeningAndInstallsSourceOnlyChange() throws {
@@ -180,33 +181,40 @@ final class LoomDemoCatalogTests: XCTestCase {
 }
 
 private final class CatalogURLProtocol: URLProtocol {
-    private static let lock = NSLock()
-    private static var requestedPaths: [String] = []
-    private static var responder: ((URLRequest) -> (Int, Data))?
+    private typealias Responder = @Sendable (URLRequest) -> (Int, Data)
 
-    static func configure(_ responder: @escaping (URLRequest) -> (Int, Data)) {
-        lock.lock()
-        requestedPaths = []
-        self.responder = responder
-        lock.unlock()
+    private struct State: Sendable {
+        var paths: [String] = []
+        var responder: Responder?
+    }
+
+    private static let state = loomLocked(State())
+
+    static func configure(_ responder: @escaping @Sendable (URLRequest) -> (Int, Data)) {
+        state.update { $0 = State(responder: responder) }
     }
 
     static func paths() -> [String] {
-        lock.lock()
-        defer { lock.unlock() }
-        return requestedPaths
+        state.read { $0.paths }
     }
 
     override class func canInit(with request: URLRequest) -> Bool { request.url?.host == "demo.invalid" }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
-        Self.lock.lock()
-        Self.requestedPaths.append(request.url!.path)
-        let responder = Self.responder
-        Self.lock.unlock()
+        guard let url = request.url else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badURL))
+            return
+        }
+        let responder = Self.state.update { state in
+            state.paths.append(url.path)
+            return state.responder
+        }
         let (status, data) = responder?(request) ?? (404, Data())
-        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: "HTTP/1.1", headerFields: nil)!
+        guard let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: nil) else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+            return
+        }
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: data)
         client?.urlProtocolDidFinishLoading(self)

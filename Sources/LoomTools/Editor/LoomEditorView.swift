@@ -30,7 +30,11 @@ public struct LoomEditorConfiguration {
     public var highlightsSyntax = true
     public var plainStatus: ((String) -> String?)?
     public var attach: ((LoomEditorView) -> Void)?
-    public var layoutStore: LoomEditorLayoutStore = .shared
+    private var customLayoutStore: LoomEditorLayoutStore?
+    @MainActor public var layoutStore: LoomEditorLayoutStore {
+        get { customLayoutStore ?? .shared }
+        set { customLayoutStore = newValue }
+    }
     public var consentKey: String?
     public var trustedSource: String?
 

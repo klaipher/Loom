@@ -5,18 +5,18 @@ import LoomUI
 import simd
 
 public enum LoomAudio {
-    public static var soundLoader: ((_ name: String, _ completion: @escaping (Data?) -> Void) -> Void)?
-    public static var muted = false
+    @MainActor public static var soundLoader: ((_ name: String, _ completion: @escaping (Data?) -> Void) -> Void)?
+    @MainActor public static var muted = false
     public static let maxVoices: [LoomTrust: Int] = [.untrusted: 4, .user: 16, .app: 32]
     public static let maxVolume: [LoomTrust: Float] = [.untrusted: 0.5, .user: 1, .app: 1]
     public static let maxEmitters: [LoomTrust: Int] = [.untrusted: 8, .user: 64, .app: 256]
     public static let maxPerSound = 16
 
-    public static func install() {
+    @MainActor public static func install() {
         _ = installOnce
     }
 
-    private static let installOnce: Void = {
+    @MainActor private static let installOnce: Void = {
         LoomPlugins.register { view, document in
             LoomAudioPlugin.applies(to: document) ? LoomAudioPlugin(view: view) : nil
         }
@@ -49,7 +49,8 @@ public enum LoomAudio {
     }
 }
 
-public final class LoomAudioPlugin: LoomViewPlugin {
+@MainActor
+public final class LoomAudioPlugin: @MainActor LoomViewPlugin {
     struct Emitter {
         weak var element: Element?
         var key: String
@@ -92,7 +93,7 @@ public final class LoomAudioPlugin: LoomViewPlugin {
     var spatial3D: LoomSpatialAudioSource?
     weak var listenerElement: Element?
     weak var configElement: Element?
-    var stopFrames: (() -> Void)?
+    var stopFrames: (@MainActor @Sendable () -> Void)?
     var watchdog: DispatchSourceTimer?
     var missing: Set<String> = []
     var nextEmitter = 0
@@ -122,7 +123,7 @@ public final class LoomAudioPlugin: LoomViewPlugin {
     }
 
     deinit {
-        stopFrames?()
+        if let stopFrames { DispatchQueue.main.async { stopFrames() } }
         watchdog?.cancel()
         if let scope = heldScope {
             DispatchQueue.main.async { LoomAudioLibrary.release(scope: scope) }
@@ -353,7 +354,8 @@ public final class LoomAudioPlugin: LoomViewPlugin {
     func schedule() {
         guard let view else { return }
         if session.needsUpdates, stopFrames == nil {
-            stopFrames = view.loomFrames(maxFps: 60) { [weak self] _ in self?.tick() }
+            let stop = view.loomFrames(maxFps: 60) { [weak self] _ in self?.tick() }
+            stopFrames = { stop() }
         }
         if watchdog == nil, session.hasActivity, !session.engine.offline {
             let timer = DispatchSource.makeTimerSource(queue: .main)
@@ -390,7 +392,7 @@ public final class LoomAudioPlugin: LoomViewPlugin {
             completion(nil)
             return
         }
-        let done: (LoomAudioClip?) -> Void = { [weak self] clip in
+        let done: @MainActor @Sendable (LoomAudioClip?) -> Void = { [weak self] clip in
             if clip == nil, let self, self.missing.count < 64 { self.missing.insert(name) }
             completion(clip)
         }

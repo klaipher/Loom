@@ -6,7 +6,7 @@ import LoomCore
 import LoomUI
 
 public final class LoomLiveRegistry {
-    public static var shared: LoomLiveRegistry?
+    @MainActor public static var shared: LoomLiveRegistry?
 
     public let revisions = LoomLiveRevisions()
     public let root: URL
@@ -42,6 +42,13 @@ public final class LoomLiveRegistry {
     }
     private let libraries: LoomLibraries
     private let queue = DispatchQueue(label: "loom.checkout", qos: .userInitiated)
+    private enum Request: Sendable {
+        case initialize
+        case register(String)
+        case deliver([String], Bool)
+    }
+    private let requests = loomLocked([Request]())
+    private let ready: DispatchSourceUserDataAdd
     private let lock = NSLock()
     private var registered: [String: URL] = [:]
     private var paths: [String: URL] = [:]
@@ -112,6 +119,7 @@ public final class LoomLiveRegistry {
     public init(root: URL, prelude: String, preludePath: String? = nil, libraries: LoomLibraries, readPrelude: @escaping () -> String? = { nil },
                 readStrings: @escaping () -> [String: [String: String]]? = { nil }, tooling: LoomHostTooling = LoomHostProfile.current.tooling,
                 debounce: TimeInterval = 0.15, longestDelay: TimeInterval = 1) {
+        self.ready = DispatchSource.makeUserDataAddSource(queue: queue)
         self.root = Self.canonicalURL(root)
         self.tooling = tooling
         self.debounce = debounce
@@ -151,19 +159,44 @@ public final class LoomLiveRegistry {
                 FSEventStreamRelease(stream)
             }
         }
-        queue.async { [weak self] in
-            guard let self else { return }
-            self.indexSources()
-            self.reloadPrelude()
-            for id in self.revisions.observedIDs where id.hasPrefix(self.sourcePrefix) {
-                self.revisions.notify(id: id)
+        ready.setEventHandler { [weak self] in self?.drainRequests() }
+        ready.resume()
+        enqueue(.initialize)
+    }
+
+    // The source only signals availability. Even if libdispatch coalesces
+    // notifications, every request runs in order on the checkout queue.
+    private func enqueue(_ request: Request) {
+        requests.update { $0.append(request) }
+        ready.add(data: 1)
+    }
+
+    private func drainRequests() {
+        let pending = requests.update { requests in
+            let pending = requests
+            requests = []
+            return pending
+        }
+        for request in pending {
+            switch request {
+            case .initialize:
+                indexSources()
+                reloadPrelude()
+                for id in revisions.observedIDs where id.hasPrefix(sourcePrefix) {
+                    revisions.notify(id: id)
+                }
+                reloadAppearance()
+                if stream == nil { startPolling() }
+            case let .register(id):
+                reload([id])
+            case let .deliver(paths, rescan):
+                received(paths, rescan: rescan)
             }
-            self.reloadAppearance()
-            if self.stream == nil { self.startPolling() }
         }
     }
 
     deinit {
+        ready.cancel()
         polling?.cancel()
         if let stream {
             FSEventStreamStop(stream)
@@ -192,7 +225,7 @@ public final class LoomLiveRegistry {
         if !wasRegistered { registered[id] = bundledSource }
         lock.unlock()
         if !wasRegistered {
-            queue.async { [weak self] in self?.reload([id]) }
+            enqueue(.register(id))
         }
     }
 
@@ -310,11 +343,14 @@ public final class LoomLiveRegistry {
     }
 
     package func compilations(of id: String) -> Int {
-        queue.sync { compileCounts[id, default: 0] }
+        queue.sync {
+            drainRequests()
+            return compileCounts[id, default: 0]
+        }
     }
 
     package func deliver(_ changedPaths: [String], rescan: Bool) {
-        queue.async { [weak self] in self?.received(changedPaths, rescan: rescan) }
+        enqueue(.deliver(changedPaths, rescan))
     }
 
     private func received(_ changedPaths: [String], rescan: Bool) {

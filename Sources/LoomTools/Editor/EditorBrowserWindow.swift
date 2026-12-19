@@ -1,5 +1,6 @@
 import AppKit
 
+@MainActor
 public enum LoomEditorBrowserWindow {
     @discardableResult
     public static func present(title: String, items: [LoomEditorBrowserItem], selected: Int = 0, autosaveName: String = "LoomEditorBrowser", warmCapacity: Int = 4, cacheIdentity: (() -> AnyHashable?)? = nil) -> NSWindow {

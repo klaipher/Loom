@@ -6,6 +6,7 @@ import LoomUI
 import XCTest
 
 final class PointerAnchorTests: XCTestCase {
+    @MainActor
     private func run(_ screen: String, _ tests: String, trust: LoomTrust = .app) throws -> LoomTestReport {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("loom-anchor-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
@@ -15,6 +16,7 @@ final class PointerAnchorTests: XCTestCase {
         return try LoomDeveloperTools(trust: trust).test(url.appendingPathComponent("s.loom"))
     }
 
+    @MainActor
     func testOnTapBindsThePointerOnlyWhenItIsUsed() throws {
         let screen = """
         state menu = ["open": false, "x": 0, "y": 0]
@@ -63,6 +65,7 @@ final class PointerAnchorTests: XCTestCase {
         XCTAssertEqual(plain?.nodes.contains { $0.props.contains { $0.key == .tapPoint } }, false)
     }
 
+    @MainActor
     func testSpanBackgroundPaddingZeroKeepsTheWordTogether() throws {
         let screen = """
         VStack(alignment: .leading) {

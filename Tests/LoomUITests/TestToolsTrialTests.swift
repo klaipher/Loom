@@ -34,12 +34,14 @@ final class TestToolsTrialTests: XCTestCase {
         return url
     }
 
+    @MainActor
     private func results(_ tests: String) throws -> [String: String?] {
         let url = try folder(tests: tests)
         let report = try LoomDeveloperTools().test(url.appendingPathComponent("r.loom"))
         return Dictionary(uniqueKeysWithValues: report.tests.map { ($0.name, $0.error) })
     }
 
+    @MainActor
     func testMoveDrivesOnMoveWithTheRowsFinalIndex() throws {
         let found = try results("""
         test "down" {
@@ -65,6 +67,7 @@ final class TestToolsTrialTests: XCTestCase {
         XCTAssertEqual(found["form"] ?? nil, "move takes a row id and its new index: move(\"row-id\", to: 2)")
     }
 
+    @MainActor
     func testTestExpressionsNameWhatTheyCanHold() throws {
         let found = try results("""
         test "document function" {
@@ -91,6 +94,7 @@ final class TestToolsTrialTests: XCTestCase {
         for (_, error) in found { XCTAssertFalse(error?.contains("positional arguments") ?? false) }
     }
 
+    @MainActor
     func testUnknownTestCommandsAndScenarioActionsListTheCommands() throws {
         let found = try results("test \"drag\" { drag(\"row-1\") }\n")
         XCTAssertEqual(found["drag"] ?? nil, "unknown test command drag; commands: scenario, set, tap, select, menu, type, focus, key, scroll, swipe, move, handle, advance, expect, expectEvent, expectCall")
