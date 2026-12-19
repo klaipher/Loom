@@ -3,6 +3,7 @@ import LoomTools
 import XCTest
 
 final class CommandComponentScaffoldTests: XCTestCase {
+    @MainActor
     func testComponentScaffoldsCompileAndRunTheirGeneratedFixtures() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("loom-component-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

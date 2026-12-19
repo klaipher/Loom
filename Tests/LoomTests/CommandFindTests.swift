@@ -4,6 +4,7 @@ import LoomTools
 import XCTest
 
 final class CommandFindTests: XCTestCase {
+    @MainActor
     func testSharedHostScanRetainsPackageAndHostReferencesInOrder() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("loom-find-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

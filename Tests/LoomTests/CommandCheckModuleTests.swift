@@ -3,6 +3,7 @@ import LoomTools
 import XCTest
 
 final class CommandCheckModuleTests: XCTestCase {
+    @MainActor
     func testCheckAcceptsViewlessModuleWhileCheckingModuleErrors() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("loom-check-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

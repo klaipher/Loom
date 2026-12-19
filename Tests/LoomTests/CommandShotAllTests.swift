@@ -3,6 +3,7 @@ import LoomTools
 import XCTest
 
 final class CommandShotAllTests: XCTestCase {
+    @MainActor
     func testBatchImagesMatchIndependentScenarioRenders() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("loom-shot-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

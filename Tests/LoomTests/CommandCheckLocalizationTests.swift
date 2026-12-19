@@ -4,6 +4,7 @@ import LoomTools
 import XCTest
 
 final class CommandCheckLocalizationTests: XCTestCase {
+    @MainActor
     func testCheckValidatesLocalizationWhenAHostCatalogIsAvailable() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("loom-check-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
