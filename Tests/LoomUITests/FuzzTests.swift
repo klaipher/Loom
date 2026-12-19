@@ -3,6 +3,7 @@ import LoomCompiler
 import LoomCore
 import LoomFuzz
 
+@MainActor
 final class FuzzTests: XCTestCase {
     func slice(_ target: LoomFuzz.Target, _ count: Int, seed: UInt64 = 0x10AD) {
         let completionSession = target == .compiler ? LoomCompletionSession() : nil

@@ -17,7 +17,7 @@ extension LoomFuzz {
         return [DemoGLTF3D.glb(), tri.glb(), tri.gltf()]
     }()
 
-    static let gltfExtremes: [Any] = [-1, 0, 1, 2, 3, 255, 65535, 65536, 2_147_483_647, 4_294_967_295, 1e300, -1e300, 0.5, "", "SCALAR", "MAT4", "STEP", "CUBICSPLINE", [Any](), [String: Any](), NSNull(), true, [0, 0, 0], [1e30, 1e30, 1e30, 1e30]]
+    static let gltfExtremes: [any Sendable] = [-1, 0, 1, 2, 3, 255, 65535, 65536, 2_147_483_647, 4_294_967_295, 1e300, -1e300, 0.5, "", "SCALAR", "MAT4", "STEP", "CUBICSPLINE", [any Sendable](), [String: any Sendable](), NSNull(), true, [0, 0, 0], [1e30, 1e30, 1e30, 1e30]]
 
     static func splitGLB(_ data: Data) -> (JSON: Data, bin: Data)? {
         guard data.count >= 20 else { return nil }

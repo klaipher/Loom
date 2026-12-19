@@ -1,4 +1,5 @@
 import Foundation
+import LoomCore
 import LoomCompiler
 
 public enum LoomFuzzDriver {
@@ -10,6 +11,7 @@ public enum LoomFuzzDriver {
         public let input: URL?
     }
 
+    @MainActor
     public static func child(target: LoomFuzz.Target, seed: UInt64, start: Int, count: Int) {
         let completionSession = target == .compiler ? LoomCompletionSession() : nil
         defer { withExtendedLifetime(completionSession) {} }
@@ -55,6 +57,31 @@ public enum LoomFuzzDriver {
         var failure: String?
     }
 
+    private struct Progress: Sendable {
+        var last: Int
+        var finished = false
+        var updated = Date()
+        var buffer = Data()
+
+        mutating func consume(_ data: Data, final: Bool = false) {
+            buffer.append(data)
+            while let newline = buffer.firstIndex(of: 10) {
+                let line = String(decoding: buffer[..<newline], as: UTF8.self)
+                buffer.removeSubrange(...newline)
+                record(line)
+            }
+            if final && !buffer.isEmpty {
+                record(String(decoding: buffer, as: UTF8.self))
+                buffer.removeAll()
+            }
+        }
+
+        private mutating func record(_ line: String) {
+            if line == "done" { finished = true } else if let number = Int(line) { last = number }
+            updated = Date()
+        }
+    }
+
     static func spawn(_ executable: URL, arguments: [String], caseTimeout: Double, until end: Date) -> Outcome {
         let process = Process()
         process.executableURL = executable
@@ -63,31 +90,17 @@ public enum LoomFuzzDriver {
         process.standardOutput = pipe
         process.standardError = FileHandle.nullDevice
         let start = Int(arguments[3]) ?? 0
-        let lock = NSLock()
-        var last = start - 1
-        var finished = false
-        var progress = Date()
-        var buffer = Data()
+        let progress = loomLocked(Progress(last: start - 1))
         pipe.fileHandleForReading.readabilityHandler = { handle in
             let chunk = handle.availableData
-            lock.lock()
-            defer { lock.unlock() }
-            buffer.append(chunk)
-            while let newline = buffer.firstIndex(of: 10) {
-                let line = String(decoding: buffer[buffer.startIndex..<newline], as: UTF8.self)
-                buffer.removeSubrange(buffer.startIndex...newline)
-                if line == "done" { finished = true } else if let i = Int(line) { last = i }
-                progress = Date()
-            }
+            progress.update { $0.consume(chunk) }
         }
         do { try process.run() } catch { return Outcome(last: start - 1, finished: false, failure: "spawn") }
         var hung = false
         var stopped = false
         while process.isRunning {
             usleep(20_000)
-            lock.lock()
-            let quiet = Date().timeIntervalSince(progress)
-            lock.unlock()
+            let quiet = progress.read { Date().timeIntervalSince($0.updated) }
             if quiet > caseTimeout {
                 hung = true
                 kill(process.processIdentifier, SIGKILL)
@@ -102,14 +115,11 @@ public enum LoomFuzzDriver {
         process.waitUntilExit()
         pipe.fileHandleForReading.readabilityHandler = nil
         let rest = pipe.fileHandleForReading.readDataToEndOfFile()
-        lock.lock()
-        buffer.append(rest)
-        for line in String(decoding: buffer, as: UTF8.self).split(separator: "\n") {
-            if line == "done" { finished = true } else if let i = Int(line) { last = i }
+        let (last, finished) = progress.update { state in
+            state.consume(rest, final: true)
+            return (state.last, state.finished)
         }
-        let outcome = Outcome(last: last, finished: finished, failure: hung ? "hang" : (finished || stopped ? nil : "crash"))
-        lock.unlock()
-        return outcome
+        return Outcome(last: last, finished: finished, failure: hung ? "hang" : (finished || stopped ? nil : "crash"))
     }
 
     static func save(_ target: LoomFuzz.Target, seed: UInt64, iteration: Int, kind: String, out: URL) -> URL? {

@@ -25,6 +25,7 @@ public struct LoomCommandLine {
     let args: [String]
     var host: Host
 
+    @MainActor
     public static func main(_ arguments: [String] = CommandLine.arguments, host: Host = Host()) -> Never {
         var command = LoomCommandLine(args: arguments, host: host)
         command.run()
@@ -139,6 +140,7 @@ public struct LoomCommandLine {
         return true
     }
 
+    @MainActor
     private mutating func run() -> Never {
         LoomHostProfile.current = host.profile
         LoomCompilation.useInProcessCompiler()

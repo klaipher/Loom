@@ -41,9 +41,21 @@ public enum LoomFuzz {
         case gltf
     }
 
-    public static var extraCorpus: [String] = []
-    public static var regressionSources: [String] = []
-    public static var prelude: String? = LoomHostProfile.current.prelude
+    private static let extraCorpusStorage = loomLocked([String]())
+    public static var extraCorpus: [String] {
+        get { extraCorpusStorage.read { $0 } }
+        set { extraCorpusStorage.update { $0 = newValue } }
+    }
+    private static let regressionSourcesStorage = loomLocked([String]())
+    public static var regressionSources: [String] {
+        get { regressionSourcesStorage.read { $0 } }
+        set { regressionSourcesStorage.update { $0 = newValue } }
+    }
+    private static let preludeStorage = loomLocked(LoomHostProfile.current.prelude)
+    public static var prelude: String? {
+        get { preludeStorage.read { $0 } }
+        set { preludeStorage.update { $0 = newValue } }
+    }
 
     static let pluginSample = #"""
     import time
@@ -291,6 +303,7 @@ public enum LoomFuzz {
         }
     }
 
+    @MainActor
     public static func run(_ target: Target, seed: UInt64, iteration: Int) {
         let data = input(target, seed: seed, iteration: iteration)
         var rng = LoomFuzzRng(seed: seed &+ 0x5851_F42D_4C95_7F2D, iteration: iteration)
@@ -298,6 +311,7 @@ public enum LoomFuzz {
         execute(target, data, &rng)
     }
 
+    @MainActor
     public static func execute(_ target: Target, _ data: Data, _ rng: inout LoomFuzzRng) {
         switch target {
         case .decoder:
@@ -437,6 +451,7 @@ public enum LoomFuzz {
         return Expr(code: code)
     }
 
+    @MainActor
     public static func exercise(_ doc: Document, _ rng: inout LoomFuzzRng, trust: LoomTrust = .untrusted) {
         let view = LoomView(document: doc, frame: NSRect(x: 0, y: 0, width: 320, height: 480), trust: trust)
         view.updateNow()
