@@ -26,7 +26,7 @@ final class ListUpdateAnimationTests: XCTestCase {
         let view = LoomView(document: doc, frame: NSRect(x: 0, y: 0, width: 400, height: 600))
         view.structuralAnimation = 0.2
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         view.runtime.set("items", rows(ids))
         view.updateNow()

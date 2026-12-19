@@ -18,7 +18,7 @@ final class LazyFirstRowProbeTests: XCTestCase {
         """)
         let view = LoomView(document: try Document(data: doc.encoded()), frame: NSRect(x: 0, y: 0, width: 300, height: 800))
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: true)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { window.close() }
         view.runtime.set("rows", .list((0..<count).map { .int($0) }))

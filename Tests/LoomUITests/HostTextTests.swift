@@ -917,7 +917,7 @@ final class HostTextTests: XCTestCase {
         let view = LoomView(document: try LoomCompiler.compile(source), theme: .light, frame: frame,
                             trust: .app, hostTextRegistry: registry)
         let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         defer { window.close() }
         window.contentView = view
         view.updateNow()

@@ -24,7 +24,7 @@ final class EditorAssistantSupportTests: XCTestCase {
         configure(&config)
         let editor = LoomEditorView(config, frame: NSRect(x: 0, y: 0, width: 1300, height: 720))
         let window = NSWindow(contentRect: editor.frame, styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = editor
         return (editor, window)
     }

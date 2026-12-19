@@ -26,7 +26,7 @@ final class NativeFollowTests: XCTestCase {
         view.mediaFollowsScroll = scrolls
         view.media = { _, _ in FollowedNative(followsOpacity: followsOpacity, followsMotion: followsMotion) }
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 400), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { window.close() }
         view.updateNow()

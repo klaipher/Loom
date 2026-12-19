@@ -22,7 +22,7 @@ final class InteractionTests: XCTestCase {
 
     private func window() -> NSWindow {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 400), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         return window
     }
 
@@ -232,7 +232,7 @@ final class InteractionTests: XCTestCase {
     func testStandaloneButtonKeepsItsMorphSourcePressedThroughActivation() throws {
         let frame = CGRect(x: 0, y: 0, width: 31, height: 29)
         let window = NonRetinaWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         defer { window.close() }
         let document = try LoomCompiler.compile("""
         Rect().fill(.red).frame(width: 31, height: 29).pressScale(1.03)
@@ -323,7 +323,7 @@ final class InteractionTests: XCTestCase {
     func testWindowLongPressUsesHalfOpenNativeSlopAndCurrentTarget() throws {
         let frame = CGRect(x: 0, y: 0, width: 300, height: 400)
         let window = PointerWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         defer { window.close() }
         let view = try makeView("""
         state taps = 0
@@ -415,7 +415,7 @@ final class InteractionTests: XCTestCase {
     func testWindowLongPressRejectsInactiveTargetAndChangedWindow() throws {
         let frame = CGRect(x: 0, y: 0, width: 300, height: 400)
         let window = PointerWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         let replacement = self.window()
         defer {
             window.close()

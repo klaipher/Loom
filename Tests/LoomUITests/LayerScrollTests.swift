@@ -32,7 +32,7 @@ final class LayerScrollTests: XCTestCase {
 
     private func make(_ source: String) throws -> (LoomView, NSWindow) {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 400), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         let view = LoomView(document: try LoomCompiler.compile(source), frame: NSRect(x: 0, y: 0, width: 300, height: 400))
         view.hostedViewsFollowScroll = true
         window.contentView = view

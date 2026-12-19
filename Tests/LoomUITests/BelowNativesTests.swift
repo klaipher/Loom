@@ -17,7 +17,7 @@ final class BelowNativesTests: XCTestCase {
         view.backgroundToken = "clear"
         view.media = { _, _ in Box() }
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: true)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { window.close() }
         view.updateNow()

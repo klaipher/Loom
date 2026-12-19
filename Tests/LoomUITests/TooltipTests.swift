@@ -13,7 +13,7 @@ final class TooltipTests: XCTestCase {
     private func makeView(document: Document, rows: Int = 40) throws -> LoomView {
         let view = LoomView(document: document, frame: NSRect(x: 0, y: 0, width: 300, height: 400))
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 400), styleMask: [.borderless], backing: .buffered, defer: true)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { window.close() }
         view.runtime.set("rows", .list((1...rows).map { .int($0) }))

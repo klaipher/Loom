@@ -62,7 +62,7 @@ final class LazyTextFieldTests: XCTestCase {
     func makeView(lazy: Bool = true) throws -> (LoomView, NSWindow) {
         let doc = try LoomCompiler.compile(source)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 200), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         let view = LoomView(document: doc, context: context(lazy: lazy), frame: NSRect(x: 0, y: 0, width: 300, height: 200))
         window.contentView = view
         view.updateNow()
@@ -188,7 +188,7 @@ final class LazyTextFieldTests: XCTestCase {
         """
         let doc = try LoomCompiler.compile(colored)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 200), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         var seen: [ColorRef?] = []
         var ctx = context(lazy: true)
         ctx.previewNativeControl = { element, size, scale in

@@ -26,7 +26,7 @@ final class ChartRendererTests: XCTestCase {
         let doc = try Document(data: LoomCompiler.compile(source).encoded())
         let view = LoomView(document: doc, theme: theme, initialState: state, frame: NSRect(origin: .zero, size: size))
         let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: true)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { window.close() }
         view.updateNow()

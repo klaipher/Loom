@@ -36,7 +36,7 @@ final class ThemeSwitchCostTests: XCTestCase {
         let doc = try Document(data: LoomCompiler.compile(source ?? self.source).encoded())
         let view = LoomView(document: doc, context: LoomUIContext(theme: theme, localize: { $0 }), frame: NSRect(x: 0, y: 0, width: 360, height: height))
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { window.close() }
         view.updateNow()
@@ -173,7 +173,7 @@ final class ThemeSwitchCostTests: XCTestCase {
         let doc = try Document(data: LoomCompiler.compile("state on = true\nVStack { Toggle(isOn: $on) }").encoded())
         let view = LoomView(document: doc, context: context, frame: NSRect(x: 0, y: 0, width: 300, height: 100))
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { window.close() }
         view.updateNow()
@@ -203,7 +203,7 @@ final class ThemeSwitchCostTests: XCTestCase {
         """).encoded())
         let view = LoomView(document: doc, context: LoomUIContext(theme: .light, localize: { $0 }), frame: NSRect(x: 0, y: 0, width: 300, height: 300))
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { window.close() }
         view.structuralAnimation = 0.25

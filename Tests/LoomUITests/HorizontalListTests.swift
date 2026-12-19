@@ -25,7 +25,7 @@ final class HorizontalListTests: XCTestCase {
         let doc = try Document(data: LoomCompiler.compile(Self.source).encoded())
         let view = LoomView(document: doc, frame: NSRect(x: 0, y: 0, width: 400, height: 80))
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         view.runtime.set("items", items)
         view.updateNow()

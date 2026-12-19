@@ -22,7 +22,7 @@ final class FirstRenderTests: XCTestCase {
 
     private func window(_ space: NSColorSpace?) -> NSWindow {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 400), styleMask: [.borderless], backing: .buffered, defer: true)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         if let space { window.colorSpace = space }
         addTeardownBlock { window.close() }
         return window

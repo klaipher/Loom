@@ -71,7 +71,7 @@ final class PointerLockTests: XCTestCase {
         view.routesKeys = true
         view.inputCaptureHint = "Press Esc to exit"
         let window = PointerLockWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         windows.append(window)
         view.updateNow()
@@ -339,7 +339,7 @@ final class PointerLockTests: XCTestCase {
         let doc = try Document(data: LoomCompiler.compile("state n = 0\nRect().onLook { n += 1 }").encoded())
         let view = LoomView(document: doc, frame: NSRect(x: 0, y: 0, width: 10, height: 10))
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         defer { window.close() }
         var lock: LoomPointerLock? = LoomPointerLock(element: view.runtime.root, point: .zero, window: window, capture: LoomView.pointerCapture)
         XCTAssertNotNil(lock)

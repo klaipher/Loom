@@ -52,7 +52,7 @@ final class AboveNativesInScrollTests: XCTestCase {
         }
         container.addSubview(view)
         let window = NSWindow(contentRect: container.frame, styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = container
         addTeardownBlock { [weak self] in
             window.contentView = nil

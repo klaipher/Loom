@@ -21,7 +21,7 @@ final class MultilineTextFieldTests: XCTestCase {
         let doc = try LoomCompiler.compile("state lines = \(lines)\n" + source)
         let view = LoomView(document: try Document(data: doc.encoded()), frame: NSRect(x: 0, y: 0, width: 320, height: 400))
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: true)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { window.close() }
         view.updateNow()

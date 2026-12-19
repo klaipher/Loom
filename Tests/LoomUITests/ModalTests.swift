@@ -14,7 +14,7 @@ final class ModalTests: XCTestCase {
 
     func window() -> NSWindow {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 500, height: 400), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = NSView(frame: NSRect(x: 0, y: 0, width: 500, height: 400))
         return window
     }

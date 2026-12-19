@@ -52,7 +52,7 @@ final class TextInkCropTests: XCTestCase {
         let doc = try Document(data: LoomCompiler.compile(source).encoded())
         let view = LoomView(document: doc, frame: NSRect(x: 0, y: 0, width: 420, height: 900))
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         defer { window.close() }
         view.updateNow()
@@ -105,7 +105,7 @@ final class TextInkCropTests: XCTestCase {
         let doc = try Document(data: LoomCompiler.compile(#"VStack { Text("Popcorn").id("p") }.padding(10)"#).encoded())
         let view = LoomView(document: doc, frame: NSRect(x: 0, y: 0, width: 200, height: 100))
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         defer { window.close() }
         view.updateNow()
@@ -132,7 +132,7 @@ final class TextInkCropTests: XCTestCase {
         let key = TextSystem.key(text: "Popcorn", like: e)
         XCTAssertTrue(view.textSystem.cachedWidths(key).contains { $0 < 1 }, "the zero-width layout made a box")
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 100), styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         defer { window.close() }
         view.setFrameSize(NSSize(width: 300, height: 100))

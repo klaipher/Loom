@@ -29,7 +29,7 @@ final class NativeScaleFollowTests: XCTestCase {
         view.nativesFollowAncestorScale = follows
         view.media = { _, _ in ScaledNative() }
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 400), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { window.close() }
         view.updateNow()

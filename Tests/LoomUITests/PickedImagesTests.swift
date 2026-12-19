@@ -83,7 +83,7 @@ final class PickedImagesTests: XCTestCase {
             let doc = try Document(data: LoomCompiler.compile("state photo = \"\"\nZStack { Image(photo).frame(width: 52, height: 52).id(\"p\") }").encoded())
             let v = LoomView(document: doc, frame: NSRect(x: 0, y: 0, width: 100, height: 100), images: store, trust: .app)
             let window = NSWindow(contentRect: v.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-            window.isReleasedWhenClosed = false
+            window.prepareLoomTestWindow()
             window.contentView = v
             v.runtime.set("photo", .string(name))
             v.updateNow()

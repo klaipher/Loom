@@ -74,7 +74,7 @@ final class VectorTests: XCTestCase {
             ZStack { \(drawing).frame(width: 50%, height: 50%).id("both") }.frame(width: 200, height: 80)
         }
         """, size: CGSize(width: 200, height: 240))
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         defer { window.close() }
 
         for (id, expectedSize) in [("width", CGSize(width: 100, height: 50)),

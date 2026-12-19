@@ -95,7 +95,7 @@ final class AppKitTrackpadPipelineTests: XCTestCase {
         }
         """
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: clipHeight), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         let view = LoomView(document: try LoomCompiler.compile(source), frame: NSRect(x: 0, y: 0, width: 300, height: clipHeight))
         view.hostedViewsFollowScroll = true
         window.contentView = view

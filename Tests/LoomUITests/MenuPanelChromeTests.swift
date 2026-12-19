@@ -167,7 +167,7 @@ final class MenuPanelChromeTests: XCTestCase {
     func testTopPanelExtraStripIsNotTopPanelEventAndClearsKeepOpen() throws {
         let doc = try LoomCompiler.compile("state items = []\nText(\"Row\")")
         let window = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 500, height: 400), styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         let anchor = NSView(frame: NSRect(x: 0, y: 0, width: 500, height: 400))
         window.contentView = anchor
         window.orderFront(nil)

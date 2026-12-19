@@ -15,7 +15,7 @@ final class LazyGridTests: XCTestCase {
         let view = LoomView(document: try Document(data: doc.encoded()), frame: NSRect(x: 0, y: 0, width: width, height: height))
         if windowed {
             let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: true)
-            window.isReleasedWhenClosed = false
+            window.prepareLoomTestWindow()
             window.contentView = view
             addTeardownBlock { window.close() }
         }

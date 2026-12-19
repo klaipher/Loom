@@ -52,7 +52,7 @@ final class ScrollMediaOrderTests: XCTestCase {
             return row
         }
         let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: true)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { [weak self] in
             window.close()

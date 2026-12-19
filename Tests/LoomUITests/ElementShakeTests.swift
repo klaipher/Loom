@@ -17,7 +17,7 @@ final class ElementShakeTests: XCTestCase {
         VStack(spacing: 0) { Text("Install").padding(8).background(.accent).id("install-update") }.padding(20)
         """)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 100), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         let view = LoomView(document: doc, context: LoomUIContext(theme: .light, localize: { $0 }), frame: NSRect(x: 0, y: 0, width: 300, height: 100), trust: .app)
         window.contentView = view
         view.updateNow()

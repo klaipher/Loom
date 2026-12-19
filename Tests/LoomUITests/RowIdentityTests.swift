@@ -84,7 +84,7 @@ final class RowIdentityTests: XCTestCase {
     private func make(_ source: String, rows: [Value], height: CGFloat = 600) throws -> LoomView {
         let view = LoomView(document: try LoomCompiler.compile(source), frame: NSRect(x: 0, y: 0, width: 400, height: height), trust: .app)
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: true)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { window.close() }
         view.runtime.set("rows", .list(rows))

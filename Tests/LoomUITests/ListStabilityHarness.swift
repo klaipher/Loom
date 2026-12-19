@@ -122,7 +122,7 @@ final class ListStabilityHarness {
         let doc = try Document(data: LoomCompiler.compile(ListStabilityHarness.source(mode: mode, spacing: spacing)).encoded())
         view = LoomView(document: doc, frame: NSRect(origin: .zero, size: size))
         window = ListTestWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         view.adoptBacking(of: window)
         testRenderer = NSScreen.screens.isEmpty ? ListTestRenderer(layer: view.content) : nil

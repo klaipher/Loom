@@ -61,7 +61,7 @@ final class ImageReleaseTests: XCTestCase {
         let view = LoomView(document: document, frame: NSRect(x: 0, y: 0, width: 300, height: 300), images: images)
         if setsDelay { view.imageReleaseDelay = delay }
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         addTeardownBlock {
             window.contentView = nil
             window.close()

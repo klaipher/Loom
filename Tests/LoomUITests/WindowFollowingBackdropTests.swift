@@ -11,7 +11,7 @@ final class WindowFollowingBackdropTests: XCTestCase {
         let view = LoomView(document: try LoomCompiler.compile(source), frame: NSRect(x: 0, y: 0, width: 200, height: 100))
         view.trust = .app
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 100), styleMask: [.titled], backing: .buffered, defer: true)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock {
             window.contentView = nil
@@ -170,7 +170,7 @@ final class WindowFollowingBackdropTests: XCTestCase {
         XCTAssertFalse(window.isKeyWindow)
         XCTAssertTrue(view.renderer.windowInactive)
         let borderless = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 100), styleMask: [.borderless], backing: .buffered, defer: true)
-        borderless.isReleasedWhenClosed = false
+        borderless.prepareLoomTestWindow()
         addTeardownBlock {
             borderless.contentView = nil
             borderless.close()

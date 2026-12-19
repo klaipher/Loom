@@ -9,7 +9,7 @@ final class TokenFieldTests: XCTestCase {
     func make(_ source: String, theme: LoomTheme = .light) throws -> (NSWindow, LoomView) {
         let doc = try LoomCompiler.compile(source)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 200), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         let view = LoomView(document: doc, context: LoomUIContext(theme: theme, localize: { $0 }), frame: NSRect(x: 0, y: 0, width: 400, height: 200), trust: .app)
         window.contentView = view
         view.updateNow()
@@ -105,7 +105,7 @@ final class TokenFieldTests: XCTestCase {
         let document = try LoomCompiler.compile(source)
         let frame = CGRect(x: 0, y: 0, width: 520, height: 220)
         let window = BackingWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         defer { window.close() }
         let titles: [Value] = [.string("Plans"), .string(String(repeating: "Draft for review ", count: 5))]
         let view = LoomView(document: document, theme: .light, initialState: ["toks": .list(titles)], frame: frame)

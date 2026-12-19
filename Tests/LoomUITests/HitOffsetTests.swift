@@ -45,7 +45,7 @@ final class HitOffsetTests: XCTestCase {
     private func makeView(_ source: String, window: NSWindow? = nil, trust: LoomTrust = .app, configure: (LoomView) -> Void = { _ in }) throws -> LoomView {
         let frame = NSRect(x: 0, y: 0, width: 300, height: 400)
         let window = window ?? NSWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         let container = FlippedContainer(frame: frame)
         let view = LoomView(document: try Document(data: LoomCompiler.compile(source).encoded()), frame: container.bounds, trust: trust)
         configure(view)

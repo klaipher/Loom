@@ -70,7 +70,7 @@ final class NativeScrollFollowTests: XCTestCase {
         context.makeNativeControl = { e, _ in e.kind == .toggle ? SwitchControl() : nil }
         let rect = NSRect(x: 0, y: 0, width: 300, height: 400)
         let window = NSWindow(contentRect: rect, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         let view = LoomView(document: doc, context: context, frame: rect)
         window.contentView = view
         view.setScrollInsets(top: inset, bottom: 0)

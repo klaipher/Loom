@@ -40,7 +40,7 @@ final class SegmentsIconTests: XCTestCase {
     private func view(_ source: String, images: LoomImageSource? = nil, width: CGFloat = 600) throws -> LoomView {
         let doc = try LoomCompiler.compile(source)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: 200), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         let view = LoomView(document: doc, context: LoomUIContext(theme: .light, localize: { $0 }), frame: NSRect(x: 0, y: 0, width: width, height: 200), images: images)
         window.contentView = view
         view.updateNow()

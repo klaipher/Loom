@@ -23,7 +23,7 @@ final class NavigationResumeTests: XCTestCase {
         """#).encoded())
         let view = LoomView(document: document, frame: NSRect(x: 0, y: 0, width: 300, height: 400))
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         view.updateNow()
         let scroll = try XCTUnwrap(view.firstScroll())

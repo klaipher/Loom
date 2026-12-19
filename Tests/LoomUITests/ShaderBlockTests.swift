@@ -101,7 +101,7 @@ final class ShaderBlockTests: XCTestCase {
         let view = LoomView(document: doc, theme: .light, frame: NSRect(x: 0, y: 0, width: 100, height: 100))
         view.trust = trust
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         view.updateNow()
         return (view, window)

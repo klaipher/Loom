@@ -13,7 +13,7 @@ final class EngineLeakTests: XCTestCase {
         weak var weakStrip: Element?
         try autoreleasepool {
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 400), styleMask: [.borderless], backing: .buffered, defer: false)
-            window.isReleasedWhenClosed = false
+            window.prepareLoomTestWindow()
             let view = LoomView(document: try LoomCompiler.compile(HorizontalScrollViewTests.source(count: 20, reveal: "t9")), context: LoomUIContext(theme: .light, localize: { $0 }), frame: NSRect(x: 0, y: 0, width: 300, height: 400))
             window.contentView = view
             view.updateNow()
@@ -37,7 +37,7 @@ final class EngineLeakTests: XCTestCase {
         weak var weakPage: Element?
         try autoreleasepool {
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 330), styleMask: [.borderless], backing: .buffered, defer: false)
-            window.isReleasedWhenClosed = false
+            window.prepareLoomTestWindow()
             let view = LoomView(document: try LoomCompiler.compile(PagerTests.source), context: LoomUIContext(theme: .light, localize: { $0 }), frame: NSRect(x: 0, y: 0, width: 400, height: 330))
             view.hostedViewsFollowScroll = true
             window.contentView = view

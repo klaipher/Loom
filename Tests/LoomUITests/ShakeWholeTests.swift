@@ -55,7 +55,7 @@ final class ShakeWholeTests: XCTestCase {
             return input
         }
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 200), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         let view = LoomView(document: doc, context: context, frame: NSRect(x: 0, y: 0, width: 300, height: 200))
         view.wantsLayer = true
         window.contentView = view

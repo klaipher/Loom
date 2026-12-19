@@ -98,7 +98,7 @@ final class ShortcutKeyRoutingTests: XCTestCase {
         var context = LoomUIContext(theme: .light, localize: { $0 })
         context.libraries = libraries
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 200), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         addTeardownBlock { window.close() }
         let view = LoomView(document: try LoomCompiler.compile(source, libraries: libraries), context: context,
                             frame: NSRect(x: 0, y: 0, width: 400, height: 200), trust: .user)

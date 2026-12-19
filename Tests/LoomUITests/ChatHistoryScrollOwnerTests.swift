@@ -39,7 +39,7 @@ final class ChatHistoryScrollOwnerTests: XCTestCase {
             return CGFloat(h)
         }
         let window = NSWindow(contentRect: ChatHistoryScrollOwnerTests.awayFromScreenEdges(NSSize(width: 300, height: 400)), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { window.close() }
         view.runtime.set("rows", rows(keys))
@@ -119,7 +119,7 @@ final class ChatHistoryScrollOwnerTests: XCTestCase {
         let document = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 6000))
         scrollView.documentView = document
         let window = NSWindow(contentRect: ChatHistoryScrollOwnerTests.awayFromScreenEdges(scrollView.frame.size), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = scrollView
         addTeardownBlock { window.close() }
         window.orderFrontRegardless()

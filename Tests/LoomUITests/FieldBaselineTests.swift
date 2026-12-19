@@ -18,7 +18,7 @@ final class FieldBaselineTests: XCTestCase {
         }.frame(width: 420, height: 40)
         """
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 40), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         addTeardownBlock { window.close() }
         let view = LoomView(document: try LoomCompiler.compile(source), frame: NSRect(x: 0, y: 0, width: 420, height: 40))
         window.contentView = view
@@ -36,7 +36,7 @@ final class FieldBaselineTests: XCTestCase {
         }.frame(width: 420, height: 40)
         """
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 40), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         addTeardownBlock { window.close() }
         let view = LoomView(document: try LoomCompiler.compile(source), frame: NSRect(x: 0, y: 0, width: 420, height: 40))
         window.contentView = view

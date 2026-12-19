@@ -8,7 +8,7 @@ final class MagnifyTests: XCTestCase {
         let content = NSView(frame: .zero)
         let view = LoomMagnifyView(content, contentSize: NSSize(width: 160, height: 100))
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 240, height: 160), styleMask: [.borderless], backing: .buffered, defer: true)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         view.frame = NSRect(x: 0, y: 0, width: 240, height: 160)
         window.contentView?.addSubview(view)
         view.layoutSubtreeIfNeeded()

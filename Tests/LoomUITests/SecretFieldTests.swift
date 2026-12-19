@@ -89,7 +89,7 @@ final class SecretFieldTests: XCTestCase {
             }
         }
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 100), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         let view = LoomView(document: doc, context: context, frame: NSRect(x: 0, y: 0, width: 400, height: 100), trust: .app)
         window.contentView = view
         view.updateNow()
@@ -335,7 +335,7 @@ final class SecretFieldTests: XCTestCase {
         VStack { TextField("Name", text: $name).id("name").frame(width: 200, height: 20).onChange { edits = edits + [newValue] }.onTap { submitted = submitted + [name] } }
         """)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 100), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         let view = LoomView(document: doc, context: LoomUIContext(theme: .light, localize: { $0 }), frame: NSRect(x: 0, y: 0, width: 400, height: 100), trust: .app)
         window.contentView = view
         view.updateNow()

@@ -26,7 +26,7 @@ final class ChatHistoryArrivalSlideTests: XCTestCase {
             return CGFloat(h)
         }
         let window = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 300, height: 400), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { window.close() }
         view.runtime.set("rows", .list((1...40).map { row($0) }))

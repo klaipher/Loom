@@ -13,7 +13,7 @@ final class EditorSignatureTests: XCTestCase {
         var config = LoomEditorConfiguration(title: "Example", source: source, context: LoomUIContext(theme: .light, localize: { $0 }))
         config.layoutStore = LoomEditorLayoutStore(defaults: defaults)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         let editor = LoomEditorView(config, frame: window.contentView!.bounds)
         window.contentView = editor
         defer {

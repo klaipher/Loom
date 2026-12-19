@@ -189,7 +189,7 @@ final class ProgressTests: XCTestCase {
             ZStack { RadialProgress(s, progress: 0.4).frame(width: 40, height: 40).id("r"); InfiniteProgress().frame(width: 20, height: 20) }
             """)
             let window = NSWindow(contentRect: v.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-            window.isReleasedWhenClosed = false
+            window.prepareLoomTestWindow()
             window.contentView = v
             weakLayer = v.element(id: "r")?.renderObject as? RadialProgressLayer
             v.runtime.set("s", .string("remote"))

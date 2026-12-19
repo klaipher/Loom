@@ -97,7 +97,7 @@ final class ChatBubbleSliceMaskTests: XCTestCase {
             "spec": initialMask ?? maskSpec(caps: .string(slice), scale: .double(assetScale))
         ], frame: CGRect(x: 0, y: 0, width: size.width + 100, height: size.height), trust: .app, rendersInitially: false)
         let window = ScaleWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.scale = windowScale
         window.colorSpace = .sRGB
         let host = FlippedHost(frame: view.frame)

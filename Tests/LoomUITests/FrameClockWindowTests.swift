@@ -9,8 +9,8 @@ final class FrameClockWindowTests: XCTestCase {
         let frame = NSRect(x: 0, y: 0, width: 100, height: 100)
         let first = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
         let second = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
-        first.isReleasedWhenClosed = false
-        second.isReleasedWhenClosed = false
+        first.prepareLoomTestWindow()
+        second.prepareLoomTestWindow()
         defer {
             first.close()
             second.close()

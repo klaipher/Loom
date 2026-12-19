@@ -23,7 +23,7 @@ final class SwipeActionsTests: XCTestCase {
         let view = LoomView(document: doc, frame: NSRect(x: 0, y: 0, width: 400, height: 600))
         view.media = media
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         view.runtime.set("items", .list((0..<20).map { .record(["id": .int($0)]) }))
         view.updateNow()

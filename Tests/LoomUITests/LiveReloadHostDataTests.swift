@@ -59,7 +59,7 @@ final class LiveReloadHostDataTests: XCTestCase {
         let view = LoomView(document: try document("Old", session), context: context, frame: NSRect(x: 0, y: 0, width: 300, height: 300))
         view.trust = .app
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { window.close() }
         view.updateNow()

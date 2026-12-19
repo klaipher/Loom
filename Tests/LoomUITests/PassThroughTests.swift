@@ -45,7 +45,7 @@ final class PassThroughTests: XCTestCase {
         view.media = media
         container.addSubview(view)
         let window = NSWindow(contentRect: container.frame, styleMask: [.borderless], backing: .buffered, defer: true)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = container
         addTeardownBlock { window.close() }
         view.updateNow()

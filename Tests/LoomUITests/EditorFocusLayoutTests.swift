@@ -92,7 +92,7 @@ final class EditorFocusLayoutTests: XCTestCase {
         }
         let browser = LoomEditorBrowserView(items: items, layoutStore: store)
         let window = NSWindow(contentRect: browser.frame, styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = browser
         addTeardownBlock {
             browser.releaseAllEditors()

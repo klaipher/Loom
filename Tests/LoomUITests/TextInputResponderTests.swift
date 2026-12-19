@@ -14,7 +14,7 @@ final class TextInputResponderTests: XCTestCase {
         """)
         let frame = NSRect(x: 0, y: 0, width: 300, height: 200)
         let window = NSWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: true)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         defer { window.close() }
         let view = LoomView(document: doc, frame: frame)
         window.contentView = view

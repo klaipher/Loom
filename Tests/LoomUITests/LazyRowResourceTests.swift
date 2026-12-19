@@ -275,7 +275,7 @@ final class LazyRowResourceTests: XCTestCase {
         XCTAssertFalse(probe.retired.contains(lifetime))
 
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         defer { window.close() }
         let detaches = view.layerDetaches
@@ -415,7 +415,7 @@ final class LazyRowResourceTests: XCTestCase {
         }.fillHeight()
         """)
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         defer { window.close() }
         let list = try XCTUnwrap(view.runtime.lazyForEaches.first)

@@ -31,7 +31,7 @@ final class MediaContainerClipTests: XCTestCase {
         view.mediaFollowsScroll = true
         view.media = { _, _ in ClipRow() }
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 400), styleMask: [.borderless], backing: .buffered, defer: true)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { window.close() }
         view.updateNow()

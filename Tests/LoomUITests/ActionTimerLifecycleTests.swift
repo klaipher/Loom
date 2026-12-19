@@ -29,7 +29,7 @@ final class ActionTimerLifecycleTests: XCTestCase {
         _ = NSApplication.shared
         let view = LoomView(document: try document("Witness"), frame: NSRect(x: 0, y: 0, width: 240, height: 120), trust: .app)
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock {
             window.contentView = nil
@@ -49,7 +49,7 @@ final class ActionTimerLifecycleTests: XCTestCase {
         let witness = try witness()
         let view = LoomView(document: try document("Main"), frame: NSRect(x: 0, y: 0, width: 240, height: 120), trust: .app)
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         let runtime = view.runtime
         XCTAssertTrue(runtime.handle("start"))

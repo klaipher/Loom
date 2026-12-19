@@ -54,7 +54,7 @@ final class EditorWindowLifetimeTests: XCTestCase {
         guard #available(macOS 11, *) else { throw XCTSkip("Unified toolbars require macOS 11") }
         _ = NSApplication.shared
         let window = NSWindow(contentRect: .zero, styleMask: .titled, backing: .buffered, defer: true)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         defer { window.close() }
         LoomEditorWindowStyle.configure(window)
         let toolbar = try XCTUnwrap(window.toolbar)

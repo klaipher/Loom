@@ -32,7 +32,7 @@ final class ListDiffTests: XCTestCase {
         let view = LoomView(document: doc, frame: NSRect(x: 0, y: 0, width: 400, height: 600))
         view.structuralAnimation = 0.2
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         view.runtime.set("items", value(rows))
         view.updateNow()
@@ -186,7 +186,7 @@ final class ListDiffTests: XCTestCase {
         let doc = try Document(data: LoomCompiler.compile(source).encoded())
         let view = LoomView(document: doc, frame: NSRect(x: 0, y: 0, width: 400, height: 600))
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         defer { window.close() }
         var rows = (0..<40).map { Row(id: $0, h: 44) }

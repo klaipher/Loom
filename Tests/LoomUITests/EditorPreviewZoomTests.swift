@@ -73,7 +73,7 @@ final class EditorPreviewZoomTests: XCTestCase {
         _ = NSApplication.shared
         let frame = NSRect(x: 0, y: 0, width: 900, height: 600)
         let window = NSWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         let parent = NSView(frame: frame)
         window.contentView = parent
         let canvas = PreviewCanvas(frame: frame)

@@ -91,7 +91,7 @@ private final class DragFixture {
 
     init(width: CGFloat = 1000, fixedLeadingWidth: CGFloat = 0, savedWidth: CGFloat = 300, compact: Bool = false, side: LoomSplitSidebarSide = .leading, folderCollapsedWidth: CGFloat? = nil, folderSide: LoomSplitSidebarSide = .trailing) throws {
         window = SplitTestWindow(contentRect: NSRect(x: -10000, y: -10000, width: width, height: 300), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         split = LoomSplitView(frame: NSRect(x: 0, y: 0, width: width, height: 300))
         split.collapseToSingle = true
         split.sidebarSide = side
@@ -281,7 +281,7 @@ extension SplitTests {
     #if DEBUG
     func testLiveFolderSwitchKeepsPaneSelectionAndScroll() {
         let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: 1000, height: 300), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         defer { window.close() }
         let split = LoomSplitView(frame: NSRect(x: 0, y: 0, width: 1000, height: 300))
         window.contentView = split
@@ -571,7 +571,7 @@ extension SplitTests {
 
     private func trailingSplit(width: CGFloat) -> (LoomSplitView, SplitTestPane, NSWindow, () -> Void) {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: 650), styleMask: .borderless, backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         let split = LoomSplitView(frame: window.contentView!.bounds)
         split.canChangeState = false
         let main = SplitTestPane()
@@ -707,7 +707,7 @@ extension EngineLeakTests {
         weak var weakPane: SplitTestPane?
         autoreleasepool {
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 650), styleMask: .borderless, backing: .buffered, defer: false)
-            window.isReleasedWhenClosed = false
+            window.prepareLoomTestWindow()
             let split = LoomSplitView(frame: window.contentView!.bounds)
             let main = SplitTestPane()
             split.add(pane: main, proportion: LoomSplitProportion(min: 1100, max: .greatestFiniteMagnitude))

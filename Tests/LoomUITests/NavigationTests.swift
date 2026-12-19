@@ -24,7 +24,7 @@ final class NavigationTests: XCTestCase {
 
     func testPushAndPopUseTheNavigationSpring() {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         let root = page(), next = page()
         let nav = LoomNavigationView(frame: NSRect(x: 0, y: 0, width: 400, height: 300), root: root)
         window.contentView = nav
@@ -73,7 +73,7 @@ final class NavigationTests: XCTestCase {
     func testTrackpadSwipeBackOutsideARevealRowPopsTheTopPage() throws {
         let frame = NSRect(x: 0, y: 0, width: 400, height: 300)
         let window = SwipeWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         let nav = LoomNavigationView(frame: frame, root: page())
         window.contentView = nav
         defer { window.close() }
@@ -98,7 +98,7 @@ final class NavigationTests: XCTestCase {
         weak var weakTop: NSView?
         autoreleasepool {
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.borderless], backing: .buffered, defer: false)
-            window.isReleasedWhenClosed = false
+            window.prepareLoomTestWindow()
             let nav = LoomNavigationView(frame: NSRect(x: 0, y: 0, width: 400, height: 300), root: page())
             window.contentView = nav
             autoreleasepool {
@@ -122,7 +122,7 @@ final class NavigationTests: XCTestCase {
         let pages = (0..<3).map { _ in page() }
         let sections = LoomSectionView(frame: NSRect(x: 0, y: 0, width: 400, height: 300), pages: pages)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = sections
         defer { window.contentView = nil; window.close() }
         var selected: [Int] = []
@@ -145,7 +145,7 @@ final class NavigationTests: XCTestCase {
 
     func testHeadersStackCallHeaderAdditionalAboveThePagesAndPushTheTopPageDown() {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         let root = page()
         let nav = LoomNavigationView(frame: NSRect(x: 0, y: 0, width: 400, height: 300), root: root)
         window.contentView = nav
@@ -170,7 +170,7 @@ final class NavigationTests: XCTestCase {
 
     func testAnimatedHeadersSlideOverAFifthOfASecondAndHiddenOnesLeave() {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         let root = page()
         let nav = LoomNavigationView(frame: NSRect(x: 0, y: 0, width: 400, height: 300), root: root)
         window.contentView = nav

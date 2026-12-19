@@ -25,7 +25,7 @@ final class HostedMediaRowTests: XCTestCase {
         }
         view.mediaMeasure = { e, width in CGSize(width: width, height: heights(e.style.image, width)) }
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 400), styleMask: [.borderless], backing: .buffered, defer: true)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { window.close() }
         view.updateNow()

@@ -159,7 +159,7 @@ final class LiveResizeTests: XCTestCase {
         let view = LoomView(document: doc, frame: NSRect(x: 0, y: 0, width: 320, height: 400))
         view.textSystem.sharedBoxes = nil
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled, .resizable], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { window.close() }
         view.updateNow()
@@ -193,7 +193,7 @@ final class LiveResizeTests: XCTestCase {
         let doc = try Document(data: LoomCompiler.compile(source).encoded())
         let view = LoomView(document: doc, frame: NSRect(x: 0, y: 0, width: 320, height: 200))
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled, .resizable], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.colorSpace = .sRGB
         window.contentView = view
         addTeardownBlock { window.close() }
@@ -266,7 +266,7 @@ final class LiveResizeTests: XCTestCase {
         let doc = try Document(data: LoomCompiler.compile(source).encoded())
         let view = LoomView(document: doc, frame: NSRect(x: 0, y: 0, width: 420, height: 600))
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled, .resizable], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.colorSpace = .sRGB
         window.contentView = view
         addTeardownBlock { window.close() }
@@ -321,7 +321,7 @@ final class LiveResizeTests: XCTestCase {
         defer { TextLayer.drawsIntoStores = wasStores }
         let view2 = LoomView(document: doc, frame: NSRect(x: 0, y: 0, width: 420, height: 600))
         let window2 = NSWindow(contentRect: view2.frame, styleMask: [.titled, .resizable], backing: .buffered, defer: false)
-        window2.isReleasedWhenClosed = false
+        window2.prepareLoomTestWindow()
         window2.colorSpace = .sRGB
         window2.contentView = view2
         addTeardownBlock { window2.close() }
@@ -382,7 +382,7 @@ final class LiveResizeTests: XCTestCase {
         view.lazyKeep = 8
         view.lazyGridKeep = 8
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled, .resizable], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { window.close() }
         view.updateNow()
@@ -457,7 +457,7 @@ final class LiveResizeTests: XCTestCase {
         view.lazyKeep = 8
         view.lazyGridKeep = 8
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled, .resizable], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { window.close() }
         view.updateNow()
@@ -534,7 +534,7 @@ final class LiveResizeTests: XCTestCase {
         let doc = try Document(data: LoomCompiler.compile(source).encoded())
         let view = LoomView(document: doc, frame: NSRect(x: 0, y: 0, width: 300, height: 100))
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled, .resizable], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { window.close() }
         view.updateNow()
@@ -576,7 +576,7 @@ final class LiveResizeTests: XCTestCase {
         let doc = try Document(data: LoomCompiler.compile(source).encoded())
         let view = LoomView(document: doc, initialState: ["rows": .list(rows)], frame: NSRect(x: 0, y: 0, width: 300, height: 480))
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled, .resizable], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { window.close() }
         view.updateNow()
@@ -588,7 +588,7 @@ final class LiveResizeTests: XCTestCase {
         XCTAssertTrue(view.layoutEngine.visibleResizeOnly)
 
         let other = NSWindow(contentRect: view.frame, styleMask: [.titled, .resizable], backing: .buffered, defer: false)
-        other.isReleasedWhenClosed = false
+        other.prepareLoomTestWindow()
         addTeardownBlock { other.close() }
         window.contentView = NSView()
         other.contentView = view
@@ -636,7 +636,7 @@ final class LiveResizeTests: XCTestCase {
         }
         let view = LoomView(document: doc, frame: NSRect(x: 0, y: 0, width: 320, height: 200), native: ctx, media: mediaFactory)
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled, .resizable], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { window.close() }
         view.updateNow()

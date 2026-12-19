@@ -23,7 +23,7 @@ final class LazyRevealTests: XCTestCase {
         """)
         let view = LoomView(document: document, frame: NSRect(x: 0, y: 0, width: 347, height: 400), trust: .app)
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: true)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         defer { window.close() }
 

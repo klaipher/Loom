@@ -58,7 +58,7 @@ final class ModalPresentationTests: XCTestCase {
 
     func window(_ frame: NSRect = NSRect(x: 100, y: 100, width: 500, height: 400)) -> NSWindow {
         let window = NSWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = NSView(frame: NSRect(origin: .zero, size: frame.size))
         return window
     }
@@ -173,7 +173,7 @@ final class ModalPresentationTests: XCTestCase {
     func testProgressEscapeUsesTheWindowHandlerOrderAndUnregistersOnClose() throws {
         prepareModalPresentation()
         let w = EscapeRoutingWindow(contentRect: NSRect(x: 100, y: 100, width: 500, height: 400), styleMask: [.borderless], backing: .buffered, defer: false)
-        w.isReleasedWhenClosed = false
+        w.prepareLoomTestWindow()
         defer { w.close() }
         w.contentView = NSView(frame: NSRect(x: 0, y: 0, width: 500, height: 400))
         LoomModalView.installWindowEscapeHandler = { window, handleEscape in

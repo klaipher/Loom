@@ -48,7 +48,7 @@ final class HostedPlaybackTests: XCTestCase {
                 return player
             }
             let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
-            window.isReleasedWhenClosed = false
+            window.prepareLoomTestWindow()
             window.contentView = view
             view.updateNow()
             let first = try XCTUnwrap(made.first)
@@ -118,7 +118,7 @@ final class HostedPlaybackTests: XCTestCase {
         view.refreshInlinePlayback()
         XCTAssertEqual(player?.playable, [])
         let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         defer { window.close() }
         XCTAssertFalse(window.isKeyWindow)
@@ -167,7 +167,7 @@ final class HostedPlaybackTests: XCTestCase {
         view.hostedLayers = { _ in player }
         view.updateNow()
         let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         defer { window.close() }
         let strip = try XCTUnwrap(view.element(id: "strip"))
@@ -200,7 +200,7 @@ final class HostedPlaybackTests: XCTestCase {
         LoomFrameClock.assumeVisible = true
         defer { LoomFrameClock.assumeVisible = assumed }
         let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         defer { window.close() }
         view.updateNow()
@@ -261,7 +261,7 @@ final class HostedPlaybackTests: XCTestCase {
         LoomFrameClock.assumeVisible = true
         defer { LoomFrameClock.assumeVisible = assumed }
         let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         defer { window.close() }
         view.updateNow()
@@ -307,7 +307,7 @@ final class HostedPlaybackTests: XCTestCase {
         LoomFrameClock.assumeVisible = true
         defer { LoomFrameClock.assumeVisible = assumed }
         let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         defer { window.close() }
         view.updateNow()
@@ -388,7 +388,7 @@ final class HostedPlaybackTests: XCTestCase {
             return player
         }
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         view.updateNow()
         let player = try XCTUnwrap(made.first)

@@ -44,7 +44,7 @@ final class MediaFollowsScrollTests: XCTestCase {
         if hosted { view.hostedLayers = { _ in HostedFollowRow() } }
         if tallRow != nil { view.runtime.rowHeightHint = { _, _ in 50 } }
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 400), styleMask: [.borderless], backing: .buffered, defer: true)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { window.close() }
         view.runtime.set("rows", .list((1...40).map { .int($0) }))
@@ -555,7 +555,7 @@ final class MediaFollowsScrollTests: XCTestCase {
             return layer
         }
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 400), styleMask: [.borderless], backing: .buffered, defer: true)
-        window.isReleasedWhenClosed = false
+        window.prepareLoomTestWindow()
         window.contentView = view
         addTeardownBlock { window.close() }
         view.runtime.set("rows", .list((1...40).map { .int($0) }))
