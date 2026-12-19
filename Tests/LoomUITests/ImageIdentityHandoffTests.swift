@@ -7,12 +7,16 @@ import XCTest
 @MainActor
 final class ImageIdentityHandoffTests: XCTestCase {
     private final class Source: LoomImageSource {
+        var onIdentity: ((String) -> Void)?
         var synchronous: Set<String> = []
         var held: [String: (CGImage?, Bool) -> Void] = [:]
 
         func handles(_ name: String) -> Bool { name.hasPrefix("item:") }
 
-        func contentIdentity(_ name: String) -> String { String(name.split(separator: "@").first ?? "") }
+        func contentIdentity(_ name: String) -> String {
+            onIdentity?(name)
+            return String(name.split(separator: "@").first ?? "")
+        }
 
         func loadImage(_ name: String, size: CGSize, scale: CGFloat, update: @escaping (CGImage?, Bool) -> Void) -> LoomImageRequest? {
             if synchronous.contains(name) {
@@ -66,10 +70,40 @@ final class ImageIdentityHandoffTests: XCTestCase {
         view.updateNow()
         let after = try XCTUnwrap(imageLayer(view))
         XCTAssertTrue(after.contents as! CGImage === FakeImageSource.image("item:1@a"), "no blank frame while the same content reloads under its new name")
-        XCTAssertTrue(ImageLayer.handoff.isEmpty)
+        XCTAssertTrue(view.renderer.imageHandoff.isEmpty)
 
         try XCTUnwrap(images.held["item:1@b"])(FakeImageSource.image("item:1@b"), false)
         XCTAssertTrue(after.contents as! CGImage === FakeImageSource.image("item:1@b"))
+    }
+
+    func testNestedRenderCannotReuseAnImageFromAnotherView() throws {
+        let firstImages = Source()
+        firstImages.synchronous = ["item:1@a"]
+        let first = try view(firstImages)
+        let otherImages = Source()
+        let other = try view(otherImages)
+        let original = try XCTUnwrap(imageLayer(first)?.contents as AnyObject?)
+        XCTAssertNil(try XCTUnwrap(imageLayer(other)).contents)
+        var callbackName: String?
+        firstImages.onIdentity = { [weak firstImages, weak first] name in
+            guard let first, !first.renderer.imageHandoff.isEmpty else { return }
+            firstImages?.onIdentity = nil
+            callbackName = name
+            other.runtime.set("still", .bool(true))
+            other.updateNow()
+        }
+        first.runtime.set("still", .bool(true))
+        first.runtime.set("name", .string("item:1@b"))
+        first.updateNow()
+        XCTAssertEqual(callbackName, "item:1@a")
+        XCTAssertNil(try XCTUnwrap(imageLayer(other)).contents)
+        XCTAssertTrue(imageLayer(first)?.contents as AnyObject? === original)
+        XCTAssertTrue(first.renderer.imageHandoff.isEmpty)
+        XCTAssertTrue(other.renderer.imageHandoff.isEmpty)
+        let update = try XCTUnwrap(otherImages.held["item:1@a"])
+        update(FakeImageSource.image("other"), false)
+        XCTAssertTrue(imageLayer(other)?.contents as AnyObject? === FakeImageSource.image("other"))
+        XCTAssertTrue(imageLayer(first)?.contents as AnyObject? === original)
     }
 
     func testARecreatedImageOfOtherContentStartsEmpty() throws {

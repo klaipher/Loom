@@ -100,6 +100,7 @@ final class Renderer {
     private var activeCreateMargin: CGFloat = 300
     private(set) var liveLayers = 0
     private(set) var createdLayers = 0
+    private(set) var imageHandoff: [String: Any] = [:]
     private var pool: [ObjectIdentifier: [LoomLayer]] = [:]
     var captureMasks: [LoomCaptureMask] = []
     var slicedMasks: [LoomSlicedImageMask] = []
@@ -669,8 +670,8 @@ final class Renderer {
         if let i = l as? ImageLayer {
             i.sublayers?.first(where: { $0.name == ImageLayer.placeholderName })?.removeFromSuperlayer()
             if i.isSourceBacked, let c = i.contents {
-                ImageLayer.handoff[i.key] = c
-                if let identity = i.identityHandoffKey { ImageLayer.handoff[identity] = c }
+                imageHandoff[i.key] = c
+                if let identity = i.identityHandoffKey { imageHandoff[identity] = c }
             }
             i.reset()
         }
@@ -1459,7 +1460,7 @@ final class Renderer {
         CATransaction.commit()
         matched.removeAll()
         if !revealShifts.isEmpty { revealShifts.removeAll() }
-        if !ImageLayer.handoff.isEmpty { ImageLayer.handoff.removeAll() }
+        if !imageHandoff.isEmpty { imageHandoff.removeAll() }
     }
 
     @MainActor
@@ -1606,7 +1607,7 @@ final class Renderer {
         CATransaction.commit()
         matched.removeAll()
         if !revealShifts.isEmpty { revealShifts.removeAll() }
-        if !ImageLayer.handoff.isEmpty { ImageLayer.handoff.removeAll() }
+        if !imageHandoff.isEmpty { imageHandoff.removeAll() }
         initial = false
     }
 

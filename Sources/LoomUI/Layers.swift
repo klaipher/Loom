@@ -1425,7 +1425,6 @@ final class ImageLayer: LoomLayer {
         if themedNames.count >= 1024 { themedNames.removeAll(keepingCapacity: true) }
         themedNames[name] = themed
     }
-    static var handoff: [String: Any] = [:]
     weak var source: LoomImageSource?
     private var request: LoomImageRequest?
     private var generation = 0
@@ -1578,8 +1577,12 @@ final class ImageLayer: LoomLayer {
             contents = nil
             return
         }
-        let handedOff = ImageLayer.handoff.isEmpty ? nil
-            : ImageLayer.handoff[k.string] ?? ImageLayer.identityHandoffKey(name, source: source).flatMap { ImageLayer.handoff[$0] }
+        let handedOff: Any?
+        if let renderer = imageRenderer, !renderer.imageHandoff.isEmpty {
+            handedOff = renderer.imageHandoff[k.string] ?? ImageLayer.identityHandoffKey(name, source: source).flatMap { renderer.imageHandoff[$0] }
+        } else {
+            handedOff = nil
+        }
         if let previous = handedOff { contents = previous }
         let g = generation
         deliveredNow = false
