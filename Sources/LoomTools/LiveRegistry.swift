@@ -6,25 +6,89 @@ import LoomCore
 import LoomUI
 
 public final class LoomLiveRegistry {
-    @MainActor public static var shared: LoomLiveRegistry?
+    private static let published = loomLocked(Checkout?.none)
+    @MainActor public static var shared: LoomLiveRegistry? {
+        didSet { published.update { $0 = shared?.checkout } }
+    }
+    public static var currentCheckout: Checkout? { published.read { $0 } }
+
+    fileprivate struct State: Sendable {
+        var prelude: String
+        var strings: [String: [String: String]] = [:]
+        var appearance = Appearance()
+        var registered: [String: URL] = [:]
+        var paths: [String: URL] = [:]
+    }
+
+    public struct Checkout: Sendable {
+        public let root: URL
+        fileprivate let state: any LoomLockedState<State>
+
+        public var prelude: String { state.read { $0.prelude } }
+
+        public func sourceURL(for id: String) -> URL? {
+            state.read { $0.paths[id] }
+        }
+
+        public func checkoutSource(for id: String) -> String? {
+            sourceURL(for: id).flatMap(readSource).map { String(decoding: $0, as: UTF8.self) }
+        }
+
+        fileprivate func readSource(_ path: URL) -> Data? {
+            let file = LoomLiveRegistry.canonicalURL(path)
+            guard file.path.hasPrefix(root.path + "/"),
+                  let info = try? file.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+                  info.isRegularFile == true, let bytes = info.fileSize, bytes <= 1_048_576,
+                  let data = try? Data(contentsOf: file), data.count <= 1_048_576 else { return nil }
+            return data
+        }
+
+        public func localizationKeys(language: String) -> [String] {
+            state.read { $0.strings[language].map { Array($0.keys) } ?? [] }
+        }
+
+        public func localized(_ key: String, language: String) -> String? {
+            state.read { $0.strings[language]?[key] }
+        }
+
+        public func liveAppearance(revisions: LoomLiveRevisions) -> LoomUIContext.LiveAppearance {
+            .init(theme: theme, observe: { revisions.subscribe(id: appearanceId, $0) })
+        }
+
+        public func theme(_ base: LoomTheme) -> LoomTheme {
+            let appearance = state.read { $0.appearance }
+            var theme = base
+            if let colors = appearance.colors {
+                let overrides = colors.compactMapValues { value -> CGColor? in
+                    let hex = value.dropFirst()
+                    guard value.hasPrefix("#"), hex.count == 6 || hex.count == 8, let rgba = UInt32(hex, radix: 16) else { return nil }
+                    return hex.count == 6 ? LoomTheme.rgb(rgba) : LoomTheme.rgb(rgba >> 8, CGFloat(rgba & 255) / 255)
+                }
+                theme.colors.merge(overrides) { _, edited in edited }
+            }
+            if let fonts = appearance.fonts {
+                theme.fontSizes.merge(fonts.mapValues { ($0.size, $0.weight) }) { _, edited in edited }
+            }
+            return theme
+        }
+    }
+
+    private let checkout: Checkout
 
     public let revisions = LoomLiveRevisions()
-    public let root: URL
+    public var root: URL { checkout.root }
     private let bundledPrelude: String
     private let readPrelude: () -> String?
-    private var currentPrelude: String
     private let readStrings: () -> [String: [String: String]]?
-    private var strings: [String: [String: String]] = [:]
-    private var appearance = Appearance()
-    private let appearanceId = ".appearance"
+    private static let appearanceId = ".appearance"
     private let preludeId = ".prelude"
     private let sourcePrefix = ".source:"
 
-    private struct Appearance: Decodable, Equatable {
+    fileprivate struct Appearance: Decodable, Equatable, Sendable {
         var colors: [String: String]?
         var fonts: [String: Font]?
 
-        struct Font: Decodable, Equatable {
+        struct Font: Decodable, Equatable, Sendable {
             let size: CGFloat
             let weight: String
         }
@@ -35,11 +99,7 @@ public final class LoomLiveRegistry {
     private let preludePath: String?
     private var preludeURL: URL? { preludePath.map { root.appendingPathComponent($0) } }
 
-    public var prelude: String {
-        lock.lock()
-        defer { lock.unlock() }
-        return currentPrelude
-    }
+    public var prelude: String { checkout.prelude }
     private let libraries: LoomLibraries
     private let queue = DispatchQueue(label: "loom.checkout", qos: .userInitiated)
     private enum Request: Sendable {
@@ -49,9 +109,6 @@ public final class LoomLiveRegistry {
     }
     private let requests = loomLocked([Request]())
     private let ready: DispatchSourceUserDataAdd
-    private let lock = NSLock()
-    private var registered: [String: URL] = [:]
-    private var paths: [String: URL] = [:]
     private var previousInputs: [String: Input] = [:]
     private var baselines: [String: Baseline] = [:]
     private var notifiedSources: [String: Data] = [:]
@@ -120,12 +177,11 @@ public final class LoomLiveRegistry {
                 readStrings: @escaping () -> [String: [String: String]]? = { nil }, tooling: LoomHostTooling = LoomHostProfile.current.tooling,
                 debounce: TimeInterval = 0.15, longestDelay: TimeInterval = 1) {
         self.ready = DispatchSource.makeUserDataAddSource(queue: queue)
-        self.root = Self.canonicalURL(root)
+        self.checkout = Checkout(root: Self.canonicalURL(root), state: loomLocked(State(prelude: prelude)))
         self.tooling = tooling
         self.debounce = debounce
         self.longestDelay = max(debounce, longestDelay)
         self.bundledPrelude = prelude
-        self.currentPrelude = prelude
         self.readPrelude = readPrelude
         self.preludePath = preludePath
         self.readStrings = readStrings
@@ -160,7 +216,7 @@ public final class LoomLiveRegistry {
             }
         }
         ready.setEventHandler { [weak self] in self?.drainRequests() }
-        ready.resume()
+        ready.activate()
         enqueue(.initialize)
     }
 
@@ -206,13 +262,11 @@ public final class LoomLiveRegistry {
     }
 
     public func sourceURL(for id: String) -> URL? {
-        lock.lock()
-        defer { lock.unlock() }
-        return paths[id]
+        checkout.sourceURL(for: id)
     }
 
     public func checkoutSource(for id: String) -> String? {
-        sourceURL(for: id).flatMap(readSource).map { String(decoding: $0, as: UTF8.self) }
+        checkout.checkoutSource(for: id)
     }
 
     func observeCompilationInputs(sourceIDs: [String], _ handler: @escaping () -> Void) -> [LoomLiveRevisions.Subscription] {
@@ -220,52 +274,28 @@ public final class LoomLiveRegistry {
     }
 
     public func register(id: String, bundledSource: URL) {
-        lock.lock()
-        let wasRegistered = registered[id] != nil
-        if !wasRegistered { registered[id] = bundledSource }
-        lock.unlock()
-        if !wasRegistered {
-            enqueue(.register(id))
+        let inserted = checkout.state.update { state in
+            guard state.registered[id] == nil else { return false }
+            state.registered[id] = bundledSource
+            return true
         }
+        if inserted { enqueue(.register(id)) }
     }
 
     public var liveAppearance: LoomUIContext.LiveAppearance {
-        .init(theme: theme, observe: observeAppearance)
-    }
-
-    private func observeAppearance(_ handler: @escaping () -> Void) -> LoomLiveRevisions.Subscription {
-        revisions.subscribe(id: appearanceId, handler)
+        checkout.liveAppearance(revisions: revisions)
     }
 
     public func localizationKeys(language: String) -> [String] {
-        lock.lock()
-        defer { lock.unlock() }
-        return strings[language].map { Array($0.keys) } ?? []
+        checkout.localizationKeys(language: language)
     }
 
     public func localized(_ key: String, language: String) -> String? {
-        lock.lock()
-        defer { lock.unlock() }
-        return strings[language]?[key]
+        checkout.localized(key, language: language)
     }
 
     public func theme(_ base: LoomTheme) -> LoomTheme {
-        lock.lock()
-        let appearance = appearance
-        lock.unlock()
-        var theme = base
-        if let colors = appearance.colors {
-            let overrides = colors.compactMapValues { value -> CGColor? in
-                let hex = value.dropFirst()
-                guard value.hasPrefix("#"), hex.count == 6 || hex.count == 8, let rgba = UInt32(hex, radix: 16) else { return nil }
-                return hex.count == 6 ? LoomTheme.rgb(rgba) : LoomTheme.rgb(rgba >> 8, CGFloat(rgba & 255) / 255)
-            }
-            theme.colors.merge(overrides) { _, edited in edited }
-        }
-        if let fonts = appearance.fonts {
-            theme.fontSizes.merge(fonts.mapValues { ($0.size, $0.weight) }) { _, edited in edited }
-        }
-        return theme
+        checkout.theme(base)
     }
 
     private func reloadAppearance() {
@@ -276,12 +306,13 @@ public final class LoomLiveRegistry {
             next = Appearance()
         }
         let nextStrings = readStrings()
-        lock.lock()
-        let changed = (next.map { appearance != $0 } ?? false) || (nextStrings.map { strings != $0 } ?? false)
-        if let next { appearance = next }
-        if let nextStrings { strings = nextStrings }
-        lock.unlock()
-        if changed { revisions.notify(id: appearanceId) }
+        let changed = checkout.state.update { state in
+            let changed = (next.map { state.appearance != $0 } ?? false) || (nextStrings.map { state.strings != $0 } ?? false)
+            if let next { state.appearance = next }
+            if let nextStrings { state.strings = nextStrings }
+            return changed
+        }
+        if changed { revisions.notify(id: Self.appearanceId) }
     }
 
     private static func canonicalURL(_ url: URL) -> URL {
@@ -305,9 +336,7 @@ public final class LoomLiveRegistry {
             }
         }
         for id in ambiguous { indexed[id] = nil }
-        lock.lock()
-        paths = indexed
-        lock.unlock()
+        checkout.state.update { $0.paths = indexed }
     }
 
     private func startPolling() {
@@ -319,14 +348,14 @@ public final class LoomLiveRegistry {
         timer.schedule(deadline: .now(), repeating: .milliseconds(80), leeway: .milliseconds(10))
         timer.setEventHandler { [weak self] in self?.poll(sharedPaths: sharedPaths) }
         polling = timer
-        timer.resume()
+        timer.activate()
     }
 
     private func poll(sharedPaths: [String]) {
         let watched = revisions.observedIDs.filter { $0.hasPrefix(sourcePrefix) }.map { String($0.dropFirst(sourcePrefix.count)) }
-        lock.lock()
-        let sources = Set(registered.keys).union(watched).compactMap { paths[$0] }
-        lock.unlock()
+        let sources = checkout.state.read { state in
+            Set(state.registered.keys).union(watched).compactMap { state.paths[$0] }
+        }
         let sourcePaths = sources.flatMap { path -> [String] in
             let id = path.deletingPathExtension().lastPathComponent
             guard let input = previousInputs[id],
@@ -411,10 +440,11 @@ public final class LoomLiveRegistry {
 
     private func reloadPrelude() {
         let next = readPrelude() ?? bundledPrelude
-        lock.lock()
-        let changed = currentPrelude != next
-        currentPrelude = next
-        lock.unlock()
+        let changed = checkout.state.update { state in
+            let changed = state.prelude != next
+            state.prelude = next
+            return changed
+        }
         if changed { revisions.notify(id: preludeId) }
     }
 
@@ -427,10 +457,7 @@ public final class LoomLiveRegistry {
         if preludeChanged { reloadPrelude() }
         if rescan || resourcesChanged { reloadAppearance() }
 
-        lock.lock()
-        let registeredIDs = Set(registered.keys)
-        let indexed = paths
-        lock.unlock()
+        let (registeredIDs, indexed) = checkout.state.read { (Set($0.registered.keys), $0.paths) }
         let ids = registeredIDs.union(revisions.snapshotIDs)
         let indexedPaths = Set(indexed.values.map(\.path))
         if rescan || sources.contains(where: { !indexedPaths.contains($0) }) { indexSources() }
@@ -448,21 +475,12 @@ public final class LoomLiveRegistry {
         for id in revisions.observedIDs where id.hasPrefix(sourcePrefix) {
             let sourceId = String(id.dropFirst(sourcePrefix.count))
             guard rescan || sourceIds.contains(sourceId) else { continue }
-            let bytes = sourceURL(for: sourceId).flatMap(readSource)
+            let bytes = sourceURL(for: sourceId).flatMap(checkout.readSource)
             guard bytes == nil || notifiedSources[sourceId] != bytes else { continue }
             notifiedSources[sourceId] = bytes
             revisions.notify(id: id)
         }
         reload(preludeChanged ? ids.union(sourceIds) : Set(sourceIds).union(dependents), retryingFailures: rescan ? ids : Set(dependents))
-    }
-
-    private func readSource(_ path: URL) -> Data? {
-        let file = Self.canonicalURL(path)
-        guard file.path.hasPrefix(root.path + "/"),
-              let info = try? file.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
-              info.isRegularFile == true, let bytes = info.fileSize, bytes <= 1_048_576,
-              let data = try? Data(contentsOf: file), data.count <= 1_048_576 else { return nil }
-        return data
     }
 
     private func reload(_ ids: Set<String>, retryingFailures: Set<String> = []) {
@@ -471,16 +489,14 @@ public final class LoomLiveRegistry {
         let observed = revisions.observedIDs
         for id in ids.intersection(observed).sorted() + ids.subtracting(observed).sorted() {
             let path = sourceURL(for: id)
-            lock.lock()
-            let bundled = registered[id]
-            lock.unlock()
+            let bundled = checkout.state.read { $0.registered[id] }
             let hasSnapshot = revisions.snapshot(for: id)?.hasDocument == true
             guard let path, FileManager.default.fileExists(atPath: path.path) else {
                 previousInputs[id] = nil
                 if hasSnapshot { revisions.publish(id: id, document: nil) }
                 continue
             }
-            guard let data = readSource(path) else { continue }
+            guard let data = checkout.readSource(path) else { continue }
             if let previous = previousInputs[id], previous.source == data, previous.prelude == prelude,
                !(previous.failed && retryingFailures.contains(id)), currentModules(previous.modules) == previous.modules {
                 continue

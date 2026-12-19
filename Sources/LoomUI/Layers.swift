@@ -197,7 +197,7 @@ class LoomLayer: CALayer {
     var shader: LoomShaderState?
     var contentHost: CALayer { shader?.source ?? surface?.childHost ?? self }
 
-    func configure(_ e: Element, theme: LoomTheme) {}
+    @MainActor func configure(_ e: Element, theme: LoomTheme) {}
     func layoutContent() {}
     var hasState: Bool { false }
 }
@@ -1507,7 +1507,7 @@ final class ImageLayer: LoomLayer {
         if let source, source.handles(stateImage ?? e.style.image) { return }
         fixed = nil
         key = ""
-        configure(e, theme: theme)
+        configureImage(e, theme: theme)
     }
 
     func endRequest() {
@@ -1639,6 +1639,10 @@ final class ImageLayer: LoomLayer {
     }
 
     override func configure(_ e: Element, theme: LoomTheme) {
+        configureImage(e, theme: theme)
+    }
+
+    private func configureImage(_ e: Element, theme: LoomTheme) {
         if let source = source, source.handles(e.style.image) {
             load(e, from: source)
             return

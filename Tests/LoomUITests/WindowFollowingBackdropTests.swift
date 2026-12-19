@@ -26,6 +26,45 @@ final class WindowFollowingBackdropTests: XCTestCase {
         return try XCTUnwrap(layer.surface?.material)
     }
 
+    func testWarmupCoalescesRequestsAndAllowsImmediateUse() {
+        let previous = LoomMaterialTemplates.reduceTransparency
+        let saved = LoomMaterialTemplates.templates.update { cache in
+            let old = cache
+            cache = LoomMaterialTemplates.Cache()
+            return old
+        }
+        defer {
+            LoomMaterialTemplates.templates.update { $0 = saved }
+            LoomMaterialTemplates.reduceTransparency = previous
+        }
+        LoomMaterialTemplates.reduceTransparency = { false }
+        let light = LoomMaterialKey(material: LoomMaterialTemplates.lightRaw, dark: false)
+        let dark = LoomMaterialKey(material: LoomMaterialTemplates.darkRaw, dark: true)
+        for _ in 0..<256 {
+            LoomMaterialWarmup.warm("light", dark: false)
+            LoomMaterialWarmup.warm("dark", dark: true)
+        }
+        XCTAssertEqual(LoomMaterialTemplates.templates.read { $0.pending }, [light, dark])
+        XCTAssertFalse(LoomMaterialTemplates.captured(light))
+        let immediate = LoomMaterialTemplates.data(light)
+        XCTAssertNotNil(immediate)
+        XCTAssertTrue(LoomMaterialTemplates.captured(light))
+        let drained = expectation(description: "material warmup")
+        DispatchQueue.main.async { drained.fulfill() }
+        wait(for: [drained], timeout: 3)
+        XCTAssertTrue(LoomMaterialTemplates.captured(dark))
+        XCTAssertEqual(LoomMaterialTemplates.data(light), immediate)
+        LoomMaterialWarmup.warm("light", dark: false)
+        LoomMaterialWarmup.warm("dark", dark: true)
+        LoomMaterialWarmup.warm("unknown", dark: false)
+        let missing = LoomMaterialKey(material: LoomMaterialTemplates.lightRaw, dark: true)
+        LoomMaterialTemplates.templates.update { cache in _ = cache.missing.insert(missing) }
+        LoomMaterialWarmup.warm("light", dark: true)
+        LoomMaterialTemplates.reduceTransparency = { true }
+        LoomMaterialWarmup.warm("dark", dark: false)
+        XCTAssertTrue(LoomMaterialTemplates.templates.read { $0.pending.isEmpty })
+    }
+
     func testTheInactiveTemplateIsCapturedSeparatelyFromTheActiveOne() throws {
         for raw in [LoomMaterialTemplates.lightRaw, LoomMaterialTemplates.darkRaw, LoomMaterialTemplates.appearanceBasedRaw] {
             let active = LoomMaterialKey(material: raw, dark: false, reduced: false)

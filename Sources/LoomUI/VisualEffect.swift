@@ -30,6 +30,7 @@ enum LoomMaterialTemplates {
         var layers: [LoomMaterialKey: Data] = [:]
         var fills: [LoomMaterialKey: CGColor] = [:]
         var missing: Set<LoomMaterialKey> = []
+        var pending: Set<LoomMaterialKey> = []
     }
 
     static let templates = loomLocked(Cache())
@@ -63,7 +64,7 @@ enum LoomMaterialTemplates {
 
     static func isFull(_ material: Int) -> Bool { material == lightRaw || material == ultraDarkRaw || material == darkRaw || material == menuRaw }
 
-    static func data(_ key: LoomMaterialKey) -> Data? {
+    @MainActor static func data(_ key: LoomMaterialKey) -> Data? {
         let (cached, missing) = templates.read { ($0.layers[key], $0.missing.contains(key)) }
         if let cached { return cached }
         guard !key.reduced, !missing else { return nil }
@@ -81,7 +82,7 @@ enum LoomMaterialTemplates {
         return data
     }
 
-    static func fill(_ key: LoomMaterialKey) -> CGColor? {
+    @MainActor static func fill(_ key: LoomMaterialKey) -> CGColor? {
         if let color = fills[key] { return color }
         guard let material = NSVisualEffectView.Material(rawValue: key.material) else { return nil }
         let rect = NSRect(x: 0, y: 0, width: side, height: side)
@@ -115,7 +116,7 @@ enum LoomMaterialTemplates {
         return color
     }
 
-    private static func capture(_ key: LoomMaterialKey) -> Data? {
+    @MainActor private static func capture(_ key: LoomMaterialKey) -> Data? {
         guard let material = NSVisualEffectView.Material(rawValue: key.material) else { return nil }
         let rect = NSRect(x: 0, y: 0, width: side, height: side)
         let window = NSWindow(contentRect: rect, styleMask: [.borderless], backing: .buffered, defer: true)
@@ -168,12 +169,12 @@ enum LoomMaterialTemplates {
         templates.read { key.reduced ? $0.fills[key] != nil : $0.layers[key] != nil }
     }
 
-    static func clone(_ key: LoomMaterialKey) -> CALayer? {
+    @MainActor static func clone(_ key: LoomMaterialKey) -> CALayer? {
         if let layer = cloneExact(key) { return layer }
         return key.inactive ? cloneExact(key.with(inactive: false)) : nil
     }
 
-    private static func cloneExact(_ key: LoomMaterialKey) -> CALayer? {
+    @MainActor private static func cloneExact(_ key: LoomMaterialKey) -> CALayer? {
         if key.reduced {
             guard let color = fill(key) else { return nil }
             let layer = LoomMaterialLayer()
@@ -191,7 +192,16 @@ enum LoomMaterialTemplates {
 public enum LoomMaterialWarmup {
     public static func warm(_ name: String, dark: Bool) {
         guard let material = LoomMaterialTemplates.material(name) else { return }
-        _ = LoomMaterialTemplates.data(LoomMaterialKey(material: material.rawValue, dark: dark))
+        let key = LoomMaterialKey(material: material.rawValue, dark: dark)
+        guard !key.reduced else { return }
+        let requested = LoomMaterialTemplates.templates.update { cache in
+            cache.layers[key] == nil && !cache.missing.contains(key) && cache.pending.insert(key).inserted
+        }
+        guard requested else { return }
+        DispatchQueue.main.async {
+            defer { LoomMaterialTemplates.templates.update { cache in _ = cache.pending.remove(key) } }
+            _ = LoomMaterialTemplates.data(key)
+        }
     }
 }
 
@@ -218,7 +228,7 @@ final class LoomMaterial {
 
     private var full: Bool { key.map { $0.inactive || LoomMaterialTemplates.isFull($0.material) } ?? false }
 
-    func configure(key: LoomMaterialKey, tint color: CGColor, inactiveTint flat: CGColor? = nil) {
+    @MainActor func configure(key: LoomMaterialKey, tint color: CGColor, inactiveTint flat: CGColor? = nil) {
         defer {
             let shown = key.inactive && LoomMaterialTemplates.captured(key) ? flat ?? color : color
             if tint.backgroundColor != shown { tint.backgroundColor = shown }
@@ -241,7 +251,7 @@ final class LoomMaterial {
         }
     }
 
-    func setInactive(_ inactive: Bool) {
+    @MainActor func setInactive(_ inactive: Bool) {
         guard followsWindow, let key, key.inactive != inactive else { return }
         let base = activeTint ?? tint.backgroundColor ?? LoomTheme.rgb(0, 0)
         configure(key: key.with(inactive: inactive), tint: base, inactiveTint: inactiveTint)
@@ -337,7 +347,7 @@ enum LoomMaterialEdge {
 
 @MainActor
 extension Renderer {
-    func applyMaterial(_ l: LoomLayer, _ e: Element) {
+    @MainActor func applyMaterial(_ l: LoomLayer, _ e: Element) {
         let v = e.style.backdrop
         guard let name = LoomSurfaceValues.field(v, "material")?.text, let material = LoomMaterialTemplates.material(name) else {
             if let m = l.surface?.material {
@@ -399,7 +409,7 @@ extension Renderer {
         }
     }
 
-    func setWindowInactive(_ inactive: Bool) {
+    @MainActor func setWindowInactive(_ inactive: Bool) {
         guard inactive != windowInactive else { return }
         windowInactive = inactive
         guard followingMaterials.count > 0 else { return }

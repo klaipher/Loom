@@ -340,7 +340,7 @@ final class Renderer {
 
     static let hostedStartMinimumRemaining: CGFloat = 0.25
 
-    func updateInlinePlayback(visible: CGRect?, attachedViewport: CGRect? = nil) {
+    @MainActor func updateInlinePlayback(visible: CGRect?, attachedViewport: CGRect? = nil) {
         if viewportPlaybackHosts.count > 0 { updateViewportHostedPlayback(visible: attachedViewport) }
         if playingHosts.count > 0 { updateHostedPlayback(visible: visible) }
         guard inlineMediaLayers.count > 0 else { return }
@@ -599,7 +599,7 @@ final class Renderer {
         return l
     }
 
-    private func unpause(within l: CALayer) {
+    @MainActor private func unpause(within l: CALayer) {
         for p in pausedLayers.allObjects where Renderer.reaches(p, l) {
             LoomView.reset(p)
             pausedLayers.remove(p)
@@ -719,7 +719,7 @@ final class Renderer {
         swap(&all, &pool)
     }
 
-    func respace(_ rootElement: Element) {
+    @MainActor func respace(_ rootElement: Element) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         TextRasterizer.shared.beginSync()
@@ -1117,7 +1117,7 @@ final class Renderer {
     private var pendingGhosts: [Value: CALayer] = [:]
     private var ghostClips: [CALayer] = []
 
-    func applyGhostClips(for duration: Double) {
+    @MainActor func applyGhostClips(for duration: Double) {
         let clips = ghostClips.filter { !$0.masksToBounds }
         ghostClips.removeAll()
         guard !clips.isEmpty else { return }
@@ -1151,7 +1151,7 @@ final class Renderer {
         retire(row, ghost: true)
     }
 
-    private func snapshot(_ l: CALayer) -> CALayer? {
+    @MainActor private func snapshot(_ l: CALayer) -> CALayer? {
         let size = l.bounds.size
         guard size.width >= 1, size.height >= 1 else { return nil }
         let scale = max(1, hostView?.window?.backingScaleFactor ?? 2)
@@ -1926,7 +1926,7 @@ final class Renderer {
         if oldSize != newSize { l.add(curve.animation(keyPath: "bounds", from: NSValue(rect: CGRect(origin: .zero, size: oldSize))), forKey: "bounds") }
     }
 
-    static func convertImplicit(_ l: LoomLayer) {
+    @MainActor static func convertImplicit(_ l: LoomLayer) {
         guard let keys = l.animationKeys(), keys.contains("position") || keys.contains("bounds") else { return }
         let now = l.convertTime(CACurrentMediaTime(), from: nil)
         for k in ["position", "bounds"] where keys.contains(k) {
@@ -1955,7 +1955,7 @@ final class Renderer {
         }
     }
 
-    static var residualSerial = 0
+    @MainActor static var residualSerial = 0
 
     static func moving(_ l: CALayer) -> Bool {
         guard let ll = l as? LoomLayer else { return l.animationKeys() != nil }
@@ -3201,7 +3201,7 @@ final class Renderer {
         return ok
     }
 
-    private func applyTransform(_ e: Element, _ l: LoomLayer, _ s: ElementStyle) {
+    @MainActor private func applyTransform(_ e: Element, _ l: LoomLayer, _ s: ElementStyle) {
         if let c = composer, let t = c.transform(e, s, curve: s.animation > 0 ? l.curve : nil) {
             LoomView.notePose(e, !CATransform3DIsIdentity(t))
             if !CATransform3DEqualToTransform(l.transform, t) {

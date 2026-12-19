@@ -45,7 +45,7 @@ extension Renderer {
         }
     }
 
-    func applyStateContent(_ t: Element?) {
+    @MainActor func applyStateContent(_ t: Element?) {
         guard let t = t else { return }
         func visit(_ e: Element) {
             if e.style.hasStateContent, Renderer.stateTarget(e) === t, let l = e.renderObject as? LoomLayer {

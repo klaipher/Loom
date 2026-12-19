@@ -520,7 +520,7 @@ final class PieChartLayer: LoomLayer {
         return id
     }
 
-    func hover(_ point: CGPoint?) {
+    @MainActor func hover(_ point: CGPoint?) {
         let id = point.flatMap { item(at: $0)?.id }
         if id != hovered {
             hovered = id
@@ -579,7 +579,7 @@ final class PieChartLayer: LoomLayer {
         return nil
     }
 
-    private func updateTooltip(animated: Bool) {
+    @MainActor private func updateTooltip(animated: Bool) {
         guard let id = hovered, let item = model.items.first(where: { $0.id == id }), let badge = item.badge, let point = tooltipOrigin(id) else {
             hideTooltip()
             return

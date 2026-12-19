@@ -5,8 +5,8 @@ extension LoomLayerScrolling {
     static let logsMomentum = ProcessInfo.processInfo.environment["LOOM_MOMENTUM_LOG"] == "1"
     static let glideKey = ScrollLayer.residualPrefix + "glide"
     static let glidePinKey = ScrollLayer.pinPrefix + ScrollLayer.residualPrefix + "glide.pin"
-    public static var glideLookahead: CGFloat = 0.25
-    static var projectionInterval: CFTimeInterval { max(1.0 / 60, glideLookahead.isFinite ? glideLookahead : 0.25) }
+    @MainActor public static var glideLookahead: CGFloat = 0.25
+    @MainActor static var projectionInterval: CFTimeInterval { max(1.0 / 60, glideLookahead.isFinite ? glideLookahead : 0.25) }
     static let glideRampStart: Double = 0.1
     static let glideRampStep: Double = 0.1
     static let trackingBlendKey = "loom.tracking.blend"
@@ -468,7 +468,7 @@ extension LoomLayerScrollMotion {
         return true
     }
 
-    private nonisolated func issueGlide(_ plan: LoomGlidePlan, on e: Element, _ layer: ScrollLayer, at time: CFTimeInterval) {
+    private func issueGlide(_ plan: LoomGlidePlan, on e: Element, _ layer: ScrollLayer, at time: CFTimeInterval) {
         let horizon = time + LoomLayerScrolling.projectionInterval * glide.reachFraction
         glide.projectedUntil = glide.projectsLazyRows && plan.finish > horizon && abs(plan.offset(at: horizon) - plan.rest) > 0.5 ? horizon : nil
         let join = min(max(time, plan.anchorTime), glide.projectedUntil ?? plan.finish)
@@ -503,7 +503,7 @@ extension LoomLayerScrollMotion {
         layer.glideBehind = plan.offset(at: now) - y
     }
 
-    nonisolated func rebaseGlide(_ e: Element, _ layer: ScrollLayer, by delta: CGFloat? = nil) {
+    func rebaseGlide(_ e: Element, _ layer: ScrollLayer, by delta: CGFloat? = nil) {
         guard glide.owned, glide.element === e, !glide.settingModel else { return }
         let moved = delta ?? (e.scrollOffset.y - glide.lastModel)
         let maxY = e.maxScrollOffset

@@ -83,7 +83,7 @@ extension Renderer {
         }
     }
 
-    func updateHostedPlayback(visible: CGRect?) {
+    @MainActor func updateHostedPlayback(visible: CGRect?) {
         var scrollOrigins: [ObjectIdentifier: CGPoint?] = [:]
         let dwell = visible == nil ? 0 : hostedStartDwell
         let now = dwell > 0 ? hostedStartClock() : 0
@@ -159,7 +159,7 @@ extension Renderer {
 
     static let idleHostScanInterval = 3
 
-    func updateViewportHostedPlayback(visible: CGRect?) {
+    @MainActor func updateViewportHostedPlayback(visible: CGRect?) {
         guard let view = hostView as? LoomView else { return }
         for l in viewportPlaybackHosts.allObjects {
             guard let h = l.hosted else {
@@ -180,13 +180,13 @@ extension Renderer {
         }
     }
 
-    private func playbackPresentation(for layer: LoomLayer) -> CALayer? {
+    @MainActor private func playbackPresentation(for layer: LoomLayer) -> CALayer? {
         guard let element = layer.owner, let host = presentationHost(for: element),
-              let window = (hostView as? NSView)?.window, host.window === window else { return nil }
+              let window = hostView?.window, host.window === window else { return nil }
         return host.layer
     }
 
-    private static func viewportIntersectsElement(_ target: Element, visible: CGRect, view: LoomView) -> Bool {
+    @MainActor private static func viewportIntersectsElement(_ target: Element, visible: CGRect, view: LoomView) -> Bool {
         guard !target.style.hidden else { return false }
         var visible = visible
         var ancestor = target.layoutParent

@@ -112,6 +112,38 @@ final class LiveRegistryTests: XCTestCase {
         registry.root.appendingPathComponent(relative).path
     }
 
+    @MainActor
+    func testPublishedCheckoutSurvivesRegistryReleaseWithoutKeepingPollingAlive() throws {
+        let previous = LoomLiveRegistry.shared
+        defer { LoomLiveRegistry.shared = previous }
+        weak var released: LoomLiveRegistry?
+        do {
+            let registry = LoomLiveRegistry(root: root, prelude: "base", libraries: .standard,
+                                            readPrelude: { "edited" }, readStrings: { ["en": ["title": "Title"]] },
+                                            tooling: LoomHostTooling(sourceDirectories: []))
+            released = registry
+            LoomLiveRegistry.shared = registry
+            XCTAssertEqual(registry.compilations(of: "missing"), 0)
+        }
+        let checkout = try XCTUnwrap(LoomLiveRegistry.currentCheckout)
+        let done = expectation(description: "read checkout off main")
+        DispatchQueue.global().async {
+            XCTAssertEqual(checkout.prelude, "edited")
+            XCTAssertEqual(checkout.localized("title", language: "en"), "Title")
+            XCTAssertNil(checkout.checkoutSource(for: "missing"))
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 5)
+        LoomLiveRegistry.shared = nil
+        XCTAssertNil(LoomLiveRegistry.currentCheckout)
+        let deadline = Date(timeIntervalSinceNow: 2)
+        while released != nil, Date() < deadline {
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.01))
+        }
+        XCTAssertNil(released)
+        XCTAssertEqual(checkout.localizationKeys(language: "en"), ["title"])
+    }
+
     func testIdenticalBytesAreNotPublishedAgain() {
         let revisions = LoomLiveRevisions()
         let notified = loomLocked(0)

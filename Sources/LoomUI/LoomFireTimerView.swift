@@ -32,7 +32,7 @@ public final class LoomFireTimerView: NSView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    deinit {
+    isolated deinit {
         valueTimer?.invalidate()
         timer.reset()
     }
@@ -121,16 +121,31 @@ public final class LoomFireTimerView: NSView {
         guard let updateValue, timer.key != nil, timer.visible else { return }
         updateValue(timer.currentShare)
         guard timer.running else { return }
-        let ticker = Timer(timeInterval: 0.1, repeats: true) { [weak self] t in
-            guard let self, let update = self.updateValue else { return }
-            update(self.timer.currentShare)
-            if !self.timer.running {
-                t.invalidate()
-                self.valueTimer = nil
-            }
-        }
+        let callback = ValueTick(view: self)
+        let ticker = Timer(timeInterval: 0.1, target: callback, selector: #selector(ValueTick.fire(_:)), userInfo: nil, repeats: true)
         ticker.tolerance = 0.02
         RunLoop.main.add(ticker, forMode: .common)
         valueTimer = ticker
+    }
+
+    @MainActor
+    private final class ValueTick: NSObject {
+        weak var view: LoomFireTimerView?
+
+        init(view: LoomFireTimerView) {
+            self.view = view
+        }
+
+        @objc func fire(_ ticker: Timer) {
+            guard let view, ticker === view.valueTimer, let update = view.updateValue else {
+                ticker.invalidate()
+                return
+            }
+            update(view.timer.currentShare)
+            if ticker === view.valueTimer, !view.timer.running {
+                ticker.invalidate()
+                view.valueTimer = nil
+            }
+        }
     }
 }

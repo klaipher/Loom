@@ -587,7 +587,7 @@ public final class LoomModalMorph {
         return image
     }
 
-    public static func controlImage(_ view: NSView, rect: NSRect) -> CGImage? {
+    @MainActor public static func controlImage(_ view: NSView, rect: NSRect) -> CGImage? {
         guard let window = view.window, rect.width >= 1, rect.height >= 1 else {
             return nil
         }
