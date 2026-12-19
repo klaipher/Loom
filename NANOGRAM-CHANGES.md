@@ -1,5 +1,20 @@
 # Fork changes
 
+## UI and service isolation
+
+- Keep the UI on the main actor and match the client protocols when importing
+  upstream. In particular check menu installation, modal events, layer ownership,
+  rendering callbacks, editor commands and audio plugin teardown.
+- Capture protection prepares masks in bounded batches. Recheck stale requests
+  before creating their layers. The queue must release completed closures even
+  if more requests are still pending (CaptureMaskDeliveryTests).
+- Each test runtime has a separate clock. A scene entering while model cleanup
+  runs must see a consistent cache. Preserve the navigation query test through
+  the runtime and distinguish missing state from a valid null answer.
+- Registry and catalog readers keep a stable view of each revision, including
+  during updates. Exercise material warmup with both repeated requests and a
+  synchronous cache miss. Check the split ticker on a live display.
+
 ## Runtime and editor ownership
 
 Based on TelegramMessenger/Loom at 2bd5d6bfd3d170f2041bcc1e3e046d9d4307e6ed.
