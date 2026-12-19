@@ -100,6 +100,7 @@ final class EmbeddedDocPagesTests: XCTestCase {
         return kept.replacingOccurrences(of: " ", with: "-")
     }
 
+    @MainActor
     func testRecipesCompileAtEveryTrustAndPassTheirTests() throws {
         let folder = Self.docs.appendingPathComponent("recipes")
         let screens = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).filter { $0.lastPathComponent.hasSuffix(".recipe.loom") }

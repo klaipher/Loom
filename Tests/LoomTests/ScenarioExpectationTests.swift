@@ -3,6 +3,7 @@ import LoomTools
 import XCTest
 
 final class ScenarioExpectationTests: XCTestCase {
+    @MainActor
     func testScenarioExpectEvaluatesExpressionsAgainstTheRenderedScreen() throws {
         let folder = try makeFolder()
         let mock = #"""
@@ -35,6 +36,7 @@ final class ScenarioExpectationTests: XCTestCase {
         XCTAssertTrue(boolean.message.contains("expectation failed"), boolean.message)
     }
 
+    @MainActor
     func testCheckRejectsTokensAfterAScenarioExpectation() throws {
         let folder = try makeFolder()
         try #"{"actions": [{"expect": "true false"}]}"#.write(

@@ -4,6 +4,7 @@ import LoomTools
 import XCTest
 
 final class FixtureLibraryIsolationTests: XCTestCase {
+    @MainActor
     func testBatchUsesEachScreensCompanionManifest() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("loom-fixture-libraries-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

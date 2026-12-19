@@ -3,6 +3,7 @@ import LoomTools
 import XCTest
 
 final class LoomAsyncMockSequenceTests: XCTestCase {
+    @MainActor
     func testAsyncMocksRouteEachSequenceEntryToReplyOrCatch() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("loom-async-mocks-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
