@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Platform floor macOS 26 (2026-12-20, the Nanogram app's minimum) so SwiftPM test builds compile like the app.
 - Keep UI input callbacks on the main actor (dd792d5), make geometry measurements
   independent of views (98d5321), and preserve synchronous fixture compatibility
   (a277027).

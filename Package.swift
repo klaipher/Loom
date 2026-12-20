@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "Loom",
-    platforms: [.macOS(.v10_13)],
+    platforms: [.macOS("26.0")],
     products: [
         .library(name: "LoomBenchSupport", targets: ["LoomBenchSupport"]),
         .library(name: "LoomCore", targets: ["LoomCore"]),
