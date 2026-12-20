@@ -282,6 +282,8 @@ extension LoomLayerScrollMotion {
         for (id, s) in states {
             if s.element == nil {
                 s.liveEnd?.cancel()
+                // The element went away during a live scroll: its end never runs, so release the host's activity token here.
+                if s.live { view?.liveScrollActivityTokens.removeValue(forKey: id) }
                 states[id] = nil
             }
         }
