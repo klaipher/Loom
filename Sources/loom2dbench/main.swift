@@ -167,7 +167,10 @@ func run(_ name: String, _ make: () -> P2World, steps: Int, hz: Float, substeps:
 
 let args = CommandLine.arguments
 if args.contains("--plugin-game") {
-    PluginGameBench.run(seconds: args.firstIndex(of: "--seconds").flatMap { Int(args[$0 + 1]) } ?? 30, crowd: args.contains("--crowd"))
+    // Top-level code runs on the main thread; the plugin game drives AppKit, so it runs as main-actor code.
+    MainActor.assumeIsolated {
+        PluginGameBench.run(seconds: args.firstIndex(of: "--seconds").flatMap { Int(args[$0 + 1]) } ?? 30, crowd: args.contains("--crowd"))
+    }
     exit(0)
 }
 let traceEvery = args.firstIndex(of: "--trace").map { Int(args[$0 + 1]) ?? 0 } ?? 0

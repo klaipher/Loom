@@ -88,7 +88,9 @@ public final class LoomEditorBrowserView: NSView, NSTableViewDataSource, NSTable
     private var placingSplit = false
     private var sidebarBeforeFocus: Bool?
 
-    public init(items: [LoomEditorBrowserItem], selected: Int = 0, frame: NSRect = NSRect(x: 0, y: 0, width: 1440, height: 820), warmCapacity: Int = 4, cacheIdentity: (() -> AnyHashable?)? = nil, layoutStore: LoomEditorLayoutStore = .shared) {
+    public init(items: [LoomEditorBrowserItem], selected: Int = 0, frame: NSRect = NSRect(x: 0, y: 0, width: 1440, height: 820), warmCapacity: Int = 4, cacheIdentity: (() -> AnyHashable?)? = nil, layoutStore: LoomEditorLayoutStore? = nil) {
+        // `shared` is main-actor state; a default argument is evaluated outside the initializer's isolation, so read it here.
+        let layoutStore = layoutStore ?? LoomEditorLayoutStore.shared
         self.items = items
         self.shown = Array(items.indices)
         self.warmCapacity = max(0, warmCapacity)

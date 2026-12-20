@@ -281,26 +281,29 @@ func hitBench() {
     exit(0)
 }
 
-let args = CommandLine.arguments
-if args.count >= 2, args[1] == "rows" {
-    rowsBench(count: args.count >= 3 ? Int(args[2]) ?? 400 : 400, iterations: args.count >= 4 ? Int(args[3]) ?? 10 : 10, variant: args.count >= 5 ? args[4] : "inline")
-} else if args.count >= 2, args[1] == "create" {
-    createBench(sections: args.count >= 3 ? Int(args[2]) ?? 200 : 200, iterations: args.count >= 4 ? Int(args[3]) ?? 200 : 200)
-} else if args.count >= 2, args[1] == "hit" {
-    hitBench()
-} else if args.count >= 2, args[1] == "parity" {
-    parity(output: args.count >= 3 ? args[2] : nil)
-} else if args.count >= 3 {
-    measure(engine: args[1], animated: args[2] == "animated", count: args.count >= 4 ? Int(args[3]) ?? 1 : 1)
-} else {
-    for count in [1, 6] {
-        for animated in [true, false] {
-            for engine in ["swiftui", "loom"] {
-                let p = Process()
-                p.executableURL = URL(fileURLWithPath: args[0])
-                p.arguments = [engine, animated ? "animated" : "static", String(count)]
-                try? p.run()
-                p.waitUntilExit()
+// The benchmarks drive AppKit views: top-level code runs on the main thread, so the dispatch is main-actor code.
+MainActor.assumeIsolated {
+    let args = CommandLine.arguments
+    if args.count >= 2, args[1] == "rows" {
+        rowsBench(count: args.count >= 3 ? Int(args[2]) ?? 400 : 400, iterations: args.count >= 4 ? Int(args[3]) ?? 10 : 10, variant: args.count >= 5 ? args[4] : "inline")
+    } else if args.count >= 2, args[1] == "create" {
+        createBench(sections: args.count >= 3 ? Int(args[2]) ?? 200 : 200, iterations: args.count >= 4 ? Int(args[3]) ?? 200 : 200)
+    } else if args.count >= 2, args[1] == "hit" {
+        hitBench()
+    } else if args.count >= 2, args[1] == "parity" {
+        parity(output: args.count >= 3 ? args[2] : nil)
+    } else if args.count >= 3 {
+        measure(engine: args[1], animated: args[2] == "animated", count: args.count >= 4 ? Int(args[3]) ?? 1 : 1)
+    } else {
+        for count in [1, 6] {
+            for animated in [true, false] {
+                for engine in ["swiftui", "loom"] {
+                    let p = Process()
+                    p.executableURL = URL(fileURLWithPath: args[0])
+                    p.arguments = [engine, animated ? "animated" : "static", String(count)]
+                    try? p.run()
+                    p.waitUntilExit()
+                }
             }
         }
     }

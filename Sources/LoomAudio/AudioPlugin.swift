@@ -100,7 +100,9 @@ public final class LoomAudioPlugin: @MainActor LoomViewPlugin {
     var declaredMusic = ""
     var heldScope: String?
 
-    init(view: LoomView, engine: LoomAudioEngine = .shared) {
+    init(view: LoomView, engine: LoomAudioEngine? = nil) {
+        // `shared` is main-actor state; a default argument is evaluated outside the initializer's isolation.
+        let engine = engine ?? LoomAudioEngine.shared
         self.view = view
         trust = view.trust
         session = LoomAudioSession(engine: engine)

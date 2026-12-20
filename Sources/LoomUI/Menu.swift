@@ -682,7 +682,7 @@ public final class LoomMenuPresenter {
         public var appear: ((NSPoint) -> Void)?
         public var shown: ((CGFloat) -> Void)?
 
-        public init(view: NSView, size: NSSize? = nil, extra: CGFloat = 0, appear: ((NSPoint) -> Void)? = nil, shown: ((CGFloat) -> Void)? = nil) {
+        @MainActor public init(view: NSView, size: NSSize? = nil, extra: CGFloat = 0, appear: ((NSPoint) -> Void)? = nil, shown: ((CGFloat) -> Void)? = nil) {
             self.view = view
             self.size = size ?? view.frame.size
             self.extra = extra

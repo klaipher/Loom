@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- SwiftPM build of every product compiles with the main-actor UI types (2026-12-20): the editor browser and the audio plugin
+  read their shared stores inside the initializer (a default argument is evaluated outside its isolation), the menu panel
+  content initializer is main-actor, and loomc, loombench and loom2dbench run their AppKit work in `MainActor.assumeIsolated`.
 - Platform floor macOS 26 (2026-12-20, the Nanogram app's minimum) so SwiftPM test builds compile like the app.
 - Keep UI input callbacks on the main actor (dd792d5), make geometry measurements
   independent of views (98d5321), and preserve synchronous fixture compatibility
