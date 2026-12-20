@@ -243,6 +243,11 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
     var nextScrollObserver = 0
     var layerScroll: LoomLayerScrollMotion?
     var liveScrollObservers: [(id: Int, observer: (Element, Bool) -> Void)] = []
+    /// A host hook for activity accounting (the Mac app's MetricKit states). It is called when a live scroll of an element
+    /// starts and returns an object that stays alive while the scroll runs: Loom releases it when the scroll ends, when the
+    /// view leaves its window and with the view, so the host puts its begin/end pairing in the object's `deinit`.
+    public var liveScrollActivity: (() -> AnyObject)?
+    var liveScrollActivityTokens: [ObjectIdentifier: AnyObject] = [:]
     public var nativesFollowAncestorScale = false
     public var hostedViewsFollowScroll = true {
         didSet {
@@ -5549,6 +5554,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
         for plugin in plugins { plugin.windowChanged(self) }
         if window == nil { cancelReorder(revert: true); endGlassPress(animated: false); pressEnd(at: nil); cancelScrollGestures() }
         if window == nil { finishAllReveals() }
+        if window == nil { liveScrollActivityTokens.removeAll() }
         if window == nil { endPaging() }
         if window == nil { cancelToggleDrag(); removeToggleEscape() }
         if window == nil { plugin(LoomTabGroupPlugin.self)?.cancelSelection(animated: false) }

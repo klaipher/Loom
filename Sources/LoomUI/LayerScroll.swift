@@ -488,6 +488,12 @@ extension LoomView {
     }
 
     func notifyLiveScroll(_ e: Element, started: Bool) {
+        let id = ObjectIdentifier(e)
+        if started {
+            if liveScrollActivityTokens[id] == nil, let token = liveScrollActivity?() { liveScrollActivityTokens[id] = token }
+        } else {
+            liveScrollActivityTokens.removeValue(forKey: id)
+        }
         for (_, observer) in liveScrollObservers { observer(e, started) }
     }
 
