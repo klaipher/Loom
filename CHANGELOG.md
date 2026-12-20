@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `LoomMenuPresenter.TopPanel` gets a nonisolated `init(view:size:extra:appear:shown:)` for a given size; the `@MainActor` one (size taken from the view's frame) forwards to it. c763beba had made the only init main-actor, which broke the Mac's Swift 5 caller `LoomMenuOptions.topPanel` (InputDataUI).
 - SwiftPM build of every product compiles with the main-actor UI types (2026-12-20): the editor browser and the audio plugin
   read their shared stores inside the initializer (a default argument is evaluated outside its isolation), the menu panel
   content initializer is main-actor, and loomc, loombench and loom2dbench run their AppKit work in `MainActor.assumeIsolated`.

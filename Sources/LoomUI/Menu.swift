@@ -682,9 +682,16 @@ public final class LoomMenuPresenter {
         public var appear: ((NSPoint) -> Void)?
         public var shown: ((CGFloat) -> Void)?
 
+        /// Takes the panel's size from the view's frame, which only the main actor may read.
         @MainActor public init(view: NSView, size: NSSize? = nil, extra: CGFloat = 0, appear: ((NSPoint) -> Void)? = nil, shown: ((CGFloat) -> Void)? = nil) {
+            self.init(view: view, size: size ?? view.frame.size, extra: extra, appear: appear, shown: shown)
+        }
+
+        /// With the size given, nothing of the view is read, so callers outside the main actor (the Mac app's Swift 5
+        /// packages, InputDataUI's `LoomMenuOptions.topPanel`) can build one.
+        public init(view: NSView, size: NSSize, extra: CGFloat = 0, appear: ((NSPoint) -> Void)? = nil, shown: ((CGFloat) -> Void)? = nil) {
             self.view = view
-            self.size = size ?? view.frame.size
+            self.size = size
             self.extra = extra
             self.appear = appear
             self.shown = shown
