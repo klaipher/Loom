@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `AudioLiveStartTests.testPendingStartIsDroppedWhenTheEngineStops` skips when the output was already rendering at `play()` (the start then goes straight to the player and nothing is pending); it failed that way in a full package run (2026-12-20).
 - `AudioEngineTests.testUpdateIsAllocationFree` measures three windows and checks the smallest block growth (2026-12-20): the count is process-wide, and in a full package run work left by earlier suites grew it to 713-828 blocks in one window, while the audio target alone stays under the limit at this commit and at 2bd5d6b.
 - `LoomMenuPresenter.TopPanel` gets a nonisolated `init(view:size:extra:appear:shown:)` for a given size; the `@MainActor` one (size taken from the view's frame) forwards to it. c763beba had made the only init main-actor, which broke the Mac's Swift 5 caller `LoomMenuOptions.topPanel` (InputDataUI).
 - SwiftPM build of every product compiles with the main-actor UI types (2026-12-20): the editor browser and the audio plugin

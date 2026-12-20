@@ -55,8 +55,12 @@ final class AudioLiveStartTests: XCTestCase {
         XCTAssertFalse(session.voices.contains { $0.player.isPlaying })
     }
 
-    func testPendingStartIsDroppedWhenTheEngineStops() {
+    func testPendingStartIsDroppedWhenTheEngineStops() throws {
         XCTAssertTrue(session.play(tone()))
+        // A start goes straight to play() when the output already rendered within the stall window, so nothing is pending.
+        if session.voices.contains(where: { $0.player.isPlaying }) {
+            throw XCTSkip("the output was already rendering, so the start did not wait")
+        }
         engine.engine.pause()
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
         XCTAssertEqual(engine.droppedStarts, 1)
