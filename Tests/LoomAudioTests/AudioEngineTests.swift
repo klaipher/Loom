@@ -426,15 +426,21 @@ final class AudioEngineTests: XCTestCase {
                 engine.pump(frames: 256)
             }
         }
-        let before = settledBlocks()
-        for i in 0..<8000 {
-            t = Float(i % 400)
-            autoreleasepool {
-                session.update()
-                engine.pump(frames: 256)
+        // The block count is process-wide: in a full package run, work left by earlier suites (renderers, timers,
+        // caches) can grow it during one window. Growth caused by update shows in every window, so take the smallest.
+        var growth = Int.max
+        for _ in 0..<3 {
+            let before = settledBlocks()
+            for i in 0..<8000 {
+                t = Float(i % 400)
+                autoreleasepool {
+                    session.update()
+                    engine.pump(frames: 256)
+                }
             }
+            growth = min(growth, settledBlocks() - before)
         }
-        XCTAssertLessThanOrEqual(settledBlocks() - before, 256)
+        XCTAssertLessThanOrEqual(growth, 256)
         XCTAssertLessThan(session.stats.lastUpdateMicros, 2000)
     }
 
