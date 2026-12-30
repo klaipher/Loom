@@ -31,7 +31,7 @@ public struct LoomTickBudget {
         if ms > budgetMs { overruns += 1 } else { overruns = max(0, overruns - 1) }
         guard !frozen, overruns >= LoomTickBudget.overrunsToFreeze || ms > max(budgetMs * 8, 100) else { return false }
         frozen = true
-        diagnostic = String(format: "on fixedTick took %.2f ms, over its %.2f ms budget; document physics logic is frozen", ms, budgetMs)
+        diagnostic = unsafe String(format: "on fixedTick took %.2f ms, over its %.2f ms budget; document physics logic is frozen", ms, budgetMs)
         return true
     }
 }

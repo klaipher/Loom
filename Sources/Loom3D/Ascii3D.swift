@@ -181,7 +181,7 @@ final class AsciiGlyphAtlas {
             guard units.count == 1 else { return false }
             if c == " " { return true }
             var glyphs: [CGGlyph] = [0]
-            return CTFontGetGlyphsForCharacters(font, units, &glyphs, 1) && glyphs[0] != 0
+            return unsafe CTFontGetGlyphsForCharacters(font, units, &glyphs, 1) && glyphs[0] != 0
         }
     }
 
@@ -215,15 +215,15 @@ final class AsciiGlyphAtlas {
         let width = slot.x * characters.count, height = slot.y
         var advanceGlyph: [CGGlyph] = [0]
         var advances: [CGSize] = [.zero]
-        _ = CTFontGetGlyphsForCharacters(probe, Array("M".utf16), &advanceGlyph, 1)
-        CTFontGetAdvancesForGlyphs(probe, .horizontal, advanceGlyph, &advances, 1)
+        _ = unsafe CTFontGetGlyphsForCharacters(probe, Array("M".utf16), &advanceGlyph, 1)
+        unsafe CTFontGetAdvancesForGlyphs(probe, .horizontal, advanceGlyph, &advances, 1)
         let advanceEm = max(0.4, advances[0].width / 10)
         let lineEm = max(0.8, (CTFontGetAscent(probe) + CTFontGetDescent(probe)) / 10)
         let size = max(1, min(CGFloat(slot.x) / advanceEm, CGFloat(slot.y) / lineEm))
         let font = AsciiGlyphAtlas.font(size: size, bold: config.bold)
         let ascent = CTFontGetAscent(font), descent = CTFontGetDescent(font)
         let baseline = ((CGFloat(slot.y) - ascent - descent) / 2 + descent).rounded()
-        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+        guard let context = unsafe CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                                       space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return nil }
         context.setFillColor(gray: 0, alpha: 1)
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
@@ -234,13 +234,13 @@ final class AsciiGlyphAtlas {
         for (i, c) in characters.enumerated() where c != " " {
             let units = Array(String(c).utf16)
             var glyph: [CGGlyph] = [0]
-            guard units.count == 1, CTFontGetGlyphsForCharacters(font, units, &glyph, 1) else { continue }
+            guard units.count == 1, unsafe CTFontGetGlyphsForCharacters(font, units, &glyph, 1) else { continue }
             var advance: [CGSize] = [.zero]
-            CTFontGetAdvancesForGlyphs(font, .horizontal, glyph, &advance, 1)
+            unsafe CTFontGetAdvancesForGlyphs(font, .horizontal, glyph, &advance, 1)
             let x = CGFloat(i * slot.x) + (CGFloat(slot.x) - advance[0].width) / 2
             context.saveGState()
             context.clip(to: CGRect(x: i * slot.x, y: 0, width: slot.x, height: slot.y))
-            CTFontDrawGlyphs(font, glyph, [CGPoint(x: x, y: baseline)], 1, context)
+            unsafe CTFontDrawGlyphs(font, glyph, [CGPoint(x: x, y: baseline)], 1, context)
             context.restoreGState()
         }
         guard let image = context.makeImage(), let data = image.dataProvider?.data as Data?,
@@ -249,7 +249,7 @@ final class AsciiGlyphAtlas {
         descriptor.usage = .shaderRead
         descriptor.storageMode = .managed
         guard let texture = device.makeTexture(descriptor: descriptor) else { return nil }
-        texture.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, withBytes: [UInt8](data), bytesPerRow: image.bytesPerRow)
+        unsafe texture.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, withBytes: [UInt8](data), bytesPerRow: image.bytesPerRow)
         self.texture = texture
         self.glyphs = set
         self.slot = slot
@@ -1008,7 +1008,7 @@ final class AsciiRenderer {
         cellPass.colorAttachments[1].texture = cellB
         if let enc = commands.makeRenderCommandEncoder(descriptor: cellPass) {
             enc.setRenderPipelineState(pipelines.cell)
-            enc.setFragmentBytes(u, length: length, index: 0)
+            unsafe enc.setFragmentBytes(u, length: length, index: 0)
             enc.setFragmentTexture(sceneColor, index: 0)
             enc.setFragmentTexture(sceneG, index: 1)
             enc.setFragmentTexture(edgeTexture, index: 2)
@@ -1028,7 +1028,7 @@ final class AsciiRenderer {
                 if w > 0, h > 0 {
                     enc.setScissorRect(MTLScissorRect(x: x, y: y, width: w, height: h))
                     enc.setRenderPipelineState(pipelines.fine)
-                    enc.setFragmentBytes(u, length: length, index: 0)
+                    unsafe enc.setFragmentBytes(u, length: length, index: 0)
                     enc.setFragmentTexture(sceneColor, index: 0)
                     enc.setFragmentTexture(sceneG, index: 1)
                     enc.setFragmentTexture(edgeTexture, index: 2)
@@ -1043,7 +1043,7 @@ final class AsciiRenderer {
         composePass.colorAttachments[0].texture = target
         if let enc = commands.makeRenderCommandEncoder(descriptor: composePass) {
             enc.setRenderPipelineState(pipelines.compose)
-            enc.setFragmentBytes(u, length: length, index: 0)
+            unsafe enc.setFragmentBytes(u, length: length, index: 0)
             enc.setFragmentTexture(cellA, index: 0)
             enc.setFragmentTexture(cellB, index: 1)
             enc.setFragmentTexture(atlas.texture, index: 2)

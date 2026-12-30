@@ -4,7 +4,8 @@ import Metal
 import QuartzCore
 import simd
 
-struct TerrainBaseVertices {
+// Sendable: a region of a Metal buffer that is written once and then only read, by the mesh jobs too.
+struct TerrainBaseVertices: @unchecked Sendable {
     let buffer: MTLBuffer
     let offset: UInt32
 }
@@ -21,15 +22,15 @@ final class GPUMesh {
         guard entry.triangles > 0 else { return nil }
         let vertexBuffer: MTLBuffer?
         if let words = entry.terrainWords {
-            vertexBuffer = device.makeBuffer(bytes: words, length: words.count * MemoryLayout<UInt32>.stride, options: .storageModeShared)
+            vertexBuffer = unsafe device.makeBuffer(bytes: words, length: words.count * MemoryLayout<UInt32>.stride, options: .storageModeShared)
         } else if let data = entry.data, data.isValidForUpload {
             let vertices = data.vertices
-            vertexBuffer = device.makeBuffer(bytes: vertices, length: vertices.count * MemoryLayout<Vertex3D>.stride, options: .storageModeShared)
+            vertexBuffer = unsafe device.makeBuffer(bytes: vertices, length: vertices.count * MemoryLayout<Vertex3D>.stride, options: .storageModeShared)
         } else { return nil }
         let indexBuffer: MTLBuffer?
         if let sharedIndices { indexBuffer = sharedIndices }
         else if let indices = entry.data?.indices, !indices.isEmpty {
-            indexBuffer = device.makeBuffer(bytes: indices, length: indices.count * MemoryLayout<UInt32>.stride, options: .storageModeShared)
+            indexBuffer = unsafe device.makeBuffer(bytes: indices, length: indices.count * MemoryLayout<UInt32>.stride, options: .storageModeShared)
         } else { return nil }
         let count = entry.sharedTerrainIndices ? TerrainTile.stripIndices.count : entry.triangles * 3
         let stride = sharedIndices == nil ? MemoryLayout<UInt32>.stride : MemoryLayout<UInt16>.stride
@@ -49,8 +50,8 @@ final class GPUSkinnedMesh {
 
     init?(_ submesh: ModelSubmesh3D, device: MTLDevice) {
         guard !submesh.indices.isEmpty, !submesh.vertices.isEmpty,
-              let v = submesh.vertices.withUnsafeBytes({ device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }),
-              let i = submesh.indices.withUnsafeBytes({ device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }) else { return nil }
+              let v = submesh.vertices.withUnsafeBytes({ unsafe device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }),
+              let i = submesh.indices.withUnsafeBytes({ unsafe device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }) else { return nil }
         vertices = v
         indices = i
         indexCount = submesh.indices.count
@@ -166,7 +167,9 @@ struct AsciiNodeSets {
     }
 }
 
-final class Metal3D {
+// Sendable: the glyph state the background builds write is guarded by `glyphLock`; everything else is set in `init`
+// or touched on the main actor only, where `shared()` hands the instance out.
+final class Metal3D: @unchecked Sendable {
     let device: MTLDevice
     let queue: MTLCommandQueue
     let main: MTLRenderPipelineState
@@ -196,7 +199,7 @@ final class Metal3D {
         d.usage = .shaderRead
         d.storageMode = .managed
         guard let t = device.makeTexture(descriptor: d) else { return nil }
-        t.replace(region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0, withBytes: [Float(0)], bytesPerRow: 4)
+        unsafe t.replace(region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0, withBytes: [Float(0)], bytesPerRow: 4)
         return t
     }()
     lazy var ignoreDepth: MTLDepthStencilState? = {
@@ -313,7 +316,7 @@ final class Metal3D {
         d.usage = .shaderRead
         d.storageMode = .managed
         guard let t = device.makeTexture(descriptor: d) else { return nil }
-        t.replace(region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0, slice: 0, withBytes: [UInt8(0)], bytesPerRow: 1, bytesPerImage: 1)
+        unsafe t.replace(region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0, slice: 0, withBytes: [UInt8(0)], bytesPerRow: 1, bytesPerImage: 1)
         return t
     }()
 
@@ -326,7 +329,7 @@ final class Metal3D {
             return hit
         }
         if let cached { return cached }
-        func store(_ atlas: GlyphAtlas3D) {
+        @Sendable func store(_ atlas: GlyphAtlas3D) {
             if let index = extraAtlases.firstIndex(where: { $0.scalars == atlas.scalars }) { extraAtlases.remove(at: index) }
             extraAtlases.append(atlas)
             if extraAtlases.count > Self.extraAtlasCacheLimit { extraAtlases.removeFirst(extraAtlases.count - Self.extraAtlasCacheLimit) }
@@ -450,21 +453,21 @@ final class Metal3D {
         d.storageMode = .shared
         guard let t = device.makeTexture(descriptor: d) else { return nil }
         var px: UInt32 = 0xFFFF_FFFF
-        t.replace(region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0, withBytes: &px, bytesPerRow: 4)
+        unsafe t.replace(region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0, withBytes: &px, bytesPerRow: 4)
         return t
     }()
     lazy var card: MeshEntry = MeshEntry(Primitives.card())
     static let sampleCount = 4
 
-    static var sharedState: Metal3D?
-    static var failed = false
+    @MainActor static var sharedState: Metal3D?
+    @MainActor static var failed = false
     private static let disabledState = loomLocked(false)
     public static var disabled: Bool {
         get { disabledState.read { $0 } }
         set { disabledState.update { $0 = newValue } }
     }
 
-    static func shared() -> Metal3D? {
+    @MainActor static func shared() -> Metal3D? {
         if let s = sharedState { return s }
         if failed || disabled { return nil }
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else { failed = true; return nil }
@@ -531,13 +534,13 @@ final class Metal3D {
         let needsIndices = m.sharedTerrainIndices && terrainIndices == nil
         if needsIndices {
             let indices = TerrainTile.stripIndices
-            terrainIndices = device.makeBuffer(bytes: indices, length: indices.count * MemoryLayout<UInt16>.stride, options: .storageModeShared)
+            terrainIndices = unsafe device.makeBuffer(bytes: indices, length: indices.count * MemoryLayout<UInt16>.stride, options: .storageModeShared)
             guard let terrainIndices else { return nil }
             uploadedMeshBytes += terrainIndices.length
         }
         if m.packedQuads && quadIndices == nil {
             let indices = TerrainTile.quadIndices
-            quadIndices = device.makeBuffer(bytes: indices, length: indices.count * MemoryLayout<UInt16>.stride, options: .storageModeShared)
+            quadIndices = unsafe device.makeBuffer(bytes: indices, length: indices.count * MemoryLayout<UInt16>.stride, options: .storageModeShared)
             guard let quadIndices else { return nil }
             uploadedMeshBytes += quadIndices.length
         }
@@ -562,9 +565,9 @@ final class Metal3D {
         d.usage = .shaderRead
         d.storageMode = .shared
         guard let tex = device.makeTexture(descriptor: d) else { return nil }
-        t.pixels.withUnsafeBytes { raw in
+        unsafe t.pixels.withUnsafeBytes { raw in
             guard let ptr = raw.baseAddress else { return }
-            tex.replace(region: MTLRegionMake2D(0, 0, t.width, t.height), mipmapLevel: 0, withBytes: ptr, bytesPerRow: t.width * 4)
+            unsafe tex.replace(region: MTLRegionMake2D(0, 0, t.width, t.height), mipmapLevel: 0, withBytes: ptr, bytesPerRow: t.width * 4)
         }
         t.gpu = tex
         return tex
@@ -1777,7 +1780,7 @@ final class SceneRenderer {
     func glyphTableBuffer(_ scene: Scene3DModel) -> MTLBuffer? {
         if glyphBufferVersion != scene.glyphTableVersion || glyphBuffer == nil {
             let table = scene.glyphTable.isEmpty ? [GlyphGPU()] : Array(scene.glyphTable.prefix(GlyphMaterial3D.maxPerScene))
-            glyphBuffer = metal.device.makeBuffer(bytes: table, length: table.count * MemoryLayout<GlyphGPU>.stride, options: .storageModeShared)
+            glyphBuffer = unsafe metal.device.makeBuffer(bytes: table, length: table.count * MemoryLayout<GlyphGPU>.stride, options: .storageModeShared)
             glyphBufferVersion = scene.glyphTableVersion
         }
         return glyphBuffer
@@ -1799,7 +1802,7 @@ final class SceneRenderer {
     private static let maxModelInstances = 65_536
     private static let maxBoneMatrices = 65_536
 
-    init?() {
+    @MainActor init?() {
         guard let m = Metal3D.shared() else { return nil }
         metal = m
         layer.device = m.device
@@ -2000,7 +2003,7 @@ final class SceneRenderer {
                         }
                         if n.terrainVisibility == .hidden { culled += 1; continue }
                         fringe = n.terrainVisibility == .shadow
-                    } else if !M3D.boxVisible(pp, n.lo, n.hi, margin: margin) { culled += 1; continue }
+                    } else if unsafe !M3D.boxVisible(pp, n.lo, n.hi, margin: margin) { culled += 1; continue }
                     let t = scene.batches[n.batch].mesh.triangles
                     if triangles + t > triangleCap { culled += 1; continue }
                     triangles += t
@@ -2014,7 +2017,7 @@ final class SceneRenderer {
                     }
                     visible += 1
                 } else if n.kind == .model, let asset = n.modelAsset {
-                    if !M3D.boxVisible(pp, n.lo, n.hi, margin: margin) { culled += 1; continue }
+                    if unsafe !M3D.boxVisible(pp, n.lo, n.hi, margin: margin) { culled += 1; continue }
                     let part = n.partName.isEmpty ? nil : n.modelPart
                     if !n.partName.isEmpty && part == nil { culled += 1; continue }
                     let t = part?.triangles ?? asset.totalTriangles
@@ -2053,7 +2056,7 @@ final class SceneRenderer {
                     visibleModels.append((n, draw, modelAssetDraws[draw].count))
                     modelAssetDraws[draw].count += 1
                 } else if n.kind == .grass, let grass = n.grass {
-                    guard M3D.boxVisible(pp, n.lo, n.hi, margin: 0), grass.cards.count <= grassBudget - grassCards else { culled += 1; continue }
+                    guard unsafe M3D.boxVisible(pp, n.lo, n.hi, margin: 0), grass.cards.count <= grassBudget - grassCards else { culled += 1; continue }
                     grassCards += grass.cards.count
                     visibleGrass.append(n)
                 }
@@ -2095,9 +2098,9 @@ final class SceneRenderer {
         let cameraViewProj = uniforms.viewProj
         if let asciiRenderer { uniforms.viewProj = asciiRenderer.projection(view: targetSize) * cameraViewProj }
         defer { uniforms.viewProj = cameraViewProj }
-        let base = buffer.contents()
-        base.storeBytes(of: uniforms, as: Uniforms3D.self)
-        let out = (base + SceneRenderer.uniformBytes).bindMemory(to: Instance3D.self, capacity: instanceCapacity)
+        let base = unsafe buffer.contents()
+        unsafe base.storeBytes(of: uniforms, as: Uniforms3D.self)
+        let out = unsafe (base + SceneRenderer.uniformBytes).bindMemory(to: Instance3D.self, capacity: instanceCapacity)
         let placed = visiblePrimitives.count + shadowFringe.count
         func writeInstance(_ n: Node3D) {
             let k = scene.batches[n.batch].start + scene.batches[n.batch].count
@@ -2105,13 +2108,13 @@ final class SceneRenderer {
             let params = Self.surfaceParams(n, material: n.material, roughness: n.roughness, metalness: n.metalness) | (n.castShadow ? 4 : 0) | (n.receiveShadow ? 8 : 0) | UInt32(n.asciiStyle) << 28 | asciiBits(n)
             let flags = n.meshFlags
             let identity: UInt32 = flags & 64 != 0 && simd_equal(n.instance, M3D.identity) ? 128 : 0
-            out[k] = Instance3D(m: n.instance, color: n.color, params: params | flags | identity, boneOffset: n.meshOffset)
+            unsafe out[k] = Instance3D(m: n.instance, color: n.color, params: params | flags | identity, boneOffset: n.meshOffset)
         }
 
         for n in visiblePrimitives { writeInstance(n) }
         for n in shadowFringe { writeInstance(n) }
 
-        let boneOut = boneBuffer?.contents().bindMemory(to: M4.self, capacity: max(1, boneCapacity))
+        let boneOut = unsafe boneBuffer?.contents().bindMemory(to: M4.self, capacity: max(1, boneCapacity))
         var boneCursor: UInt32 = 0
         var placedModels = 0
         var modelGlyphs = false
@@ -2120,7 +2123,7 @@ final class SceneRenderer {
             guard let asset = n.modelAsset else { continue }
             var nodeBoneOffset: UInt32 = 0
             var nodeBoneCount: UInt32 = 0
-            if let skel = asset.skeleton, !skel.joints.isEmpty, let boneOut {
+            if let skel = asset.skeleton, !skel.joints.isEmpty, let boneOut = unsafe boneOut {
                 n.ensurePoseEvaluated()
                 let jc = skel.joints.count
                 nodeBoneOffset = boneCursor
@@ -2128,12 +2131,12 @@ final class SceneRenderer {
                 if let player = n.animPlayer, player.skinMatrices.count == jc {
                     player.skinMatrices.withUnsafeBufferPointer { src in
                         if let srcBase = src.baseAddress {
-                            boneOut.advanced(by: Int(boneCursor)).update(from: srcBase, count: jc)
+                            unsafe boneOut.advanced(by: Int(boneCursor)).update(from: srcBase, count: jc)
                         }
                     }
                 } else {
                     for j in 0 ..< jc {
-                        boneOut[Int(boneCursor) + j] = M3D.identity
+                        unsafe boneOut[Int(boneCursor) + j] = M3D.identity
                     }
                 }
                 boneCursor += UInt32(jc)
@@ -2156,12 +2159,12 @@ final class SceneRenderer {
                 if matKind == 3 && glyphIndex >= 0 { modelGlyphs = true }
                 let params = Self.surfaceParams(n, material: matKind, roughness: rough, metalness: metalVal, glyphIndex: glyphIndex) | (n.castShadow ? 4 : 0) | (n.receiveShadow ? 8 : 0) | hasTexFlag | doubleSidedFlag | hiddenFlag | UInt32(n.asciiStyle) << 28 | asciiBits(n)
                 let useBones = batch.submesh.isSkinned ? nodeBoneCount : 0
-                out[k] = Instance3D(m: n.instance, color: tint, params: params, boneOffset: nodeBoneOffset, boneCount: useBones)
+                unsafe out[k] = Instance3D(m: n.instance, color: tint, params: params, boneOffset: nodeBoneOffset, boneCount: useBones)
                 placedModels += 1
             }
         }
 
-        for (i, p) in panels.enumerated() { out[panelStart + i] = p.instance }
+        for (i, p) in panels.enumerated() { unsafe out[panelStart + i] = p.instance }
         let card = panels.isEmpty ? nil : metal.gpu(metal.card)
         guard let commands = metal.queue.makeCommandBuffer() else { inFlight.signal(); return false }
         var calls = 0
@@ -2343,13 +2346,13 @@ final class SceneRenderer {
                 enc.setFragmentSamplerState(metal.compareSampler, index: 0)
                 var instance = Instance3D(m: M3D.identity, color: 0xFFFF_FFFF, params: 1, boneOffset: Float(0).bitPattern, boneCount: 1)
                 var still = GrassLiveGPU()
-                enc.setVertexBytes(&instance, length: MemoryLayout<Instance3D>.stride, index: 1)
-                enc.setVertexBytes(&still, length: MemoryLayout<GrassLiveGPU>.stride, index: 3)
+                unsafe enc.setVertexBytes(&instance, length: MemoryLayout<Instance3D>.stride, index: 1)
+                unsafe enc.setVertexBytes(&still, length: MemoryLayout<GrassLiveGPU>.stride, index: 3)
                 let chunk = 4000 / MemoryLayout<GrassCard>.stride
                 var start = 0
                 while start < dustCards.count {
                     let part = Array(dustCards[start..<min(dustCards.count, start + chunk)])
-                    enc.setVertexBytes(part, length: part.count * MemoryLayout<GrassCard>.stride, index: 0)
+                    unsafe enc.setVertexBytes(part, length: part.count * MemoryLayout<GrassCard>.stride, index: 0)
                     enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6, instanceCount: part.count)
                     calls += 1
                     start += chunk
@@ -2368,8 +2371,8 @@ final class SceneRenderer {
                     var instance = Instance3D(m: n.instance, color: n.color, params: 1 | (n.receiveShadow ? 8 : 0) | UInt32(n.asciiStyle) << 28 | asciiBits(n), boneOffset: grass.sway.bitPattern, boneCount: UInt32(grass.weight))
                     var live = GrassLiveGPU(rates: grass.live.enabled ? F4(grass.live.rate, grass.live.motion, grass.live.wind, Float(grass.glyphCount)) : .zero, codes: grass.liveCodes)
                     enc.setVertexBuffer(cards, offset: 0, index: 0)
-                    enc.setVertexBytes(&instance, length: MemoryLayout<Instance3D>.stride, index: 1)
-                    enc.setVertexBytes(&live, length: MemoryLayout<GrassLiveGPU>.stride, index: 3)
+                    unsafe enc.setVertexBytes(&instance, length: MemoryLayout<Instance3D>.stride, index: 1)
+                    unsafe enc.setVertexBytes(&live, length: MemoryLayout<GrassLiveGPU>.stride, index: 3)
                     enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6, instanceCount: grass.cards.count)
                     calls += 1
                 }
@@ -2398,7 +2401,7 @@ final class SceneRenderer {
                     budget -= count
                     let centre = (spec.followCamera ? target : n.worldPosition) + spec.at
                     var gpu = ParticlesGPU(spec, count: count, centre: centre, windVelocity: scene.sceneWindVelocity * scene.gust, heights: spec.collide && heights != nil ? particleHeights : nil)
-                    enc.setVertexBytes(&gpu, length: MemoryLayout<ParticlesGPU>.stride, index: 1)
+                    unsafe enc.setVertexBytes(&gpu, length: MemoryLayout<ParticlesGPU>.stride, index: 1)
                     if let tex = heights ?? metal.blankHeights { enc.setVertexTexture(tex, index: 0) }
                     enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6, instanceCount: count + (spec.hasSplashes ? count * spec.splashCount : 0))
                     calls += 1

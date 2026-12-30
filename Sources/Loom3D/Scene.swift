@@ -1,4 +1,5 @@
 import Foundation
+import os
 import simd
 import LoomCore
 import Loom3DPhysics
@@ -43,14 +44,18 @@ public final class MeshEntry {
 }
 
 public enum MeshLibrary {
-    static var primitives: [String: MeshEntry] = [:]
-    static var voxels: [Value: MeshEntry] = [:]
-    static var voxelOrder: [Value] = []
+    private struct Cache {
+        var primitives: [String: MeshEntry] = [:]
+        var voxels: [Value: MeshEntry] = [:]
+        var voxelOrder: [Value] = []
+    }
+
+    private static let cache = OSAllocatedUnfairLock(uncheckedState: Cache())
     static let maxCachedModels = 128
 
     public static func primitive(_ shape: String) -> MeshEntry {
         let shape = ["sphere", "plane", "cylinder"].contains(shape) ? shape : "box"
-        if let m = primitives[shape] { return m }
+        if let m = cache.withLockUnchecked({ $0.primitives[shape] }) { return m }
         let data: MeshData
         switch shape {
         case "sphere": data = Primitives.sphere()
@@ -59,8 +64,11 @@ public enum MeshLibrary {
         default: data = Primitives.box()
         }
         let m = MeshEntry(data)
-        primitives[shape] = m
-        return m
+        return cache.withLockUnchecked { cache in
+            if let first = cache.primitives[shape] { return first }
+            cache.primitives[shape] = m
+            return m
+        }
     }
 
     public static func voxelSource(_ v: Value) -> Value3DSource? {
@@ -72,16 +80,19 @@ public enum MeshLibrary {
     }
 
     public static func voxel(_ v: Value) -> MeshEntry? {
-        if let m = voxels[v] { return m }
+        if let m = cache.withLockUnchecked({ $0.voxels[v] }) { return m }
         guard let src = voxelSource(v), let model = VoxelModel(src) else { return nil }
         let m = MeshEntry(VoxelMesher.mesh(model))
-        if voxels.count >= maxCachedModels, let old = voxelOrder.first {
-            voxels[old] = nil
-            voxelOrder.removeFirst()
+        return cache.withLockUnchecked { cache in
+            if let first = cache.voxels[v] { return first }
+            if cache.voxels.count >= maxCachedModels, let old = cache.voxelOrder.first {
+                cache.voxels[old] = nil
+                cache.voxelOrder.removeFirst()
+            }
+            cache.voxels[v] = m
+            cache.voxelOrder.append(v)
+            return m
         }
-        voxels[v] = m
-        voxelOrder.append(v)
-        return m
     }
 }
 
@@ -1037,7 +1048,7 @@ public final class Scene3DModel {
     private func ancestorModel(_ parentIdx: Int, buf: UnsafeBufferPointer<Node3D>) -> Node3D? {
         var cursor = parentIdx
         while cursor >= 0 {
-            let candidate = buf[cursor]
+            let candidate = unsafe buf[cursor]
             if candidate.kind == .model { return candidate }
             cursor = candidate.parent
         }
@@ -1051,7 +1062,7 @@ public final class Scene3DModel {
         func updateNodes(_ active: UnsafeBufferPointer<Node3D>, in buf: UnsafeBufferPointer<Node3D>) {
             let count = active.count
             for i in 0..<count {
-                let n = active[i]
+                let n = unsafe active[i]
                 if n.tweenStart >= 0 {
                     let elapsed = time - n.tweenStart
                     let p = n.tweenDuration > 0 ? elapsed / n.tweenDuration : 1
@@ -1139,11 +1150,11 @@ public final class Scene3DModel {
                 n.localMatrix = local
                 if n.parent >= 0 {
                     if !n.attachJoint.isEmpty && n.attachTargetId.isEmpty,
-                       let modelNode = ancestorModel(n.parent, buf: buf),
+                       let modelNode = unsafe ancestorModel(n.parent, buf: buf),
                        let jointWorld = modelNode.jointWorldMatrix(named: n.attachJoint) {
                         n.world = jointWorld * local
                     } else {
-                        n.world = buf[n.parent].world * local
+                        n.world = unsafe buf[n.parent].world * local
                     }
                 } else {
                     n.world = local
@@ -1180,17 +1191,17 @@ public final class Scene3DModel {
             if hasCrossAttachments {
                 var reattached = [Bool](repeating: false, count: count)
                 for i in 0..<count {
-                    let n = buf[i]
+                    let n = unsafe buf[i]
                     if !n.attachJoint.isEmpty && !n.attachTargetId.isEmpty,
                        let targetIdx = ids[n.attachTargetId],
-                       let jointWorld = buf[targetIdx].jointWorldMatrix(named: n.attachJoint) {
+                       let jointWorld = unsafe buf[targetIdx].jointWorldMatrix(named: n.attachJoint) {
                         n.world = jointWorld * n.localMatrix
                         reattached[i] = true
                     } else if n.attachJoint.isEmpty && !n.attachTargetId.isEmpty, let targetIdx = ids[n.attachTargetId], targetIdx != i {
-                        n.world = buf[targetIdx].world * n.localMatrix
+                        n.world = unsafe buf[targetIdx].world * n.localMatrix
                         reattached[i] = true
                     } else if n.parent >= 0 && reattached[n.parent] {
-                        n.world = buf[n.parent].world * n.localMatrix
+                        n.world = unsafe buf[n.parent].world * n.localMatrix
                         reattached[i] = true
                     } else {
                         continue
@@ -1219,9 +1230,9 @@ public final class Scene3DModel {
             }
             var i = count - 1
             while i >= 0 {
-                let n = active[i]
+                let n = unsafe active[i]
                 if n.hasBounds, n.parent >= 0 {
-                    let p = buf[n.parent]
+                    let p = unsafe buf[n.parent]
                     if p.hasBounds && (p.kind == .group || p.kind == .terrain) {
                         p.lo = simd_min(p.lo, n.lo)
                         p.hi = simd_max(p.hi, n.hi)
@@ -1241,9 +1252,9 @@ public final class Scene3DModel {
         stepLive(dt)
         nodes.withUnsafeBufferPointer { all in
             if !hasCrossAttachments, let nodesWithoutTerrainChunks {
-                nodesWithoutTerrainChunks.withUnsafeBufferPointer { updateNodes($0, in: all) }
+                nodesWithoutTerrainChunks.withUnsafeBufferPointer { unsafe updateNodes($0, in: all) }
             } else {
-                updateNodes(all, in: all)
+                unsafe updateNodes(all, in: all)
             }
         }
         moving = anyMoving

@@ -2,7 +2,13 @@ import Foundation
 import Metal
 import QuartzCore
 
-final class DrawableRelay3D {
+// Sendable: `ready`, `fetching` and `generation` are only touched with `condition` held.
+final class DrawableRelay3D: @unchecked Sendable {
+    /// `nextDrawable()` may be called from any thread; the relay uses the layer for nothing else off the main thread.
+    private struct FetchLayer: @unchecked Sendable {
+        let layer: CAMetalLayer
+    }
+
     enum Take {
         case ready(CAMetalDrawable)
         case fetching
@@ -47,8 +53,8 @@ final class DrawableRelay3D {
         fetching = true
         let issued = generation
         condition.unlock()
-        queue.async { [weak self] in
-            let drawable = layer.nextDrawable()
+        queue.async { [weak self, target = FetchLayer(layer: layer)] in
+            let drawable = target.layer.nextDrawable()
             guard let self else { return }
             self.condition.lock()
             self.fetching = false

@@ -9,7 +9,7 @@ import LoomModelPayload
 import LoomGame
 
 public enum Loom3D {
-    public static var modelLoader: ((_ name: String, _ completion: @escaping (Data?) -> Void) -> Void)?
+    @MainActor public static var modelLoader: ((_ name: String, _ completion: @escaping (Data?) -> Void) -> Void)?
 
     public static func registerModelPayload(name: String, data: Data) {
         ModelLibrary.registerPayload(name: name, data: data)
@@ -27,11 +27,11 @@ public enum Loom3D {
         ModelLibrary.clearCache()
     }
 
-    public static func install() {
+    @MainActor public static func install() {
         _ = installOnce
     }
 
-    private static let installOnce: Void = {
+    @MainActor private static let installOnce: Void = {
         LoomPlugins.register { view, document in
             LoomScenePlugin.applies(to: document) ? LoomScenePlugin(view: view) : nil
         }
@@ -86,7 +86,8 @@ public struct LoomSceneStats {
     public init() {}
 }
 
-public final class LoomScenePlugin: LoomViewPlugin {
+@MainActor
+public final class LoomScenePlugin: @MainActor LoomViewPlugin {
     struct Camera: Equatable {
         var kind = "perspective"
         var fov: Float = 50
@@ -245,7 +246,7 @@ public final class LoomScenePlugin: LoomViewPlugin {
     }
 
     public func windowChanged(_ view: LoomView) {
-        observeVisibility(view.window)
+        unsafe observeVisibility(view.window)
         visibilityChanged()
         for extra in extras { extra.windowChanged(view) }
     }
@@ -384,12 +385,12 @@ public final class LoomScenePlugin: LoomViewPlugin {
         observedWindow = window
         guard let window else { return }
         for name in [NSWindow.didChangeOcclusionStateNotification, NSWindow.didMiniaturizeNotification, NSWindow.didDeminiaturizeNotification] {
-            visibilityObservers.append(NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in self?.visibilityChanged() })
+            visibilityObservers.append(NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.visibilityChanged() } })
         }
     }
 
     func visibilityChanged() {
-        let shown = view?.window.map { $0.occlusionState.contains(.visible) && !$0.isMiniaturized } ?? false
+        let shown = unsafe view?.window.map { $0.occlusionState.contains(.visible) && !$0.isMiniaturized } ?? false
         pendingRelease?.cancel()
         pendingRelease = nil
         if shown {
@@ -399,7 +400,7 @@ public final class LoomScenePlugin: LoomViewPlugin {
             }
         } else if renderer != nil {
             let work = DispatchWorkItem { [weak self] in
-                guard let self, self.view?.window.map({ $0.occlusionState.contains(.visible) && !$0.isMiniaturized }) != true else { return }
+                guard let self, unsafe self.view?.window.map({ $0.occlusionState.contains(.visible) && !$0.isMiniaturized }) != true else { return }
                 self.renderer?.releaseOffscreenMemory()
             }
             pendingRelease = work
@@ -422,7 +423,7 @@ public final class LoomScenePlugin: LoomViewPlugin {
         fallback?.removeFromSuperlayer()
     }
 
-    deinit {
+    isolated deinit {
         leaveLive()
         stopFrames?()
         visibilityObservers.forEach { NotificationCenter.default.removeObserver($0) }
@@ -516,7 +517,7 @@ public final class LoomScenePlugin: LoomViewPlugin {
             size = c.frame.size
             needsDraw = true
         }
-        if index == 0, !focused, view.onKeyboardFocus == nil, view.playbackActive, handlers.contains("key"), let w = view.window, w.firstResponder === w || w.firstResponder == nil {
+        if index == 0, !focused, view.onKeyboardFocus == nil, view.playbackActive, handlers.contains("key"), let w = unsafe view.window, w.firstResponder === w || w.firstResponder == nil {
             focused = true
             w.makeFirstResponder(view)
         }
@@ -537,7 +538,7 @@ public final class LoomScenePlugin: LoomViewPlugin {
                 t.fontSize = 13
                 t.alignmentMode = .center
                 t.foregroundColor = NSColor.secondaryLabelColor.cgColor
-                t.contentsScale = view?.window?.backingScaleFactor ?? 2
+                t.contentsScale = unsafe view?.window?.backingScaleFactor ?? 2
                 fallback = t
             }
         }
@@ -1124,7 +1125,7 @@ public final class LoomScenePlugin: LoomViewPlugin {
 
     func still() -> CALayer? {
         guard let renderer, let view, let parent = renderer.layer.superlayer else { return nil }
-        let scale = view.window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+        let scale = unsafe view.window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
         let dimensions = renderer.resize(size, scale: scale, textureCap: scene.limits.textureBytes, tiltShift: config.tiltShift != nil)
         guard dimensions.width > 0, dimensions.height > 0 else { return nil }
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: Int(dimensions.width), height: Int(dimensions.height), mipmapped: false)
@@ -1165,7 +1166,7 @@ public final class LoomScenePlugin: LoomViewPlugin {
         if hoverPoint != nil, let view, handlers.contains("hover3d") { updateHover(view, deferred: true) }
         guard let r = renderer, let view else { return }
         r.stats.drawableWaitMs = 0
-        let scale = view.window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+        let scale = unsafe view.window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
         let ascii = (r.asciiUnavailable ? nil : config.ascii).map { AsciiFrame(config: $0, background: config.background, fogColor: config.fogColor ?? config.background, time: Float(scene.time), scale: Float(r.layer.contentsScale)) }
         guard r.resize(size, scale: scale, textureCap: scene.limits.textureBytes, ascii: ascii != nil, tiltShift: config.tiltShift != nil) != .zero else { return }
         let shadows = uniforms.lightDir.w > 0.5
@@ -1378,7 +1379,7 @@ public final class LoomScenePlugin: LoomViewPlugin {
         guard let q = local(p, view) else { return false }
         if coveredByInteractiveElement(view, at: p) { return false }
         pressing = true
-        if handlers.contains("key"), view.window?.firstResponder !== view { view.window?.makeFirstResponder(view) }
+        if handlers.contains("key"), unsafe view.window?.firstResponder !== view { unsafe view.window?.makeFirstResponder(view) }
         guard let (o, d) = ray(q) else { return false }
         if !config.paused, let ph = physics, ph.beginGrab(origin: o, direction: d) {
             physicsAwake = true

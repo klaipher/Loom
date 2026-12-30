@@ -242,13 +242,13 @@ final class GlyphAtlas3D {
         guard let unicode = UnicodeScalar(scalar) else { return nil }
         let units = Array(String(Character(unicode)).utf16)
         var glyphs = [CGGlyph](repeating: 0, count: units.count)
-        if CTFontGetGlyphsForCharacters(base, units, &glyphs, units.count), glyphs[0] != 0 { return (base, glyphs[0]) }
+        if unsafe CTFontGetGlyphsForCharacters(base, units, &glyphs, units.count), glyphs[0] != 0 { return (base, glyphs[0]) }
         let text = String(Character(unicode)) as CFString
         let fallback = CTFontCreateForString(base, text, CFRange(location: 0, length: CFStringGetLength(text)))
         if CTFontGetSymbolicTraits(fallback).contains(.traitColorGlyphs) { return nil }
         let name = CTFontCopyPostScriptName(fallback) as String
         if name.contains("Emoji") || name == "LastResort" { return nil }
-        if CTFontGetGlyphsForCharacters(fallback, units, &glyphs, units.count), glyphs[0] != 0 { return (fallback, glyphs[0]) }
+        if unsafe CTFontGetGlyphsForCharacters(fallback, units, &glyphs, units.count), glyphs[0] != 0 { return (fallback, glyphs[0]) }
         return nil
     }
 
@@ -280,13 +280,13 @@ final class GlyphAtlas3D {
         s.sAddressMode = .clampToEdge
         s.tAddressMode = .clampToEdge
         guard let sampler = device.makeSamplerState(descriptor: s) else { return nil }
-        guard let context = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
+        guard let context = unsafe CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
                                       space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return nil }
         let probe = Self.font(size: 10, weight: 0)
         var probeGlyph: [CGGlyph] = [0]
         var advances: [CGSize] = [.zero]
-        _ = CTFontGetGlyphsForCharacters(probe, Array("M".utf16), &probeGlyph, 1)
-        CTFontGetAdvancesForGlyphs(probe, .horizontal, probeGlyph, &advances, 1)
+        _ = unsafe CTFontGetGlyphsForCharacters(probe, Array("M".utf16), &probeGlyph, 1)
+        unsafe CTFontGetAdvancesForGlyphs(probe, .horizontal, probeGlyph, &advances, 1)
         let advanceEm = max(0.4, advances[0].width / 10)
         let lineEm = max(0.8, (CTFontGetAscent(probe) + CTFontGetDescent(probe)) / 10)
         let size = max(1, min(CGFloat(w) * 0.86 / advanceEm, CGFloat(h) * 0.94 / lineEm))
@@ -303,15 +303,15 @@ final class GlyphAtlas3D {
             if let found = Self.face(for: scalars[layer], base: base) {
                 let face = found.0, glyph = found.1
                 var advance: [CGSize] = [.zero]
-                CTFontGetAdvancesForGlyphs(face, .horizontal, [glyph], &advance, 1)
+                unsafe CTFontGetAdvancesForGlyphs(face, .horizontal, [glyph], &advance, 1)
                 let room = CGFloat(w) * 0.96
                 if advance[0].width > room, advance[0].width > 0 {
                     let shrink = room / advance[0].width
                     let scaled = CTFontCreateCopyWithAttributes(face, CTFontGetSize(face) * shrink, nil, nil)
-                    CTFontGetAdvancesForGlyphs(scaled, .horizontal, [glyph], &advance, 1)
-                    CTFontDrawGlyphs(scaled, [glyph], [CGPoint(x: (CGFloat(w) - advance[0].width) / 2, y: baseline)], 1, context)
+                    unsafe CTFontGetAdvancesForGlyphs(scaled, .horizontal, [glyph], &advance, 1)
+                    unsafe CTFontDrawGlyphs(scaled, [glyph], [CGPoint(x: (CGFloat(w) - advance[0].width) / 2, y: baseline)], 1, context)
                 } else {
-                    CTFontDrawGlyphs(face, [glyph], [CGPoint(x: (CGFloat(w) - advance[0].width) / 2, y: baseline)], 1, context)
+                    unsafe CTFontDrawGlyphs(face, [glyph], [CGPoint(x: (CGFloat(w) - advance[0].width) / 2, y: baseline)], 1, context)
                 }
             }
             guard let image = context.makeImage(), let data = image.dataProvider?.data as Data?, image.bytesPerRow >= w, data.count >= image.bytesPerRow * h else { return nil }
@@ -321,7 +321,7 @@ final class GlyphAtlas3D {
             }
             var lw = w, lh = h
             for level in 0..<levels {
-                texture.replace(region: MTLRegionMake2D(0, 0, lw, lh), mipmapLevel: level, slice: slice, withBytes: pixels, bytesPerRow: lw, bytesPerImage: lw * lh)
+                unsafe texture.replace(region: MTLRegionMake2D(0, 0, lw, lh), mipmapLevel: level, slice: slice, withBytes: pixels, bytesPerRow: lw, bytesPerImage: lw * lh)
                 guard level + 1 < levels else { break }
                 let nw = max(1, lw / 2), nh = max(1, lh / 2)
                 var next = [UInt8](repeating: 0, count: nw * nh)
@@ -461,7 +461,7 @@ final class GlyphGrass3D {
     func gpu(_ device: MTLDevice) -> MTLBuffer? {
         if let buffer { return buffer }
         guard !cards.isEmpty else { return nil }
-        buffer = device.makeBuffer(bytes: cards, length: cards.count * MemoryLayout<GrassCard>.stride, options: .storageModeShared)
+        buffer = unsafe device.makeBuffer(bytes: cards, length: cards.count * MemoryLayout<GrassCard>.stride, options: .storageModeShared)
         return buffer
     }
 }

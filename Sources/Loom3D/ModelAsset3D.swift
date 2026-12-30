@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Metal
 import simd
 import LoomCore
@@ -1177,11 +1178,14 @@ public enum ModelLibrary {
         let trust: UInt8
     }
 
-    private static let lock = NSLock()
-    private static var registeredPayloads: [String: Data] = [:]
-    private static var cache: [CacheKey: Model3DAsset] = [:]
-    private static var order: [CacheKey] = []
-    private static var cachedBytes = 0
+    private struct State {
+        var registeredPayloads: [String: Data] = [:]
+        var cache: [CacheKey: Model3DAsset] = [:]
+        var order: [CacheKey] = []
+        var cachedBytes = 0
+    }
+
+    private static let state = OSAllocatedUnfairLock(uncheckedState: State())
     private static let maxCachedAssets = 64
     private static let maxCachedBytes = 128 << 20
 
@@ -1202,10 +1206,10 @@ public enum ModelLibrary {
     }
 
     public static func registerPayload(name: String, data: Data) {
-        lock.lock()
-        registeredPayloads[name] = data
-        evict(named: name)
-        lock.unlock()
+        state.withLockUnchecked {
+            $0.registeredPayloads[name] = data
+            evict(named: name, &$0)
+        }
     }
 
     public static func register(name: String, payload: ModelPreviewPayload) {
@@ -1213,71 +1217,62 @@ public enum ModelLibrary {
     }
 
     public static func unregister(name: String) {
-        lock.lock()
-        registeredPayloads[name] = nil
-        evict(named: name)
-        lock.unlock()
+        state.withLockUnchecked {
+            $0.registeredPayloads[name] = nil
+            evict(named: name, &$0)
+        }
     }
 
     public static func clearCache() {
-        lock.lock()
-        cache.removeAll()
-        order.removeAll()
-        cachedBytes = 0
-        lock.unlock()
+        state.withLockUnchecked {
+            $0.cache.removeAll()
+            $0.order.removeAll()
+            $0.cachedBytes = 0
+        }
     }
 
     public static func asset(named name: String, sourceScope: String? = nil, data: Data? = nil, trust: LoomTrust) -> Model3DAsset? {
         let key = CacheKey(scope: sourceScope, name: name, trust: trustBucket(trust))
-        lock.lock()
-        if let found = cache[key] {
-            lock.unlock()
-            return found
+        let (found, rawData) = state.withLockUnchecked { state -> (Model3DAsset?, Data?) in
+            if let found = state.cache[key] { return (found, nil) }
+            return (nil, data ?? (sourceScope == nil ? state.registeredPayloads[name] : nil))
         }
-        let rawData = data ?? (sourceScope == nil ? registeredPayloads[name] : nil)
-        lock.unlock()
+        if let found { return found }
         guard let rawData else { return nil }
         guard let built = try? Model3DAsset(id: name, data: rawData, limits: limits(for: trust)) else {
             return nil
         }
         guard built.byteCost <= maxCachedBytes else { return built }
-        lock.lock()
-        if let existing = cache[key] {
-            lock.unlock()
-            return existing
-        }
-        while (cache.count >= maxCachedAssets || cachedBytes + built.byteCost > maxCachedBytes), !order.isEmpty {
-            let old = order.removeFirst()
-            if let removed = cache.removeValue(forKey: old) {
-                cachedBytes = max(0, cachedBytes - removed.byteCost)
+        return state.withLockUnchecked { state -> Model3DAsset in
+            if let existing = state.cache[key] { return existing }
+            while (state.cache.count >= maxCachedAssets || state.cachedBytes + built.byteCost > maxCachedBytes), !state.order.isEmpty {
+                let old = state.order.removeFirst()
+                if let removed = state.cache.removeValue(forKey: old) {
+                    state.cachedBytes = max(0, state.cachedBytes - removed.byteCost)
+                }
             }
+            state.cache[key] = built
+            state.order.append(key)
+            state.cachedBytes += built.byteCost
+            return built
         }
-        cache[key] = built
-        order.append(key)
-        cachedBytes += built.byteCost
-        lock.unlock()
-        return built
     }
 
     static var cachedAssetCount: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        return cache.count
+        state.withLockUnchecked { $0.cache.count }
     }
 
     public static func hasRegistered(name: String) -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return registeredPayloads[name] != nil
+        state.withLockUnchecked { $0.registeredPayloads[name] != nil }
     }
 
-    private static func evict(named name: String) {
-        let drop = cache.keys.filter { $0.name == name }
+    private static func evict(named name: String, _ state: inout State) {
+        let drop = state.cache.keys.filter { $0.name == name }
         for k in drop {
-            if let removed = cache.removeValue(forKey: k) {
-                cachedBytes = max(0, cachedBytes - removed.byteCost)
+            if let removed = state.cache.removeValue(forKey: k) {
+                state.cachedBytes = max(0, state.cachedBytes - removed.byteCost)
             }
         }
-        order.removeAll { $0.name == name }
+        state.order.removeAll { $0.name == name }
     }
 }

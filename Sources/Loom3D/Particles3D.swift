@@ -195,7 +195,7 @@ final class ParticleHeights3D {
             uploaded = false
         }
         if !uploaded, let texture {
-            texture.replace(region: MTLRegionMake2D(0, 0, Self.side, Self.side), mipmapLevel: 0, withBytes: heights, bytesPerRow: Self.side * 4)
+            unsafe texture.replace(region: MTLRegionMake2D(0, 0, Self.side, Self.side), mipmapLevel: 0, withBytes: heights, bytesPerRow: Self.side * 4)
             uploaded = true
         }
         return texture

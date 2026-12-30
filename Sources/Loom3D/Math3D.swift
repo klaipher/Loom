@@ -84,7 +84,7 @@ enum M3D {
     static func boxVisible(_ planes: UnsafePointer<F4>, _ lo: F3, _ hi: F3, margin: Float) -> Bool {
         let c = (lo + hi) * 0.5, e = (hi - lo) * 0.5
         for i in 0..<6 {
-            let p = planes[i]
+            let p = unsafe planes[i]
             let n = F3(p.x, p.y, p.z)
             let d = simd_dot(n, c) + p.w
             let r = simd_dot(simd_abs(n), e)

@@ -171,10 +171,10 @@ final class PanelTexture {
         let s = surfaces[next]
         guard s.width == pixelWidth, s.height == pixelHeight, s.bytesPerElement == 4,
               s.bytesPerRow >= pixelWidth * 4, pixelHeight <= s.allocationSize / s.bytesPerRow,
-              s.lock(options: [], seed: nil) == 0 else { return }
-        defer { s.unlock(options: [], seed: nil) }
+              unsafe s.lock(options: [], seed: nil) == 0 else { return }
+        defer { unsafe s.unlock(options: [], seed: nil) }
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),
-              let ctx = CGContext(data: s.baseAddress, width: pixelWidth, height: pixelHeight, bitsPerComponent: 8, bytesPerRow: s.bytesPerRow, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return }
+              let ctx = unsafe CGContext(data: s.baseAddress, width: pixelWidth, height: pixelHeight, bitsPerComponent: 8, bytesPerRow: s.bytesPerRow, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return }
         ctx.clear(CGRect(x: 0, y: 0, width: pixelWidth, height: pixelHeight))
         ctx.translateBy(x: 0, y: CGFloat(pixelHeight))
         ctx.scaleBy(x: CGFloat(pixelWidth) / max(1, size.width), y: -CGFloat(pixelHeight) / max(1, size.height))

@@ -120,21 +120,21 @@ public enum DemoCharacter3D {
 
         let texSize = 64
         var pixels = Data(count: texSize * texSize * 4)
-        pixels.withUnsafeMutableBytes { raw in
-            let ptr = raw.bindMemory(to: UInt8.self)
+        unsafe pixels.withUnsafeMutableBytes { raw in
+            let ptr = unsafe raw.bindMemory(to: UInt8.self)
             for y in 0 ..< texSize {
                 let v = 1.0 - Float(y) / Float(texSize)
                 for x in 0 ..< texSize {
                     let u = Float(x) / Float(texSize)
                     let o = (y * texSize + x) * 4
                     if u < 0.5 && v < 0.5 {
-                        ptr[o] = 46; ptr[o + 1] = 62; ptr[o + 2] = 94; ptr[o + 3] = 255
+                        unsafe ptr[o] = 46; unsafe ptr[o + 1] = 62; unsafe ptr[o + 2] = 94; unsafe ptr[o + 3] = 255
                     } else if u >= 0.5 && v < 0.5 {
-                        ptr[o] = 54; ptr[o + 1] = 134; ptr[o + 2] = 245; ptr[o + 3] = 255
+                        unsafe ptr[o] = 54; unsafe ptr[o + 1] = 134; unsafe ptr[o + 2] = 245; unsafe ptr[o + 3] = 255
                     } else if u < 0.5 && v >= 0.5 {
-                        ptr[o] = 245; ptr[o + 1] = 206; ptr[o + 2] = 172; ptr[o + 3] = 255
+                        unsafe ptr[o] = 245; unsafe ptr[o + 1] = 206; unsafe ptr[o + 2] = 172; unsafe ptr[o + 3] = 255
                     } else {
-                        ptr[o] = 248; ptr[o + 1] = 168; ptr[o + 2] = 52; ptr[o + 3] = 255
+                        unsafe ptr[o] = 248; unsafe ptr[o + 1] = 168; unsafe ptr[o + 2] = 52; unsafe ptr[o + 3] = 255
                     }
                 }
             }

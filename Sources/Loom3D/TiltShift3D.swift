@@ -284,7 +284,7 @@ final class TiltShiftPass {
             enc.setFragmentTexture(levels[k], index: 0)
             enc.setFragmentSamplerState(sampler, index: 0)
             let params: [F4] = [shape, F4(Float(k), k == 0 ? 1 : 0, 0, 0)]
-            enc.setFragmentBytes(params, length: params.count * MemoryLayout<F4>.stride, index: 0)
+            unsafe enc.setFragmentBytes(params, length: params.count * MemoryLayout<F4>.stride, index: 0)
             for rows in effect.blurredRows(height: destination.height) {
                 enc.setScissorRect(MTLScissorRect(x: 0, y: rows.lowerBound, width: destination.width, height: rows.count))
                 enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)

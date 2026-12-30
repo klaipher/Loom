@@ -1,17 +1,27 @@
 import Foundation
 import Loom3DPhysics
 import LoomCore
+import os
 import simd
+import Synchronization
+
+/// A grid handed to a background job. `TerrainGrid` is not `Sendable` because `samples` is a mutable object; here it
+/// is either nil or the one `useHeights` just made for this job, so nothing else can write it.
+private struct TerrainGridSnapshot: @unchecked Sendable {
+    let grid: TerrainGrid
+}
 
 final class TerrainAsset {
     let value: Value
     let grid: TerrainGrid
     private static let queue = DispatchQueue(label: "loom.terrain.heights", qos: .userInitiated)
-    private let lock = NSLock()
+    /// What the height job hands back to the main thread.
+    private final class Heights: Sendable {
+        let state = Mutex<(heights: [Float]?, ranges: [SIMD2<Float>]?)>((nil, nil))
+    }
+    private let prepared = Heights()
     private var started = false
-    private var heights: [Float]?
-    private var ranges: [SIMD2<Float>]?
-    var initialRanges: [SIMD2<Float>]? { lock.withLock { ranges } }
+    var initialRanges: [SIMD2<Float>]? { prepared.state.withLock { $0.ranges } }
     var meshes: [Int: MeshEntry] = [:]
 
     init(_ value: Value, _ record: LoomRecord, trust: LoomTrust) {
@@ -23,38 +33,35 @@ final class TerrainAsset {
         if !started {
             started = true
             if grid.preparesInBackground {
-                Self.queue.async { [weak self] in
-                    guard let self else { return }
-                    let result = self.grid.makeHeights()
-                    var grid = self.grid
+                Self.queue.async { [source = TerrainGridSnapshot(grid: grid), weak prepared] in
+                    guard let prepared else { return }
+                    var grid = source.grid
+                    let result = grid.makeHeights()
                     grid.useHeights(result)
                     let ranges = forPhysics ? grid.samples?.patchHeightRanges() : nil
-                    self.lock.withLock {
-                        self.ranges = ranges
-                        self.heights = result
+                    prepared.state.withLock {
+                        $0 = (result, ranges)
                     }
                 }
             } else {
-                heights = grid.makeHeights()
+                let result = grid.makeHeights()
+                prepared.state.withLock { $0.heights = result }
             }
         }
-        return lock.withLock { heights }
+        return prepared.state.withLock { $0.heights }
     }
 }
 
-private final class TerrainMeshBatch {
+private final class TerrainMeshBatch: Sendable {
     typealias Tile = (index: Int, entry: MeshEntry)
     private static let queue = DispatchQueue(label: "loom.terrain.meshes", qos: .userInitiated, attributes: .concurrent)
     private static let slots = DispatchSemaphore(value: 2)
     private static let pageSize = 16
     static let capacity = pageSize * 2
-    private let lock = NSLock()
-    private var pages: [[Tile]]
-    private var remaining: Int
+    private let done: OSAllocatedUnfairLock<(pages: [[Tile]], remaining: Int)>
 
     private init(lanes: Int) {
-        pages = Array(repeating: [], count: lanes)
-        remaining = lanes
+        done = OSAllocatedUnfairLock(uncheckedState: (pages: Array(repeating: [], count: lanes), remaining: lanes))
     }
 
     static func start(grid: TerrainGrid, indices: [Int], bases: [Int: TerrainBaseVertices], original: [Float]?) -> TerrainMeshBatch? {
@@ -69,17 +76,17 @@ private final class TerrainMeshBatch {
         }
         var snapshot = grid
         snapshot.useHeights(samples.heights)
-        let immutable = snapshot
+        let immutable = TerrainGridSnapshot(grid: snapshot)
         queue.async {
-            func build(_ lane: Int) {
+            @Sendable func build(_ lane: Int) {
                 let start = lane * pageSize
-                let tiles = makePage(immutable, indices[start..<min(start + pageSize, indices.count)], bases: bases, original: original)
-                batch.lock.withLock {
-                    batch.pages[lane] = tiles
-                    batch.remaining -= 1
+                let tiles = makePage(immutable.grid, indices[start..<min(start + pageSize, indices.count)], bases: bases, original: original)
+                batch.done.withLockUnchecked {
+                    $0.pages[lane] = tiles
+                    $0.remaining -= 1
                 }
             }
-            if immutable.width * immutable.depth <= 256 * 256 {
+            if immutable.grid.width * immutable.grid.depth <= 256 * 256 {
                 for lane in 0..<lanes { build(lane) }
             } else {
                 DispatchQueue.concurrentPerform(iterations: lanes, execute: build)
@@ -147,7 +154,7 @@ private final class TerrainMeshBatch {
         return tiles
     }
 
-    var completed: [[Tile]]? { lock.withLock { remaining == 0 ? pages : nil } }
+    var completed: [[Tile]]? { done.withLockUnchecked { $0.remaining == 0 ? $0.pages : nil } }
 }
 
 final class TerrainInstance {
