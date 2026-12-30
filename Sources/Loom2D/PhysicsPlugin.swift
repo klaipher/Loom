@@ -1922,7 +1922,7 @@ extension LoomPhysicsPlugin {
 
     // MARK: keys
 
-    static func keyName(_ event: NSEvent) -> String {
+    nonisolated static func keyName(_ event: NSEvent) -> String {
         LoomPlugins.keyName(event)
     }
 

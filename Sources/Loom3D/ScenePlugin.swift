@@ -1484,7 +1484,7 @@ public final class LoomScenePlugin: @MainActor LoomViewPlugin {
 
     func r3(_ v: Float) -> Value { .double((Double(v) * 1000).rounded() / 1000) }
 
-    static func keyName(_ event: NSEvent) -> String {
+    nonisolated static func keyName(_ event: NSEvent) -> String {
         LoomPlugins.keyName(event)
     }
 
