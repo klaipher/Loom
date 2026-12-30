@@ -43,13 +43,14 @@ public final class DevInspectorServer {
         try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         unsafe chmod(directory, 0o700)
         unsafe unlink(socketPath)
-        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
-        guard fd >= 0 else { throw posixError("socket") }
+        let raw = socket(AF_UNIX, SOCK_STREAM, 0)
+        guard raw >= 0 else { throw posixError("socket") }
+        let opened = OwnedDescriptor(raw)
+        let fd = opened.raw
         var address = sockaddr_un()
         address.sun_family = sa_family_t(AF_UNIX)
         let bytes = Array(socketPath.utf8CString)
         guard bytes.count <= MemoryLayout.size(ofValue: address.sun_path) else {
-            close(fd)
             throw DevInspectorError("path_too_long", socketPath)
         }
         withUnsafeMutableBytes(of: &address.sun_path) { raw in
@@ -61,12 +62,11 @@ public final class DevInspectorServer {
         }
         umask(previous)
         guard bound == 0, listen(fd, 8) == 0 else {
-            close(fd)
             throw posixError("bind")
         }
         unsafe chmod(socketPath, 0o600)
         _ = fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK)
-        listener = fd
+        listener = opened.release() // the read source closes it from here on
         let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: queue)
         source.setEventHandler { [weak self] in self?.accept() }
         source.setCancelHandler { close(fd) }
@@ -96,8 +96,11 @@ public final class DevInspectorServer {
         unsafe unlink(temporary.path)
         let fd = unsafe open(temporary.path, O_WRONLY | O_CREAT | O_EXCL, 0o600)
         guard fd >= 0 else { throw posixError("open") }
-        let written = unsafe data.withUnsafeBytes { unsafe write(fd, $0.baseAddress, data.count) }
-        close(fd)
+        let written: Int
+        do {
+            let file = OwnedDescriptor(fd)
+            written = unsafe data.withUnsafeBytes { unsafe write(file.raw, $0.baseAddress, data.count) }
+        }
         guard written == data.count, unsafe rename(temporary.path, infoURL.path) == 0 else {
             unsafe unlink(temporary.path)
             throw posixError("write")
@@ -164,6 +167,17 @@ public final class DevInspectorServer {
 
     private func posixError(_ call: String) -> DevInspectorError {
         DevInspectorError("posix", unsafe "\(call): \(String(cString: strerror(errno)))")
+    }
+}
+/// A descriptor closed on every path out of its scope, unless `release` hands it to another owner.
+private struct OwnedDescriptor: ~Copyable {
+    let raw: Int32
+    init(_ raw: Int32) { self.raw = raw }
+    deinit { close(raw) }
+    consuming func release() -> Int32 {
+        let raw = raw
+        discard self
+        return raw
     }
 }
 #endif
