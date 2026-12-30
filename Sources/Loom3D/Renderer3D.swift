@@ -1,3 +1,4 @@
+import LoomSupport
 import os
 import AppKit
 import LoomCore
@@ -51,8 +52,8 @@ final class GPUSkinnedMesh {
 
     init?(_ submesh: ModelSubmesh3D, device: any MTLDevice) {
         guard !submesh.indices.isEmpty, !submesh.vertices.isEmpty,
-              let v = submesh.vertices.withUnsafeBytes({ unsafe device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }),
-              let i = submesh.indices.withUnsafeBytes({ unsafe device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }) else { return nil }
+              let v = submesh.vertices.withUnsafeBytes({ raw in unsafe raw.baseAddress.flatMap { unsafe device.makeBuffer(bytes: $0, length: raw.count, options: .storageModeShared) } }),
+              let i = submesh.indices.withUnsafeBytes({ raw in unsafe raw.baseAddress.flatMap { unsafe device.makeBuffer(bytes: $0, length: raw.count, options: .storageModeShared) } }) else { return nil }
         vertices = v
         indices = i
         indexCount = submesh.indices.count
@@ -1994,7 +1995,7 @@ final class SceneRenderer {
         cullMargin = margin
         guard planes.count == 6 else { return false }
         planes.withUnsafeBufferPointer { p in
-            let pp = p.baseAddress!
+            guard let pp = p.baseAddress else { return LoomFailureLog.missing("the frustum planes") }
             for n in nodes where n.hasBounds && n.visible {
                 if n.batch >= 0 {
                     var fringe = false
@@ -2209,7 +2210,7 @@ final class SceneRenderer {
                         let wantsCutout = b.material == 3 && cutout?.shadowCutout != nil
                         if wantsCutout != cutting {
                             cutting = wantsCutout
-                            enc.setRenderPipelineState(cutting ? cutout!.shadowCutout! : metal.shadow)
+                            enc.setRenderPipelineState((cutting ? cutout?.shadowCutout : nil) ?? metal.shadow)
                             enc.setCullMode(cutting ? .none : .back)
                         }
                         if let original = b.mesh.terrainBase { enc.setVertexBuffer(original.buffer, offset: 0, index: 3) }
@@ -2297,7 +2298,7 @@ final class SceneRenderer {
                 for b in scene.batches where b.mainCount > 0 {
                     let needsTerrain = b.mesh.sharedTerrainIndices && b.mesh.terrainBase == nil && terrainPipeline != nil
                     let glyphs = atlas != nil && b.material == 3 ? glyphSet : nil
-                    let wanted: any MTLRenderPipelineState = needsTerrain ? (glyphs?.terrain ?? terrainPipeline!) : (glyphs?.main ?? mainPipeline)
+                    let wanted: any MTLRenderPipelineState = needsTerrain ? (glyphs?.terrain ?? terrainPipeline ?? mainPipeline) : (glyphs?.main ?? mainPipeline)
                     if wanted !== current {
                         current = wanted
                         enc.setRenderPipelineState(wanted)

@@ -491,7 +491,7 @@ final class DocPopover {
         origin.x = min(max(boundsFrame.minX, origin.x), boundsFrame.maxX - DocPopover.width)
         panel.hidesOnDeactivate = parent.canBecomeKey
         panel.setFrame(NSRect(origin: origin, size: NSSize(width: DocPopover.width, height: height)), display: true)
-        detailView.frame = panel.contentView!.bounds
+        detailView.frame = panel.contentView?.bounds ?? NSRect(origin: .zero, size: panel.frame.size)
         if panel.parent == nil { parent.addChildWindow(panel, ordered: .above) }
         if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion && parent.canBecomeKey && !panel.isVisible {
             panel.alphaValue = 0
@@ -617,7 +617,7 @@ final class SignatureHelpPopover {
         origin.x = min(max(boundsFrame.minX, origin.x), boundsFrame.maxX - width)
         panel.hidesOnDeactivate = parent.canBecomeKey
         panel.setFrame(NSRect(origin: origin, size: NSSize(width: width, height: height)), display: true)
-        stack.frame = panel.contentView!.bounds
+        stack.frame = panel.contentView?.bounds ?? NSRect(origin: .zero, size: panel.frame.size)
         if panel.parent == nil { parent.addChildWindow(panel, ordered: .above) }
         panel.orderFront(nil)
     }

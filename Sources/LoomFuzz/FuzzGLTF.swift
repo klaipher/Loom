@@ -49,7 +49,7 @@ extension LoomFuzz {
             switch rng.below(10) {
             case 0: dict[k] = nil
             case 1: dict[k] = rng.pick(gltfExtremes)
-            default: dict[k] = mutateJSON(dict[k]!, &rng, depth: depth + 1)
+            default: if let value = dict[k] { dict[k] = mutateJSON(value, &rng, depth: depth + 1) }
             }
             return dict
         }

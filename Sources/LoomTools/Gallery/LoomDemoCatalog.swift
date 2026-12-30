@@ -79,7 +79,7 @@ public final class LoomDemoCatalog: Sendable {
     private let state = loomLocked(State())
 
     public convenience init(root: URL? = nil, base: URL? = nil, session: URLSession = .shared) {
-        let defaultBase = URL(string: "https://raw.githubusercontent.com/\(Self.repository)/\(Self.branch)/")!
+        let defaultBase = URL(string: "https://raw.githubusercontent.com/\(Self.repository)/\(Self.branch)/") ?? URL(fileURLWithPath: "/", isDirectory: true)
         let revisionEndpoint = base == nil ? URL(string: "https://api.github.com/repos/\(Self.repository)/commits/\(Self.branch)") : nil
         self.init(root: root, base: base ?? defaultBase, session: session, revisionEndpoint: revisionEndpoint)
     }

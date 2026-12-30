@@ -2257,9 +2257,10 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         eventCount += 1
         let redactor = preview?.runtime.redactor()
         let line = "\(eventClock.string(from: Date()))  \(name)(\(args.map { (redactor?.value($0) ?? $0).literal }.joined(separator: ", ")))\n"
-        let storage = unsafe eventsView.textStorage!
-        storage.append(NSAttributedString(string: line, attributes: [.font: NSFont.loomMonospaced(ofSize: 11.5, weight: .regular), .foregroundColor: EditorDesign.text(dark: isDark)]))
-        if storage.length > 40_000 { storage.deleteCharacters(in: NSRange(location: 0, length: storage.length - 30_000)) }
+        if let storage = unsafe eventsView.textStorage {
+            storage.append(NSAttributedString(string: line, attributes: [.font: NSFont.loomMonospaced(ofSize: 11.5, weight: .regular), .foregroundColor: EditorDesign.text(dark: isDark)]))
+            if storage.length > 40_000 { storage.deleteCharacters(in: NSRange(location: 0, length: storage.length - 30_000)) }
+        }
         eventsEmpty.isHidden = true
         eventsView.scrollToEndOfDocument(nil)
         lastSignatureText = "event \(name)"
@@ -2269,7 +2270,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
     func nodes(at caret: Int) -> Set<Int32> {
         var best: Range<Int>?
         for r in sourceMap.values where r.lowerBound <= caret && caret <= r.upperBound {
-            if best == nil || r.count < best!.count { best = r }
+            if best.map({ r.count < $0.count }) ?? true { best = r }
         }
         guard let b = best else { return [] }
         return Set(sourceMap.filter { $0.value == b }.map { $0.key })

@@ -4316,7 +4316,7 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
                 match = position(of: p.rows[0]).map { (0, $0) }
             } else {
                 let now = p.rows.map(position(of:))
-                let order = now.indices.filter { now[$0] != nil }.sorted { (now[$0]!, $0) < (now[$1]!, $1) }
+                let order = now.enumerated().compactMap { index, y in y.map { ($0, index) } }.sorted(by: <).map(\.1)
                 var ranks = [Int?](repeating: nil, count: now.count)
                 for (rank, index) in order.enumerated() { ranks[index] = rank }
                 match = LoomListAnchor.stable(ranks).flatMap { index in now[index].map { (index, $0) } }

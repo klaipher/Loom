@@ -162,7 +162,8 @@ extension P3World {
         results.removeAll(keepingCapacity: true)
         guard shape.isValid, p3Valid(xf.p), p3Valid(xf.q) else { return }
         withUnsafeTemporaryAllocation(of: V3.self, capacity: 8) { storage in
-            let proxy = unsafe queryProxy(shape, storage.baseAddress!)
+            guard let base = storage.baseAddress else { return }
+            let proxy = unsafe queryProxy(shape, base)
             let box = proxy.bounds(in: xf)
             @inline(__always) func visit(_ s: Int32) {
                 guard shapes[s].category & mask != 0 else { return }
@@ -188,7 +189,8 @@ extension P3World {
     package func shapeCast(_ shape: P3QueryShape, from xf: P3Transform, translation: V3, mask: UInt32, ignoringSeparatingInitialHits: Bool) -> P3ShapeCastHit? {
         guard p3Valid(translation), p3Valid(xf.p), p3Valid(xf.q), shape.isValid else { return nil }
         return withUnsafeTemporaryAllocation(of: V3.self, capacity: 8) { storage in
-            let proxy = unsafe queryProxy(shape, storage.baseAddress!)
+            guard let base = storage.baseAddress else { return nil }
+            let proxy = unsafe queryProxy(shape, base)
             let start = proxy.bounds(in: xf)
             let box = start.union(P3AABB(lower: start.lower + translation, upper: start.upper + translation))
             var best: P3ShapeCastHit?

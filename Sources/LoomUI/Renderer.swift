@@ -1,5 +1,6 @@
 import AppKit
 import LoomCore
+import LoomSupport
 
 extension CGRect {
     func inset(by p: Insets) -> CGRect {
@@ -524,20 +525,17 @@ final class Renderer {
         if !pool.isEmpty, let l = takePooled(id) {
             if l.contentsScale != scale { l.contentsScale = scale }
             if l.rasterSpace !== space { l.rasterSpace = space }
-            switch id {
-            case ObjectIdentifier(PieChartLayer.self):
-                let pie = l as! PieChartLayer
+            switch l {
+            case let pie as PieChartLayer:
                 pieCharts.add(pie)
                 pie.particlesFrozen = dustFrozen
-            case ObjectIdentifier(ChartLayer.self):
-                let chart = l as! ChartLayer
+            case let chart as ChartLayer:
                 chart.frameDriver = hostView as? (any LoomFrameDriver)
                 charts.add(chart)
-            case ObjectIdentifier(ChartPreviewLayer.self):
-                let preview = l as! ChartPreviewLayer
+            case let preview as ChartPreviewLayer:
                 chartPreviews.add(preview)
-            case ObjectIdentifier(FireTimerLayer.self):
-                adopt(l as! FireTimerLayer)
+            case let timer as FireTimerLayer:
+                adopt(timer)
             default:
                 break
             }
@@ -1637,7 +1635,7 @@ final class Renderer {
         }
         for e in changed {
             observeBlendingGlassChange(e)
-            let l = e.renderObject as! LoomLayer
+            guard let l = e.renderObject as? LoomLayer else { continue }
             let duration = e.style.animation
             let animate = duration > 0 && !tracking
             let recolor = !tracking ? e.style.colorCurve : nil
@@ -2166,7 +2164,7 @@ final class Renderer {
             let childVisible = visible.map { $0.offsetBy(dx: -e.frame.minX, dy: -e.frame.minY) }
             var childCull = false
             if let v = visible, placesChildren(e) { childCull = cullsChildren(e, visible: v, chained: cull) }
-            let l = e.renderObject as! CALayer
+            let l = e.renderObject as? CALayer ?? host
             let savedInsideRow = insideRow
             if rowLevel { insideRow = true }
             var i = 0
@@ -2219,10 +2217,13 @@ final class Renderer {
                 let id = ObjectIdentifier(e)
                 if mediaFrames.removeValue(forKey: id) != nil { controls[id] = nil }
             }
-            var layer = e.renderObject as? LoomLayer
-            let created = layer == nil
-            if layer == nil || !LoomLayerRedirects.isClass(layer!, layerClass(e)) {
-                if let old = layer {
+            let held = e.renderObject as? LoomLayer
+            let created = held == nil
+            let l: LoomLayer
+            if let kept = held, LoomLayerRedirects.isClass(kept, layerClass(e)) {
+                l = kept
+            } else {
+                if let old = held {
                     recycle(old)
                     liveLayers -= 1
                     if old is FlatLayer {
@@ -2238,14 +2239,13 @@ final class Renderer {
                         promotedFrom = CGPoint(x: cl.frame.minX - c.frame.minX, y: cl.frame.minY - c.frame.minY)
                     }
                 }
-                let l = dequeue(layerClass(e))
-                if l is SegmentsLayer { segmentsCount += 1 }
-                l.owner = e
-                e.renderObject = l
+                let fresh = dequeue(layerClass(e))
+                if fresh is SegmentsLayer { segmentsCount += 1 }
+                fresh.owner = e
+                e.renderObject = fresh
                 liveLayers += 1
-                layer = l
+                l = fresh
             }
-            let l = layer!
             let s = e.style
             let flip = s.contentTransition == "flipOrFade" && l.superlayer !== host ? LoomCardFlip.running(on: l) : nil
             let keepsFlip = flip?.containsHost(in: host, frame: frame) == true
@@ -2648,20 +2648,22 @@ final class Renderer {
 
     @MainActor
     private func renderFlat(_ e: Element, host: CALayer, frame: CGRect, still: Bool = false, cached: Bool = false, shift: CGFloat = 0) {
-        var layer = e.renderObject as? FlatLayer
-        let created = layer == nil
+        let held = e.renderObject as? FlatLayer
+        let created = held == nil
         let replaced = created && (e.renderObject != nil || e.rendered)
-        if layer == nil {
+        let l: FlatLayer
+        if let held {
+            l = held
+        } else {
             if let old = e.renderObject as? LoomLayer { recycle(old); liveLayers -= 1 }
             for c in e.children { detachKeepingSourceImages(c) }
-            let l = dequeue(FlatLayer.self) as! FlatLayer
-            l.renderer = self
-            l.owner = e
-            e.renderObject = l
+            guard let fresh = dequeue(FlatLayer.self) as? FlatLayer else { return LoomFailureLog.missing("a flat layer") }
+            fresh.renderer = self
+            fresh.owner = e
+            e.renderObject = fresh
             liveLayers += 1
-            layer = l
+            l = fresh
         }
-        let l = layer!
         let moved = l.superlayer === host && !created
         if !moved {
             observeBlendingGlassChange(e, structureChanged: true)
@@ -2866,17 +2868,19 @@ final class Renderer {
             for c in e.children { placeSourceImages(c, in: flat, origin: r.origin, appears: appears) }
             return
         }
-        var layer = e.renderObject as? ImageLayer
-        let created = layer == nil
-        if layer == nil {
+        let held = e.renderObject as? ImageLayer
+        let created = held == nil
+        let l: ImageLayer
+        if let held {
+            l = held
+        } else {
             if let old = e.renderObject as? LoomLayer { recycle(old); liveLayers -= 1 }
-            let l = dequeue(ImageLayer.self) as! ImageLayer
-            l.owner = e
-            e.renderObject = l
+            guard let fresh = dequeue(ImageLayer.self) as? ImageLayer else { return LoomFailureLog.missing("an image layer") }
+            fresh.owner = e
+            e.renderObject = fresh
             liveLayers += 1
-            layer = l
+            l = fresh
         }
-        let l = layer!
         if l.superlayer !== flat { flat.addSublayer(l) }
         let box = snap(r.inset(by: e.style.padding))
         if l.bounds.size != box.size { l.bounds = CGRect(origin: .zero, size: box.size) }

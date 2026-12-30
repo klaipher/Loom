@@ -1,4 +1,5 @@
 import Foundation
+import LoomSupport
 public import simd
 
 public enum P3BodyType: UInt8 {
@@ -1011,7 +1012,7 @@ public final class P3World {
         let sm = unsafe sims.base
         let blockSize = (n + blocks - 1) / blocks
         pairOut.withUnsafeMutableBufferPointer { outs in
-            let out = outs.baseAddress!
+            guard let out = outs.baseAddress else { return LoomFailureLog.missing("the pair buffers") }
             for b in 0..<blocks { unsafe out[b].removeAll() }
             @inline(__always) func find(_ lo: Int, _ hi: Int) {
                 let o = unsafe out + lo / blockSize

@@ -135,7 +135,7 @@ final class TiltShiftPipelines: Sendable {
         let upDescriptor = MTLRenderPipelineDescriptor()
         upDescriptor.vertexFunction = vertex
         upDescriptor.fragmentFunction = upFragment
-        let blend = upDescriptor.colorAttachments[0]!
+        guard let blend = upDescriptor.colorAttachments[0] else { return nil }
         blend.pixelFormat = .bgra8Unorm
         blend.isBlendingEnabled = true
         blend.sourceRGBBlendFactor = .sourceAlpha

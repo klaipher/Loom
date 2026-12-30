@@ -2061,7 +2061,7 @@ extension LoomPhysicsPlugin {
         nextWatcher += 1
         watchers[key] = Watcher(name: name, id: id, everyMs: every, last: -.infinity, emit: emit)
         watcherOrder.append(key)
-        if let v = value(for: watchers[key]!) { emit(v) }
+        if let watcher = watchers[key], let v = value(for: watcher) { emit(v) }
         return { [weak self] in
             guard let self, self.watchers.removeValue(forKey: key) != nil else { return }
             if let index = self.watcherOrder.firstIndex(of: key) {

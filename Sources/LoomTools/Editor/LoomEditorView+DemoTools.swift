@@ -190,7 +190,7 @@ extension LoomEditorView {
         case .store:
             if let store = config.demoTools?.store {
                 let entries = store.read()
-                content = entries.isEmpty ? "No stored keys" : entries.keys.sorted().prefix(200).map { "\($0)  =  \(String(entries[$0]!.literal.prefix(280)))" }.joined(separator: "\n")
+                content = entries.isEmpty ? "No stored keys" : entries.sorted(by: { $0.key < $1.key }).prefix(200).map { "\($0.key)  =  \(String($0.value.literal.prefix(280)))" }.joined(separator: "\n")
             } else {
                 content = "This host has no Demo store"
             }

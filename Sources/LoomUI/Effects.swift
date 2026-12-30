@@ -83,6 +83,14 @@ struct LoomCornerRadii: Hashable {
         bottomTrailing = options.bottomRight
     }
 
+    init(all radius: CGFloat) {
+        let radius = radius.isFinite ? max(0, radius) : 0
+        topLeading = radius
+        topTrailing = radius
+        bottomLeading = radius
+        bottomTrailing = radius
+    }
+
     init?(_ v: Value, fallback: CGFloat) {
         guard case let .record(r) = v else { return nil }
         continuous = r["curve"]?.text == "continuous"
@@ -476,7 +484,7 @@ extension Renderer {
         let color = theme.color(s.borderColor, default: "separator")
         if l.borderWidth != 0 { l.borderWidth = 0 }
         if strokeBorder {
-            let r = radii ?? LoomCornerRadii(.record(["all": .double(Double(min(l.cornerRadius, min(l.bounds.width, l.bounds.height) / 2)))]), fallback: 0)!
+            let r = radii ?? LoomCornerRadii(all: min(l.cornerRadius, min(l.bounds.width, l.bounds.height) / 2))
             b.path = r.path(l.bounds, inset: width / 2)
             b.fillColor = nil
             b.strokeColor = color

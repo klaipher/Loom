@@ -1,5 +1,6 @@
 public import Accelerate
 import CoreGraphics
+import LoomSupport
 
 public protocol TextMeasurer: AnyObject {
     func measureText(_ element: Element, maxWidth: CGFloat) -> CGSize
@@ -1236,17 +1237,20 @@ public final class LayoutEngine {
         var ext = [Double](repeating: 0, count: n + 1)
         var offsets = [CGFloat](repeating: 0, count: n)
         c.rowHeights.withUnsafeBufferPointer { hs in
-            unsafe hs.baseAddress!.withMemoryRebound(to: Double.self, capacity: n) { h in
+            guard let base = hs.baseAddress else { return LoomFailureLog.missing("the row heights") }
+            unsafe base.withMemoryRebound(to: Double.self, capacity: n) { h in
                 ext.withUnsafeMutableBufferPointer { e in
-                    let x = unsafe e.baseAddress! + 1
+                    guard let extent = e.baseAddress else { return LoomFailureLog.missing("the row extents") }
+                    let x = unsafe extent + 1
                     var threshold = 0.25, one = 1.0
                     unsafe vDSP_vthrscD(h, 1, &threshold, &one, x, 1, vDSP_Length(n))
                     var scale = -0.5 * estimate, bias = 0.5 * estimate + Double(spacing)
                     unsafe vDSP_vsmsaD(x, 1, &scale, &bias, x, 1, vDSP_Length(n))
                     unsafe vDSP_vaddD(x, 1, h, 1, x, 1, vDSP_Length(n))
                     offsets.withUnsafeMutableBufferPointer { o in
-                        unsafe o.baseAddress!.withMemoryRebound(to: Double.self, capacity: n) { out in
-                            unsafe vDSP_vrsumD(e.baseAddress!, 1, &one, out, 1, vDSP_Length(n))
+                        guard let first = o.baseAddress else { return LoomFailureLog.missing("the row offsets") }
+                        unsafe first.withMemoryRebound(to: Double.self, capacity: n) { out in
+                            unsafe vDSP_vrsumD(extent, 1, &one, out, 1, vDSP_Length(n))
                         }
                     }
                 }
@@ -1256,7 +1260,8 @@ public final class LayoutEngine {
         if base != 0 {
             var b = Double(base)
             offsets.withUnsafeMutableBufferPointer { o in
-                unsafe o.baseAddress!.withMemoryRebound(to: Double.self, capacity: n) { p in unsafe vDSP_vsaddD(p, 1, &b, p, 1, vDSP_Length(n)) }
+                guard let first = o.baseAddress else { return LoomFailureLog.missing("the row offsets") }
+                unsafe first.withMemoryRebound(to: Double.self, capacity: n) { p in unsafe vDSP_vsaddD(p, 1, &b, p, 1, vDSP_Length(n)) }
             }
         }
         c.rowOffsets = offsets
@@ -1313,7 +1318,8 @@ public final class LayoutEngine {
                 guard shift != 0 else { return }
                 shifted = true
                 total += CGFloat(shift)
-                unsafe os.baseAddress!.withMemoryRebound(to: Double.self, capacity: count) { p in
+                guard let first = os.baseAddress else { return LoomFailureLog.missing("the row offsets") }
+                unsafe first.withMemoryRebound(to: Double.self, capacity: count) { p in
                     unsafe vDSP_vsaddD(p + end, 1, &shift, p + end, 1, vDSP_Length(count - end))
                 }
             }

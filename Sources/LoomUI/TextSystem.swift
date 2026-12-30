@@ -129,15 +129,16 @@ final class LoomGlyphInk: Sendable {
             if CTFontGetSymbolicTraits(font).contains(.traitColorGlyphs) { return false }
             withUnsafeTemporaryAllocation(of: CGGlyph.self, capacity: n) { gbuf in
                 withUnsafeTemporaryAllocation(of: CGPoint.self, capacity: n) { pbuf in
+                    guard let glyphBase = gbuf.baseAddress, let positionBase = pbuf.baseAddress else { return }
                     let glyphs: UnsafePointer<CGGlyph>
                     if let p = unsafe CTRunGetGlyphsPtr(run) { unsafe glyphs = unsafe p } else {
-                        unsafe CTRunGetGlyphs(run, CFRange(location: 0, length: n), gbuf.baseAddress!)
-                        unsafe glyphs = unsafe UnsafePointer(gbuf.baseAddress!)
+                        unsafe CTRunGetGlyphs(run, CFRange(location: 0, length: n), glyphBase)
+                        unsafe glyphs = unsafe UnsafePointer(glyphBase)
                     }
                     let positions: UnsafePointer<CGPoint>
                     if let p = unsafe CTRunGetPositionsPtr(run) { unsafe positions = unsafe p } else {
-                        unsafe CTRunGetPositions(run, CFRange(location: 0, length: n), pbuf.baseAddress!)
-                        unsafe positions = unsafe UnsafePointer(pbuf.baseAddress!)
+                        unsafe CTRunGetPositions(run, CFRange(location: 0, length: n), positionBase)
+                        unsafe positions = unsafe UnsafePointer(positionBase)
                     }
                     tables.withLock { tables in
                         let table = LoomGlyphInk.table(font, in: &tables)

@@ -891,7 +891,7 @@ public final class LoomScenePlugin: @MainActor LoomViewPlugin {
                     followTarget = want
                     followSettled = true
                 } else {
-                    followSettled = simd_length(want - followTarget!) < 0.002
+                    followSettled = simd_length(want - (followTarget ?? want)) < 0.002
                 }
                 target = followTarget ?? want
             } else {

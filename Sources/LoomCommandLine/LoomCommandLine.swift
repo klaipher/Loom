@@ -163,7 +163,7 @@ public struct LoomCommandLine {
         }
 
         guard args.count >= 2 else {
-            FileHandle.standardError.write(usage.data(using: .utf8)!)
+            FileHandle.standardError.write(Data(usage.utf8))
             exit(2)
         }
 
@@ -194,7 +194,7 @@ public struct LoomCommandLine {
             exit(0)
         case "tool":
             guard args.count >= 3 else {
-                FileHandle.standardError.write(usage.data(using: .utf8)!)
+                FileHandle.standardError.write(Data(usage.utf8))
                 exit(2)
             }
             let json = args.count > 3 && !args[3].hasPrefix("--") ? args[3] : "{}"
@@ -203,7 +203,7 @@ public struct LoomCommandLine {
             exit(output.contains("\"ok\" : true") ? 0 : 1)
         case "export-profile":
             guard args.count >= 3 else {
-                FileHandle.standardError.write(usage.data(using: .utf8)!)
+                FileHandle.standardError.write(Data(usage.utf8))
                 exit(2)
             }
             do {
@@ -271,7 +271,7 @@ public struct LoomCommandLine {
             var doc: Document
             do {
                 let theme = repositoryRoot() == nil && host.profile.name == LoomHostProfile.engine.name ? LoomDeveloperTools.standaloneTheme : nil
-                doc = try LoomCompiler.compile(source, prelude: usesPrelude ? host.profile.prelude : nil, libraries: usesPrelude ? host.profile.libraries() : nil, trust: .app, resources: LoomSVG.fileResolver(base: base), modules: modules, sourceID: input.path, theme: theme, warnings: { FileHandle.standardError.write("\($0.file ?? args[1]):\($0) (warning)\n".data(using: .utf8)!) })
+                doc = try LoomCompiler.compile(source, prelude: usesPrelude ? host.profile.prelude : nil, libraries: usesPrelude ? host.profile.libraries() : nil, trust: .app, resources: LoomSVG.fileResolver(base: base), modules: modules, sourceID: input.path, theme: theme, warnings: { FileHandle.standardError.write(Data("\($0.file ?? args[1]):\($0) (warning)\n".utf8)) })
             } catch let error as CompileError where error.message == "no views" && args.contains("--skip-modules") && LoomCompiler.isModuleSource(source) {
                 print("\(args[1]): module")
                 exit(0)
@@ -281,7 +281,7 @@ public struct LoomCommandLine {
             do {
                 _ = try Document(data: data, limits: .bundled)
             } catch {
-                FileHandle.standardError.write("\(args[1]): does not decode with the bundled limits (maxDepth \(DecodeLimits.bundled.maxDepth)): \(error)\n".data(using: .utf8)!)
+                FileHandle.standardError.write(Data("\(args[1]): does not decode with the bundled limits (maxDepth \(DecodeLimits.bundled.maxDepth)): \(error)\n".utf8))
                 exit(1)
             }
             if let output {
@@ -298,10 +298,10 @@ public struct LoomCommandLine {
             exit(0)
         } catch let error as CompileError {
             let excerpt = error.file == nil ? (try? String(contentsOfFile: args[1], encoding: .utf8)).flatMap { error.excerpt(in: $0) } : nil
-            FileHandle.standardError.write("\(args[1]):\(error)\n\(excerpt.map { $0 + "\n" } ?? "")".data(using: .utf8)!)
+            FileHandle.standardError.write(Data("\(args[1]):\(error)\n\(excerpt.map { $0 + "\n" } ?? "")".utf8))
             exit(1)
         } catch {
-            FileHandle.standardError.write("\(args[1]):\(error)\n".data(using: .utf8)!)
+            FileHandle.standardError.write(Data("\(args[1]):\(error)\n".utf8))
             exit(1)
         }
     }

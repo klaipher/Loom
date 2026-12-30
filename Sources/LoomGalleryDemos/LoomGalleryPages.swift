@@ -1,6 +1,7 @@
 import AppKit
 import ImageIO
 import LoomCore
+import LoomSupport
 public import LoomTools
 public import LoomUI
 
@@ -37,17 +38,29 @@ extension LoomGallery {
         id: "game-message-finder",
         title: "Message Finder",
         summary: "Search the message piles and watch a little courier retrieve the best match. Escape clears the search.",
-        source: try! String(contentsOf: messageFinderResource("message-finder", "loom"), encoding: .utf8),
+        source: messageFinderText(),
         images: messageFinderMask.map { [messageFinderMaskName: $0] } ?? [:]
     )
 
     private static let messageFinderMask: CGImage? = {
-        let url = messageFinderResource("message-finder-mask", "png")
+        guard let url = messageFinderResource("message-finder-mask", "png") else { return nil }
         return CGImageSourceCreateWithURL(url as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
     }()
 
-    private static func messageFinderResource(_ name: String, _ ext: String) -> URL {
-        Bundle.module.url(forResource: name, withExtension: ext)!
+    private static func messageFinderText() -> String {
+        guard let url = messageFinderResource("message-finder", "loom") else { return "" }
+        do {
+            return try String(contentsOf: url, encoding: .utf8)
+        } catch {
+            LoomFailureLog.failed("read the message finder demo", error)
+            return ""
+        }
+    }
+
+    private static func messageFinderResource(_ name: String, _ ext: String) -> URL? {
+        let url = Bundle.module.url(forResource: name, withExtension: ext)
+        if url == nil { LoomFailureLog.missing("a message finder resource") }
+        return url
     }
 
     static let dataAndTypes = LoomGalleryPage(id: "data-and-types", title: "JSON, dates and types", summary: "Decode a typed record, match an enum payload and format dates in a named time zone", source: #"""

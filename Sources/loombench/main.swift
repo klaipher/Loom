@@ -126,7 +126,8 @@ func capture(_ window: NSWindow) -> CGImage? {
 
 func pixels(_ image: CGImage) -> [UInt8] {
     var data = [UInt8](repeating: 0, count: image.width * image.height * 4)
-    let ctx = unsafe CGContext(data: &data, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+          let ctx = unsafe CGContext(data: &data, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { fatalError("no bitmap context for the comparison") }
     ctx.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
     return data
 }
@@ -168,7 +169,7 @@ func parity(output: String?) {
         let pa = pixels(a), pb = pixels(b)
         var differ = 0, maxDelta = 0
         for i in stride(from: 0, to: min(pa.count, pb.count), by: 4) {
-            let d = (0..<3).map { abs(Int(pa[i + $0]) - Int(pb[i + $0])) }.max()!
+            let d = (0..<3).map { abs(Int(pa[i + $0]) - Int(pb[i + $0])) }.max() ?? 0
             maxDelta = max(maxDelta, d)
             if d > 2 { differ += 1 }
         }
@@ -260,8 +261,9 @@ func hitBench() {
         var points: [CGPoint] = []
         for y in stride(from: CGFloat(3), to: size.height, by: 16) {
             for x in stride(from: CGFloat(5), to: size.width, by: 19) {
+                guard let move = NSEvent.mouseEvent(with: .mouseMoved, location: view.convert(CGPoint(x: x, y: y), to: nil), modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0) else { continue }
                 points.append(CGPoint(x: x, y: y))
-                moves.append(NSEvent.mouseEvent(with: .mouseMoved, location: view.convert(CGPoint(x: x, y: y), to: nil), modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0)!)
+                moves.append(move)
             }
         }
         for e in moves { view.mouseMoved(with: e) }

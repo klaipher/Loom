@@ -79,7 +79,7 @@ public final class LoomLazyTextSearch {
         self.runtime = view.runtime
         self.stateNames = view.runtime.textProjectionSlots(for: list).map { view.runtime.document.state[$0].name }
         self.state = stateNames.map { view.runtime.value(of: $0) ?? .null }
-        self.width = list.layoutParent!.frame.width - list.layoutParent!.style.padding.horizontal
+        self.width = list.layoutParent.map { $0.frame.width - $0.style.padding.horizontal } ?? list.frame.width
         self.themeIdentity = view.theme.identity
         self.displayOrder = list.displayOrder
         self.visibilityGeneration = view.textVisibilityGeneration
@@ -126,11 +126,11 @@ public final class LoomLazyTextSearch {
             processedRows += 1
             guard remainingGlyphs > 0, results.count < maximumResults else { omitted = true; status = .incomplete; return }
             let environment = LoomFindProjectionEnvironment(functions: runtime.document.functions, projection: projection)
-            guard let projected = runtime.projectLazyRow(list, index: index, environment: environment, maximumElements: 2048), !environment.unsupported else {
+            guard let projected = runtime.projectLazyRow(list, index: index, environment: environment, maximumElements: 2048), !environment.unsupported,
+                  let root = projected.runtime.root else {
                 omitted = true
                 continue
             }
-            let root = projected.runtime.root!
             guard supports(root) else { omitted = true; continue }
             var projectionTheme = view.theme
             projectionTheme.images = projection.image
@@ -289,7 +289,7 @@ public final class LoomLazyTextSearch {
                   style.keyframes == nil, !style.aboveNatives, !style.belowNatives else { return false }
             if element.kind == .text, !style.spans.isNull {
                 let spans = LoomSpans.parse(style.spans)
-                guard spans.runs.allSatisfy({ $0.image == nil || projection.image?($0.image!) != nil }), LoomHostText.id(style.spans) == nil else { return false }
+                guard spans.runs.allSatisfy({ run in run.image.map { projection.image?($0) != nil } ?? true }), LoomHostText.id(style.spans) == nil else { return false }
             }
             return element.children.allSatisfy(visit)
         }

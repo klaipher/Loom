@@ -93,7 +93,7 @@ enum TextMorphDiff {
             let chunk = 256
             withUnsafeTemporaryAllocation(of: unichar.self, capacity: chunk) { ba in
                 withUnsafeTemporaryAllocation(of: unichar.self, capacity: chunk) { bb in
-                    let pa = ba.baseAddress!, pb = bb.baseAddress!
+                    guard let pa = ba.baseAddress, let pb = bb.baseAddress else { return }
                     while prefix < minLen {
                         let n = min(chunk, minLen - prefix)
                         unsafe a.getCharacters(pa, range: NSRange(location: prefix, length: n))
@@ -115,7 +115,7 @@ enum TextMorphDiff {
             let chunk = 256
             withUnsafeTemporaryAllocation(of: unichar.self, capacity: chunk) { ba in
                 withUnsafeTemporaryAllocation(of: unichar.self, capacity: chunk) { bb in
-                    let pa = ba.baseAddress!, pb = bb.baseAddress!
+                    guard let pa = ba.baseAddress, let pb = bb.baseAddress else { return }
                     while suffix < maxSuffix {
                         let n = min(chunk, maxSuffix - suffix)
                         unsafe a.getCharacters(pa, range: NSRange(location: lenA - suffix - n, length: n))

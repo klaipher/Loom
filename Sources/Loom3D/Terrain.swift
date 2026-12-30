@@ -180,7 +180,17 @@ struct TerrainGrid {
     }
 
     func raw(_ x: Int, _ z: Int) -> Float {
-        samples!.heights[z * (width + 1) + x]
+        guard let samples else {
+            LoomFailureLog.missing("terrain heights")
+            return 0
+        }
+        return samples.heights[z * (width + 1) + x]
+    }
+
+    var heightsOrFlat: [Float] {
+        if let samples { return samples.heights }
+        LoomFailureLog.missing("terrain heights")
+        return [Float](repeating: 0, count: (width + 1) * (depth + 1))
     }
 
     func sample(_ x: Int, _ z: Int) -> Float {

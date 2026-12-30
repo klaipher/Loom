@@ -39,8 +39,9 @@ enum PickerEmojiRaster {
         return withUnsafeTemporaryAllocation(of: CGGlyph.self, capacity: count) { glyphs in
             withUnsafeTemporaryAllocation(of: CGPoint.self, capacity: count) { positions in
                 let range = CFRange(location: 0, length: count)
-                unsafe CTRunGetGlyphs(run, range, glyphs.baseAddress!)
-                unsafe CTRunGetPositions(run, range, positions.baseAddress!)
+                guard let glyphBase = glyphs.baseAddress, let positionBase = positions.baseAddress else { return nil }
+                unsafe CTRunGetGlyphs(run, range, glyphBase)
+                unsafe CTRunGetPositions(run, range, positionBase)
                 for index in 0 ..< count {
                     guard unsafe (136 ... 3843).contains(glyphs[index]), unsafe positions[index] == .zero else { return nil }
                 }
@@ -54,7 +55,7 @@ enum PickerEmojiRaster {
                 ctx.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
                 ctx.textPosition = box.origins[0]
                 ctx.setFillColor(color)
-                unsafe CTFontDrawGlyphs(font, glyphs.baseAddress!, positions.baseAddress!, count, ctx)
+                unsafe CTFontDrawGlyphs(font, glyphBase, positionBase, count, ctx)
                 return bitmap.makeImage()
             }
         }

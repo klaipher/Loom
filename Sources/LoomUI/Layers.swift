@@ -1541,7 +1541,7 @@ final class ImageLayer: LoomLayer {
 
     static func options(_ e: Element) -> LoomImageOptions {
         let s = e.style
-        let r = LoomCornerRadii(s.corners, fallback: s.cornerRadius) ?? LoomCornerRadii(.record([:]), fallback: s.cornerRadius)!
+        let r = LoomCornerRadii(s.corners, fallback: s.cornerRadius) ?? LoomCornerRadii(all: s.cornerRadius)
         return LoomImageOptions(contentMode: s.contentMode.isEmpty ? "fill" : s.contentMode, topLeft: r.topLeading, topRight: r.topTrailing, bottomLeft: r.bottomLeading, bottomRight: r.bottomTrailing, blur: s.blur)
     }
 

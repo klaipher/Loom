@@ -226,7 +226,7 @@ public struct LoomTheme {
 
     public func font(_ spec: FontSpec) -> NSFont {
         if let nativeFont = nativeFont(spec) { return nativeFont }
-        let base = fontSizes[spec.style ?? "body"] ?? fontSizes["body"]!
+        let base = fontSizes[spec.style ?? "body"] ?? fontSizes["body"] ?? LoomTheme.baseFonts["body"] ?? (13, "regular")
         let size = max(1, min(200, spec.size ?? base.0))
         let weight = LoomTheme.weight(spec.weight ?? base.1)
         let font: NSFont

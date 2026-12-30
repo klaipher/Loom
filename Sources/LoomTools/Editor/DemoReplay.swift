@@ -156,7 +156,7 @@ final class DemoReplay {
     var test: String? {
         guard !steps.isEmpty else { return nil }
         let bindings = startingState.keys.sorted()
-        let setup = bindings.isEmpty ? [] : ["set(" + bindings.map { "\($0): \(startingState[$0]!.literal)" }.joined(separator: ", ") + ")"]
+        let setup = bindings.isEmpty ? [] : ["set(" + startingState.sorted(by: { $0.key < $1.key }).map { "\($0.key): \($0.value.literal)" }.joined(separator: ", ") + ")"]
         let checks = bindings.compactMap { key -> String? in
             guard let end = endingState[key], end != startingState[key] else { return nil }
             return "expect(\(key) == \(end.literal))"

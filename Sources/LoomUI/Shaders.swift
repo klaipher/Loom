@@ -171,7 +171,7 @@ public final class LoomShaders {
         let cacheKey = key.map { "\($0):\(name)" } ?? name
         if let p = pipelines[cacheKey] { return p }
         guard !missing.contains(cacheKey), let device = device, let vertex = vertex else { return nil }
-        if key != nil, documentLibraries[key!] == nil { return nil }
+        if let key, documentLibraries[key] == nil { return nil }
         let own = key.flatMap { documentLibraries[$0]?.makeFunction(name: name) }
         if key != nil && own == nil { return pipeline(name, library: nil) }
         let fragment = own ?? libraries.lazy.compactMap { $0.makeFunction(name: name) ?? $0.makeFunction(name: "loom_" + name) }.first
@@ -566,12 +566,12 @@ final class LoomShaderState {
             renderer = nil
             return
         }
-        if texture == nil || texture!.width != pw || texture!.height != ph {
+        if texture?.width != pw || texture?.height != ph {
             texture = shaders.makeTexture(width: pw, height: ph, renderTarget: true)
         }
         let space = displaySpace
         if metal.colorspace !== space { metal.colorspace = space }
-        if renderer == nil || renderer!.bounds.width != CGFloat(pw) || renderer!.bounds.height != CGFloat(ph) || rendererSpace !== space {
+        if renderer?.bounds.width != CGFloat(pw) || renderer?.bounds.height != CGFloat(ph) || rendererSpace !== space {
             rendererSpace = space
             renderer = texture.map { target in
                 if #available(macOS 10.14, *) { return CARenderer(mtlTexture: target, options: [kCARendererColorSpace: space, kCARendererMetalCommandQueue: queue]) }

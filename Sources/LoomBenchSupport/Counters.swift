@@ -16,7 +16,7 @@ public enum LoomBenchCounters {
     public static func counters() -> (instructions: UInt64, cycles: UInt64)? {
         guard let f = unsafe selfCounts else { return nil }
         var buf: (UInt64, UInt64) = (0, 0)
-        let r = withUnsafeMutableBytes(of: &buf) { unsafe f(1, $0.baseAddress!, 16) }
+        let r = withUnsafeMutableBytes(of: &buf) { raw in unsafe raw.baseAddress.map { unsafe f(1, $0, 16) } ?? -1 }
         return r == 0 ? (buf.0, buf.1) : nil
     }
 }

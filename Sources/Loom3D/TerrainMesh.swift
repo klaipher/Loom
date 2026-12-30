@@ -25,7 +25,7 @@ struct TerrainTile {
                 }
             }
         } else {
-            let heights = grid.samples!.heights
+            let heights = grid.heightsOrFlat
             let first = max(0, left - 1)
             let last = min(grid.width, x.upperBound + 1)
             for j in (back - 1)...(z.upperBound + 1) {
@@ -217,7 +217,7 @@ struct TerrainTile {
 
     func changedSmoothRows(original: [Float], _ visit: (Range<Int>) -> Void) {
         let columns = grid.width + 1
-        let current = grid.samples!.heights
+        let current = grid.heightsOrFlat
         let side = TerrainGrid.chunkSide + 1
         for j in z.lowerBound...z.upperBound {
             let row = j * columns

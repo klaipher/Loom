@@ -88,7 +88,7 @@ final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegat
         origin.x = min(max(boundsFrame.minX, origin.x), boundsFrame.maxX - totalWidth)
         panel.hidesOnDeactivate = parent.canBecomeKey
         panel.setFrame(NSRect(origin: origin, size: NSSize(width: totalWidth, height: height)), display: false)
-        let bounds = panel.contentView!.bounds
+        let bounds = panel.contentView?.bounds ?? NSRect(origin: .zero, size: panel.frame.size)
         scroll.frame = NSRect(x: 0, y: 4, width: CompletionPopup.listWidth, height: bounds.height - 8)
         divider.isHidden = !hasDetail
         detailView.isHidden = !hasDetail

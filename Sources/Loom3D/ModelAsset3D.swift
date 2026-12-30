@@ -190,7 +190,7 @@ public final class ModelSubmesh3D {
                 let l = simd_length(raw)
                 n = l > 1e-6 ? raw / l : F3(0, 1, 0)
             } else {
-                n = smoothNormals![i]
+                n = smoothNormals?[i] ?? F3(0, 1, 0)
             }
             let uv = hasUV ? SIMD2<Float>(mesh.texcoords[i * 2], mesh.texcoords[i * 2 + 1]) : .zero
             let weights: F4

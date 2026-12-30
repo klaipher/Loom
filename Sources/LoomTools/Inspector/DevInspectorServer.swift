@@ -156,8 +156,8 @@ public final class DevInspectorServer {
         DispatchQueue.global(qos: .userInitiated).async {
             unsafe data.withUnsafeBytes { raw in
                 var offset = 0
-                while offset < raw.count {
-                    let sent = unsafe write(client, raw.baseAddress! + offset, raw.count - offset)
+                while offset < raw.count, let base = raw.baseAddress {
+                    let sent = unsafe write(client, base + offset, raw.count - offset)
                     if sent <= 0 { break }
                     offset += sent
                 }

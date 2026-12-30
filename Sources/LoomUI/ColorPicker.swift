@@ -1,6 +1,7 @@
 public import AppKit
 import Accelerate
 import LoomCore
+import LoomSupport
 
 public struct LoomHSV: Equatable {
     public var hue: CGFloat
@@ -129,7 +130,8 @@ public final class LoomColorPickerView: NSView {
         super.init(frame: .zero)
         wantsLayer = true
         layerContentsRedrawPolicy = .onSetNeedsDisplay
-        let root = layer!
+        let root = layer ?? CALayer()
+        if layer == nil { LoomFailureLog.missing("the picker layer") }
         root.actions = LoomColorPickerView.noActions
         for l in [plane, bar, knob, pointer] { root.addSublayer(l) }
         pointer.contentsGravity = .center
@@ -424,7 +426,8 @@ final class PlaneBitmap {
         let k = Int16(clamping: 255 - ia)
         guard let ctx = LoomRasterSpace.context(width: width, height: height, space: space), let out = unsafe ctx.data else { return nil }
         let ok: Bool = unsafe bytes.withUnsafeBytes { src in
-            var s = unsafe vImage_Buffer(data: UnsafeMutableRawPointer(mutating: src.baseAddress!), height: vImagePixelCount(height), width: vImagePixelCount(width), rowBytes: rowBytes)
+            guard let pixels = src.baseAddress else { return false }
+            var s = unsafe vImage_Buffer(data: UnsafeMutableRawPointer(mutating: pixels), height: vImagePixelCount(height), width: vImagePixelCount(width), rowBytes: rowBytes)
             var d = unsafe vImage_Buffer(data: out, height: vImagePixelCount(height), width: vImagePixelCount(width), rowBytes: ctx.bytesPerRow)
             let matrix: [Int16] = [k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, 0, 0, 0, 255]
             let bias: [Int32] = [127, 127, 127, 127]

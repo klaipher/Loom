@@ -199,7 +199,7 @@ public final class LoomAudioEngine {
             engine.prepare()
             guard (try? engine.start()) != nil else { return false }
         }
-        let chunk = renderBuffer ?? AVAudioPCMBuffer(pcmFormat: engine.manualRenderingFormat, frameCapacity: engine.manualRenderingMaximumFrameCount)!
+        guard let chunk = renderBuffer ?? AVAudioPCMBuffer(pcmFormat: engine.manualRenderingFormat, frameCapacity: engine.manualRenderingMaximumFrameCount) else { return false }
         renderBuffer = chunk
         var done = 0
         while done < frames {
@@ -219,8 +219,8 @@ public final class LoomAudioEngine {
             guard (try? engine.start()) != nil else { return nil }
         }
         let capacity = engine.manualRenderingMaximumFrameCount
-        let out = AVAudioPCMBuffer(pcmFormat: engine.manualRenderingFormat, frameCapacity: AVAudioFrameCount(frames))!
-        let chunk = renderBuffer ?? AVAudioPCMBuffer(pcmFormat: engine.manualRenderingFormat, frameCapacity: capacity)!
+        guard let out = AVAudioPCMBuffer(pcmFormat: engine.manualRenderingFormat, frameCapacity: AVAudioFrameCount(frames)),
+              let chunk = renderBuffer ?? AVAudioPCMBuffer(pcmFormat: engine.manualRenderingFormat, frameCapacity: capacity) else { return nil }
         renderBuffer = chunk
         var done = 0
         while done < frames {
@@ -228,7 +228,8 @@ public final class LoomAudioEngine {
             guard (try? engine.renderOffline(AVAudioFrameCount(n), to: chunk)) == .success else { return nil }
             let got = Int(chunk.frameLength)
             for c in 0..<Int(out.format.channelCount) {
-                let src = unsafe chunk.floatChannelData![c], dst = unsafe out.floatChannelData![c]
+                guard let from = unsafe chunk.floatChannelData, let to = unsafe out.floatChannelData else { return nil }
+                let src = unsafe from[c], dst = unsafe to[c]
                 for i in 0..<got { unsafe dst[done + i] = unsafe src[i] }
             }
             done += got
@@ -516,9 +517,9 @@ public final class LoomAudioSession {
                 active += 1
                 if v.clip === clip, !v.loop {
                     same += 1
-                    if oldestSame == nil || v.serial < oldestSame!.serial { oldestSame = v }
+                    if oldestSame.map({ v.serial < $0.serial }) ?? true { oldestSame = v }
                 }
-                if !v.loop, v.spatial == spatial, oldestOneShot == nil || v.serial < oldestOneShot!.serial { oldestOneShot = v }
+                if !v.loop, v.spatial == spatial, oldestOneShot.map({ v.serial < $0.serial }) ?? true { oldestOneShot = v }
             } else if v.spatial == spatial, free == nil {
                 free = v
             }

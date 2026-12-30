@@ -379,9 +379,9 @@ extension Renderer {
         swap(&found, &matched)
         found.removeAll(keepingCapacity: true)
         func visit(_ e: Element, _ retiring: Bool) {
-            if !e.style.matchedGeometry.isEmpty, let l = e.renderObject as? LoomLayer, l.superlayer != nil {
+            if !e.style.matchedGeometry.isEmpty, let l = e.renderObject as? LoomLayer, let above = l.superlayer {
                 let p = l.presentation() ?? l
-                let frame = (p.superlayer ?? l.superlayer!).convert(p.frame, to: root)
+                let frame = (p.superlayer ?? above).convert(p.frame, to: root)
                 found[e.style.matchedGeometry] = (frame, retiring ? l : nil)
             }
             for child in e.children { visit(child, retiring) }

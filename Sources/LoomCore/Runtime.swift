@@ -3909,12 +3909,12 @@ public final class LoomRuntime {
             x.markStamp = full
             skip = false
             guard let up = x.parent else { return }
-            if candidate, acceptBoundary(x, above: up, full: full) {
-                boundaries.append(LayoutBoundary(element: x, proposal: proposal!))
+            if candidate, let proposal, acceptBoundary(x, above: up, full: full) {
+                boundaries.append(LayoutBoundary(element: x, proposal: proposal))
                 return
             }
-            if textCandidate, acceptTextBoundary(x, above: up, full: full) {
-                boundaries.append(LayoutBoundary(element: x, proposal: proposal!))
+            if textCandidate, let proposal, acceptTextBoundary(x, above: up, full: full) {
+                boundaries.append(LayoutBoundary(element: x, proposal: proposal))
                 return
             }
             x = up
@@ -3952,7 +3952,8 @@ public final class LoomRuntime {
             y.touched = true
             y.markStamp = touchedOnly
             if y === h { break }
-            y = y.parent!
+            guard let next = y.parent else { break }
+            y = next
         }
         return true
     }

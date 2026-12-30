@@ -1,6 +1,7 @@
 import AppKit
 import CoreImage
 import LoomCore
+import LoomSupport
 
 enum LoomBlur {
     static let keyPath = "filters.gaussianBlur.inputRadius"
@@ -22,7 +23,10 @@ enum LoomBlur {
             f.setValue(NSNumber(value: Double(radius)), forKey: "inputRadius")
             return f
         }
-        let f = CIFilter(name: "CIGaussianBlur", parameters: [kCIInputRadiusKey: radius])!
+        guard let f = CIFilter(name: "CIGaussianBlur", parameters: [kCIInputRadiusKey: radius]) else {
+            LoomFailureLog.missing("the blur filter")
+            return NSObject()
+        }
         f.name = "gaussianBlur"
         return f
     }
@@ -134,7 +138,7 @@ extension Renderer {
         guard let radius, radius > 0 else { return }
         let model = l.hasFilters ? LoomBlur.radius(l) : 0
         if !l.hasFilters { LoomBlur.install(l, radius: 0) }
-        let a = own != nil ? LoomBlur.basic(from: min(limits.blur, radius), to: model, duration: own!, timing: CAMediaTimingFunction(name: .easeOut)) : LoomBlur.basic(from: min(limits.blur, radius), to: model, duration: duration, timing: timing)
+        let a = LoomBlur.basic(from: min(limits.blur, radius), to: model, duration: own ?? duration, timing: own == nil ? timing : CAMediaTimingFunction(name: .easeOut))
         LoomBlur.animate(l, a, key: LoomBlur.animationKey)
     }
 
@@ -143,7 +147,7 @@ extension Renderer {
         guard let radius, radius > 0 else { return }
         let from = l.hasFilters ? LoomBlur.shownRadius(l) : 0
         if !l.hasFilters { LoomBlur.install(l, radius: 0) }
-        let a = own != nil ? LoomBlur.basic(from: from, to: min(limits.blur, radius), duration: own!, timing: CAMediaTimingFunction(name: .easeOut)) : LoomBlur.basic(from: from, to: min(limits.blur, radius), duration: duration, timing: timing)
+        let a = LoomBlur.basic(from: from, to: min(limits.blur, radius), duration: own ?? duration, timing: own == nil ? timing : CAMediaTimingFunction(name: .easeOut))
         a.fillMode = .forwards
         a.isRemovedOnCompletion = false
         l.add(a, forKey: LoomBlur.animationKey)

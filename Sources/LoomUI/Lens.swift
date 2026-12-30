@@ -1,4 +1,5 @@
 import AppKit
+import LoomSupport
 import ObjectiveC
 import QuartzCore
 
@@ -39,12 +40,12 @@ final class LoomLensRuntime {
               let factory = unsafe class_getClassMethod(filterType, filterSelector),
               unsafe Self.matches(factory, result: "@", arguments: ["@"]),
               Self.supports(filterType, setters: ["name": "@"]),
-              Self.supports(layerTypes["CABackdropLayer"]!, setters: ["scale": "d"]),
-              Self.supports(layerTypes["CASDFLayer"]!, setters: ["effect": "@", "smoothness": "d"]),
-              Self.supports(layerTypes["CASDFElementLayer"]!, setters: ["mode": "@", "operation": "@"]),
-              Self.supports(effectTypes["CASDFOutputEffect"]!, setters: ["minimum": "d", "maximum": "d"]),
-              Self.supports(effectTypes["CASDFGlassDisplacementEffect"]!, setters: ["height": "d", "curvature": "d", "angle": "d", "maskOffset": "d"]),
-              Self.supports(effectTypes["CASDFKeyFillHighlightEffect"]!, setters: [
+              let backdrop = layerTypes["CABackdropLayer"], Self.supports(backdrop, setters: ["scale": "d"]),
+              let sdf = layerTypes["CASDFLayer"], Self.supports(sdf, setters: ["effect": "@", "smoothness": "d"]),
+              let element = layerTypes["CASDFElementLayer"], Self.supports(element, setters: ["mode": "@", "operation": "@"]),
+              let output = effectTypes["CASDFOutputEffect"], Self.supports(output, setters: ["minimum": "d", "maximum": "d"]),
+              let displacement = effectTypes["CASDFGlassDisplacementEffect"], Self.supports(displacement, setters: ["height": "d", "curvature": "d", "angle": "d", "maskOffset": "d"]),
+              let highlight = effectTypes["CASDFKeyFillHighlightEffect"], Self.supports(highlight, setters: [
                 "keyColor": "^{CGColor", "fillColor": "^{CGColor", "keyHeight": "d", "fillHeight": "d",
                 "keyAngle": "d", "fillAngle": "d", "keySpread": "d", "fillSpread": "d",
                 "keyAmount": "d", "fillAmount": "d", "curvature": "d",
@@ -91,14 +92,16 @@ final class LoomLensRuntime {
     }
 
     func layer(_ name: String) -> CALayer {
-        let layer = layerTypes[name]!.init()
+        if layerTypes[name] == nil { LoomFailureLog.missing("a lens layer class") }
+        let layer = (layerTypes[name] ?? CALayer.self).init()
         layer.anchorPoint = .zero
         layer.masksToBounds = false
         return layer
     }
 
     func effect(_ name: String) -> NSObject {
-        effectTypes[name]!.init()
+        if effectTypes[name] == nil { LoomFailureLog.missing("a lens effect class") }
+        return (effectTypes[name] ?? NSObject.self).init()
     }
 
     func makeFilter(_ name: String, inputs: Set<String>) -> NSObject? {
@@ -335,8 +338,8 @@ final class LoomLensSurface {
             -0.0563, -0.1893, 1.1574, 0, 0.1471,
             0, 0, 0, 1, 0,
         ]
-        let matrixValue = matrix.withUnsafeBufferPointer {
-            unsafe NSValue(bytes: $0.baseAddress!, objCType: "{CAColorMatrix=ffffffffffffffffffff}")
+        let matrixValue: NSValue? = matrix.withUnsafeBufferPointer { values in
+            unsafe values.baseAddress.map { unsafe NSValue(bytes: $0, objCType: "{CAColorMatrix=ffffffffffffffffffff}") }
         }
         highlightFilter.setValue(matrixValue, forKey: "inputColorMatrix")
         highlightFilter.setValue(1.0, forKey: "inputClamp")
@@ -348,7 +351,7 @@ final class LoomLensSurface {
             (contentDisplacement, "lensContent", contentField),
         ] {
             filter.setValue(name, forKey: "name")
-            filter.setValue(field.name!, forKey: "inputSourceSublayerName")
+            filter.setValue(field.name, forKey: "inputSourceSublayerName")
         }
         let backgroundKeys = Set(backgroundFilter.value(forKey: "inputKeys") as? [String] ?? [])
         func setBackground(_ value: Any, forKey key: String) {

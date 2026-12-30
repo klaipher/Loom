@@ -102,7 +102,7 @@ final class EditorTree: NSObject, NSOutlineViewDataSource, NSOutlineViewDelegate
     }
 
     func outlineView(_ outlineView: NSOutlineView, child index: Int, ofItem item: Any?) -> Any {
-        guard let e = item as? Element else { return preview!.runtime.root! }
+        guard let e = item as? Element else { return preview?.runtime.root ?? NSNull() }
         return e.children[index]
     }
 

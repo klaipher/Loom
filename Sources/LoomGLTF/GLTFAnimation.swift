@@ -124,16 +124,15 @@ struct GLTFAnimationSet {
             var cache: [Int: GLTFSamplerData] = [:]
             var tracks: [ModelPreviewPayload.AnimationTrack] = []
             var duration: Float = 0
-            for node in byNode.keys.sorted() {
-                let slots = byNode[node]!
+            for (node, slots) in byNode.sorted(by: { $0.key < $1.key }) {
                 var samplers: [GLTFSamplerData?] = [nil, nil, nil]
                 for p in 0 ..< 3 {
-                    guard let c = slots[p] else { continue }
+                    guard let c = slots[p], let path = GLTFPath(rawValue: p) else { continue }
                     let key = c.sampler * 3 + p
                     if let d = cache[key] {
                         samplers[p] = d
                     } else {
-                        let d = try data(anim.samplers[c.sampler], path: GLTFPath(rawValue: p)!, what: "animation \(ai) sampler \(c.sampler)")
+                        let d = try data(anim.samplers[c.sampler], path: path, what: "animation \(ai) sampler \(c.sampler)")
                         cache[key] = d
                         samplers[p] = d
                     }

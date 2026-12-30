@@ -1568,7 +1568,7 @@ final class ChartSkeletonLayer: CALayer {
 
     func configure(seriesCount: Int, palette: ChartPalette, animated: Bool) {
         let key = (Int(bounds.width.rounded()), Int(bounds.height.rounded()), seriesCount, palette.isDark, animated)
-        guard lastKey == nil || lastKey! != key else { return }
+        if let last = lastKey, last == key { return }
         lastKey = key
 
         shimmer.frame = bounds

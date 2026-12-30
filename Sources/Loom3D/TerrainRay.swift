@@ -55,7 +55,7 @@ extension TerrainGrid {
                     guard t >= start, t <= next else { continue }
                     let p = o + d * t
                     let diagonal = (p.x - a.x) + (p.z - a.z)
-                    if (upper ? diagonal >= cell : diagonal <= cell), best == nil || t < best!.0 {
+                    if (upper ? diagonal >= cell : diagonal <= cell), best.map({ t < $0.0 }) ?? true {
                         best = (t, simd_normalize(n))
                     }
                 }

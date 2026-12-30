@@ -1,4 +1,5 @@
 import Foundation
+import LoomSupport
 
 public enum P2BodyType: UInt8 {
     case `static` = 0
@@ -772,7 +773,7 @@ public final class P2World {
         let sh = unsafe shapes.base
         let sm = unsafe sims.base
         pairOut.withUnsafeMutableBufferPointer { outs in
-            let out = outs.baseAddress!
+            guard let out = outs.baseAddress else { return LoomFailureLog.missing("the pair buffers") }
             for b in 0..<blocks { unsafe out[b].removeAll() }
             let blockSize = (n + blocks - 1) / blocks
             @inline(__always) func find(_ lo: Int, _ hi: Int) {

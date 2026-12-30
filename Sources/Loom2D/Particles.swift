@@ -167,7 +167,7 @@ final class P2MetalParticleRenderer: P2ParticleRenderer {
         let d = MTLRenderPipelineDescriptor()
         d.vertexFunction = vertex
         d.fragmentFunction = fragment
-        let a = d.colorAttachments[0]!
+        guard let a = d.colorAttachments[0] else { return nil }
         a.pixelFormat = .bgra8Unorm
         a.isBlendingEnabled = true
         a.sourceRGBBlendFactor = .one
