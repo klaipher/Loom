@@ -7,7 +7,7 @@ public protocol LoomConsentSubject: AnyObject {
     var window: NSWindow? { get }
 }
 
-extension LoomEditorView: @MainActor LoomConsentSubject {}
+extension LoomEditorView: @unsafe @MainActor LoomConsentSubject {}
 
 public struct LoomPreviewStateSlot: Equatable {
     public let name: String
@@ -30,7 +30,14 @@ public struct LoomPreviewTreeRow: Equatable {
     public let flags: String
 }
 
-public final class LoomPreviewPane: NSView, @MainActor LoomConsentSubject {
+/// One compile of a snapshot of the source, run on the editor's compile thread. Unchecked: it captures the
+/// configuration's host hooks (compiler, module resolver, libraries), which the editor has always called off the main thread.
+struct EditorCompileJob: @unchecked Sendable {
+    let run: () -> Result<EditorCompilation, any Error>
+    init(_ run: @escaping () throws -> EditorCompilation) { self.run = { Result { try run() } } }
+}
+
+public final class LoomPreviewPane: NSView, @unsafe @MainActor LoomConsentSubject {
     public private(set) var configuration: LoomEditorConfiguration
     public private(set) var preview: LoomView?
     public private(set) var error: String?
@@ -89,17 +96,15 @@ public final class LoomPreviewPane: NSView, @MainActor LoomConsentSubject {
         revision += 1
         let ticket = revision
         let config = configuration
-        let compile = {
-            Result {
+        let job = EditorCompileJob {
                 if let isolated = config.isolatedCompiler { return try EditorCompilation(text, compile: isolated) }
                 return try EditorCompilation(text, prelude: config.prelude, libraries: config.context.libraries, trust: config.trust, modules: config.moduleResolver, sourceID: config.sourceID)
-            }
         }
         let work = DispatchWorkItem { [weak self] in
             let done = DispatchSemaphore(value: 0)
             let thread = Thread { [weak self] in
                 defer { done.signal() }
-                let result = autoreleasepool(invoking: compile)
+                let result = autoreleasepool(invoking: job.run)
                 DispatchQueue.main.async { [weak self] in
                     guard let self, self.revision == ticket else { return }
                     self.pendingCompile = nil
@@ -125,7 +130,7 @@ public final class LoomPreviewPane: NSView, @MainActor LoomConsentSubject {
             if configuration.validatesBeforePreview, let problem = configuration.validate?(compiled.document) {
                 throw LoomCompilation.Failure(message: problem)
             }
-            if case let .blocked(title, detail) = LoomEditorView.consent?.check(self, compiled.document, compiled.source) ?? .allowed {
+            if case let .blocked(title, detail) = unsafe LoomEditorView.consent?.check(self, compiled.document, compiled.source) ?? .allowed {
                 block(compiled, title: title, detail: detail)
                 return
             }
@@ -164,7 +169,7 @@ public final class LoomPreviewPane: NSView, @MainActor LoomConsentSubject {
         consentGate.set("title", .string(title))
         consentGate.set("detail", .string(detail))
         consentGate.flush()
-        if consentGate.superview !== self { addSubview(consentGate) }
+        if unsafe consentGate.superview !== self { addSubview(consentGate) }
         error = nil
         notify(now: true)
     }
@@ -172,12 +177,12 @@ public final class LoomPreviewPane: NSView, @MainActor LoomConsentSubject {
     private func unblock() {
         blockedCompilation = nil
         blocked = nil
-        if consentGate.superview != nil { consentGate.removeFromSuperview() }
+        if unsafe consentGate.superview != nil { consentGate.removeFromSuperview() }
     }
 
     public func reviewConsent() {
         guard let pending = blockedCompilation, let consent = LoomEditorView.consent else { return }
-        consent.review(self, pending.document, pending.source) { [weak self] in
+        unsafe consent.review(self, pending.document, pending.source) { [weak self] in
             guard let self else { return }
             if self.blockedCompilation?.source == pending.source {
                 self.unblock()

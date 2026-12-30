@@ -343,7 +343,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         codeView.isHorizontallyResizable = false
         codeView.autoresizingMask = [.width]
         codeView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
-        codeView.textContainer?.widthTracksTextView = true
+        unsafe codeView.textContainer?.widthTracksTextView = true
         codeView.delegate = self
         codeView.themeProvider = { [weak self] in self?.context.theme ?? .light }
         codeView.completionProvider = { [weak self] text, cursor in
@@ -456,7 +456,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
                 let failing = self.testResults.first { !$0.passed }
                 if let handler = self.onFixTestFailure {
                     handler(failing)
-                } else if let failing, let window = self.window {
+                } else if let failing, let window = unsafe self.window {
                     let index = self.testResults.firstIndex(of: failing) ?? 0
                     let target = self.makeTestTarget(index: index, test: failing, highlightRect: self.testsHost.convert(self.testsHost.bounds, to: nil), window: window)
                     self.invokeAssistant(target: target)
@@ -470,7 +470,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
                     let test = self.testResults[idx]
                     if let handler = self.onFixTestFailure {
                         handler(test)
-                    } else if let window = self.window {
+                    } else if let window = unsafe self.window {
                         let target = self.makeTestTarget(index: idx, test: test, highlightRect: self.testsHost.convert(self.testsHost.bounds, to: nil), window: window)
                         self.invokeAssistant(target: target)
                     }
@@ -624,7 +624,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         eventsView.textContainerInset = NSSize(width: 10, height: 8)
         eventsView.isVerticallyResizable = true
         eventsView.autoresizingMask = [.width]
-        eventsView.textContainer?.widthTracksTextView = true
+        unsafe eventsView.textContainer?.widthTracksTextView = true
         let eventsScroll = NSScrollView()
         eventsScroll.documentView = eventsView
         eventsScroll.hasVerticalScroller = true
@@ -737,7 +737,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         debugBar.isHidden = !active
         guard let previewColumn = previewColumnView else { return }
         if active {
-            if debugBar.superview == nil {
+            if unsafe debugBar.superview == nil {
                 previewColumn.addSubview(debugBar)
                 canvasTopToPreviewSep?.isActive = false
                 let topToDebug = canvas.topAnchor.constraint(equalTo: debugBar.bottomAnchor)
@@ -749,7 +749,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
                     topToDebug,
                 ])
             }
-        } else if debugBar.superview != nil {
+        } else if unsafe debugBar.superview != nil {
             canvasTopToDebugBar?.isActive = false
             canvasTopToDebugBar = nil
             debugBar.removeFromSuperview()
@@ -823,7 +823,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
 
     public override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        guard let window = window else { toolTimer?.invalidate(); toolTimer = nil; return }
+        guard let window = unsafe window else { toolTimer?.invalidate(); toolTimer = nil; return }
         placeDividers()
         scheduleToolRefresh()
         if tool == .accessibility { DispatchQueue.main.async { [weak self] in self?.refreshDemoTool() } }
@@ -949,7 +949,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         } else {
             target = workspace.bounds.height
         }
-        let shouldAnimate = animated && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion && (window?.isVisible == true) && (window?.canBecomeKey == true)
+        let shouldAnimate = unsafe animated && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion && (window?.isVisible == true) && (window?.canBecomeKey == true)
         placingDividers = true
         if shouldAnimate {
             NSAnimationContext.runAnimationGroup({ ctx in
@@ -1114,7 +1114,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
     }
 
     public func openCommandPalette() {
-        guard let window else { return }
+        guard let window = unsafe window else { return }
         commandPalette.show(placeholder: "Type a command…", emptyTitle: "No matching commands", entries: commandPaletteEntries, parent: window) { [weak self] entry in
             _ = self?.runCommand(entry.id)
         }
@@ -1489,7 +1489,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
             state = s
         }
 
-        let unifiedWindow = window?.styleMask.contains(.fullSizeContentView) ?? false
+        let unifiedWindow = unsafe window?.styleMask.contains(.fullSizeContentView) ?? false
         let needsTrafficLightInset = unifiedWindow && (!sidebarAvailable || !sidebarVisible || isFocusMode)
         toolbarHost.set("leadingInset", .int(needsTrafficLightInset ? Int(LoomEditorWindowStyle.trafficLightInset) : 12))
         toolbarHost.set("showSidebarToggle", .bool(sidebarAvailable && (!sidebarVisible || isFocusMode)))
@@ -1683,11 +1683,11 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
     }
 
     private func visibleHighlightRange(in ns: NSString) -> NSRange {
-        guard let lm = codeView.layoutManager, let tc = codeView.textContainer, ns.length > 0 else {
+        guard let lm = unsafe codeView.layoutManager, let tc = unsafe codeView.textContainer, ns.length > 0 else {
             return NSRange(location: 0, length: min(ns.length, 10_000))
         }
         let glyphs = lm.glyphRange(forBoundingRect: codeView.visibleRect, in: tc)
-        let chars = lm.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
+        let chars = unsafe lm.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
         let start = max(0, chars.location - 4000)
         let end = min(ns.length, NSMaxRange(chars) + 6000)
         return ns.lineRange(for: NSRange(location: start, length: max(0, end - start)))
@@ -1746,7 +1746,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
     }
 
     private func applyHighlight(_ text: String, range: NSRange, tokens: [LoomToken]? = nil) {
-        guard let storage = codeView.textStorage, range.length > 0, NSMaxRange(range) <= storage.length else { return }
+        guard let storage = unsafe codeView.textStorage, range.length > 0, NSMaxRange(range) <= storage.length else { return }
         let palette = EditorPalette.current(dark: isDark)
         let font = LoomCodeTextView.codeFont()
         let para = LoomCodeTextView.codeParagraphStyle()
@@ -1797,11 +1797,9 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         let modules = config.moduleResolver
         let sourceID = config.sourceID
         let isolatedCompiler = config.isolatedCompiler
-        let compile = {
-            Result {
-                if let isolatedCompiler { return try EditorCompilation(text, compile: isolatedCompiler) }
-                return try EditorCompilation(text, prelude: prelude, libraries: libraries, trust: trust, modules: modules, sourceID: sourceID)
-            }
+        let job = EditorCompileJob {
+            if let isolatedCompiler { return try EditorCompilation(text, compile: isolatedCompiler) }
+            return try EditorCompilation(text, prelude: prelude, libraries: libraries, trust: trust, modules: modules, sourceID: sourceID)
         }
         let finish: @MainActor @Sendable (Result<EditorCompilation, Error>) -> Void = { [weak self] result in
             guard let self, self.compileRevision == revision else { return }
@@ -1809,14 +1807,14 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
             self.applyCompilation(result)
         }
         if isolatedCompiler == nil && !backgroundCompilation && immediately {
-            finish(compile())
+            finish(job.run())
             return
         }
         let work = DispatchWorkItem {
             let done = DispatchSemaphore(value: 0)
             let thread = Thread {
                 defer { done.signal() }
-                let result = autoreleasepool(invoking: compile)
+                let result = autoreleasepool(invoking: job.run)
                 DispatchQueue.main.async { finish(result) }
             }
             thread.stackSize = 64 * 1024 * 1024
@@ -1859,12 +1857,12 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
             lastError = nil
             lastCompileFailed = false
             let liveLayers = preview?.metrics.liveLayers ?? 0
-            lastCompileMs = String(format: "%.1f ms", compiled.ms)
-            lastRenderMs = String(format: "%.1f ms", renderMs)
+            lastCompileMs = unsafe String(format: "%.1f ms", compiled.ms)
+            lastRenderMs = unsafe String(format: "%.1f ms", renderMs)
             lastNodeCount = doc.nodes.count
             lastLayerCount = liveLayers
             lastByteSize = ByteCountFormatter.string(fromByteCount: Int64(compiled.bytes.count), countStyle: .memory)
-            var line = String(format: "✓ compile %.1f ms · render %.1f ms · %d nodes · %@ · %d layers", compiled.ms, renderMs, doc.nodes.count, lastByteSize, liveLayers)
+            var line = unsafe String(format: "✓ compile %.1f ms · render %.1f ms · %d nodes · %@ · %d layers", compiled.ms, renderMs, doc.nodes.count, lastByteSize, liveLayers)
             let problem = config.validatesBeforePreview ? nil : config.validate?(doc)
             if let problem {
                 line += " · ⚠︎ \(problem)"
@@ -1980,7 +1978,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
             if let rasterScale { preview?.setDeveloperRasterScale(rasterScale) }
             refreshDemoTool()
             syncChromeBars()
-            if focusCode { window?.makeFirstResponder(codeView) }
+            if focusCode { unsafe window?.makeFirstResponder(codeView) }
         } else {
             if config.demoTools != nil { replay.stop() }
             codeView.hidePopovers()
@@ -2004,7 +2002,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         text.isEditable = false
         text.isVerticallyResizable = true
         text.autoresizingMask = [.width]
-        text.textContainer?.widthTracksTextView = true
+        unsafe text.textContainer?.widthTracksTextView = true
         let scroll = NSScrollView()
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
@@ -2021,7 +2019,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         consentGate.set("title", .string(title))
         consentGate.set("detail", .string(detail))
         consentGate.flush()
-        if consentGate.superview !== canvas { canvas.addSubview(consentGate) }
+        if unsafe consentGate.superview !== canvas { canvas.addSubview(consentGate) }
         lastError = nil
         lastCompileFailed = false
         statusLineText = title
@@ -2031,7 +2029,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
 
     private func unblockConsent() {
         blockedCompilation = nil
-        if consentGate.superview != nil { consentGate.removeFromSuperview() }
+        if unsafe consentGate.superview != nil { consentGate.removeFromSuperview() }
     }
 
     func clearPreview() {
@@ -2161,7 +2159,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         for entry in snapshot.entries.dropFirst(journalLines.count) {
             let args = entry.arguments.map { "(" + $0.map(\.literal).joined(separator: ", ") + ")" } ?? ""
             let value = entry.value.map { " → " + $0.literal } ?? ""
-            let duration = entry.durationMs.map { String(format: " (%.3f ms)", $0) } ?? ""
+            let duration = entry.durationMs.map { unsafe String(format: " (%.3f ms)", $0) } ?? ""
             journalLines.append("\(entry.kind)  \(entry.name)\(args)\(value)\(duration)")
         }
         let messages = config.documentScope?.journalEntries.map { "print  " + $0 } ?? []
@@ -2261,7 +2259,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         eventCount += 1
         let redactor = preview?.runtime.redactor()
         let line = "\(eventClock.string(from: Date()))  \(name)(\(args.map { (redactor?.value($0) ?? $0).literal }.joined(separator: ", ")))\n"
-        let storage = eventsView.textStorage!
+        let storage = unsafe eventsView.textStorage!
         storage.append(NSAttributedString(string: line, attributes: [.font: NSFont.loomMonospaced(ofSize: 11.5, weight: .regular), .foregroundColor: EditorDesign.text(dark: isDark)]))
         if storage.length > 40_000 { storage.deleteCharacters(in: NSRange(location: 0, length: storage.length - 30_000)) }
         eventsEmpty.isHidden = true
@@ -2318,7 +2316,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         refreshOutlines()
         if let e = e, let preview {
             let frame = preview.renderedFrame(e)
-            let hud = String(format: "%@ · %.0f × %.0f", tree.label(e), frame.width, frame.height)
+            let hud = unsafe String(format: "%@ · %.0f × %.0f", tree.label(e), frame.width, frame.height)
             canvas.showInspectorHUD(hud, targetRectInPreview: frame)
             if let r = sourceMap[e.node] {
                 let ns = codeView.string as NSString
@@ -2343,7 +2341,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         tree.reveal(e)
         if let preview {
             let frame = preview.renderedFrame(e)
-            canvas.showInspectorHUD(String(format: "%@ · %.0f × %.0f", tree.label(e), frame.width, frame.height), targetRectInPreview: frame)
+            unsafe canvas.showInspectorHUD(String(format: "%@ · %.0f × %.0f", tree.label(e), frame.width, frame.height), targetRectInPreview: frame)
         }
         if config.demoTools != nil { showTool(.properties) }
         jump(to: e, focus: true)
@@ -2356,7 +2354,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         var nameEnd = r.lowerBound
         while nameEnd < r.upperBound, let s = Unicode.Scalar(ns.character(at: nameEnd)), CharacterSet.alphanumerics.contains(s) || s == "_" { nameEnd += 1 }
         let range = NSRange(location: r.lowerBound, length: max(1, nameEnd - r.lowerBound))
-        if focus { window?.makeFirstResponder(codeView) }
+        if focus { unsafe window?.makeFirstResponder(codeView) }
         codeView.setSelectedRange(range)
         codeView.scrollRangeToVisible(range)
         codeView.showFindIndicator(for: range)
@@ -2378,7 +2376,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         guard force || values != lastSlotValues else { return }
         lastSlotValues = values
         stateEmpty.isHidden = !slots.isEmpty
-        if window?.firstResponder is NSText, (window?.firstResponder as? NSView)?.isDescendant(of: stateTable) == true { return }
+        if unsafe window?.firstResponder is NSText, unsafe (window?.firstResponder as? NSView)?.isDescendant(of: stateTable) == true { return }
         stateTable.reloadData()
     }
 
@@ -2474,7 +2472,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         let ns = codeView.string as NSString
         guard range.location >= 0, range.location <= ns.length else { return }
         let clamped = NSRange(location: range.location, length: min(range.length, max(0, ns.length - range.location)))
-        window?.makeFirstResponder(codeView)
+        unsafe window?.makeFirstResponder(codeView)
         codeView.setSelectedRange(clamped)
         codeView.scrollRangeToVisible(clamped)
         codeView.showFindIndicator(for: clamped)
@@ -2490,7 +2488,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         if let lib = missingImport, !lib.isEmpty {
             caret = codeView.insertLibraryImport(lib, preserving: caret)
         }
-        window?.makeFirstResponder(codeView)
+        unsafe window?.makeFirstResponder(codeView)
         codeView.insertSnippet(doc.insertTemplate ?? doc.qualifiedName, replacementRange: caret)
         highlight(error: nil)
         compile(immediately: false)
@@ -2506,7 +2504,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
 
     @objc private func jumpToError() {
         if let r = lastError {
-            window?.makeFirstResponder(codeView)
+            unsafe window?.makeFirstResponder(codeView)
             codeView.setSelectedRange(r)
             codeView.scrollRangeToVisible(r)
             codeView.showFindIndicator(for: r)

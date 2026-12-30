@@ -172,7 +172,7 @@ private final class CompletionCell: NSTableCellView {
             v.translatesAutoresizingMaskIntoConstraints = false
             addSubview(v)
         }
-        textField = label
+        unsafe textField = label
         NSLayoutConstraint.activate([
             badge.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
             badge.topAnchor.constraint(equalTo: topAnchor, constant: 5),

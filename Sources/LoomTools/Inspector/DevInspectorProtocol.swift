@@ -106,10 +106,10 @@ public struct DevInspectorRequest {
 public enum DevInspectorToken {
     public static func generate() -> String {
         var bytes = [UInt8](repeating: 0, count: 32)
-        if SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) != errSecSuccess {
+        if unsafe SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) != errSecSuccess {
             for i in bytes.indices { bytes[i] = UInt8.random(in: 0 ... 255) }
         }
-        return bytes.map { String(format: "%02x", $0) }.joined()
+        return bytes.map { unsafe String(format: "%02x", $0) }.joined()
     }
 
     public static func matches(_ sent: String, _ expected: String) -> Bool {

@@ -24,7 +24,7 @@ final class EditorTree: NSObject, NSOutlineViewDataSource, NSOutlineViewDelegate
             c.title = title
             c.width = width
             outline.addTableColumn(c)
-            if id == "element" { outline.outlineTableColumn = c }
+            if id == "element" { unsafe outline.outlineTableColumn = c }
         }
         outline.dataSource = self
         outline.delegate = self
@@ -137,7 +137,7 @@ final class EditorTree: NSObject, NSOutlineViewDataSource, NSOutlineViewDelegate
         switch tableColumn?.identifier.rawValue {
         case "frame":
             let f = preview?.renderedFrame(e) ?? e.frame
-            text = String(format: "%.0f, %.0f  %.0f×%.0f", f.minX, f.minY, f.width, f.height)
+            text = unsafe String(format: "%.0f, %.0f  %.0f×%.0f", f.minX, f.minY, f.width, f.height)
         case "layers":
             text = "\(EditorTree.layerCount(e))"
         case "flags":

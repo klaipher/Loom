@@ -352,7 +352,7 @@ final class DocDetailView: NSView {
             previewImageView.isHidden = false
             previewImageView.image = image
             previewTitle.stringValue = title
-            previewSubtitle.stringValue = String(format: "%.0f × %.0f pt", image.size.width, image.size.height)
+            previewSubtitle.stringValue = unsafe String(format: "%.0f × %.0f pt", image.size.width, image.size.height)
         case nil:
             previewCard.isHidden = true
         }

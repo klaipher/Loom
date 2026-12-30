@@ -228,7 +228,7 @@ struct EditorDesign {
         let scale: CGFloat = 2
         let pw = max(2, Int((canvasSize.width * scale).rounded()))
         let ph = max(2, Int((canvasSize.height * scale).rounded()))
-        guard let ctx = CGContext(
+        guard let ctx = unsafe CGContext(
             data: nil,
             width: pw,
             height: ph,
@@ -368,8 +368,8 @@ struct EditorDesign {
         let b = Int(round(min(1, max(0, comps[2])) * 255))
         let a = comps.count >= 4 ? comps[3] : 1
         if a < 0.995 {
-            return String(format: "#%02X%02X%02X (%d%%)", r, g, b, Int(round(a * 100)))
+            return unsafe String(format: "#%02X%02X%02X (%d%%)", r, g, b, Int(round(a * 100)))
         }
-        return String(format: "#%02X%02X%02X", r, g, b)
+        return unsafe String(format: "#%02X%02X%02X", r, g, b)
     }
 }

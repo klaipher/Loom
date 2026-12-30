@@ -477,7 +477,7 @@ public final class LoomEditorBrowserView: NSView, NSTableViewDataSource, NSTable
 
     public override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        guard window != nil else { return }
+        guard unsafe window != nil else { return }
         placeSidebarDivider()
         applySidebarAppearance()
     }
@@ -510,7 +510,7 @@ public final class LoomEditorBrowserView: NSView, NSTableViewDataSource, NSTable
         isSidebarVisible = visible
         if savePreference { layoutStore.sidebarCollapsed = !visible }
         let target: CGFloat = visible ? layoutStore.sidebarWidth : 0
-        let shouldAnimate = animated && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion && (window?.isVisible == true) && (window?.canBecomeKey == true)
+        let shouldAnimate = unsafe animated && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion && (window?.isVisible == true) && (window?.canBecomeKey == true)
         placingSplit = true
         if visible { sidebarEffect.isHidden = false }
         if shouldAnimate {
@@ -539,7 +539,7 @@ public final class LoomEditorBrowserView: NSView, NSTableViewDataSource, NSTable
     public var isQuickOpenVisible: Bool { quickOpenPalette.isVisible }
 
     public func openQuickOpen() {
-        guard let window else { return }
+        guard let window = unsafe window else { return }
         let entries: [EditorPaletteEntry] = items.enumerated().map { idx, item in
             let sectionLabel = item.section.isEmpty ? item.subtitle : (item.subtitle.isEmpty ? item.section : "\(item.section) · \(item.subtitle)")
             return EditorPaletteEntry(id: "\(idx)", title: item.title, subtitle: sectionLabel, icon: Self.sectionIcon(item.section), shortcut: "", keywords: "\(item.section) \(item.subtitle)")
@@ -826,14 +826,14 @@ public final class LoomEditorBrowserView: NSView, NSTableViewDataSource, NSTable
 
     private func display(_ view: LoomEditorView) {
         if editor !== view {
-            let focusCode = window?.firstResponder !== list && !searchField.isResponder
+            let focusCode = unsafe window?.firstResponder !== list && !searchField.isResponder
             editor?.setBrowserActive(false)
             editor = view
             updateSidebarFocus(view.isFocusMode)
             view.setSidebarState(visible: isSidebarVisible, available: true)
             view.setBrowserActive(true, focusCode: focusCode)
         }
-        window?.title = "Loom · \(view.title)"
+        unsafe window?.title = "Loom · \(view.title)"
     }
 
     private func discardEditor(_ index: Int) {
@@ -845,8 +845,8 @@ public final class LoomEditorBrowserView: NSView, NSTableViewDataSource, NSTable
         editorLRU.removeAll { $0 == index }
         originalSources[index] = nil
         if let removed = warm.removeValue(forKey: index) {
-            if let responder = window?.firstResponder as? NSView, responder.isDescendant(of: removed) {
-                window?.makeFirstResponder(editor?.codeView)
+            if let responder = unsafe window?.firstResponder as? NSView, responder.isDescendant(of: removed) {
+                unsafe window?.makeFirstResponder(editor?.codeView)
             }
             removed.releasePreviewRuntime()
             removed.removeFromSuperview()
@@ -983,7 +983,7 @@ public final class LoomEditorBrowserView: NSView, NSTableViewDataSource, NSTable
     }
 
     public func assistantContextTarget(atWindowPoint point: NSPoint) -> AssistantDropTarget? {
-        guard let window else { return nil }
+        guard let window = unsafe window else { return nil }
         if isSidebarVisible && !sidebarEffect.isHidden {
             let inSidebar = sidebarEffect.convert(point, from: nil)
             if sidebarEffect.bounds.contains(inSidebar) {

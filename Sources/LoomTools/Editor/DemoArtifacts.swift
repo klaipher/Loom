@@ -15,7 +15,7 @@ enum DemoArtifacts {
             let width = image.width, height = image.height
             guard (1...8192).contains(width), (1...8192).contains(height), width * height <= 16_777_216,
                   let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
-                  let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                  let context = unsafe CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
                                           space: colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
             context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
             guard let bytes = context.makeImage()?.dataProvider?.data, CFDataGetLength(bytes) == width * height * 4 else { return nil }

@@ -93,7 +93,7 @@ final class DemoReplay {
     }
 
     private func record(_ event: NSEvent) {
-        guard let view, let runtime, view.runtime === runtime, event.window === view.window, !view.isHiddenOrHasHiddenAncestor else { return }
+        guard let view, let runtime, view.runtime === runtime, unsafe event.window === view.window, !view.isHiddenOrHasHiddenAncestor else { return }
         let point = view.convert(event.locationInWindow, from: nil)
         switch event.type {
         case .leftMouseDown:
@@ -121,7 +121,7 @@ final class DemoReplay {
                     guard let self, self.generation == revision, let value = runtime?.value(of: slot), value != before else { return }
                     self.append(.set(slot, value))
                 }
-            } else if view.window?.firstResponder === view {
+            } else if unsafe view.window?.firstResponder === view {
                 let keys: [UInt16: String] = [48: "tab", 49: "space", 36: "return", 76: "enter", 53: "escape", 123: "left", 124: "right", 125: "down", 126: "up", 51: "delete"]
                 guard let key = keys[event.keyCode] else { return }
                 let flags: [(NSEvent.ModifierFlags, String)] = [(.shift, "shift"), (.command, "cmd"), (.control, "ctrl"), (.option, "option")]

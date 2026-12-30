@@ -15,12 +15,12 @@ enum LoomToolJSON {
     }
 
     static func readBytes(_ url: URL, limit: Int) throws -> Data {
-        let fd = open(url.path, O_RDONLY | O_CLOEXEC | O_NONBLOCK)
+        let fd = unsafe open(url.path, O_RDONLY | O_CLOEXEC | O_NONBLOCK)
         guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
         let file = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         defer { file.closeFile() }
         var details = stat()
-        guard fstat(fd, &details) == 0, details.st_mode & S_IFMT == S_IFREG,
+        guard unsafe fstat(fd, &details) == 0, details.st_mode & S_IFMT == S_IFREG,
               details.st_size > 0, details.st_size <= limit else {
             throw LoomToolError("Invalid file size or type")
         }

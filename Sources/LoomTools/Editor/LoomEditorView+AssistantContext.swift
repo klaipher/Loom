@@ -4,7 +4,7 @@ import LoomCore
 
 extension LoomEditorView: @MainActor AssistantContextProviding {
     public func assistantContextTarget(atWindowPoint point: NSPoint) -> AssistantDropTarget? {
-        guard let window else { return nil }
+        guard let window = unsafe window else { return nil }
         if isBottomPanelVisible && selectedBottomTab == "tests" {
             let inTests = testsHost.convert(point, from: nil)
             if testsHost.bounds.contains(inTests) {
@@ -23,7 +23,7 @@ extension LoomEditorView: @MainActor AssistantContextProviding {
     }
 
     public func assistantDefaultContextTarget() -> AssistantDropTarget? {
-        guard let window else { return nil }
+        guard let window = unsafe window else { return nil }
         if isBottomPanelVisible && selectedBottomTab == "tests",
            let failing = testResults.enumerated().first(where: { !$0.element.passed }) {
             return makeTestTarget(index: failing.offset, test: failing.element, highlightRect: testsHost.convert(testsHost.bounds, to: nil), window: window)
@@ -32,7 +32,7 @@ extension LoomEditorView: @MainActor AssistantContextProviding {
     }
 
     public func zoneCenterInWindow(for zone: AssistantContextZone, index: Int = 0) -> NSPoint? {
-        guard window != nil else { return nil }
+        guard unsafe window != nil else { return nil }
         layoutSubtreeIfNeeded()
         switch zone {
         case .editor:
@@ -320,7 +320,7 @@ extension LoomEditorView: @MainActor AssistantContextProviding {
     }
 
     private func buildEditorContext(dropLine: Int?) -> String? {
-        guard window != nil else { return nil }
+        guard unsafe window != nil else { return nil }
         let sel = codeView.selectedRange()
         let (ln, col) = codeView.lineIndex.lineAndColumn(forOffset: sel.location)
         var lines: [String] = [
@@ -343,7 +343,7 @@ extension LoomEditorView: @MainActor AssistantContextProviding {
     }
 
     private func buildPreviewElementContext(elementName: String, styleID: String?, startLine: Int, endLine: Int, snippet: String) -> String? {
-        guard window != nil else { return nil }
+        guard unsafe window != nil else { return nil }
         var lines: [String] = [
             "[Attached Loom developer window — Preview element]",
             "Document: \(title) (\(fileDisplayName))",
@@ -363,7 +363,7 @@ extension LoomEditorView: @MainActor AssistantContextProviding {
     }
 
     private func buildTestContext(_ test: LoomEditorTestResult) -> String? {
-        guard window != nil else { return nil }
+        guard unsafe window != nil else { return nil }
         var lines: [String] = [
             "[Attached Loom developer window — Test result]",
             "Document: \(title) (\(fileDisplayName))",

@@ -2,10 +2,11 @@
 import CoreGraphics
 import CoreServices
 import Foundation
+import os
 import LoomCore
 import LoomUI
 
-public final class LoomLiveRegistry {
+@safe public final class LoomLiveRegistry {
     private static let published = loomLocked(Checkout?.none)
     @MainActor public static var shared: LoomLiveRegistry? {
         didSet { published.update { $0 = shared?.checkout } }
@@ -131,7 +132,7 @@ public final class LoomLiveRegistry {
 
         init?(_ path: String) {
             var info = stat()
-            guard stat(path, &info) == 0 else { return nil }
+            guard unsafe stat(path, &info) == 0 else { return nil }
             inode = info.st_ino
             size = info.st_size
             seconds = info.st_mtimespec.tv_sec
@@ -157,7 +158,7 @@ public final class LoomLiveRegistry {
     }
 
     private final class ModuleRecorder {
-        private let lock = NSLock()
+        private let lock = OSAllocatedUnfairLock()
         private var loaded: [String: Data] = [:]
 
         func record(_ file: URL, _ bytes: Data) {
@@ -189,30 +190,30 @@ public final class LoomLiveRegistry {
 
         eventContext.registry = self
         let callback: FSEventStreamCallback = { _, info, count, paths, flags, _ in
-            guard let info, let paths = unsafeBitCast(paths, to: CFArray.self) as? [String] else { return }
-            let rescan = UnsafeBufferPointer(start: flags, count: count).contains {
+            guard let info = unsafe info, let paths = unsafe unsafeBitCast(paths, to: CFArray.self) as? [String] else { return }
+            let rescan = unsafe UnsafeBufferPointer(start: flags, count: count).contains {
                 $0 & FSEventStreamEventFlags(kFSEventStreamEventFlagMustScanSubDirs) != 0
             }
-            Unmanaged<EventContext>.fromOpaque(info).takeUnretainedValue().registry?.received(paths, rescan: rescan)
+            unsafe Unmanaged<EventContext>.fromOpaque(info).takeUnretainedValue().registry?.received(paths, rescan: rescan)
         }
-        var context = FSEventStreamContext(version: 0, info: Unmanaged.passUnretained(eventContext).toOpaque(),
+        var context = unsafe FSEventStreamContext(version: 0, info: Unmanaged.passUnretained(eventContext).toOpaque(),
                                           retain: { pointer in
-                                              if let pointer { _ = Unmanaged<EventContext>.fromOpaque(pointer).retain() }
-                                              return pointer
+                                              if let pointer = unsafe pointer { _ = unsafe Unmanaged<EventContext>.fromOpaque(pointer).retain() }
+                                              return unsafe pointer
                                           }, release: { pointer in
-                                              if let pointer { Unmanaged<EventContext>.fromOpaque(pointer).release() }
+                                              if let pointer = unsafe pointer { unsafe Unmanaged<EventContext>.fromOpaque(pointer).release() }
                                           }, copyDescription: nil)
         let directories = tooling.sourceDirectories.map { self.root.appendingPathComponent($0).path }
             .filter { FileManager.default.fileExists(atPath: $0) }
         let flags = kFSEventStreamCreateFlagUseCFTypes | kFSEventStreamCreateFlagFileEvents | kFSEventStreamCreateFlagNoDefer
         if !directories.isEmpty,
-           let stream = FSEventStreamCreate(nil, callback, &context, directories as CFArray, UInt64(kFSEventStreamEventIdSinceNow), 0.04, FSEventStreamCreateFlags(flags)) {
-            FSEventStreamSetDispatchQueue(stream, queue)
-            if FSEventStreamStart(stream) {
-                self.stream = stream
+           let stream = unsafe FSEventStreamCreate(nil, callback, &context, directories as CFArray, UInt64(kFSEventStreamEventIdSinceNow), 0.04, FSEventStreamCreateFlags(flags)) {
+            unsafe FSEventStreamSetDispatchQueue(stream, queue)
+            if unsafe FSEventStreamStart(stream) {
+                unsafe self.stream = unsafe stream
             } else {
-                FSEventStreamInvalidate(stream)
-                FSEventStreamRelease(stream)
+                unsafe FSEventStreamInvalidate(stream)
+                unsafe FSEventStreamRelease(stream)
             }
         }
         ready.setEventHandler { [weak self] in self?.drainRequests() }
@@ -242,7 +243,7 @@ public final class LoomLiveRegistry {
                     revisions.notify(id: id)
                 }
                 reloadAppearance()
-                if stream == nil { startPolling() }
+                if unsafe stream == nil { startPolling() }
             case let .register(id):
                 reload([id])
             case let .deliver(paths, rescan):
@@ -254,10 +255,10 @@ public final class LoomLiveRegistry {
     deinit {
         ready.cancel()
         polling?.cancel()
-        if let stream {
-            FSEventStreamStop(stream)
-            FSEventStreamInvalidate(stream)
-            FSEventStreamRelease(stream)
+        if let stream = unsafe stream {
+            unsafe FSEventStreamStop(stream)
+            unsafe FSEventStreamInvalidate(stream)
+            unsafe FSEventStreamRelease(stream)
         }
     }
 
@@ -316,9 +317,9 @@ public final class LoomLiveRegistry {
     }
 
     private static func canonicalURL(_ url: URL) -> URL {
-        guard let path = realpath(url.path, nil) else { return url.standardizedFileURL }
-        defer { free(path) }
-        return URL(fileURLWithPath: String(cString: path))
+        guard let path = unsafe realpath(url.path, nil) else { return url.standardizedFileURL }
+        defer { unsafe free(path) }
+        return unsafe URL(fileURLWithPath: String(cString: path))
     }
 
     private func indexSources() {

@@ -1,10 +1,11 @@
 import Foundation
+import os
 import LoomCore
 
 public final class LoomJournal {
     public let diagnostics = LoomDiagnostics()
     private var storage: [LoomDiagnostics.Entry] = []
-    private let lock = NSLock()
+    private let lock = OSAllocatedUnfairLock()
     private let limit: Int
     private var discarded = 0
 

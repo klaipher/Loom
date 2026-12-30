@@ -23,8 +23,8 @@ extension LoomCompilation {
     }
 
     public static func useInProcessCompiler() {
-        compile = { try inProcess($0, prelude: $1, libraries: $2, trust: $3) }
+        unsafe compile = { try inProcess($0, prelude: $1, libraries: $2, trust: $3) }
         let moduleParseCache = ModuleParseCache()
-        compileWithModules = { try inProcess($0, prelude: $1, libraries: $2, trust: $3, modules: $4, sourceID: $5, moduleParseCache: moduleParseCache) }
+        unsafe compileWithModules = { try inProcess($0, prelude: $1, libraries: $2, trust: $3, modules: $4, sourceID: $5, moduleParseCache: moduleParseCache) }
     }
 }

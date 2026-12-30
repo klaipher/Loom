@@ -31,7 +31,7 @@ public struct LoomProfileReport: Encodable {
     public func summary(top: Int) -> String {
         let measured = phases.map { phase in
             let instructions = phase.instructions.map(String.init) ?? "?"
-            return String(format: "%@  %@ instructions  %.2f ms  %d layers (%d flat)  %d evaluations  %+.0f KiB",
+            return unsafe String(format: "%@  %@ instructions  %.2f ms  %d layers (%d flat)  %d evaluations  %+.0f KiB",
                           phase.name, instructions, phase.milliseconds, phase.layers, phase.flatLayers,
                           phase.evaluations, Double(phase.memoryDeltaBytes) / 1024)
         }

@@ -76,7 +76,7 @@ final class CodeMinimapView: NSView {
         let scale = 2
         let pw = width * scale
         let ph = min(height * scale, 4800)
-        guard let ctx = CGContext(data: nil, width: pw, height: ph, bitsPerComponent: 8, bytesPerRow: pw * 4,
+        guard let ctx = unsafe CGContext(data: nil, width: pw, height: ph, bitsPerComponent: 8, bytesPerRow: pw * 4,
                                   space: EditorDesign.sRGBColorSpace,
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
         ctx.scaleBy(x: CGFloat(scale), y: CGFloat(ph) / CGFloat(height))

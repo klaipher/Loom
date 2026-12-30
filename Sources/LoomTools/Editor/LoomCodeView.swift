@@ -498,7 +498,7 @@ final class LoomCodeTextView: NSTextView {
 
     override func drawBackground(in rect: NSRect) {
         super.drawBackground(in: rect)
-        guard let lm = layoutManager, let tc = textContainer else { return }
+        guard let lm = unsafe layoutManager, let tc = unsafe textContainer else { return }
         let dark = isDarkAppearance
         let sel = selectedRange()
         if sel.length == 0, let line = lineRect(at: sel.location) {
@@ -539,7 +539,7 @@ final class LoomCodeTextView: NSTextView {
         for mark in diagnosticMarks {
             guard mark.range.location >= 0, mark.range.location < length else { continue }
             let clamped = NSRange(location: mark.range.location, length: max(1, min(mark.range.length, length - mark.range.location)))
-            let glyphRange = lm.glyphRange(forCharacterRange: clamped, actualCharacterRange: nil)
+            let glyphRange = unsafe lm.glyphRange(forCharacterRange: clamped, actualCharacterRange: nil)
             guard glyphRange.length > 0 else { continue }
             var box = lm.boundingRect(forGlyphRange: glyphRange, in: tc)
             box.origin.x += textContainerOrigin.x
@@ -572,13 +572,13 @@ final class LoomCodeTextView: NSTextView {
     }
 
     private func drawInlineDecorations(in dirtyRect: NSRect) {
-        guard let lm = layoutManager, let tc = textContainer else { return }
+        guard let lm = unsafe layoutManager, let tc = unsafe textContainer else { return }
         let ns = string as NSString
         guard ns.length > 0 else { return }
         let dark = isDarkAppearance
         let visibleGlyphs = lm.glyphRange(forBoundingRect: dirtyRect, in: tc)
         guard visibleGlyphs.length > 0 else { return }
-        let visibleChars = lm.characterRange(forGlyphRange: visibleGlyphs, actualGlyphRange: nil)
+        let visibleChars = unsafe lm.characterRange(forGlyphRange: visibleGlyphs, actualGlyphRange: nil)
         let theme = themeProvider?() ?? (dark ? .dark : .light)
 
         var diagnosticsByLine: [Int: CodeDiagnosticMark] = [:]
@@ -601,7 +601,7 @@ final class LoomCodeTextView: NSTextView {
             let contentEnd = lineRange.location + lineText.trimmingCharacters(in: .newlines).utf16.count
             let endChar = max(lineRange.location, min(contentEnd > 0 ? contentEnd - 1 : lineRange.location, ns.length - 1))
             let endGlyph = lm.glyphIndexForCharacter(at: endChar)
-            var used = lm.lineFragmentUsedRect(forGlyphAt: endGlyph, effectiveRange: nil)
+            var used = unsafe lm.lineFragmentUsedRect(forGlyphAt: endGlyph, effectiveRange: nil)
             used.origin.x += textContainerOrigin.x
             used.origin.y += textContainerOrigin.y
             var cursorX = used.maxX + 12
@@ -719,11 +719,11 @@ final class LoomCodeTextView: NSTextView {
     }
 
     private func characterOffset(at windowPoint: NSPoint) -> Int? {
-        guard let lm = layoutManager, let tc = textContainer else { return nil }
+        guard let lm = unsafe layoutManager, let tc = unsafe textContainer else { return nil }
         let viewPoint = convert(windowPoint, from: nil)
         let containerPoint = NSPoint(x: viewPoint.x - textContainerOrigin.x, y: viewPoint.y - textContainerOrigin.y)
         guard containerPoint.x >= 0, containerPoint.y >= 0 else { return nil }
-        let glyphIndex = lm.glyphIndex(for: containerPoint, in: tc, fractionOfDistanceThroughGlyph: nil)
+        let glyphIndex = unsafe lm.glyphIndex(for: containerPoint, in: tc, fractionOfDistanceThroughGlyph: nil)
         guard glyphIndex < lm.numberOfGlyphs else { return nil }
         let glyphRect = lm.boundingRect(forGlyphRange: NSRange(location: glyphIndex, length: 1), in: tc)
         guard glyphRect.insetBy(dx: -4, dy: -2).contains(containerPoint) else { return nil }
@@ -734,7 +734,7 @@ final class LoomCodeTextView: NSTextView {
     private func screenAnchor(for range: NSRange) -> NSRect {
         let ns = string as NSString
         let clamped = NSRange(location: max(0, min(range.location, ns.length)), length: max(0, min(range.length, max(0, ns.length - max(0, range.location)))))
-        return firstRect(forCharacterRange: clamped, actualRange: nil)
+        return unsafe firstRect(forCharacterRange: clamped, actualRange: nil)
     }
 
     override func mouseMoved(with event: NSEvent) {
@@ -847,7 +847,7 @@ final class LoomCodeTextView: NSTextView {
 
     @discardableResult
     func showHoverDoc(at offset: Int) -> LoomDocEntry? {
-        guard let window = window else { return nil }
+        guard let window = unsafe window else { return nil }
         if let (range, diag) = diagnosticHover(at: offset) {
             hoveredRange = range
             let anchor = screenAnchor(for: range)
@@ -890,14 +890,14 @@ final class LoomCodeTextView: NSTextView {
         guard linkHighlightRange != range else { return }
         clearLinkHighlight()
         let ns = string as NSString
-        guard let lm = layoutManager, NSMaxRange(range) <= ns.length else { return }
+        guard let lm = unsafe layoutManager, NSMaxRange(range) <= ns.length else { return }
         lm.addTemporaryAttribute(.underlineStyle, value: NSUnderlineStyle.single.rawValue, forCharacterRange: range)
         lm.addTemporaryAttribute(.foregroundColor, value: NSColor.linkColor, forCharacterRange: range)
         linkHighlightRange = range
     }
 
     private func clearLinkHighlight() {
-        guard let range = linkHighlightRange, let lm = layoutManager else {
+        guard let range = linkHighlightRange, let lm = unsafe layoutManager else {
             linkHighlightRange = nil
             return
         }
@@ -909,7 +909,7 @@ final class LoomCodeTextView: NSTextView {
     }
 
     func refreshCompletion(force: Bool) {
-        guard let provider = completionProvider, let window = window, !suppressCompletion else { return }
+        guard let provider = completionProvider, let window = unsafe window, !suppressCompletion else { return }
         let caret = selectedRange()
         guard caret.length == 0 else {
             popup.hide()
@@ -927,12 +927,12 @@ final class LoomCodeTextView: NSTextView {
         }
         docPopover.hide()
         signaturePopover.hide()
-        let anchor = firstRect(forCharacterRange: NSRange(location: range.location, length: 0), actualRange: nil)
+        let anchor = unsafe firstRect(forCharacterRange: NSRange(location: range.location, length: 0), actualRange: nil)
         popup.show(items: Array(items.prefix(300)), range: range, partial: partial, anchor: anchor, parent: window)
     }
 
     func refreshSignatureHelp(forceShow: Bool = false, resolving resolve: ((String, Int) -> LoomSignatureHelp?)? = nil) {
-        guard let provider = resolve ?? signatureProvider, let window = window else {
+        guard let provider = resolve ?? signatureProvider, let window = unsafe window else {
             signaturePopover.hide()
             return
         }
@@ -945,7 +945,7 @@ final class LoomCodeTextView: NSTextView {
             signaturePopover.hide()
             return
         }
-        let anchor = firstRect(forCharacterRange: NSRange(location: caret.location, length: 0), actualRange: nil)
+        let anchor = unsafe firstRect(forCharacterRange: NSRange(location: caret.location, length: 0), actualRange: nil)
         signaturePopover.show(help, anchor: anchor, parent: window)
     }
 
@@ -964,7 +964,7 @@ final class LoomCodeTextView: NSTextView {
         while position < source.length {
             var end = 0
             var contentsEnd = 0
-            source.getLineStart(nil, end: &end, contentsEnd: &contentsEnd, for: NSRange(location: position, length: 0))
+            unsafe source.getLineStart(nil, end: &end, contentsEnd: &contentsEnd, for: NSRange(location: position, length: 0))
             let line = source.substring(with: NSRange(location: position, length: contentsEnd - position)).trimmingCharacters(in: .whitespaces)
             if end > contentsEnd {
                 separator = source.substring(with: NSRange(location: contentsEnd, length: end - contentsEnd))
@@ -1187,7 +1187,7 @@ final class LoomCodeTextView: NSTextView {
     }
 
     func lineRect(at location: Int) -> NSRect? {
-        guard let lm = layoutManager, let tc = textContainer else { return nil }
+        guard let lm = unsafe layoutManager, let tc = unsafe textContainer else { return nil }
         let ns = string as NSString
         lm.ensureLayout(for: tc)
         var rect: NSRect
@@ -1195,7 +1195,7 @@ final class LoomCodeTextView: NSTextView {
             rect = lm.extraLineFragmentRect
         } else {
             let glyph = lm.glyphIndexForCharacter(at: min(location, max(0, ns.length - 1)))
-            rect = lm.lineFragmentUsedRect(forGlyphAt: glyph, effectiveRange: nil)
+            rect = unsafe lm.lineFragmentUsedRect(forGlyphAt: glyph, effectiveRange: nil)
         }
         rect.origin.x += textContainerOrigin.x
         rect.origin.y += textContainerOrigin.y
@@ -1227,7 +1227,7 @@ final class LineNumberRuler: NSRulerView {
     private var isDark: Bool { effectiveAppearance.loomIsDark }
 
     override func drawHashMarksAndLabels(in rect: NSRect) {
-        guard let tv = textView, let lm = tv.layoutManager, let tc = tv.textContainer else { return }
+        guard let tv = textView, let lm = unsafe tv.layoutManager, let tc = unsafe tv.textContainer else { return }
         let dark = isDark
         EditorDesign.gutterBackground(dark: dark).setFill()
         bounds.fill()
@@ -1237,7 +1237,7 @@ final class LineNumberRuler: NSRulerView {
         let ns = tv.string as NSString
         let visible = tv.visibleRect
         let glyphs = lm.glyphRange(forBoundingRect: visible, in: tc)
-        let chars = lm.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
+        let chars = unsafe lm.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
         var line = tv.lineIndex.line(forOffset: chars.location)
         let caretLine = tv.lineIndex.line(forOffset: tv.selectedRange().location)
         let regularFont = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .regular)
@@ -1291,7 +1291,7 @@ final class LineNumberRuler: NSRulerView {
     }
 
     override func mouseDown(with event: NSEvent) {
-        guard let tv = textView, let lm = tv.layoutManager, let tc = tv.textContainer else { return }
+        guard let tv = textView, let lm = unsafe tv.layoutManager, let tc = unsafe tv.textContainer else { return }
         let local = convert(event.locationInWindow, from: nil)
         let tvPoint = tv.convert(local, from: self)
         let containerPoint = NSPoint(x: 0, y: max(0, tvPoint.y - tv.textContainerOrigin.y))

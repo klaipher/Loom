@@ -15,7 +15,7 @@ public struct LoomHostProfileFile: Codable {
         let file = try LoomToolJSON.decode(Self.self, file: root.appendingPathComponent(fileName))
         let prelude = try file.prelude.map { try String(contentsOf: resolve($0, in: root), encoding: .utf8) }
         let docs = try file.preludeDocs.map { try String(contentsOf: resolve($0, in: root), encoding: .utf8) }
-        var topics: [String: () -> String?] = [:]
+        var topics: [String: @Sendable () -> String?] = [:]
         for (topic, path) in file.docs ?? [:] where isTopicName(topic) {
             let text = try String(contentsOf: resolve(path, in: root), encoding: .utf8)
             topics[topic] = { text }

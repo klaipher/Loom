@@ -116,7 +116,7 @@ extension LoomEditorView {
 
     public func markAssistantEdit(inserted: NSRange?, removed: NSRange? = nil, caret: Int?) {
         clearAssistantMarks(keepCaret: true)
-        guard let lm = codeView.layoutManager else { return }
+        guard let lm = unsafe codeView.layoutManager else { return }
         let length = (codeView.string as NSString).length
         if let inserted, inserted.length > 0, NSMaxRange(inserted) <= length {
             lm.addTemporaryAttribute(.backgroundColor, value: NSColor.systemGreen.withAlphaComponent(0.18), forCharacterRange: inserted)
@@ -133,7 +133,7 @@ extension LoomEditorView {
             overlay.tag.isHidden = true
             return
         }
-        if overlay.caret.superview !== codeView {
+        if unsafe overlay.caret.superview !== codeView {
             codeView.addSubview(overlay.caret)
             codeView.addSubview(overlay.tag)
         }
@@ -157,7 +157,7 @@ extension LoomEditorView {
 
     private func clearAssistantMarks(keepCaret: Bool) {
         let overlay = assistantOverlay
-        if let lm = codeView.layoutManager {
+        if let lm = unsafe codeView.layoutManager {
             let all = NSRange(location: 0, length: (codeView.string as NSString).length)
             lm.removeTemporaryAttribute(.backgroundColor, forCharacterRange: all)
             lm.removeTemporaryAttribute(.strikethroughStyle, forCharacterRange: all)
@@ -171,7 +171,7 @@ extension LoomEditorView {
     }
 
     private func caretRect(_ location: Int) -> NSRect {
-        guard let lm = codeView.layoutManager, let container = codeView.textContainer else { return .zero }
+        guard let lm = unsafe codeView.layoutManager, let container = unsafe codeView.textContainer else { return .zero }
         let text = codeView.string as NSString
         let length = text.length
         let index = min(max(0, location), length)
@@ -184,7 +184,7 @@ extension LoomEditorView {
             rect = lm.extraLineFragmentRect
             if rect.isEmpty, length > 0 {
                 let glyph = lm.glyphIndexForCharacter(at: length - 1)
-                let line = lm.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+                let line = unsafe lm.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
                 rect = NSRect(x: 0, y: line.maxY, width: 2, height: line.height)
             }
         } else {

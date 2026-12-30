@@ -785,7 +785,7 @@ final class LoomChromeHostView: NSView {
     }
 
     override func mouseDown(with event: NSEvent) {
-        if dragsWindowOnEmptyClick, let window {
+        if dragsWindowOnEmptyClick, let window = unsafe window {
             let local = loomView.convert(event.locationInWindow, from: nil)
             let hit = loomView.deepestRenderedElement(at: local) { _ in true }
             var interactive = false

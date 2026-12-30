@@ -8,7 +8,7 @@ extension LoomTheme {
             for (name, color) in self.colors {
                 guard let c = color.converted(to: srgb, intent: .defaultIntent, options: nil), let p = c.components, p.count >= 3 else { continue }
                 let a = p.count > 3 ? p[3] : 1
-                colors[name] = String(format: "#%02x%02x%02x%02x", Int(round(p[0] * 255)), Int(round(p[1] * 255)), Int(round(p[2] * 255)), Int(round(a * 255)))
+                colors[name] = unsafe String(format: "#%02x%02x%02x%02x", Int(round(p[0] * 255)), Int(round(p[1] * 255)), Int(round(p[2] * 255)), Int(round(a * 255)))
             }
         }
         var fonts: [String: [Any]] = [:]
@@ -63,7 +63,7 @@ extension LoomTheme {
             if let hit = cache[name] { return hit }
             let image = NSImage(contentsOf: images.appendingPathComponent(name + ".png")).flatMap { img -> CGImage? in
                 var rect = CGRect(origin: .zero, size: img.size)
-                return img.cgImage(forProposedRect: &rect, context: nil, hints: nil)
+                return unsafe img.cgImage(forProposedRect: &rect, context: nil, hints: nil)
             }
             cache[name] = image
             return image

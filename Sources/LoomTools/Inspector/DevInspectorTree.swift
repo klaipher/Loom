@@ -7,7 +7,7 @@ public enum DevInspectorTree {
     @MainActor
     public static func windowRect(_ rect: CGRect, in view: NSView) -> CGRect {
         let converted = view.convert(rect, to: nil)
-        let height = view.window?.contentView?.bounds.height ?? converted.maxY
+        let height = unsafe view.window?.contentView?.bounds.height ?? converted.maxY
         return CGRect(x: converted.minX, y: height - converted.maxY, width: converted.width, height: converted.height)
     }
 

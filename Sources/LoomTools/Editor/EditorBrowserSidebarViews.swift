@@ -2,7 +2,7 @@ import AppKit
 
 final class SidebarHeaderDragView: NSView {
     override func mouseDown(with event: NSEvent) {
-        if let window {
+        if let window = unsafe window {
             window.performDrag(with: event)
         } else {
             super.mouseDown(with: event)

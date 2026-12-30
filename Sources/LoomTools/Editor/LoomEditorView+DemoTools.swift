@@ -56,7 +56,7 @@ extension LoomEditorView {
     func scheduleToolRefresh() {
         toolTimer?.invalidate()
         toolTimer = nil
-        guard browserActive, window != nil,
+        guard browserActive, unsafe window != nil,
               tool == .store || tool == .sources || tool == .tasks || tool == .accessibility else { return }
         let target = DemoRefreshTarget()
         target.editor = self
@@ -167,7 +167,7 @@ extension LoomEditorView {
                 let frame = view.absoluteFrame(selected)
                 let style = selected.style
                 let redactor = view.runtime.redactor()
-                let layout = String(format: "%.1f, %.1f · %.1f × %.1f", frame.minX, frame.minY, frame.width, frame.height)
+                let layout = unsafe String(format: "%.1f, %.1f · %.1f × %.1f", frame.minX, frame.minY, frame.width, frame.height)
                 let text = style.secure ? LoomRuntime.redacted : redactor.text(style.text)
                 content = [
                     tree.label(selected) + "  ·  node #\(selected.node)",
@@ -233,7 +233,7 @@ extension LoomEditorView {
         if let advertised = config.demoTools?.sourceLimits?(name) { return advertised }
         if name == "time.tick" || name == "time.now" {
             let interval = arguments.first?.asDouble ?? 1000
-            return String(format: "Effective interval %.0f ms · 33 ms floor", max(33, interval))
+            return unsafe String(format: "Effective interval %.0f ms · 33 ms floor", max(33, interval))
         }
         if name == "time.frame" { return "Maximum \(arguments.first?.text ?? "display") fps (0 uses display rate)" }
         return "Rate limit is defined by the host"
@@ -253,7 +253,7 @@ extension LoomEditorView {
                 let value = element.accessibilityValue().map { redactor.text(String(describing: $0)) } ?? ""
                 let frame = element.accessibilityFrame()
                 let help = redactor.text(element.accessibilityHelp() ?? "")
-                let description = String(format: "%.0f,%.0f %.0f×%.0f", frame.minX, frame.minY, frame.width, frame.height)
+                let description = unsafe String(format: "%.0f,%.0f %.0f×%.0f", frame.minX, frame.minY, frame.width, frame.height)
                 rows.append(String(repeating: "  ", count: depth) + "\(role)  \(label)  \(value)  [\(description)]" + (help.isEmpty ? "" : "  " + help))
                 visit(element.accessibilityChildren() ?? [], depth: depth + 1)
             }
@@ -348,9 +348,9 @@ extension LoomEditorView {
     func refreshPerformanceOverlay() {
         performanceLabel.isHidden = !performanceOverlay
         guard performanceOverlay, let metrics = preview?.metrics else { return }
-        let instructions = sampledInstructions.map { String(format: "%.2f M", Double($0) / 1_000_000) } ?? "—"
-        let frame = displayFrameMs.map { String(format: "%.1f ms frame · ", $0) } ?? ""
-        performanceLabel.stringValue = String(format: " %@%.2f ms update · %@ insn/sample · %d layers ",
+        let instructions = sampledInstructions.map { unsafe String(format: "%.2f M", Double($0) / 1_000_000) } ?? "—"
+        let frame = displayFrameMs.map { unsafe String(format: "%.1f ms frame · ", $0) } ?? ""
+        performanceLabel.stringValue = unsafe String(format: " %@%.2f ms update · %@ insn/sample · %d layers ",
             frame, metrics.lastFlush + metrics.lastLayout + metrics.lastRender, instructions, metrics.liveLayers)
         canvas.needsLayout = true
     }
@@ -375,7 +375,7 @@ extension LoomEditorView {
         let diagnostic = diagnostics[diagnosticIndex]
         guard diagnostic.line > 0 else { return }
         let range = LoomSyntax.range(source, line: diagnostic.line, column: diagnostic.column)
-        window?.makeFirstResponder(codeView)
+        unsafe window?.makeFirstResponder(codeView)
         codeView.setSelectedRange(range)
         codeView.scrollRangeToVisible(range)
         codeView.showFindIndicator(for: range)
@@ -432,7 +432,7 @@ extension LoomEditorView {
 
     public func captureDemoSnapshot() {
         if let view = preview {
-            let scale = rasterScale ?? window?.backingScaleFactor ?? 2
+            let scale = unsafe rasterScale ?? window?.backingScaleFactor ?? 2
             snapshot = view.snapshotImage(scale: scale, drawsNativeControls: true)
         }
         snapshotStatus = snapshot.map { "Captured \($0.width)×\($0.height) pixels" } ?? "Snapshot failed"
@@ -459,7 +459,7 @@ extension LoomEditorView {
     }
 
     func export(_ data: Data, name: String) {
-        guard let window else { return }
+        guard let window = unsafe window else { return }
         let panel = NSSavePanel()
         panel.nameFieldStringValue = name
         panel.beginSheetModal(for: window) { [weak self] response in
@@ -470,7 +470,7 @@ extension LoomEditorView {
     }
 
     private func openGolden() {
-        guard let window else { return }
+        guard let window = unsafe window else { return }
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = false
         if #available(macOS 11.0, *) {

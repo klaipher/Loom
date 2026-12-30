@@ -21,7 +21,7 @@ extension LoomEditorView {
     public var isInspecting: Bool { inspecting }
 
     public func triggerCompletion() {
-        window?.makeFirstResponder(codeView)
+        unsafe window?.makeFirstResponder(codeView)
         codeView.refreshCompletion(force: true)
     }
 
@@ -30,7 +30,7 @@ extension LoomEditorView {
     }
 
     public func showSignatureHelp() {
-        window?.makeFirstResponder(codeView)
+        unsafe window?.makeFirstResponder(codeView)
         codeView.popup.hide()
         codeView.refreshSignatureHelp(forceShow: true)
     }
@@ -98,7 +98,7 @@ extension LoomEditorView {
     }
 
     public func type(_ text: String) {
-        window?.makeFirstResponder(codeView)
+        unsafe window?.makeFirstResponder(codeView)
         for ch in text {
             if ch == "\n" {
                 codeView.doCommand(by: #selector(NSResponder.insertNewline(_:)))
@@ -117,7 +117,7 @@ extension LoomEditorView {
     }
 
     public func select(_ range: NSRange) {
-        window?.makeFirstResponder(codeView)
+        unsafe window?.makeFirstResponder(codeView)
         codeView.setSelectedRange(range)
     }
 
@@ -145,7 +145,7 @@ extension LoomEditorView {
         refreshOutlines()
         if let preview {
             let frame = preview.renderedFrame(e)
-            canvas.showInspectorHUD(String(format: "%@ · %.0f × %.0f", tree.label(e), frame.width, frame.height), targetRectInPreview: frame)
+            unsafe canvas.showInspectorHUD(String(format: "%@ · %.0f × %.0f", tree.label(e), frame.width, frame.height), targetRectInPreview: frame)
         }
     }
 

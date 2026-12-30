@@ -27,6 +27,7 @@ public struct LoomTestReport: Encodable {
     }
 }
 
+@MainActor
 public final class LoomDeveloperTools {
     public let root: URL?
     let registry: LoomLibraries
@@ -145,7 +146,7 @@ public final class LoomDeveloperTools {
 
     public static func testFiles(_ path: URL) throws -> [URL] {
         var directory: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: path.path, isDirectory: &directory) else { throw LoomToolError("file not found: \(path.path)") }
+        guard unsafe FileManager.default.fileExists(atPath: path.path, isDirectory: &directory) else { throw LoomToolError("file not found: \(path.path)") }
         if !directory.boolValue {
             let file = path.lastPathComponent.hasSuffix(".test.loom") ? path : path.deletingPathExtension().appendingPathExtension("test.loom")
             guard FileManager.default.fileExists(atPath: file.path) else { throw LoomToolError("missing test file: \(file.path)") }
@@ -308,6 +309,7 @@ struct FixtureArgs {
     }
 }
 
+@MainActor
 final class LoomDeveloperSession {
     let view: LoomView
     let mocks: LoomMockSession

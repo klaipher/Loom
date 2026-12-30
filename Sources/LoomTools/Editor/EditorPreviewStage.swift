@@ -267,7 +267,7 @@ private final class PreviewDeviceChromeView: NSView {
 
 final class InspectOverlay: NSView {
     var inspecting = false {
-        didSet { window?.invalidateCursorRects(for: self) }
+        didSet { unsafe window?.invalidateCursorRects(for: self) }
     }
     var onHover: ((CGPoint?) -> Void)?
     var onPick: ((CGPoint) -> Void)?

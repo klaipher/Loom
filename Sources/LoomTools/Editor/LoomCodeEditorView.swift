@@ -120,11 +120,11 @@ public final class LoomCodeEditorView: NSView, NSTextViewDelegate, @MainActor NS
         let range = LoomSyntax.range(codeView.string, line: line, column: column)
         codeView.setSelectedRange(NSRange(location: range.location, length: 0))
         codeView.scrollRangeToVisible(range)
-        window?.makeFirstResponder(codeView)
+        unsafe window?.makeFirstResponder(codeView)
     }
 
     public func focus() {
-        window?.makeFirstResponder(codeView)
+        unsafe window?.makeFirstResponder(codeView)
     }
 
     public var changedLines: Set<Int> {
@@ -151,7 +151,7 @@ public final class LoomCodeEditorView: NSView, NSTextViewDelegate, @MainActor NS
         if let library, !library.isEmpty, !Self.imports(codeView.string, library) {
             caret = codeView.insertLibraryImport(library, preserving: caret)
         }
-        window?.makeFirstResponder(codeView)
+        unsafe window?.makeFirstResponder(codeView)
         codeView.insertSnippet(template, replacementRange: caret)
     }
 
@@ -220,9 +220,9 @@ public final class LoomCodeEditorView: NSView, NSTextViewDelegate, @MainActor NS
         codeView.isHorizontallyResizable = false
         codeView.autoresizingMask = [.width]
         codeView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
-        codeView.textContainer?.widthTracksTextView = true
+        unsafe codeView.textContainer?.widthTracksTextView = true
         codeView.delegate = self
-        codeView.textStorage?.delegate = self
+        unsafe codeView.textStorage?.delegate = self
         codeView.setAccessibilityIdentifier("loomdev.code")
         codeView.completionProvider = { [weak self] text, cursor in
             guard let self else { return (NSRange(location: cursor, length: 0), []) }
@@ -339,7 +339,7 @@ public final class LoomCodeEditorView: NSView, NSTextViewDelegate, @MainActor NS
             } else if (97...122).contains(c) {
                 var j = i
                 while j < chars.count, (97...122).contains(chars[j]) { j += 1 }
-                let word = String(utf16CodeUnits: Array(chars[i..<j]), count: j - i)
+                let word = unsafe String(utf16CodeUnits: Array(chars[i..<j]), count: j - i)
                 if ["true", "false", "null"].contains(word) { out.append(LoomCodeToken(kind: .literal, range: NSRange(location: i, length: j - i))) }
                 i = j
             } else {
@@ -375,7 +375,7 @@ public final class LoomCodeEditorView: NSView, NSTextViewDelegate, @MainActor NS
         pendingJSONEdit = .none
         pendingEdit = nil
         codeView.rebuildLineIndex()
-        guard let storage = codeView.textStorage else { return }
+        guard let storage = unsafe codeView.textStorage else { return }
         if language == .json { jsonLinesAreIndependent = !storage.string.contains("\\\n") }
         let range = NSRange(location: 0, length: storage.length)
         let all = tokens()
@@ -385,7 +385,7 @@ public final class LoomCodeEditorView: NSView, NSTextViewDelegate, @MainActor NS
     }
 
     private func highlightEdit() -> Bool {
-        guard language == .loom, let edited = pendingEdit, let storage = codeView.textStorage, !highlightedTokens.isEmpty else { return false }
+        guard language == .loom, let edited = pendingEdit, let storage = unsafe codeView.textStorage, !highlightedTokens.isEmpty else { return false }
         pendingEdit = nil
         let delta = storage.length - highlightedLength
         guard NSMaxRange(edited) <= storage.length else { return false }
@@ -421,7 +421,7 @@ public final class LoomCodeEditorView: NSView, NSTextViewDelegate, @MainActor NS
     }
 
     private func highlightJSONEdit() -> Bool {
-        guard language == .json, jsonLinesAreIndependent, let storage = codeView.textStorage,
+        guard language == .json, jsonLinesAreIndependent, let storage = unsafe codeView.textStorage,
               case let .single(edited, delta) = pendingJSONEdit else { return false }
         let index = codeView.lineIndex
         let oldLength = index.totalLength

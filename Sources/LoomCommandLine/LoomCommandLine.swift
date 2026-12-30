@@ -61,6 +61,7 @@ public struct LoomCommandLine {
         return host.profile.tooling.repositoryRoot(from: URL(fileURLWithPath: FileManager.default.currentDirectoryPath), levels: 8)
     }
 
+    @MainActor
     private func makeHost() -> LoomDirectoryHost {
         let root = repositoryRoot()
         lazy var bundledScreens = root.map { LoomDirectoryHost.repositoryScreens(root: $0) } ?? [:]
@@ -131,9 +132,10 @@ public struct LoomCommandLine {
                 exit(1)
             }
         }
+        let libraryDeclarations = declared
         host.profile = LoomHostProfile(name: base.name, prelude: { prelude }, preludeDocs: { base.preludeDocs }, docs: base.docs, libraries: {
             let libraries = base.libraries()
-            for library in declared where libraries.libraries[library.name] == nil { libraries.declare(library) }
+            for library in libraryDeclarations where libraries.libraries[library.name] == nil { libraries.declare(library) }
             return libraries
         }, tooling: base.tooling)
         LoomHostProfile.current = host.profile
@@ -221,7 +223,7 @@ public struct LoomCommandLine {
                 LoomFuzz.extraCorpus = LoomDirectoryHost.repositoryScreens(root: root).values.sorted { $0.path < $1.path }.compactMap { try? String(contentsOf: $0, encoding: .utf8) }
             }
             print("fuzzing \(targets.map { $0.rawValue }.joined(separator: ", ")) with seed \(seed); failures go to \(out.path)")
-            let failures = LoomFuzzDriver.run(executable: executable, extraArguments: extra, targets: targets, seconds: option("--seconds").flatMap { Double($0) } ?? 60, seed: seed, out: out, log: { print($0); fflush(stdout) })
+            let failures = LoomFuzzDriver.run(executable: executable, extraArguments: extra, targets: targets, seconds: option("--seconds").flatMap { Double($0) } ?? 60, seed: seed, out: out, log: { print($0); unsafe fflush(stdout) })
             exit(failures.isEmpty ? 0 : 1)
         case "fuzz-run":
             guard args.count >= 6, let target = LoomFuzz.Target(rawValue: args[2]), let seed = UInt64(args[3]), let start = Int(args[4]), let count = Int(args[5]) else { exit(2) }

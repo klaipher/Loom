@@ -23,7 +23,7 @@ final class DemoToolPane: NSView {
         output.isSelectable = true
         output.isVerticallyResizable = true
         output.autoresizingMask = [.width]
-        output.textContainer?.widthTracksTextView = true
+        unsafe output.textContainer?.widthTracksTextView = true
         output.textContainerInset = NSSize(width: 10, height: 8)
         scroll.documentView = output
         scroll.hasVerticalScroller = true
@@ -95,7 +95,7 @@ final class DemoToolPane: NSView {
             guard output.string != newValue else { return }
             let para = NSMutableParagraphStyle()
             para.lineSpacing = 2.5
-            output.textStorage?.setAttributedString(NSAttributedString(string: newValue, attributes: [
+            unsafe output.textStorage?.setAttributedString(NSAttributedString(string: newValue, attributes: [
                 .font: NSFont.loomMonospaced(ofSize: 11.5, weight: .regular),
                 .foregroundColor: EditorDesign.text(dark: isDark),
                 .paragraphStyle: para,

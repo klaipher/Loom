@@ -3,6 +3,7 @@ import LoomCompiler
 import LoomCore
 import LoomUI
 
+@MainActor
 public struct LoomDeveloperCommand {
     public struct Result {
         public let ok: Bool
@@ -113,7 +114,7 @@ public struct LoomDeveloperCommand {
             let target = local(positionals.count == 2 ? positionals[1] : "example.\(positionals[0])")
             var isDirectory: ObjCBool = false
             let folder = target.deletingLastPathComponent()
-            if !FileManager.default.fileExists(atPath: folder.path, isDirectory: &isDirectory) {
+            if unsafe !FileManager.default.fileExists(atPath: folder.path, isDirectory: &isDirectory) {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 isDirectory = true
             }
@@ -211,7 +212,7 @@ public struct LoomDeveloperCommand {
             return [screen] + companions.filter { FileManager.default.fileExists(atPath: $0.path) }
         }
         var directory: ObjCBool = false
-        if let path, FileManager.default.fileExists(atPath: path.path, isDirectory: &directory), !directory.boolValue {
+        if let path, unsafe FileManager.default.fileExists(atPath: path.path, isDirectory: &directory), !directory.boolValue {
             return path.pathExtension == "loom" && !path.deletingPathExtension().lastPathComponent.hasSuffix(".test") &&
                 !path.deletingPathExtension().lastPathComponent.hasSuffix(".mock") ? withSidecars(path) : [path]
         }
@@ -398,14 +399,15 @@ public struct LoomDeveloperCommand {
                     }
                 } else {
                     previousScreen = nil
-                    func checkLocalization(_ references: [(key: String, line: Int)]) {
+                    let checkLocalization: ([(key: String, line: Int)]) -> Void = { references in
                         for reference in references where tools.strings[reference.key] == nil {
                             issues.append(CheckIssue(file: file.path, line: reference.line, severity: "error", message: "unknown localization key \(reference.key)"))
                         }
                     }
                     let source = try String(contentsOf: file, encoding: .utf8)
+                    let localizationCheck = tools.strings.isEmpty ? nil : checkLocalization
                     do {
-                        let doc = try tools.compile(file, source: source, localizationReferences: tools.strings.isEmpty ? nil : checkLocalization) { warning in
+                        let doc = try tools.compile(file, source: source, localizationReferences: localizationCheck) { warning in
                             issues.append(CheckIssue(file: warning.file ?? file.path, line: warning.line, column: warning.column, severity: warning.strict ? "error" : "warning", message: warning.message))
                         }
                         previousScreen = (file.standardizedFileURL, doc)
