@@ -311,7 +311,9 @@ public final class LoomLibraries: @unchecked Sendable {
     private var actions = Implementations<([Value], LoomCall) -> Void>()
     private var asyncActions = Implementations<([Value], LoomCall) -> Void>()
     private var sources = Implementations<([Value], LoomCall, @escaping (Value) -> Void) -> () -> Void>()
-    public var linkValue: ((String) -> Any?)?
+    public var linkValue: ((String) -> Any?)? {
+        willSet { checkUnsealed() }
+    }
     public private(set) var refusesSensitive = false
 
     public init(_ libraries: [LoomLibrary] = []) {
