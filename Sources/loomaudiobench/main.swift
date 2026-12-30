@@ -13,7 +13,7 @@ func micros() -> Double {
 
 func blocks() -> Int {
     var s = malloc_statistics_t()
-    malloc_zone_statistics(nil, &s)
+    unsafe malloc_zone_statistics(nil, &s)
     return Int(s.blocks_in_use)
 }
 
@@ -96,7 +96,7 @@ func scenario(_ name: String, voices: Int, is3D: Bool, music: Bool) {
     }
     let steady = blocks() - before
     let renderMedian = percentile(renders, 0.5)
-    print(String(format: "%-26@ voices %2d active %2d  update µs median %6.2f p95 %6.2f max %7.2f   render µs/%d frames median %7.1f p95 %7.1f (%4.1f%% of %.0f µs)  steady blocks %+d",
+    unsafe print(String(format: "%-26@ voices %2d active %2d  update µs median %6.2f p95 %6.2f max %7.2f   render µs/%d frames median %7.1f p95 %7.1f (%4.1f%% of %.0f µs)  steady blocks %+d",
                  name as NSString, voices, session.activeVoices, percentile(updates, 0.5), percentile(updates, 0.95), updates.max() ?? 0,
                  frameSize, renderMedian, percentile(renders, 0.95), renderMedian / budget * 100, budget, steady))
     session.close()
@@ -120,7 +120,7 @@ func playCost() {
         costs.append(micros() - a)
         _ = engine.pump(frames: frameSize)
     }
-    print(String(format: "one-shot play() µs median %.2f p95 %.2f (16-voice pool, steals %d)", percentile(costs, 0.5), percentile(costs, 0.95), session.stats.steals))
+    unsafe print(String(format: "one-shot play() µs median %.2f p95 %.2f (16-voice pool, steals %d)", percentile(costs, 0.5), percentile(costs, 0.95), session.stats.steals))
     session.close()
 }
 
@@ -137,7 +137,7 @@ func loadCost() {
             build.append(micros() - b)
             decode.append(b - a)
         }
-        print(String(format: "load %-18@ %7d bytes  validate µs %8.1f  to engine buffer µs %8.1f", label as NSString, data.count, percentile(decode, 0.5), percentile(build, 0.5)))
+        unsafe print(String(format: "load %-18@ %7d bytes  validate µs %8.1f  to engine buffer µs %8.1f", label as NSString, data.count, percentile(decode, 0.5), percentile(build, 0.5)))
     }
 }
 

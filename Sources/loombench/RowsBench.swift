@@ -85,7 +85,7 @@ func rowsBenchRecord(key: Int, revision: Int) -> Value {
         "height": .double(Double(120 + (key % 7) * 30)),
         "avatar": .record(["name": .string("peer_\(key % 40)"), "color": .string(["#3366cc", "#cc6633", "#33aa66"][key % 3])]),
         "name": .string("Channel \(key % 40)"),
-        "time": .string("\(key % 24):\(String(format: "%02d", key % 60))"),
+        "time": .string(unsafe "\(key % 24):\(String(format: "%02d", key % 60))"),
         "author": .record(["id": .int(key % 40), "title": .string("Author \(key % 13)"), "username": .string("author\(key % 13)")]),
         "verified": .bool(key % 4 == 0),
         "text": .string(text),
@@ -186,8 +186,8 @@ func rowsBench(count: Int, iterations: Int, variant: String) {
         window.close()
     }
     let p = benchMedian(populate)
-    print(String(format: "rows x%d first population: %.2f M instructions (%.0f per record)", count, benchMedian(populateInstructions) / 1e6, benchMedian(populateInstructions) / Double(count)))
-    print(String(format: "rows x%d first population: %.3f ms (%.2f µs/record), flush %.3f, layout %.3f, render %.3f, commit %.3f; evaluations %d, elements %d, realized rows %d, measures %d",
+    unsafe print(String(format: "rows x%d first population: %.2f M instructions (%.0f per record)", count, benchMedian(populateInstructions) / 1e6, benchMedian(populateInstructions) / Double(count)))
+    unsafe print(String(format: "rows x%d first population: %.3f ms (%.2f µs/record), flush %.3f, layout %.3f, render %.3f, commit %.3f; evaluations %d, elements %d, realized rows %d, measures %d",
                  count, p, p * 1000 / Double(count), benchMedian(populateFlush), benchMedian(populateLayout), benchMedian(populateRender), benchMedian(populateCommit), populateEvaluations, populateElements, populateRealized, populateMeasures))
 
     let (window, view) = makeView()
@@ -197,7 +197,7 @@ func rowsBench(count: Int, iterations: Int, variant: String) {
     let idleBefore = view.metrics
     RunLoop.current.run(until: Date().addingTimeInterval(1))
     let idle = view.metrics
-    print(String(format: "rows x%d idle prefetch after the first population: %d passes, %.3f ms (realize %.3f, layout %.3f, render %.3f), realized rows %d",
+    unsafe print(String(format: "rows x%d idle prefetch after the first population: %d passes, %.3f ms (realize %.3f, layout %.3f, render %.3f), realized rows %d",
                  count, idle.idlePasses - idleBefore.idlePasses, idle.idleWork - idleBefore.idleWork, idle.idleRealize - idleBefore.idleRealize,
                  idle.idleLayout - idleBefore.idleLayout, idle.idleRender - idleBefore.idleRender, view.runtime.lazyForEaches.first?.children.count ?? 0))
     var current = records
@@ -227,8 +227,8 @@ func rowsBench(count: Int, iterations: Int, variant: String) {
             current = next
         }
         let m = benchMedian(times)
-        print(String(format: "rows x%d %@: %.1f k instructions (%.0f per record)", count, label, benchMedian(counts) / 1e3, benchMedian(counts) / Double(count)))
-        print(String(format: "rows x%d %@: %.3f ms (%.3f µs/record), flush %.3f, layout %.3f, render %.3f; evaluations %d, row updates %d",
+        unsafe print(String(format: "rows x%d %@: %.1f k instructions (%.0f per record)", count, label, benchMedian(counts) / 1e3, benchMedian(counts) / Double(count)))
+        unsafe print(String(format: "rows x%d %@: %.3f ms (%.3f µs/record), flush %.3f, layout %.3f, render %.3f; evaluations %d, row updates %d",
                      count, label, m, m * 1000 / Double(count), benchMedian(flush), benchMedian(layout), benchMedian(render), evaluations, rowUpdates))
     }
     if ProcessInfo.processInfo.environment["LOOM_ROWS_LOOP"] == "populate" {

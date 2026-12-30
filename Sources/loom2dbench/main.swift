@@ -106,14 +106,14 @@ func jointGrid(_ n: Int) -> P2World {
 
 func blocks() -> Int {
     var s = malloc_statistics_t()
-    malloc_zone_statistics(nil, &s)
+    unsafe malloc_zone_statistics(nil, &s)
     return Int(s.blocks_in_use)
 }
 
 func instructions() -> UInt64 {
     var info = rusage_info_v4()
     let r = withUnsafeMutablePointer(to: &info) { p in
-        p.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(getpid(), RUSAGE_INFO_V4, $0) }
+        unsafe p.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { unsafe proc_pid_rusage(getpid(), RUSAGE_INFO_V4, $0) }
     }
     return r == 0 ? info.ri_instructions : 0
 }
@@ -147,7 +147,7 @@ func run(_ name: String, _ make: () -> P2World, steps: Int, hz: Float, substeps:
     }
     if w.profiling {
         let n = Double(steps)
-        print(String(format: "  %@ phases ms: pairs %.3f collide %.3f solve %.3f finalize %.3f continuous %.3f sleep %.3f", name, phases.pairs / n, phases.collide / n, phases.solve / n, phases.finalize / n, phases.continuous / n, phases.sleep / n))
+        unsafe print(String(format: "  %@ phases ms: pairs %.3f collide %.3f solve %.3f finalize %.3f continuous %.3f sleep %.3f", name, phases.pairs / n, phases.collide / n, phases.solve / n, phases.finalize / n, phases.continuous / n, phases.sleep / n))
     }
     if CommandLine.arguments.contains("--memory") {
         print("  " + w.memoryReport.filter { $0.1 > 4096 }.sorted { $0.1 > $1.1 }.map { "\($0.0) \($0.1 / 1024)K" }.joined(separator: ", "))
@@ -194,5 +194,5 @@ let repeats = args.firstIndex(of: "--repeat").map { Int(args[$0 + 1]) ?? 1 } ?? 
 for (name, make, n, hz) in scenes where filter.map({ name.contains($0) }) ?? true {
     for _ in 1..<max(1, repeats) { _ = run(name, make, steps: stepsOverride ?? n, hz: hz, substeps: 4) }
     let r = run(name, make, steps: stepsOverride ?? n, hz: hz, substeps: 4)
-    print(String(format: "| %@ | %d | %d | %.3f | %.3f | %.3f | %.3f | %.3f | %.2f | %d | %d | %d | %d | %.0f |", r.name, r.bodies, r.steps, r.avg, r.median, r.minStep, r.p95, r.maxStep, r.instructions / 1e6, r.awake, r.allocations, r.steadyAllocations, r.bytesPerBody, r.perAwake))
+    unsafe print(String(format: "| %@ | %d | %d | %.3f | %.3f | %.3f | %.3f | %.3f | %.2f | %d | %d | %d | %d | %.0f |", r.name, r.bodies, r.steps, r.avg, r.median, r.minStep, r.p95, r.maxStep, r.instructions / 1e6, r.awake, r.allocations, r.steadyAllocations, r.bytesPerBody, r.perAwake))
 }

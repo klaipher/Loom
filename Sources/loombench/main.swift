@@ -14,14 +14,14 @@ struct Sample {
 
     static func now() -> Sample {
         var usage = rusage()
-        getrusage(RUSAGE_SELF, &usage)
+        unsafe getrusage(RUSAGE_SELF, &usage)
         let cpu = Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) * 1000 + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1000
         var power = task_power_info_v2()
         var count = mach_msg_type_number_t(MemoryLayout<task_power_info_v2>.size / MemoryLayout<integer_t>.size)
-        _ = withUnsafeMutablePointer(to: &power) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_POWER_INFO_V2), $0, &count) } }
+        _ = withUnsafeMutablePointer(to: &power) { unsafe $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { unsafe task_info(mach_task_self_, task_flavor_t(TASK_POWER_INFO_V2), $0, &count) } }
         var vm = task_vm_info_data_t()
         var vmCount = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
-        _ = withUnsafeMutablePointer(to: &vm) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(vmCount)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &vmCount) } }
+        _ = withUnsafeMutablePointer(to: &vm) { unsafe $0.withMemoryRebound(to: integer_t.self, capacity: Int(vmCount)) { unsafe task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &vmCount) } }
         return Sample(cpu: cpu, gpu: power.gpu_energy.task_gpu_utilisation, interrupts: power.cpu_energy.task_interrupt_wakeups, idleWakeups: power.cpu_energy.task_platform_idle_wakeups, footprint: UInt64(vm.phys_footprint))
     }
 }
@@ -108,8 +108,8 @@ func measure(engine: String, animated: Bool, count: Int) {
             let frames = (engine == "loom" ? LoomShaders.drawCount : Frames.count) - framesA
             let cpu = b.cpu - a.cpu
             let gpuMs = Double(b.gpu - a.gpu) / 1_000_000
-            let perFrame = frames > 0 ? String(format: "%.3f ms cpu, %.3f ms gpu", cpu / Double(frames), gpuMs / Double(frames)) : "-"
-            print(String(format: "%@ %@ x%d: 5 s: frames %d (%@ per frame), cpu %.1f ms, gpu %.1f ms, interrupt wakeups %llu, idle wakeups %llu, footprint +%.1f MB", engine, animated ? "animated" : "static", count, frames, perFrame, cpu, gpuMs, b.interrupts - a.interrupts, b.idleWakeups - a.idleWakeups, Double(Int64(b.footprint) - Int64(before.footprint)) / 1_048_576))
+            let perFrame = unsafe frames > 0 ? String(format: "%.3f ms cpu, %.3f ms gpu", cpu / Double(frames), gpuMs / Double(frames)) : "-"
+            unsafe print(String(format: "%@ %@ x%d: 5 s: frames %d (%@ per frame), cpu %.1f ms, gpu %.1f ms, interrupt wakeups %llu, idle wakeups %llu, footprint +%.1f MB", engine, animated ? "animated" : "static", count, frames, perFrame, cpu, gpuMs, b.interrupts - a.interrupts, b.idleWakeups - a.idleWakeups, Double(Int64(b.footprint) - Int64(before.footprint)) / 1_048_576))
             exit(0)
         }
     }
@@ -119,13 +119,13 @@ func measure(engine: String, animated: Bool, count: Int) {
 @MainActor
 func capture(_ window: NSWindow) -> CGImage? {
     typealias CaptureFunction = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
-    guard let handle = dlopen("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics", RTLD_NOW), let symbol = dlsym(handle, "CGWindowListCreateImage") else { return nil }
-    return unsafeBitCast(symbol, to: CaptureFunction.self)(.null, 1 << 3, UInt32(window.windowNumber), 1)?.takeRetainedValue()
+    guard let handle = unsafe dlopen("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics", RTLD_NOW), let symbol = unsafe dlsym(handle, "CGWindowListCreateImage") else { return nil }
+    return unsafe unsafeBitCast(symbol, to: CaptureFunction.self)(.null, 1 << 3, UInt32(window.windowNumber), 1)?.takeRetainedValue()
 }
 
 func pixels(_ image: CGImage) -> [UInt8] {
     var data = [UInt8](repeating: 0, count: image.width * image.height * 4)
-    let ctx = CGContext(data: &data, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    let ctx = unsafe CGContext(data: &data, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
     ctx.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
     return data
 }

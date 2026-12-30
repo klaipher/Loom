@@ -233,18 +233,14 @@ public enum LoomFuzz {
             case 2:
                 if bytes.count >= 4 {
                     let at = rng.chance(60) ? (rng.below(bytes.count / 4) * 4) : rng.below(bytes.count - 3)
-                    var v = rng.pick(extremeU32).littleEndian
-                    withUnsafeBytes(of: &v) { raw in
-                        for k in 0 ..< 4 { bytes[at + k] = raw[k] }
-                    }
+                    let v = rng.pick(extremeU32)
+                    for k in 0 ..< 4 { bytes[at + k] = UInt8(truncatingIfNeeded: v >> (8 * k)) }
                 }
             case 3:
                 if bytes.count >= 32 {
                     let headerField = rng.below(8) * 4
-                    var v = rng.pick(extremeU32).littleEndian
-                    withUnsafeBytes(of: &v) { raw in
-                        for k in 0 ..< 4 { bytes[headerField + k] = raw[k] }
-                    }
+                    let v = rng.pick(extremeU32)
+                    for k in 0 ..< 4 { bytes[headerField + k] = UInt8(truncatingIfNeeded: v >> (8 * k)) }
                 }
             case 4:
                 if bytes.count > 4 {

@@ -21,7 +21,7 @@ enum PluginGameBench {
 
     static func cpuSeconds() -> Double {
         var usage = rusage()
-        getrusage(RUSAGE_SELF, &usage)
+        unsafe getrusage(RUSAGE_SELF, &usage)
         return Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1e6
     }
 
@@ -64,9 +64,9 @@ enum PluginGameBench {
         let wall = Double(DispatchTime.now().uptimeNanoseconds - wall0) / 1e9
         let sorted = times.sorted()
         let avg = times.reduce(0, +) / Double(times.count)
-        print(String(format: "plugin game%@: %d moving + %d static bodies, %d frames at 30 Hz (%d s of game time), %.1f bodies awake on average", crowd ? " (crowd)" : "", p.stats.movingBodies, p.stats.bodies - p.stats.movingBodies, frames, seconds, Double(awake) / Double(frames)))
-        print(String(format: "  tick avg %.3f ms, median %.3f ms, p95 %.3f ms, max %.3f ms", avg, sorted[sorted.count / 2], sorted[Int(Double(sorted.count) * 0.95)], sorted.last ?? 0))
-        print(String(format: "  main-thread time per game second: %.2f ms (%.2f%% of one core); engine-measured last second: %.2f ms", avg * 30, avg * 30 / 10, p.stats.cpuMillisecondsLastSecond))
-        print(String(format: "  process CPU %.3f s over %.3f s of wall time for the whole loop; still running: %@, pause: \"%@\"", cpu, wall, p.stats.running ? "yes" : "no", p.stats.pause))
+        unsafe print(String(format: "plugin game%@: %d moving + %d static bodies, %d frames at 30 Hz (%d s of game time), %.1f bodies awake on average", crowd ? " (crowd)" : "", p.stats.movingBodies, p.stats.bodies - p.stats.movingBodies, frames, seconds, Double(awake) / Double(frames)))
+        unsafe print(String(format: "  tick avg %.3f ms, median %.3f ms, p95 %.3f ms, max %.3f ms", avg, sorted[sorted.count / 2], sorted[Int(Double(sorted.count) * 0.95)], sorted.last ?? 0))
+        unsafe print(String(format: "  main-thread time per game second: %.2f ms (%.2f%% of one core); engine-measured last second: %.2f ms", avg * 30, avg * 30 / 10, p.stats.cpuMillisecondsLastSecond))
+        unsafe print(String(format: "  process CPU %.3f s over %.3f s of wall time for the whole loop; still running: %@, pause: \"%@\"", cpu, wall, p.stats.running ? "yes" : "no", p.stats.pause))
     }
 }

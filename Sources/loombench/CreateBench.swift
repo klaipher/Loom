@@ -48,7 +48,7 @@ func createBench(sections: Int, iterations: Int) {
             if keep.count > 16 { keep.removeFirst() }
         }
         let sortedTimes = times.sorted(), sortedCounts = counts.sorted()
-        print(String(format: "create rendersInitially=%@: median %.1f µs, p10 %.1f µs, %.0f k instructions", renders ? "true" : "false",
+        unsafe print(String(format: "create rendersInitially=%@: median %.1f µs, p10 %.1f µs, %.0f k instructions", renders ? "true" : "false",
                      sortedTimes[sortedTimes.count / 2], sortedTimes[sortedTimes.count / 10], sortedCounts[sortedCounts.count / 2] / 1000))
     }
     exit(0)
