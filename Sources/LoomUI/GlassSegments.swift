@@ -148,7 +148,7 @@ enum LoomSegmentsTransition: Equatable {
 }
 
 public enum LoomSegmentsLens {
-    // Read on the main thread; a host that replaces it does so there.
+    // Sendable: read on the main thread; a host that replaces it does so there.
     nonisolated(unsafe) public static var enabled: () -> Bool = { !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency }
 }
 

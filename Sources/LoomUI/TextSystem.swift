@@ -175,6 +175,7 @@ struct TextInk: Equatable {
 // Filled by the thread that shapes it before it reaches a cache. After that a theme switch or a warm-up can
 // recolour it while another queue draws it, so what changes then is in `painted`. `rasterized`, `liveLayer` and
 // the host callbacks are used on the main thread only.
+// Sendable: filled by the shaping thread before it is cached; later repaints go through `painted`, the rest is main thread only.
 final class TextBox: @unchecked Sendable {
     typealias Background = (range: NSRange, color: CGColor, ascent: CGFloat, descent: CGFloat, badge: Bool, block: Bool, pad: CGFloat)
     private struct Painted {
@@ -1016,6 +1017,7 @@ public struct LoomMarkdown {
 }
 
 // Shared with the shaping queue: caches and counters are behind `lock`; the rest is set up on the main thread.
+// Sendable: caches and counters are behind `lock`; the rest is set up on the main thread.
 public final class TextSystem: TextMeasurer, @unchecked Sendable {
     public var theme: LoomTheme {
         get {
@@ -2462,7 +2464,7 @@ public final class TextSystem: TextMeasurer, @unchecked Sendable {
 }
 
 
-// Every mutable property is behind `lock`.
+// Sendable: every mutable property is behind `lock`.
 final class LoomSharedTextBoxes: @unchecked Sendable {
     struct Key: Hashable {
         let palette: Int

@@ -3,6 +3,7 @@ import XCTest
 @testable import LoomCore
 
 /// Lets a test reply from a background queue, as a host does: `reply` and `fail` are safe on any thread.
+// Sendable: `LoomCall.reply` and `fail` are safe on any thread.
 struct HostReply: @unchecked Sendable {
     let call: LoomCall
     init(_ call: LoomCall) { self.call = call }

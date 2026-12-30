@@ -3,8 +3,10 @@ public import LoomCore
 import LoomSupport
 
 // Mutable state is behind `lock`; the public settings are set by the owner before use.
+// Sendable: mutable state is behind `lock`; the owner sets the public settings before use.
 public final class LoomUserPrelude: @unchecked Sendable {
     // Its closures are called from the prelude queue and the compile workers.
+    // Sendable: immutable; a host gives closures that are safe on the prelude queue and the compile workers.
     public struct Screen: @unchecked Sendable {
         public let id: String
         public let servedKey: String

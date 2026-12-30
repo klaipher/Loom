@@ -32,6 +32,7 @@ public struct LoomPreviewTreeRow: Equatable {
 
 /// One compile of a snapshot of the source, run on the editor's compile thread. Unchecked: it captures the
 /// configuration's host hooks (compiler, module resolver, libraries), which the editor has always called off the main thread.
+// Sendable: immutable; it captures the host's compiler hooks, which the editor calls off the main thread.
 struct EditorCompileJob: @unchecked Sendable {
     let run: () -> Result<EditorCompilation, any Error>
 

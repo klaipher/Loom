@@ -667,6 +667,7 @@ public enum LoomStandardLibrary {
 
 /// What plugins installed, shared by every library table. One recursive lock guards all four dictionaries; an install holds it
 /// for the whole read-modify-write, so two modules installing at once cannot lose or tear an entry.
+// Sendable: one recursive lock guards all four dictionaries.
 private final class LoomPluginRegistry: @unchecked Sendable {
     typealias Action = ([Value], LoomCall) -> Void
     typealias Query = ([Value]) -> Value
@@ -701,12 +702,14 @@ private final class LoomPluginRegistry: @unchecked Sendable {
 }
 
 /// Something that is only ever used on the main queue, carried through an API whose closure has to be `@Sendable`.
+// Sendable: the value is only used on the main queue; it is just carried through a `@Sendable` closure.
 struct LoomMainOnly<Value>: @unchecked Sendable {
     let value: Value
     init(_ value: Value) { self.value = value }
 }
 
 /// The same for a weak reference: taken anywhere, read on the main queue.
+// Sendable: the reference is only read on the main queue.
 struct LoomMainWeak<Value: AnyObject>: @unchecked Sendable {
     weak var value: Value?
     init(_ value: Value?) { self.value = value }

@@ -13,6 +13,7 @@ public final class LoomHostGlyphInk {
 }
 
 // Immutable after it is built; it is shaped on one thread and drawn on another.
+// Sendable: a value of immutable Core Text objects; a mutating method changes its own copy only.
 public struct LoomHostTextLayout: @unchecked Sendable {
     public let lines: [CTLine]
     public let origins: [CGPoint]
@@ -217,7 +218,7 @@ public struct LoomHostTextDecoration {
     }
 }
 
-// Every mutable property is behind `lock`.
+// Sendable: every mutable property is behind `lock`.
 final class HostTextBoxCache: NSObject, @unchecked Sendable {
     private struct WeakBox {
         weak var box: TextBox?
@@ -299,7 +300,7 @@ final class HostTextBoxCache: NSObject, @unchecked Sendable {
     }
 }
 
-// Every mutable property is behind `lock`.
+// Sendable: every mutable property is behind `lock`.
 @safe public final class LoomHostText: @unchecked Sendable {
     public static let shared = LoomHostText()
     private static let generation = loomLocked(UInt64(0))

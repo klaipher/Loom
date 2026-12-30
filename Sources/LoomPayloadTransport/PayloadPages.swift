@@ -138,6 +138,7 @@ public enum LoomPayloadPages {
         }
 
         /// One round of a fetch. Read only on the caller's queue, where the receiver and its window live.
+        // Sendable: read only on the caller's queue, where the receiver and its window live.
         private final class Fetch: @unchecked Sendable {
             let receiver: Receiver
             let window: Window

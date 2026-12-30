@@ -14,6 +14,7 @@ public final class LoomAssetService: NSObject, NSXPCListenerDelegate, LoomAssetS
     private let state = OSAllocatedUnfairLock(uncheckedState: State())
 
     /// An XPC reply block may be called from any thread.
+    // Sendable: an XPC reply block may be called from any thread.
     private struct Reply: @unchecked Sendable {
         let send: (Int32, Data?, NSDictionary?) -> Void
     }

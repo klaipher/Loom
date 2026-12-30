@@ -48,7 +48,7 @@ public final class LoomImagePipeline: LoomImageSource {
         }
     }
 
-    // `lock` guards the worker state; subscribers are used on the main thread only.
+    // Sendable: `lock` guards the worker state; subscribers are used on the main thread only.
     private final class Job: @unchecked Sendable {
         let key: LoomImagePipeline.Key
         var subscribers: [ObjectIdentifier: Subscriber] = [:]

@@ -49,7 +49,7 @@ extension LoomViewPlugin {
 public enum LoomPlugins {
     public typealias Factory = @MainActor (LoomView, Document) -> any LoomViewPlugin?
 
-    // Hosts register at launch on the main thread, where views are made.
+    // Sendable: hosts register at launch on the main thread, where views are made.
     nonisolated(unsafe) public private(set) static var factories: [Factory] = []
 
     public static func register(_ factory: @escaping Factory) {

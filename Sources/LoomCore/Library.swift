@@ -260,6 +260,7 @@ public protocol LoomFrameDriver: AnyObject {
 
 /// Declared and implemented by one thread while it is built, then read from any thread. `standard` is sealed once built: a
 /// change to it after that would race with every reader, so it traps.
+// Sendable: built by one thread, then only read; `standard` is sealed and traps on a later change.
 public final class LoomLibraries: @unchecked Sendable {
     private struct Implementations<Body> {
         var local: [String: Body] = [:]

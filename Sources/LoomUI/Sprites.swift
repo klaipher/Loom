@@ -4,6 +4,7 @@ import LoomCore
 
 final class LoomSpriteView: SKView {
     // Set on the main actor; deinit, which has no actor, removes the observer.
+    // Sendable: set on the main actor; otherwise read by deinit only, when nothing else holds the object.
     private nonisolated(unsafe) var observer: any NSObjectProtocol?
     private var signature: Value = .null
 

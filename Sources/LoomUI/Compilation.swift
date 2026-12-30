@@ -19,6 +19,7 @@ public enum LoomCompilation {
     }
 
     // The three compiler entry points are installed at launch, before any source is compiled, and only read after that.
+    // Sendable: installed at launch before any source is compiled, and only read after that.
     nonisolated(unsafe) public static var compile: (String, String?, LoomLibraries?, LoomTrust) throws -> (document: Document, sourceMap: [Int32: Range<Int>]) = { _, _, _, _ in
         throw Failure(message: "no Loom compiler is installed in this process", transient: true)
     }

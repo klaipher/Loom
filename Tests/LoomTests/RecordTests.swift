@@ -3,6 +3,7 @@ import XCTest
 @testable import LoomCore
 
 /// A field site is read from every renderer thread; `ManagedBuffer` rules out a `Sendable` conformance of its own.
+// Sendable: a field site is made to be read from every renderer thread.
 private struct SharedSite: @unchecked Sendable {
     let value: LoomFieldSite
 }

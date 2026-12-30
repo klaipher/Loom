@@ -12,6 +12,7 @@ public final class LoomCMSVerifier: NSObject, NSXPCListenerDelegate, LoomCMSVeri
     }
 
     /// The reply block (callable from any thread) and the timeout, carried to the worker queue.
+    // Sendable: an XPC reply block may be called from any thread, and DispatchWorkItem is thread-safe.
     private struct Pending: @unchecked Sendable {
         let reply: (Data?) -> Void
         let timeout: DispatchWorkItem

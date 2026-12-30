@@ -47,7 +47,7 @@ public final class LoomOverrideCompileCache {
     }
 }
 
-// Mutable state is behind `lock` or confined to `queue`.
+// Sendable: mutable state is behind `lock` or confined to `queue`.
 public final class LoomOverrideWatcher: @unchecked Sendable {
     public final class Subscription {
         fileprivate weak var watcher: LoomOverrideWatcher?

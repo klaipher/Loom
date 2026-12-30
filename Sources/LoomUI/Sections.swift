@@ -15,6 +15,7 @@ public final class LoomSectionView: NSView {
     private var generation = 0
     private var paging = LoomPaging()
     // Set on the main actor; deinit, which has no actor, takes the monitor away.
+    // Sendable: set on the main actor; otherwise read by deinit only, when nothing else holds the object.
     private nonisolated(unsafe) var monitor: Any?
 
     public init(frame: NSRect, pages: [NSView], selected: Int = 0) {

@@ -780,6 +780,7 @@ final class RadialPartLayer: CALayer {
 
 final class RadialTicker {
     // Only its address is used, as the key of an associated object.
+    // Sendable: never read or written; only its address is used, as an associated-object key.
     nonisolated(unsafe) private static var key = 0
     private let layers = NSHashTable<RadialProgressLayer>.weakObjects()
     private var cancel: (() -> Void)?

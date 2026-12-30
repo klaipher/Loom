@@ -8,6 +8,7 @@ import Metal
 
 /// A grid handed to a background job. `TerrainGrid` is not `Sendable` because `samples` is a mutable object; here it
 /// is either nil or the one `useHeights` just made for this job, so nothing else can write it.
+// Sendable: the grid is nil or was made for this job alone, so nothing else writes its samples.
 private struct TerrainGridSnapshot: @unchecked Sendable {
     let grid: TerrainGrid
 }

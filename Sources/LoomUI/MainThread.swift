@@ -3,18 +3,21 @@ import os
 
 /// Layers and the renderer only run on the main thread, but CALayer has no actor to say so. This is where such
 /// code hands work to the main queue (or hands a value it owns to another queue).
+// Sendable: the sender hands the value over and leaves it to the receiving queue.
 struct LoomHandover<Value>: @unchecked Sendable {
     let value: Value
     init(_ value: Value) { self.value = value }
 }
 
 /// A weak reference carried through another queue and used again only on the main one.
+// Sendable: the reference is only read on the main queue.
 struct LoomWeakHandover<Value: AnyObject>: @unchecked Sendable {
     weak var value: Value?
     init(_ value: Value) { self.value = value }
 }
 
 /// Shared state of the layers and the renderer: main thread only, and debug builds check that at every use.
+// Sendable: main thread only; debug builds check it at every use.
 final class LoomMainState<Value>: @unchecked Sendable {
     private var stored: Value
     init(_ value: Value) { stored = value }
