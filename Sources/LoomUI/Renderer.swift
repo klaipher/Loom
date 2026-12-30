@@ -322,7 +322,7 @@ final class Renderer {
     var hostedStartClock: () -> CFTimeInterval = CACurrentMediaTime
     var viewportImages: [ObjectIdentifier: ViewportImage] = [:]
     var nativePlayback: [ObjectIdentifier: NativePlayback] = [:]
-    var hasPlayableMedia: Bool { inlineMediaLayers.count > 0 || playingHosts.count > 0 || viewportPlaybackHosts.count > 0 || nativePlayback.count > 0 }
+    var hasPlayableMedia: Bool { inlineMediaLayers.count > 0 || playingHosts.count > 0 || viewportPlaybackHosts.count > 0 || !nativePlayback.isEmpty }
     var onInlineMedia: (() -> Void)?
     var onPagerSettled: ((Element) -> Void)?
     private var pagerOwner: Element?
