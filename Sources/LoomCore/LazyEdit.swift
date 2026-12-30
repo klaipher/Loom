@@ -18,12 +18,7 @@ struct LazyEdit: Equatable {
 
     @inline(__always)
     static func identical(_ a: Value, _ b: Value) -> Bool {
-        withUnsafeBytes(of: a) { pa in
-            withUnsafeBytes(of: b) { pb in
-                guard let first = pa.baseAddress, let second = pb.baseAddress else { return false }
-                return unsafe memcmp(first, second, MemoryLayout<Value>.size) == 0
-            }
-        }
+        withUnsafeBytes(of: a) { pa in withUnsafeBytes(of: b) { pb in guard let first = pa.baseAddress, let second = pb.baseAddress else { return false }; return unsafe memcmp(first, second, MemoryLayout<Value>.size) == 0 } }
     }
 
     @inline(__always)

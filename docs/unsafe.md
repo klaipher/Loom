@@ -32,9 +32,9 @@ Lines of Swift in `Sources/` that use an unsafe API or touch a raw base address,
 | Module | Lines | What they are |
 |---|---:|---|
 | `Loom3DPhysics` | 74 | Solver, collision and broad-phase loops over engine buffers ([below](#physics-2d-game-and-3d)) |
-| `LoomUI` | 76 | System API interop and pixel loops over bitmaps the engine allocates ([below](#loomui)) |
+| `LoomUI` | 75 | System API interop and pixel loops over bitmaps the engine allocates ([below](#loomui)) |
 | `Loom2D` | 60 | Solver, collision and particle loops over engine buffers |
-| `LoomCore` | 39 | The field-access cache word, identity tests, layout scratch and `vDSP`, SHA-256 ([below](#document-execution)) |
+| `LoomCore` | 38 | The field-access cache word, identity tests, layout scratch and `vDSP`, SHA-256 ([below](#document-execution)) |
 | `LoomGame` | 23 | Tile collider loops and the A* path heap |
 | `Loom3D` | 24 | Metal buffer uploads and writes, frustum planes, the node walk, the glTF writer |
 | `LoomTools` | 12 | The live-reload file-event callback context and the developer inspector's Unix socket |
@@ -43,7 +43,7 @@ Lines of Swift in `Sources/` that use an unsafe API or touch a raw base address,
 | `LoomCMSVerifierServer` | 2 | Passing signature bytes to the Security framework |
 | `LoomBenchSupport`, benches | 5 + 8 | Test and benchmark harnesses |
 
-No unsafe API is used in `LoomAudio`, `LoomCompiler`, `LoomGLTF`, `LoomModelPayload`, `LoomAudioPayload`, `LoomAssetClient`, `LoomAssetWire`, `LoomPayloadTransport`, `LoomServiceSandbox`, `LoomNavigation`, `LoomDeformables`, `LoomCommandLine` or `loomc`.
+No unsafe API is used in `LoomAudio`, `LoomCompiler`, `LoomGLTF`, `LoomModelPayload`, `LoomAudioPayload`, `LoomAssetClient`, `LoomAssetWire`, `LoomPayloadTransport`, `LoomServiceSandbox`, `LoomNavigation`, `LoomDeformables`, `LoomCommandLine`, `LoomSupport` or `loomc`.
 
 ## Document execution
 
