@@ -338,7 +338,7 @@ struct Codegen {
         let global = Scope(parent: nil)
         for (i, s) in file.state.enumerated() {
             guard slots[s.0] == nil else { throw error("duplicate state \(s.0)", s.2) }
-            slots[s.0] = Int32(clamping: i)
+            slots[s.0] = Self.operand(i)
         }
         try validateDeclarations()
         try compileFunctions()
@@ -393,8 +393,8 @@ struct Codegen {
         for h in file.handlers {
             guard h.params.count <= 16 else { throw error("handler \(h.name) takes at most 16 parameters", h.loc) }
             let scope = Scope(parent: nil)
-            for (i, p) in h.params.enumerated() { scope.locals[p] = Int32(clamping: i) }
-            scope.localCount = Int32(clamping: h.params.count)
+            for (i, p) in h.params.enumerated() { scope.locals[p] = Self.operand(i) }
+            scope.localCount = Self.operand(h.params.count)
             handlers.append(Handler(name: h.name, parameters: h.params.count, action: try action(h.body, scope, exclusive: h.exclusive)))
         }
         if !dynamicRepeatWarnings.isEmpty { warnAboutEagerRepeats(root, written: Codegen.writtenSlots(actions)) }
@@ -567,6 +567,12 @@ struct Codegen {
     }
 
     static let maxLocals = Int32(clamping: LoomRuntimeLimits.actionLocals)
+
+    /// Not inlined and not generic: a debug build gives every conversion written in `emit` its own stack slot, and the
+    /// recursion through `emit` runs on threads with 512 KB of stack.
+    @inline(never) private static func operand(_ value: Int) -> Int32 { Int32(clamping: value) }
+    @inline(never) private static func operand16(_ value: Int) -> UInt16 { UInt16(clamping: value) }
+    @inline(never) private static func operand8(_ value: Int) -> UInt8 { UInt8(clamping: value) }
 
     mutating func views(_ list: [ViewAST], _ scope: Scope) throws -> [Int32] {
         var out: [Int32] = []
@@ -2131,7 +2137,7 @@ struct Codegen {
             repeat {
                 let chunk = items[start..<min(items.count, start + Self.literalChunk)]
                 for i in chunk { try emit(i, scope, &code) }
-                code.append(.makeList(UInt16(clamping: chunk.count)))
+                code.append(.makeList(Self.operand16(chunk.count)))
                 if start > 0 { code.append(.binary(.add)) }
                 start += Self.literalChunk
             } while start < items.count
@@ -2159,9 +2165,9 @@ struct Codegen {
             try emit(a, scope, &code)
             let j = code.count
             code.append(.jump(0))
-            code[jf] = .jumpIfFalse(Int32(clamping: code.count))
+            code[jf] = .jumpIfFalse(Self.operand(code.count))
             try emit(b, scope, &code)
-            code[j] = .jump(Int32(clamping: code.count))
+            code[j] = .jump(Self.operand(code.count))
         case let .field(base, name, loc):
             if modules != nil, case let .ident(prefix, _) = base, scope.lookupLocal(prefix) == nil, scope.lookupParam(prefix) == nil,
                (scope.module != 0 || slots[prefix] == nil), try emitModuleConstant(prefix + "." + name, scope: scope, code: &code) { break }
@@ -2214,7 +2220,7 @@ struct Codegen {
                     ref = existing
                 } else {
                     exprs.append(helper)
-                    ref = Int32(clamping: exprs.count - 1)
+                    ref = Self.operand(exprs.count - 1)
                     exprIndex[helper] = ref
                 }
                 try emit(args[0], scope, &code)
@@ -2254,7 +2260,7 @@ struct Codegen {
             }
             if try emitInlined(resolvedName, args, scope, &code) { return }
             for a in args { try emit(a, scope, &code) }
-            code.append(.apply(f.index, UInt8(clamping: f.arity)))
+            code.append(.apply(f.index, Self.operand8(f.arity)))
             return
         }
         if name.contains(".") {
