@@ -483,10 +483,13 @@ public enum LoomImageTransform {
         }
         ctx.fillEllipse(in: rect)
         let rowBytes = ctx.bytesPerRow
-        let pixels = unsafe UnsafeRawBufferPointer(start: data, count: rowBytes * side)
         var alpha = [UInt8](repeating: 0, count: side * side)
-        for row in 0 ..< side {
-            for col in 0 ..< side { alpha[row * side + col] = unsafe pixels[row * rowBytes + col * 4 + 3] }
+        // The context owns `data`: nothing below mentions it, so it is kept here until the last read.
+        withExtendedLifetime(ctx) {
+            let pixels = unsafe Span<UInt8>(_unsafeStart: data.assumingMemoryBound(to: UInt8.self), count: rowBytes * side)
+            for row in 0 ..< side {
+                for col in 0 ..< side { alpha[row * side + col] = pixels[row * rowBytes + col * 4 + 3] }
+            }
         }
         let m = (alpha, side)
         masks.update { cache in
