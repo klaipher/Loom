@@ -91,6 +91,8 @@ struct P2Softness {
     }
 }
 
+/// The engine's growable array. Its subscripts are bounds checked against `count`; `base` is for the solver kernels and the
+/// worker threads, whose indices the engine itself produced. The owner (`P2World`) frees it once, in its `deinit`.
 @safe struct P2Buffer<T> {
     private(set) var base: UnsafeMutablePointer<T>
     private(set) var count: Int = 0
@@ -103,14 +105,35 @@ struct P2Softness {
 
     @unsafe func free() { unsafe base.deallocate() }
 
-    /// Unchecked: every index is one the engine made itself. The public entry points of `P2World` reject foreign ids
-    /// before they reach a buffer (`isValid`, `inRange`, `isLiveShape`, `isJointAlive`).
     subscript(i: Int) -> T {
+        @inline(__always) unsafeAddress {
+            precondition(UInt(bitPattern: i) < UInt(bitPattern: count))
+            return unsafe UnsafePointer(base + i)
+        }
+        @inline(__always) nonmutating unsafeMutableAddress {
+            precondition(UInt(bitPattern: i) < UInt(bitPattern: count))
+            return unsafe base + i
+        }
+    }
+
+    subscript(i: Int32) -> T {
+        @inline(__always) unsafeAddress {
+            precondition(UInt(bitPattern: Int(i)) < UInt(bitPattern: count))
+            return unsafe UnsafePointer(base + Int(i))
+        }
+        @inline(__always) nonmutating unsafeMutableAddress {
+            precondition(UInt(bitPattern: Int(i)) < UInt(bitPattern: count))
+            return unsafe base + Int(i)
+        }
+    }
+
+    /// No bounds check: only for an index that the same step has already read through the checked subscript.
+    @unsafe subscript(unchecked i: Int) -> T {
         @inline(__always) unsafeAddress { unsafe UnsafePointer(base + i) }
         @inline(__always) nonmutating unsafeMutableAddress { unsafe base + i }
     }
 
-    subscript(i: Int32) -> T {
+    @unsafe subscript(unchecked i: Int32) -> T {
         @inline(__always) unsafeAddress { unsafe UnsafePointer(base + Int(i)) }
         @inline(__always) nonmutating unsafeMutableAddress { unsafe base + Int(i) }
     }

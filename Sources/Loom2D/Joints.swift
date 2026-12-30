@@ -269,7 +269,7 @@ extension P2World {
         let st = unsafe states.base
         for k in 0..<activeJoints.count {
             let i = Int(activeJoints[k])
-            let j = joints[i]
+            let j = unsafe joints[unchecked: i]
             let a = Int(j.bodyA), b = Int(j.bodyB)
             let rA = unsafe rotate(st[a].dq, j.anchorA), rB = unsafe rotate(st[b].dq, j.anchorB)
             var P = j.linearImpulse
@@ -311,11 +311,12 @@ extension P2World {
         }
     }
 
+    // `prepareJoints` read every joint in `activeJoints` through the checked subscript in this step.
     func solveJoints(useBias: Bool) {
         guard activeJoints.count > 0 else { return }
         for k in 0..<activeJoints.count {
             let i = Int(activeJoints[k])
-            switch joints[i].type {
+            switch unsafe joints[unchecked: i].type {
             case .revolute: solveRevolute(i, useBias)
             case .distance: solveDistance(i, useBias)
             case .weld: solveWeld(i, useBias)
@@ -352,7 +353,7 @@ extension P2World {
 
     private func solveRevolute(_ i: Int, _ useBias: Bool) {
         let st = unsafe states.base
-        var j = joints[i]
+        var j = unsafe joints[unchecked: i]
         let a = Int(j.bodyA), b = Int(j.bodyB)
         var vA = unsafe st[a].v, wA = unsafe st[a].w, vB = unsafe st[b].v, wB = unsafe st[b].w
         let fixedRotation = j.iA + j.iB == 0
@@ -395,13 +396,13 @@ extension P2World {
         }
         let rA = unsafe rotate(st[a].dq, j.anchorA), rB = unsafe rotate(st[b].dq, j.anchorB)
         unsafe pointConstraint(&j, &vA, &wA, &vB, &wB, rA, rB, st[a].dp, st[b].dp, j.softness, useBias)
-        joints[i] = j
+        unsafe joints[unchecked: i] = j
         unsafe st[a].v = vA; unsafe st[a].w = wA; unsafe st[b].v = vB; unsafe st[b].w = wB
     }
 
     private func solveWeld(_ i: Int, _ useBias: Bool) {
         let st = unsafe states.base
-        var j = joints[i]
+        var j = unsafe joints[unchecked: i]
         let a = Int(j.bodyA), b = Int(j.bodyB)
         var vA = unsafe st[a].v, wA = unsafe st[a].w, vB = unsafe st[b].v, wB = unsafe st[b].w
         do {
@@ -420,13 +421,13 @@ extension P2World {
         }
         let rA = unsafe rotate(st[a].dq, j.anchorA), rB = unsafe rotate(st[b].dq, j.anchorB)
         unsafe pointConstraint(&j, &vA, &wA, &vB, &wB, rA, rB, st[a].dp, st[b].dp, j.springSoftness, useBias || j.linearHertz > 0)
-        joints[i] = j
+        unsafe joints[unchecked: i] = j
         unsafe st[a].v = vA; unsafe st[a].w = wA; unsafe st[b].v = vB; unsafe st[b].w = wB
     }
 
     private func solveDistance(_ i: Int, _ useBias: Bool) {
         let st = unsafe states.base
-        var j = joints[i]
+        var j = unsafe joints[unchecked: i]
         let a = Int(j.bodyA), b = Int(j.bodyB)
         var vA = unsafe st[a].v, wA = unsafe st[a].w, vB = unsafe st[b].v, wB = unsafe st[b].w
         let rA = unsafe rotate(st[a].dq, j.anchorA), rB = unsafe rotate(st[b].dq, j.anchorB)
@@ -483,13 +484,13 @@ extension P2World {
             j.linearImpulse.x += impulse
             apply(impulse)
         }
-        joints[i] = j
+        unsafe joints[unchecked: i] = j
         unsafe st[a].v = vA; unsafe st[a].w = wA; unsafe st[b].v = vB; unsafe st[b].w = wB
     }
 
     private func solveMouse(_ i: Int) {
         let st = unsafe states.base
-        var j = joints[i]
+        var j = unsafe joints[unchecked: i]
         let b = Int(j.bodyB)
         var vB = unsafe st[b].v, wB = unsafe st[b].w
         let maxImpulse = j.maxForce * j.h
@@ -519,13 +520,13 @@ extension P2World {
         impulse = j.linearImpulse - old
         vB += mB * impulse
         wB += iB * cross(rB, impulse)
-        joints[i] = j
+        unsafe joints[unchecked: i] = j
         unsafe st[b].v = vB; unsafe st[b].w = wB
     }
 
     private func solveMotor(_ i: Int) {
         let st = unsafe states.base
-        var j = joints[i]
+        var j = unsafe joints[unchecked: i]
         let a = Int(j.bodyA), b = Int(j.bodyB)
         var vA = unsafe st[a].v, wA = unsafe st[a].w, vB = unsafe st[b].v, wB = unsafe st[b].w
         do {
@@ -562,13 +563,13 @@ extension P2World {
             vB += mB * impulse
             wB += iB * cross(rB, impulse)
         }
-        joints[i] = j
+        unsafe joints[unchecked: i] = j
         unsafe st[a].v = vA; unsafe st[a].w = wA; unsafe st[b].v = vB; unsafe st[b].w = wB
     }
 
     private func solveAxis(_ i: Int, _ useBias: Bool) {
         let st = unsafe states.base
-        var j = joints[i]
+        var j = unsafe joints[unchecked: i]
         let a = Int(j.bodyA), b = Int(j.bodyB)
         var vA = unsafe st[a].v, wA = unsafe st[a].w, vB = unsafe st[b].v, wB = unsafe st[b].w
         let mA = j.mA, mB = j.mB, iA = j.iA, iB = j.iB
@@ -683,7 +684,7 @@ extension P2World {
             vB += mB * P
             wB += iB * impulse * s2
         }
-        joints[i] = j
+        unsafe joints[unchecked: i] = j
         unsafe st[a].v = vA; unsafe st[a].w = wA; unsafe st[b].v = vB; unsafe st[b].w = wB
     }
 }

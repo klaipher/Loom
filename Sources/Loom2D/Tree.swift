@@ -88,15 +88,16 @@ struct P2Tree {
         root = build(0, units.count, -1)
     }
 
+    // `rebuild` read every node in `units` through the checked subscript.
     private mutating func build(_ lo: Int, _ hi: Int, _ parent: Int32) -> Int32 {
         let u = unsafe units.base
         if hi - lo == 1 {
             unsafe nodes[u[lo]].parent = parent
             return unsafe u[lo]
         }
-        var cMin = unsafe nodes[u[lo]].box.lower + nodes[u[lo]].box.upper, cMax = cMin
+        var cMin = unsafe nodes[unchecked: u[lo]].box.lower + nodes[unchecked: u[lo]].box.upper, cMax = cMin
         for k in (lo + 1)..<hi {
-            let c = unsafe nodes[u[k]].box.lower + nodes[u[k]].box.upper
+            let c = unsafe nodes[unchecked: u[k]].box.lower + nodes[unchecked: u[k]].box.upper
             cMin = vmin(cMin, c)
             cMax = vmax(cMax, c)
         }
@@ -104,7 +105,7 @@ struct P2Tree {
         let split = (cMin[axis] + cMax[axis]) * 0.5
         var i = lo, j = hi - 1
         while i <= j {
-            let b = unsafe nodes[u[i]].box
+            let b = unsafe nodes[unchecked: u[i]].box
             if (b.lower + b.upper)[axis] < split {
                 i += 1
             } else {

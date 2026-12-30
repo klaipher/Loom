@@ -662,7 +662,7 @@ public final class P2World {
 
     // MARK: events
 
-    public var contactBeginEvents: [P2ContactEvent] { unsafe Array(UnsafeBufferPointer(start: beginEvents.base, count: beginEvents.count)) }
+    public var contactBeginEvents: [P2ContactEvent] { beginEvents.elements }
     public func contactImpulse(_ event: P2ContactEvent) -> Float {
         guard isLiveShape(event.shapeA), isLiveShape(event.shapeB) else { return 0 }
         let index = pairs.find(pairKey(event.shapeA, event.shapeB))
@@ -701,9 +701,9 @@ public final class P2World {
         return result.sorted()
     }
 
-    public var contactEndEvents: [P2ContactEvent] { unsafe Array(UnsafeBufferPointer(start: endEvents.base, count: endEvents.count)) }
-    public var sensorBeginEventsList: [P2ContactEvent] { unsafe Array(UnsafeBufferPointer(start: sensorBeginEvents.base, count: sensorBeginEvents.count)) }
-    public var sensorEndEventsList: [P2ContactEvent] { unsafe Array(UnsafeBufferPointer(start: sensorEndEvents.base, count: sensorEndEvents.count)) }
+    public var contactEndEvents: [P2ContactEvent] { endEvents.elements }
+    public var sensorBeginEventsList: [P2ContactEvent] { sensorBeginEvents.elements }
+    public var sensorEndEventsList: [P2ContactEvent] { sensorEndEvents.elements }
 
     // MARK: step
 
@@ -1156,11 +1156,11 @@ public final class P2World {
 
     @inline(__always) func updateBodyAABBs(_ body: Int32, dt: Float = 0) {
         let xf = sims[body].transform
-        let d = 2 * dt * states[body].v
-        var s = sims[body].firstShape
+        let d = unsafe 2 * dt * states[unchecked: body].v
+        var s = unsafe sims[unchecked: body].firstShape
         while s != -1 {
-            let box = shapeAABB(s, xf)
-            if !shapes[s].fat.contains(box) {
+            let box = shapeAABB(s, xf) // reads the shape through the checked subscript
+            if unsafe !shapes[unchecked: s].fat.contains(box) {
                 var fat = box.inflated(p2AABBMargin)
                 fat.lower += vmin(d, .zero)
                 fat.upper += vmax(d, .zero)
@@ -1168,7 +1168,7 @@ public final class P2World {
                 dynamicTree.enlarge(shapes[s].proxy, fat)
                 markMoved(s)
             }
-            s = shapes[s].next
+            s = unsafe shapes[unchecked: s].next
         }
     }
 
