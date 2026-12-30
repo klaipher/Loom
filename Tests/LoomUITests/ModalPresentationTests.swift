@@ -69,31 +69,31 @@ final class ModalPresentationTests: XCTestCase {
         return view
     }
 
-    func image() -> CGImage {
-        let ctx = unsafe CGContext(data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)!
-        return ctx.makeImage()!
+    func image() throws -> CGImage {
+        let ctx = try unsafe XCTUnwrap(CGContext(data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 0, space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue))
+        return try XCTUnwrap(ctx.makeImage())
     }
 
     let style = LoomModalView.Style(background: CGColor(gray: 1, alpha: 1), border: CGColor(gray: 0.5, alpha: 0.1))
 
-    func testLaterModalsOpenBelowAnOverlayModal() {
+    func testLaterModalsOpenBelowAnOverlayModal() throws {
         prepareModalPresentation()
         let w = window()
-        let parent = w.contentView!
+        let parent = try XCTUnwrap(w.contentView)
         let overlay = LoomModalView.present(content(), size: NSSize(width: 200, height: 100), in: parent, style: style, animated: false, options: .overlay)
         let later = LoomModalView.present(content(), size: NSSize(width: 200, height: 100), in: parent, style: style, animated: false)
-        XCTAssertLessThan(parent.subviews.firstIndex(of: later)!, parent.subviews.firstIndex(of: overlay)!)
+        XCTAssertLessThan(try XCTUnwrap(parent.subviews.firstIndex(of: later)), try XCTUnwrap(parent.subviews.firstIndex(of: overlay)))
         let overlayAgain = LoomModalView.present(content(), size: NSSize(width: 200, height: 100), in: parent, style: style, animated: false, options: .overlay)
         XCTAssertEqual(parent.subviews.last, overlayAgain)
         [later, overlay, overlayAgain].forEach { $0.close(.noneDelayed(0)) }
         w.close()
     }
 
-    func testLoomNoticeContentAndBackgroundStayBelowExistingExternalOverlay() {
+    func testLoomNoticeContentAndBackgroundStayBelowExistingExternalOverlay() throws {
         prepareModalPresentation()
         let w = window()
         defer { w.close() }
-        let parent = w.contentView!
+        let parent = try XCTUnwrap(w.contentView)
         let externalOverlay = content()
         parent.addSubview(externalOverlay)
         LoomModalView.isExternalOverlayRoot = { $0 === externalOverlay }
@@ -103,29 +103,29 @@ final class ModalPresentationTests: XCTestCase {
         XCTAssertEqual(parent.subviews, [modal.content, modal, externalOverlay])
     }
 
-    func testModalsOpenBelowFloatingViews() {
+    func testModalsOpenBelowFloatingViews() throws {
         prepareModalPresentation()
         let w = window()
-        let parent = w.contentView!
+        let parent = try XCTUnwrap(w.contentView)
         let floating = Floating(frame: NSRect(x: 0, y: 0, width: 40, height: 40))
         parent.addSubview(floating)
         let modal = LoomModalView.present(content(), size: NSSize(width: 200, height: 100), in: parent, style: style, animated: false)
         XCTAssertEqual(parent.subviews.last, floating)
-        XCTAssertEqual(parent.subviews.firstIndex(of: modal), parent.subviews.firstIndex(of: floating)! - 1)
+        XCTAssertEqual(parent.subviews.firstIndex(of: modal), try XCTUnwrap(parent.subviews.firstIndex(of: floating)) - 1)
         let overlay = LoomModalView.present(content(), size: NSSize(width: 200, height: 100), in: parent, style: style, animated: false, options: .overlay)
         XCTAssertEqual(parent.subviews.last, overlay)
         [modal, overlay].forEach { $0.close(.noneDelayed(0)) }
         w.close()
     }
 
-    func testContentBelowBackgroundSitsUnderTheDimCentredAndFadesIn() {
+    func testContentBelowBackgroundSitsUnderTheDimCentredAndFadesIn() throws {
         prepareModalPresentation()
         let w = window()
-        let parent = w.contentView!
+        let parent = try XCTUnwrap(w.contentView)
         let page = content()
         let modal = LoomModalView.present(page, size: page.frame.size, in: parent, style: style, options: .contentBelowBackground)
         unsafe XCTAssertTrue(page.superview === parent)
-        XCTAssertEqual(parent.subviews.firstIndex(of: page)! + 1, parent.subviews.firstIndex(of: modal))
+        XCTAssertEqual(try XCTUnwrap(parent.subviews.firstIndex(of: page)) + 1, parent.subviews.firstIndex(of: modal))
         XCTAssertEqual(page.frame, NSRect(x: 150, y: 150, width: 200, height: 100))
         XCTAssertNil(modal.container.border)
         XCTAssertTrue(modal.container.clip.subviews.isEmpty)
@@ -143,23 +143,23 @@ final class ModalPresentationTests: XCTestCase {
         w.close()
     }
 
-    func testContentBelowBackgroundNeverMorphs() {
+    func testContentBelowBackgroundNeverMorphs() throws {
         prepareModalPresentation()
         let w = window()
         let source = content(NSSize(width: 60, height: 30))
-        w.contentView!.addSubview(source)
-        LoomModalMorphContext.register(image: image(), screenRect: CGRect(x: 120, y: 120, width: 60, height: 30))
-        let modal = LoomModalView.present(content(), size: NSSize(width: 200, height: 100), in: w.contentView!, style: style, morphFrom: { [weak source] in source }, options: .contentBelowBackground)
+        try XCTUnwrap(w.contentView).addSubview(source)
+        LoomModalMorphContext.register(image: try image(), screenRect: CGRect(x: 120, y: 120, width: 60, height: 30))
+        let modal = LoomModalView.present(content(), size: NSSize(width: 200, height: 100), in: try XCTUnwrap(w.contentView), style: style, morphFrom: { [weak source] in source }, options: .contentBelowBackground)
         XCTAssertEqual(source.layer?.opacity ?? 0, 1)
         XCTAssertTrue(LoomModalMorphContext.hasSnapshot)
         modal.close(.noneDelayed(0))
         w.close()
     }
 
-    func testRedirectMouseAfterClosingPassesHitsThroughTheDimAndContainer() {
+    func testRedirectMouseAfterClosingPassesHitsThroughTheDimAndContainer() throws {
         prepareModalPresentation()
         let w = window()
-        let parent = w.contentView!
+        let parent = try XCTUnwrap(w.contentView)
         let page = content()
         let modal = LoomModalView.present(page, size: page.frame.size, in: parent, style: style, animated: false, options: [.contentBelowBackground, .redirectMouseAfterClosing])
         XCTAssertNil(modal.hitTest(NSPoint(x: 10, y: 10)))
@@ -203,14 +203,14 @@ final class ModalPresentationTests: XCTestCase {
         XCTAssertEqual(progressEscapes, 1)
     }
 
-    func testRedirectMouseAfterClosingClosesOnAnyClickOrKey() {
+    func testRedirectMouseAfterClosingClosesOnAnyClickOrKey() throws {
         prepareModalPresentation()
         let w = window()
         w.orderFront(nil)
-        let modal = LoomModalView.present(content(), size: NSSize(width: 200, height: 100), in: w.contentView!, style: style, animated: false, options: [.contentBelowBackground, .redirectMouseAfterClosing])
+        let modal = LoomModalView.present(content(), size: NSSize(width: 200, height: 100), in: try XCTUnwrap(w.contentView), style: style, animated: false, options: [.contentBelowBackground, .redirectMouseAfterClosing])
         var closed = false
         modal.onDisappear = { closed = true }
-        let key = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: w.windowNumber, context: nil, characters: "a", charactersIgnoringModifiers: "a", isARepeat: false, keyCode: 0)!
+        let key = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: w.windowNumber, context: nil, characters: "a", charactersIgnoringModifiers: "a", isARepeat: false, keyCode: 0))
         NSApp.postEvent(key, atStart: true)
         let deadline = Date().addingTimeInterval(5)
         while !modal.isClosing, Date() < deadline {
@@ -222,27 +222,27 @@ final class ModalPresentationTests: XCTestCase {
         w.close()
     }
 
-    func testMenuSnapshotMorphsTheNextModalOnce() {
+    func testMenuSnapshotMorphsTheNextModalOnce() throws {
         prepareModalPresentation()
         let w = window()
-        LoomModalMorphContext.register(image: image(), screenRect: CGRect(x: 120, y: 120, width: 60, height: 30))
-        let first = LoomModalView.present(content(), size: NSSize(width: 200, height: 100), in: w.contentView!, style: style, animated: false)
+        LoomModalMorphContext.register(image: try image(), screenRect: CGRect(x: 120, y: 120, width: 60, height: 30))
+        let first = LoomModalView.present(content(), size: NSSize(width: 200, height: 100), in: try XCTUnwrap(w.contentView), style: style, animated: false)
         XCTAssertTrue(LoomModalMorphContext.hasSnapshot, "a modal opened without animation leaves the snapshot")
-        let second = LoomModalView.present(content(), size: NSSize(width: 200, height: 100), in: w.contentView!, style: style)
+        let second = LoomModalView.present(content(), size: NSSize(width: 200, height: 100), in: try XCTUnwrap(w.contentView), style: style)
         XCTAssertFalse(LoomModalMorphContext.hasSnapshot)
         XCTAssertNil(LoomModalMorphContext.consumeSnapshot())
         [second, first].forEach { $0.close(.noneDelayed(0)) }
         w.close()
     }
 
-    func testMenuOwnerBecomesTheMorphSourceOnce() {
+    func testMenuOwnerBecomesTheMorphSourceOnce() throws {
         prepareModalPresentation()
         let w = window()
         w.orderFront(nil)
         let owner = content(NSSize(width: 40, height: 40))
-        w.contentView!.addSubview(owner)
+        try XCTUnwrap(w.contentView).addSubview(owner)
         LoomModalMorphContext.registerOwner(owner)
-        let modal = LoomModalView.present(content(), size: NSSize(width: 200, height: 100), in: w.contentView!, style: style)
+        let modal = LoomModalView.present(content(), size: NSSize(width: 200, height: 100), in: try XCTUnwrap(w.contentView), style: style)
         XCTAssertNil(LoomModalMorphContext.consumeOwner())
         XCTAssertEqual(owner.layer?.opacity ?? 1, 0, "the owner is held while the modal morphs out of it")
         modal.close(.noneDelayed(0))
@@ -250,11 +250,11 @@ final class ModalPresentationTests: XCTestCase {
         w.close()
     }
 
-    func testOwnerFilterAndClear() {
+    func testOwnerFilterAndClear() throws {
         prepareModalPresentation()
         let w = window()
         let owner = content(NSSize(width: 40, height: 40))
-        w.contentView!.addSubview(owner)
+        try XCTUnwrap(w.contentView).addSubview(owner)
         LoomModalMorphContext.acceptsOwner = { _ in false }
         LoomModalMorphContext.registerOwner(owner)
         XCTAssertNil(LoomModalMorphContext.consumeOwner())
@@ -278,12 +278,12 @@ final class ModalPresentationTests: XCTestCase {
         XCTAssertNil(LoomModalMorphContext.current)
     }
 
-    func testWindowAndParentRedirects() {
+    func testWindowAndParentRedirects() throws {
         prepareModalPresentation()
         let requested = window()
         let target = window(NSRect(x: 300, y: 300, width: 400, height: 300))
         let parent = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 200))
-        target.contentView!.addSubview(parent)
+        try XCTUnwrap(target.contentView).addSubview(parent)
         LoomModalView.windowRedirect = { [weak target] window in target ?? window }
         LoomModalView.parentViewRedirect = { [weak parent] _ in parent }
         let modal = LoomModalView.present(content(), size: NSSize(width: 100, height: 60), for: requested, style: style, animated: false)
@@ -307,7 +307,7 @@ final class ModalPresentationTests: XCTestCase {
             target.close()
         }
         let parent = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 200))
-        target.contentView!.addSubview(parent)
+        try XCTUnwrap(target.contentView).addSubview(parent)
         LoomModalView.resolveWindowTarget = { requestedWindow in
             XCTAssertTrue(requestedWindow === requested)
             return .init(window: target, parent: parent, inset: 12, overlay: nil)
@@ -336,7 +336,7 @@ final class ModalPresentationTests: XCTestCase {
         XCTAssertFalse(LoomModalView.hasModals(in: w))
     }
 
-    func testChildWindowPresentsInAnOverlayAboveTheMainWindow() {
+    func testChildWindowPresentsInAnOverlayAboveTheMainWindow() throws {
         prepareModalPresentation()
         let main = window(NSRect(x: 100, y: 100, width: 600, height: 450))
         let child = window(NSRect(x: 200, y: 150, width: 300, height: 250))
@@ -346,17 +346,17 @@ final class ModalPresentationTests: XCTestCase {
         LoomModalOverlayPresentation.presentationParent = { [weak main, weak child] window in window === child ? main : nil }
         weak var weakPresentation: LoomModalOverlayPresentation?
         weak var weakOverlayWindow: NSWindow?
-        autoreleasepool {
-            let modal = LoomModalView.present(content(), size: NSSize(width: 200, height: 100), for: child, style: style, animated: false)!
+        try autoreleasepool {
+            let modal = try XCTUnwrap(LoomModalView.present(content(), size: NSSize(width: 200, height: 100), for: child, style: style, animated: false))
             let presentation = modal.overlayPresentation
             XCTAssertNotNil(presentation)
             unsafe XCTAssertTrue(modal.window === presentation?.window)
             XCTAssertTrue(presentation?.window.parent === child)
-            XCTAssertEqual(presentation?.window.frame, main.convertToScreen(main.contentView!.frame))
+            XCTAssertEqual(presentation?.window.frame, main.convertToScreen(try XCTUnwrap(main.contentView).frame))
             XCTAssertTrue(modal.isPresented(in: main))
             XCTAssertTrue(modal.isPresented(in: child))
             XCTAssertTrue(LoomModalView.hasModals(in: main))
-            let second = LoomModalView.present(content(), size: NSSize(width: 100, height: 60), for: child, style: style, animated: false)!
+            let second = try XCTUnwrap(LoomModalView.present(content(), size: NSSize(width: 100, height: 60), for: child, style: style, animated: false))
             XCTAssertTrue(second.overlayPresentation === presentation)
             weakPresentation = presentation
             weakOverlayWindow = presentation?.window

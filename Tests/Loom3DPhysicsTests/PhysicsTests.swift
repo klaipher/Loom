@@ -92,7 +92,7 @@ final class Loom3DPhysicsTests: XCTestCase {
         XCTAssertGreaterThan(w.touchingContactCount, 0)
     }
 
-    func testPreparedHeightRangesMatchRefitsAtSignedScaleAndTileEdges() {
+    func testPreparedHeightRangesMatchRefitsAtSignedScaleAndTileEdges() throws {
         let samples = P3HeightSamples((0..<(34 * 40)).map { Float(($0 * 31) % 113 - 56) / 5 }, columns: 34, rows: 40, step: 0.37)
         let ranges = samples.patchHeightRanges()
         XCTAssertEqual(ranges.count, 4)
@@ -101,9 +101,9 @@ final class Loom3DPhysicsTests: XCTestCase {
         let patches = w.addHeightfield(body, samples: samples, cell: V3(-0.1, -2, 1.5), definition: P3ShapeDef(), initialRanges: ranges)
         for id in patches {
             let index = Int(w.shapes[id].poly)
-            let before = w.heightfields[index]!.bounds
+            let before = try XCTUnwrap(w.heightfields[index]).bounds
             w.refitHeightfield(id)
-            XCTAssertEqual(before, w.heightfields[index]!.bounds)
+            XCTAssertEqual(before, try XCTUnwrap(w.heightfields[index]).bounds)
         }
     }
 
@@ -816,11 +816,11 @@ final class Loom3DPhysicsTests: XCTestCase {
         }
     }
 
-    func testHullBuilderMassMatchesBox() {
+    func testHullBuilderMassMatchesBox() throws {
         let h = V3(0.5, 1, 1.5)
         var pts: [V3] = []
         for x in [-h.x, h.x] { for y in [-h.y, h.y] { for z in [-h.z, h.z] { pts.append(V3(x, y, z)) } } }
-        let hull = P3HullBuilder.hull(pts)!
+        let hull = try XCTUnwrap(P3HullBuilder.hull(pts))
         XCTAssertEqual(hull.verts.count, 8)
         XCTAssertEqual(hull.faces.count, 6)
         XCTAssertEqual(hull.edges.count, 12)

@@ -43,14 +43,14 @@ final class ThemeSwitchCostTests: XCTestCase {
         return view
     }
 
-    private func snapshot(_ view: LoomView) -> [UInt8] {
+    private func snapshot(_ view: LoomView) throws -> [UInt8] {
         view.updateNow()
         CATransaction.flush()
         let size = view.bounds.size
-        let ctx = unsafe CGContext(data: nil, width: Int(size.width) * 2, height: Int(size.height) * 2, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+        let ctx = try unsafe XCTUnwrap(CGContext(data: nil, width: Int(size.width) * 2, height: Int(size.height) * 2, bitsPerComponent: 8, bytesPerRow: 0, space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue))
         ctx.scaleBy(x: 2, y: 2)
-        view.layer!.render(in: ctx)
-        return unsafe Array(UnsafeBufferPointer(start: ctx.data!.assumingMemoryBound(to: UInt8.self), count: ctx.bytesPerRow * ctx.height))
+        try XCTUnwrap(view.layer).render(in: ctx)
+        return unsafe Array(UnsafeBufferPointer(start: try XCTUnwrap(ctx.data).assumingMemoryBound(to: UInt8.self), count: ctx.bytesPerRow * ctx.height))
     }
 
     private func pixelsOver(_ tolerance: Int, _ a: [UInt8], _ b: [UInt8]) -> Int {
@@ -110,9 +110,9 @@ final class ThemeSwitchCostTests: XCTestCase {
         let switched = try makeView(.light)
         switched.theme = .dark
         let fresh = try makeView(.dark)
-        XCTAssertEqual(pixelsOver(2, snapshot(switched), snapshot(fresh)), 0)
+        XCTAssertEqual(pixelsOver(2, try snapshot(switched), try snapshot(fresh)), 0)
         switched.theme = .light
-        XCTAssertEqual(pixelsOver(2, snapshot(switched), snapshot(try makeView(.light))), 0)
+        XCTAssertEqual(pixelsOver(2, try snapshot(switched), try snapshot(try makeView(.light))), 0)
     }
 
     func testRowsCreatedAfterTheSwitchUseTheNewTheme() throws {
@@ -124,7 +124,7 @@ final class ThemeSwitchCostTests: XCTestCase {
             for _ in 0..<10 { view.scroll(scroll, by: 40) }
             view.updateNow()
         }
-        XCTAssertEqual(pixelsOver(2, snapshot(switched), snapshot(fresh)), 0)
+        XCTAssertEqual(pixelsOver(2, try snapshot(switched), try snapshot(fresh)), 0)
     }
 
     func testAFontChangeTakesTheFullPath() throws {
@@ -149,14 +149,14 @@ final class ThemeSwitchCostTests: XCTestCase {
         XCTAssertTrue(box.lines.elementsEqual(lines, by: ===), "the shaped lines are kept")
         XCTAssertNotEqual(box.inkVersion, version)
         let resolved = box.inks.map { LoomTheme.dark.color($0.ref, default: $0.fallback) }
-        let fresh = TextSystem(theme: .dark).layout(key, width: 300, generation: nil)!
-        func draw(_ b: TextBox) -> [UInt8] {
-            let ctx = unsafe CGContext(data: nil, width: 200, height: 40, bitsPerComponent: 8, bytesPerRow: 800, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let fresh = try XCTUnwrap(TextSystem(theme: .dark).layout(key, width: 300, generation: nil))
+        func draw(_ b: TextBox) throws -> [UInt8] {
+            let ctx = try unsafe XCTUnwrap(CGContext(data: nil, width: 200, height: 40, bitsPerComponent: 8, bytesPerRow: 800, space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
             b.draw(in: ctx, color: LoomTheme.dark.color(nil, default: "text"), height: 40)
-            return unsafe Array(UnsafeBufferPointer(start: ctx.data!.assumingMemoryBound(to: UInt8.self), count: 200 * 40 * 4))
+            return unsafe Array(UnsafeBufferPointer(start: try XCTUnwrap(ctx.data).assumingMemoryBound(to: UInt8.self), count: 200 * 40 * 4))
         }
         XCTAssertFalse(resolved.isEmpty)
-        XCTAssertEqual(draw(box), draw(fresh))
+        XCTAssertEqual(try draw(box), try draw(fresh))
     }
 
     func testNativeControlsAreUpdatedNotRecreated() throws {
@@ -296,7 +296,7 @@ final class ThemeSwitchCostTests: XCTestCase {
         parent.isHidden = false
         XCTAssertEqual(view.themeStats.recolored, 1)
         let fresh = try makeView(.dark)
-        XCTAssertEqual(pixelsOver(2, snapshot(view), snapshot(fresh)), 0)
+        XCTAssertEqual(pixelsOver(2, try snapshot(view), try snapshot(fresh)), 0)
     }
 
     func testHiddenPresentationUpdatesDeferOneForcedThemePass() throws {
@@ -327,7 +327,7 @@ final class ThemeSwitchCostTests: XCTestCase {
         parent.isHidden = false
         XCTAssertEqual(view.themeStats.full, full + 1)
         let fresh = try makeView(.dark)
-        XCTAssertEqual(pixelsOver(2, snapshot(view), snapshot(fresh)), 0)
+        XCTAssertEqual(pixelsOver(2, try snapshot(view), try snapshot(fresh)), 0)
     }
 
     func testUnhidingAppliesAPendingPresentationThemeAsAForcedPass() throws {
@@ -380,7 +380,7 @@ final class ThemeSwitchCostTests: XCTestCase {
         XCTAssertEqual(view.textSystem.theme.fontSizes["body"]?.0, 18)
         let shown = try makeView(.light)
         shown.theme = larger
-        XCTAssertEqual(pixelsOver(2, snapshot(view), snapshot(shown)), 0)
+        XCTAssertEqual(pixelsOver(2, try snapshot(view), try snapshot(shown)), 0)
     }
 
     func testUnhidingAnAncestorAppliesOnlyTheLatestTheme() throws {

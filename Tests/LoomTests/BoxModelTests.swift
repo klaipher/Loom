@@ -19,10 +19,10 @@ final class BoxModelTests: XCTestCase {
         return rt.root
     }
 
-    private func find(_ root: Element, _ id: String) -> Element {
+    private func find(_ root: Element, _ id: String) throws -> Element {
         var found: Element? = root.style.id == id ? root : nil
         root.forEachDescendant { if found == nil, $0.style.id == id { found = $0 } }
-        return found!
+        return try XCTUnwrap(found)
     }
 
     func testMarginIsOutsideTheFrame() throws {
@@ -32,8 +32,8 @@ final class BoxModelTests: XCTestCase {
             Rect().frame(width: 50, height: 20).id("b")
         }
         """, CGSize(width: 200, height: CGFloat.infinity))
-        XCTAssertEqual(find(root, "a").frame, CGRect(x: 10, y: 6, width: 50, height: 20))
-        XCTAssertEqual(find(root, "b").frame.minY, 30)
+        XCTAssertEqual(try find(root, "a").frame, CGRect(x: 10, y: 6, width: 50, height: 20))
+        XCTAssertEqual(try find(root, "b").frame.minY, 30)
         XCTAssertEqual(root.frame.height, 50)
     }
 
@@ -44,8 +44,8 @@ final class BoxModelTests: XCTestCase {
             Rect().frame(height: 10).fillWidth().margin(5).id("b")
         }
         """, CGSize(width: 200, height: CGFloat.infinity))
-        XCTAssertEqual(find(root, "a").frame, CGRect(x: 12, y: 3, width: 176, height: 10))
-        XCTAssertEqual(find(root, "b").frame, CGRect(x: 5, y: 21, width: 190, height: 10))
+        XCTAssertEqual(try find(root, "a").frame, CGRect(x: 12, y: 3, width: 176, height: 10))
+        XCTAssertEqual(try find(root, "b").frame, CGRect(x: 5, y: 21, width: 190, height: 10))
     }
 
     func testMarginInHStackAndZStack() throws {
@@ -55,8 +55,8 @@ final class BoxModelTests: XCTestCase {
             ZStack(alignment: .topLeading) { Rect().frame(width: 100, height: 40); Rect().frame(width: 10, height: 10).margin(top: 5, leading: 7).id("z") }
         }
         """, CGSize(width: 200, height: CGFloat.infinity))
-        XCTAssertEqual(find(root, "b").frame.minX - find(root, "a").frame.maxX, 8)
-        let z = find(root, "z")
+        XCTAssertEqual(try find(root, "b").frame.minX - find(root, "a").frame.maxX, 8)
+        let z = try find(root, "z")
         XCTAssertEqual(z.frame.origin, CGPoint(x: 7, y: 5))
     }
 
@@ -67,8 +67,8 @@ final class BoxModelTests: XCTestCase {
             HStack(spacing: 0) { Rect().frame(width: 25%, height: 10).id("b"); Text("abc").id("t") }.fillWidth()
         }
         """, CGSize(width: 300, height: CGFloat.infinity))
-        XCTAssertEqual(find(root, "a").frame.width, 150)
-        XCTAssertEqual(find(root, "b").frame.width, 75)
+        XCTAssertEqual(try find(root, "a").frame.width, 150)
+        XCTAssertEqual(try find(root, "b").frame.width, 75)
     }
 
     func testPercentFromAnExpression() throws {
@@ -76,7 +76,7 @@ final class BoxModelTests: XCTestCase {
         state p = 40
         VStack(alignment: .leading) { Rect().frame(width: "\\(p)%", height: 10).id("a") }
         """, CGSize(width: 200, height: CGFloat.infinity))
-        XCTAssertEqual(find(root, "a").frame.width, 80)
+        XCTAssertEqual(try find(root, "a").frame.width, 80)
     }
 
     func testPercentIsNotModulo() throws {
@@ -98,9 +98,9 @@ final class BoxModelTests: XCTestCase {
              this block comment. */ 5)).id("remainder")
         }.frame(width: 200, height: 80)
         """, CGSize(width: 200, height: 80))
-        XCTAssertEqual(find(root, "half").frame.width, 100)
-        XCTAssertEqual(find(root, "quarter").frame.width, 50)
-        XCTAssertEqual(find(root, "remainder").style.text, "2")
+        XCTAssertEqual(try find(root, "half").frame.width, 100)
+        XCTAssertEqual(try find(root, "quarter").frame.width, 50)
+        XCTAssertEqual(try find(root, "remainder").style.text, "2")
     }
 
     func testAlignSelfOverridesTheStack() throws {
@@ -112,10 +112,10 @@ final class BoxModelTests: XCTestCase {
             }.id("bubble")
         }
         """, CGSize(width: 300, height: CGFloat.infinity))
-        let bubble = find(root, "bubble")
+        let bubble = try find(root, "bubble")
         XCTAssertEqual(bubble.frame.width, 77)
-        XCTAssertEqual(find(root, "time").frame.maxX, 77)
-        XCTAssertEqual(find(root, "msg").frame.minX, 0)
+        XCTAssertEqual(try find(root, "time").frame.maxX, 77)
+        XCTAssertEqual(try find(root, "msg").frame.minX, 0)
     }
 
     func testFirstBaselineAlignment() throws {
@@ -126,10 +126,10 @@ final class BoxModelTests: XCTestCase {
             Rect().frame(width: 8, height: 8).id("box")
         }.id("row")
         """, CGSize(width: 300, height: 100), measurer: BaselineMeasurer())
-        let big = find(root, "big"), small = find(root, "small"), box = find(root, "box")
+        let big = try find(root, "big"), small = try find(root, "small"), box = try find(root, "box")
         XCTAssertEqual(big.frame.minY + 24, small.frame.minY + 12)
         XCTAssertEqual(box.frame.maxY, big.frame.minY + 24)
-        XCTAssertEqual(find(root, "row").layoutChildren.map { $0.frame.minY }.min(), 0)
+        XCTAssertEqual(try find(root, "row").layoutChildren.map { $0.frame.minY }.min(), 0)
     }
 
     func testBaselineThroughAVStack() throws {
@@ -139,7 +139,7 @@ final class BoxModelTests: XCTestCase {
             Text("b").font(size: 10).id("b")
         }
         """, CGSize(width: 300, height: 100), measurer: BaselineMeasurer())
-        XCTAssertEqual(find(root, "a").frame.minY + 20, find(root, "b").frame.minY + 10)
+        XCTAssertEqual(try find(root, "a").frame.minY + 20, try find(root, "b").frame.minY + 10)
     }
 
     func testLineHeightInheritsLikeFont() throws {

@@ -9,7 +9,7 @@ final class ListStabilityDebugTests: XCTestCase {
     func testDebugStream() throws {
         guard let spec = ProcessInfo.processInfo.environment["LIST_DEBUG"] else { throw XCTSkip("debug only") }
         let parts = spec.split(separator: ":")
-        let kind = String(parts[0]), seed = UInt64(parts[1], radix: 10)!
+        let kind = String(parts[0]), seed = try XCTUnwrap(UInt64(parts[1], radix: 10))
         var rng = FuzzRNG(seed: seed)
         let t = ListStabilityFuzzTests()
         let h: ListStabilityHarness
@@ -19,23 +19,23 @@ final class ListStabilityDebugTests: XCTestCase {
             let target = rng.pick(items.filter { $0.h > 0 })
             h = try ListStabilityHarness(mode: seed % 2 == 0 ? .top : .chat, spacing: [0, 4][Int(seed / 2 % 2)], seed: seed, initial: items, open: (target.id, CGFloat(rng.int(0...520))))
             h.maxFailures = 1
-            h.openStream(&rng, steps: ListStabilityFuzzTests.steps)
+            try h.openStream(&rng, steps: ListStabilityFuzzTests.steps)
         case "top":
             h = try ListStabilityHarness(mode: .top, spacing: [0, 0, 4][Int(seed % 3)], seed: seed, initial: t.initial(&rng, count: rng.int(0...400), sticky: seed % 4 == 0 ? 0.1 : 0))
             h.maxFailures = 1
-            h.run(&rng, steps: ListStabilityFuzzTests.steps)
+            try h.run(&rng, steps: ListStabilityFuzzTests.steps)
         case "elastic":
             h = try ListStabilityHarness(mode: seed % 2 == 0 ? .top : .chat, spacing: 0, seed: seed, initial: t.initial(&rng, count: rng.int(20...300), sticky: 0))
             h.maxFailures = 1
-            h.elasticStream(&rng, steps: ListStabilityFuzzTests.steps)
+            try h.elasticStream(&rng, steps: ListStabilityFuzzTests.steps)
         case "chat":
             h = try ListStabilityHarness(mode: .chat, spacing: [0, 4][Int(seed % 2)], seed: seed, initial: t.initial(&rng, count: rng.int(0...200), sticky: 0))
             h.maxFailures = 1
-            h.run(&rng, steps: ListStabilityFuzzTests.steps)
+            try h.run(&rng, steps: ListStabilityFuzzTests.steps)
         default:
             h = try ListStabilityHarness(mode: .chat, spacing: 0, seed: seed, initial: t.initial(&rng, count: rng.int(3...60), sticky: 0))
             h.maxFailures = 1
-            h.chatStream(&rng, steps: ListStabilityFuzzTests.steps)
+            try h.chatStream(&rng, steps: ListStabilityFuzzTests.steps)
         }
         print("DEBUG failures", h.failures)
         print("DEBUG trace", h.trace.suffix(12))
@@ -55,18 +55,18 @@ final class ListStabilityDebugTests: XCTestCase {
         let (h, keys) = try ListStabilityHarness.traceHarness(trace, spacing: 0)
         h.maxFailures = 1
         unsafe setenv("LIST_DEBUG", "1", 1)
-        func dump(_ l: CALayer, _ depth: Int) {
+        func dump(_ l: CALayer, _ depth: Int) throws {
             for k in l.animationKeys() ?? [] {
-                let a = l.animation(forKey: k)!
+                let a = try XCTUnwrap(l.animation(forKey: k))
                 print(String(repeating: " ", count: depth), "anim", k, (a as? CABasicAnimation)?.keyPath ?? "", "begin", a.beginTime, "dur", a.duration, "from", (a as? CABasicAnimation)?.fromValue ?? "")
             }
-            for s in l.sublayers ?? [] { dump(s, depth + 1) }
+            for s in l.sublayers ?? [] { try dump(s, depth + 1) }
         }
-        print("t", h.t, "offset", h.scroll.scrollOffset.y, "max", h.maxOffset, "content pos", (h.scroll.renderObject as! ScrollLayer).content.position)
-        dump(h.view.content, 0)
-        h.replay(trace: trace, keys: keys)
+        print("t", h.t, "offset", h.scroll.scrollOffset.y, "max", h.maxOffset, "content pos", (try XCTUnwrap(h.scroll.renderObject as? ScrollLayer)).content.position)
+        try dump(h.view.content, 0)
+        try h.replay(trace: trace, keys: keys)
         print(h.failures)
         print(h.trace.suffix(5))
-        dump(h.view.content, 0)
+        try dump(h.view.content, 0)
     }
 }

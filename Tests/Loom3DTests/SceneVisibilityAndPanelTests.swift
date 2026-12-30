@@ -52,22 +52,22 @@ final class SceneVisibilityAndPanelTests: XCTestCase {
         view.updateNow()
         let p = try XCTUnwrap(view.plugin(LoomScenePlugin.self))
         p.render(dt: 0)
-        func click(_ point: CGPoint) {
+        func click(_ point: CGPoint) throws {
             for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-                let event = NSEvent.mouseEvent(with: type, location: view.convert(point, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+                let event = try XCTUnwrap(NSEvent.mouseEvent(with: type, location: view.convert(point, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
                 if type == .leftMouseDown { view.mouseDown(with: event) } else { view.mouseUp(with: event) }
             }
             view.updateNow()
         }
-        click(CGPoint(x: 60, y: 40))
+        try click(CGPoint(x: 60, y: 40))
         XCTAssertEqual(view.runtime.value(of: "presses")?.asInt, 1, "the button over the scene gets the click")
         XCTAssertEqual(view.runtime.value(of: "taps")?.asInt, 0)
-        click(CGPoint(x: 340, y: 265))
+        try click(CGPoint(x: 340, y: 265))
         XCTAssertEqual(view.runtime.value(of: "hudTaps")?.asInt, 1, "an onTap overlay gets the click")
         XCTAssertEqual(view.runtime.value(of: "taps")?.asInt, 0)
-        click(CGPoint(x: 240, y: 35))
+        try click(CGPoint(x: 240, y: 35))
         XCTAssertEqual(view.runtime.value(of: "taps")?.asInt, 1, "a plain label lets the click through to the scene")
-        click(CGPoint(x: 200, y: 160))
+        try click(CGPoint(x: 200, y: 160))
         XCTAssertEqual(view.runtime.value(of: "taps")?.asInt, 2, "an open spot taps the scene")
         XCTAssertEqual(view.runtime.value(of: "presses")?.asInt, 1)
     }
@@ -92,8 +92,8 @@ final class SceneVisibilityAndPanelTests: XCTestCase {
         view.updateNow()
         let p = try XCTUnwrap(view.plugin(LoomScenePlugin.self))
         p.render(dt: 0)
-        func send(_ type: NSEvent.EventType, _ point: CGPoint, flags: NSEvent.ModifierFlags = []) {
-            let event = NSEvent.mouseEvent(with: type, location: view.convert(point, to: nil), modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+        func send(_ type: NSEvent.EventType, _ point: CGPoint, flags: NSEvent.ModifierFlags = []) throws {
+            let event = try XCTUnwrap(NSEvent.mouseEvent(with: type, location: view.convert(point, to: nil), modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
             switch type {
             case .leftMouseDown: view.mouseDown(with: event)
             case .leftMouseDragged: view.mouseDragged(with: event)
@@ -106,31 +106,31 @@ final class SceneVisibilityAndPanelTests: XCTestCase {
         }
         func value(_ name: String) -> Int { view.runtime.value(of: name)?.asInt ?? -1 }
         let a = CGPoint(x: 200, y: 180)
-        send(.leftMouseDown, a)
+        try send(.leftMouseDown, a)
         XCTAssertEqual(value("taps"), 0, "pressing doesn't walk")
-        send(.leftMouseDragged, CGPoint(x: a.x + 2, y: a.y + 1))
-        send(.leftMouseUp, CGPoint(x: a.x + 2, y: a.y + 1))
+        try send(.leftMouseDragged, CGPoint(x: a.x + 2, y: a.y + 1))
+        try send(.leftMouseUp, CGPoint(x: a.x + 2, y: a.y + 1))
         XCTAssertEqual(value("taps"), 1, "a release within the slop taps")
         XCTAssertEqual(value("drags"), 0)
-        send(.leftMouseDown, a)
-        send(.leftMouseDragged, CGPoint(x: a.x + 30, y: a.y))
-        send(.leftMouseDragged, CGPoint(x: a.x + 60, y: a.y + 10))
-        send(.leftMouseUp, CGPoint(x: a.x + 60, y: a.y + 10))
+        try send(.leftMouseDown, a)
+        try send(.leftMouseDragged, CGPoint(x: a.x + 30, y: a.y))
+        try send(.leftMouseDragged, CGPoint(x: a.x + 60, y: a.y + 10))
+        try send(.leftMouseUp, CGPoint(x: a.x + 60, y: a.y + 10))
         XCTAssertEqual(value("taps"), 1, "a drag never taps")
         XCTAssertGreaterThanOrEqual(value("drags"), 2, "the drag reaches .onDrag")
         XCTAssertEqual(value("ends"), 1)
-        send(.leftMouseDown, a)
-        send(.leftMouseDragged, CGPoint(x: a.x + 20, y: a.y))
-        send(.leftMouseDragged, a)
-        send(.leftMouseUp, a)
+        try send(.leftMouseDown, a)
+        try send(.leftMouseDragged, CGPoint(x: a.x + 20, y: a.y))
+        try send(.leftMouseDragged, a)
+        try send(.leftMouseUp, a)
         XCTAssertEqual(value("taps"), 1, "dragging away and back is still a drag")
-        send(.leftMouseDown, a, flags: .control)
-        send(.leftMouseUp, a, flags: .control)
-        send(.rightMouseDown, a)
-        send(.rightMouseUp, a)
+        try send(.leftMouseDown, a, flags: .control)
+        try send(.leftMouseUp, a, flags: .control)
+        try send(.rightMouseDown, a)
+        try send(.rightMouseUp, a)
         XCTAssertEqual(value("taps"), 1, "control and right clicks don't tap")
-        send(.leftMouseDown, a)
-        send(.leftMouseUp, a)
+        try send(.leftMouseDown, a)
+        try send(.leftMouseUp, a)
         XCTAssertEqual(value("taps"), 2)
     }
 
@@ -163,8 +163,8 @@ final class SceneVisibilityAndPanelTests: XCTestCase {
                 view.updateNow()
             }
         }
-        func send(_ type: NSEvent.EventType, _ point: CGPoint) {
-            let event = NSEvent.mouseEvent(with: type, location: view.convert(point, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: type == .mouseMoved ? 0 : 1, pressure: 1)!
+        func send(_ type: NSEvent.EventType, _ point: CGPoint) throws {
+            let event = try XCTUnwrap(NSEvent.mouseEvent(with: type, location: view.convert(point, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: type == .mouseMoved ? 0 : 1, pressure: 1))
             switch type {
             case .mouseMoved: view.mouseMoved(with: event)
             case .leftMouseDown: view.mouseDown(with: event)
@@ -182,13 +182,13 @@ final class SceneVisibilityAndPanelTests: XCTestCase {
         }
         let c = p.viewProj * F4(-2, 0.5, 0, 1)
         let a = CGPoint(x: CGFloat((c.x / c.w + 1) / 2) * 400, y: CGFloat((1 - c.y / c.w) / 2) * 300)
-        send(.mouseMoved, a)
+        try send(.mouseMoved, a)
         XCTAssertEqual(wait(for: "[a]"), "[a]")
-        send(.leftMouseDown, a)
-        for step in 1...8 { send(.leftMouseDragged, CGPoint(x: a.x - CGFloat(step) * 25, y: a.y)) }
+        try send(.leftMouseDown, a)
+        for step in 1...8 { try send(.leftMouseDragged, CGPoint(x: a.x - CGFloat(step) * 25, y: a.y)) }
         XCTAssertNotEqual(view.runtime.value(of: "camX")?.asDouble ?? 0, 0, "the drag pans the camera")
         XCTAssertEqual(seen(), "[a]", "nothing flickers while the scene slides under the cursor")
-        send(.leftMouseUp, CGPoint(x: a.x - 200, y: a.y))
+        try send(.leftMouseUp, CGPoint(x: a.x - 200, y: a.y))
         XCTAssertEqual(wait(for: "[a][b]"), "[a][b]", "the hover catches up once the drag ends")
         view.runtime.set("paused", .bool(true))
         view.runtime.set("camX", .double(0))
@@ -254,8 +254,8 @@ final class SceneVisibilityAndPanelTests: XCTestCase {
         let p = try XCTUnwrap(view.plugin(LoomScenePlugin.self))
         p.render(dt: 0)
         view.updateNow()
-        func send(_ type: NSEvent.EventType, _ point: CGPoint) {
-            let event = NSEvent.mouseEvent(with: type, location: view.convert(point, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: type == .mouseMoved ? 0 : 1, pressure: 1)!
+        func send(_ type: NSEvent.EventType, _ point: CGPoint) throws {
+            let event = try XCTUnwrap(NSEvent.mouseEvent(with: type, location: view.convert(point, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: type == .mouseMoved ? 0 : 1, pressure: 1))
             switch type {
             case .mouseMoved: view.mouseMoved(with: event)
             case .leftMouseDown: view.mouseDown(with: event)
@@ -269,21 +269,21 @@ final class SceneVisibilityAndPanelTests: XCTestCase {
             return CGPoint(x: CGFloat((c.x / c.w + 1) / 2) * 400, y: CGFloat((1 - c.y / c.w) / 2) * 300)
         }
         func value(_ name: String) -> String { view.runtime.value(of: name)?.asString ?? "" }
-        send(.mouseMoved, screen(-2.5))
+        try send(.mouseMoved, screen(-2.5))
         XCTAssertEqual(value("seen"), "[bed]", "a plain-text plate doesn't hide the bed behind it")
-        send(.leftMouseDown, screen(-2.5))
-        send(.leftMouseUp, screen(-2.5))
+        try send(.leftMouseDown, screen(-2.5))
+        try send(.leftMouseUp, screen(-2.5))
         XCTAssertEqual(value("taps"), "[bed]")
-        send(.mouseMoved, screen(0))
+        try send(.mouseMoved, screen(0))
         XCTAssertEqual(value("seen"), "[bed][]", "a button in a panel takes the pointer")
-        send(.leftMouseDown, screen(0))
-        send(.leftMouseUp, screen(0))
+        try send(.leftMouseDown, screen(0))
+        try send(.leftMouseUp, screen(0))
         XCTAssertEqual(view.runtime.value(of: "pressed")?.asInt, 1)
         XCTAssertEqual(value("taps"), "[bed]")
-        send(.mouseMoved, screen(2.5))
+        try send(.mouseMoved, screen(2.5))
         XCTAssertEqual(value("seen"), "[bed][][barn]", ".hoverable(false) on a panel lets the pointer through")
-        send(.leftMouseDown, screen(2.5))
-        send(.leftMouseUp, screen(2.5))
+        try send(.leftMouseDown, screen(2.5))
+        try send(.leftMouseUp, screen(2.5))
         XCTAssertEqual(value("taps"), "[bed][barn]")
     }
 
@@ -314,12 +314,12 @@ final class SceneVisibilityAndPanelTests: XCTestCase {
             let c = p.viewProj * F4(x, 0.5, z, 1)
             return CGPoint(x: CGFloat((c.x / c.w + 1) / 2) * 400, y: CGFloat((1 - c.y / c.w) / 2) * 300)
         }
-        func move(_ point: CGPoint?) {
+        func move(_ point: CGPoint?) throws {
             if let point {
-                let event = NSEvent.mouseEvent(with: .mouseMoved, location: view.convert(point, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0)!
+                let event = try XCTUnwrap(NSEvent.mouseEvent(with: .mouseMoved, location: view.convert(point, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0))
                 view.mouseMoved(with: event)
             } else {
-                let event = unsafe NSEvent.enterExitEvent(with: .mouseExited, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, trackingNumber: 0, userData: nil)!
+                let event = try unsafe XCTUnwrap(NSEvent.enterExitEvent(with: .mouseExited, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, trackingNumber: 0, userData: nil))
                 view.mouseExited(with: event)
             }
             view.updateNow()
@@ -329,21 +329,21 @@ final class SceneVisibilityAndPanelTests: XCTestCase {
             return log.split(separator: "]", omittingEmptySubsequences: true).map { String($0.dropFirst()) }
         }
         let a = screen(-2, 0), b = screen(2, 0)
-        move(a)
-        move(CGPoint(x: a.x + 3, y: a.y + 2))
-        move(CGPoint(x: a.x - 2, y: a.y + 1))
+        try move(a)
+        try move(CGPoint(x: a.x + 3, y: a.y + 2))
+        try move(CGPoint(x: a.x - 2, y: a.y + 1))
         XCTAssertEqual(seen(), ["a"], "moving within one node updates the document once")
-        move(b)
+        try move(b)
         XCTAssertEqual(seen(), ["a", "b"])
-        move(screen(-6, -3))
+        try move(screen(-6, -3))
         XCTAssertEqual(seen(), ["a", "b", ""], "a non-hoverable ground reads as nothing")
-        move(screen(0, 3))
+        try move(screen(0, 3))
         XCTAssertEqual(seen(), ["a", "b", ""], "a node in a non-hoverable group stays silent")
-        move(a)
-        move(CGPoint(x: 70, y: 260))
+        try move(a)
+        try move(CGPoint(x: 70, y: 260))
         XCTAssertEqual(seen(), ["a", "b", "", "a", ""], "a button above the scene hides what is behind it")
-        move(a)
-        move(nil)
+        try move(a)
+        try move(nil)
         XCTAssertEqual(seen(), ["a", "b", "", "a", "", "a", ""], "leaving the view clears the hover")
     }
 

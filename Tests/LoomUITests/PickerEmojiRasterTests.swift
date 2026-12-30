@@ -1,5 +1,6 @@
 import AppKit
 import CoreText
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -40,7 +41,7 @@ final class PickerEmojiRasterTests: XCTestCase {
         let element = try XCTUnwrap(glyph)
         let box = try XCTUnwrap(element.textLayout as? TextBox)
         let layer = try XCTUnwrap(element.renderObject as? TextLayer)
-        let image = try XCTUnwrap(layer.contents.map { $0 as! CGImage })
+        let image = try XCTUnwrap(try layer.contents.map { try XCTUnwrap(cfCast($0, to: CGImage.self)) })
         let full = try XCTUnwrap(TextRasterizer.draw(box, color: CGColor(gray: 0, alpha: 1), size: element.frame.size, scale: layer.contentsScale, inset: element.style.padding, align: element.style.textAlign, space: LoomRasterSpace.of(window)))
         XCTAssertEqual(layer.contentsGravity, .center)
         XCTAssertTrue(matchesFullImage(image, full))

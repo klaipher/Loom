@@ -1,4 +1,5 @@
 import AppKit
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -43,7 +44,7 @@ final class NativeTextFontTests: XCTestCase {
         let line = try XCTUnwrap(box.lines.first)
         let run = try XCTUnwrap((CTLineGetGlyphRuns(line) as? [CTRun])?.first)
         let attributes = CTRunGetAttributes(run) as NSDictionary
-        let font = try XCTUnwrap(attributes[kCTFontAttributeName as NSString]) as! CTFont
+        let font = try XCTUnwrap(cfCast(XCTUnwrap(attributes[kCTFontAttributeName as NSString]), to: CTFont.self))
         return CTFontCopyPostScriptName(font) as String
     }
 
@@ -83,7 +84,7 @@ final class NativeTextFontTests: XCTestCase {
             let caption = try box(view, "caption")
             XCTAssertTrue(caption.truncated)
             let line = try XCTUnwrap(caption.lines.first)
-            let runs = try XCTUnwrap(CTLineGetGlyphRuns(line) as? [CTRun])
+            let runs = try XCTUnwrap(line.loomGlyphRuns)
             let token = try XCTUnwrap(runs.first { run in
                 guard CTRunGetGlyphCount(run) == 1 else { return false }
                 var glyph: CGGlyph = 0
@@ -149,7 +150,7 @@ final class NativeTextFontTests: XCTestCase {
             ctx.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
             ctx.setFillColor(ink)
             for (line, origin) in zip(caption.lines, caption.origins) {
-                for run in CTLineGetGlyphRuns(line) as! [CTRun] {
+                for run in line.loomGlyphRuns {
                     ctx.textPosition = origin
                     CTRunDraw(run, ctx, CFRange(location: 0, length: 0))
                 }
@@ -200,10 +201,10 @@ final class NativeTextFontTests: XCTestCase {
         """)
         try withExtendedLifetime(window) {
             let line = try XCTUnwrap(box(view, "language").lines.first)
-            let runs = try XCTUnwrap(CTLineGetGlyphRuns(line) as? [CTRun])
-            let names = runs.map { run in
+            let runs = try XCTUnwrap(line.loomGlyphRuns)
+            let names = try runs.map { run in
                 let attributes = CTRunGetAttributes(run) as NSDictionary
-                return CTFontCopyPostScriptName(attributes[kCTFontAttributeName as NSString] as! CTFont) as String
+                return CTFontCopyPostScriptName(try XCTUnwrap(cfCast(attributes[kCTFontAttributeName as NSString], to: CTFont.self))) as String
             }
             XCTAssertTrue(names.contains(regular.fontName))
             XCTAssertTrue(names.contains(bold.fontName))

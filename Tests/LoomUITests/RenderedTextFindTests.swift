@@ -176,14 +176,14 @@ final class RenderedTextFindTests: XCTestCase {
         let snapshot = view.renderedTextSnapshot()
         let matches = snapshot.matches("cat")
         XCTAssertEqual(matches.count, 2)
-        let normal = view.theme.color(.token("accent"), default: "accent").copy(alpha: 0.2)!
+        let normal = try XCTUnwrap(view.theme.color(.token("accent"), default: "accent").copy(alpha: 0.2))
         XCTAssertTrue(view.setFindHighlights(matches, selected: matches.last, color: normal, selectedColor: normal))
         XCTAssertEqual(view.selectedText, "cat")
         XCTAssertEqual(view.selectedTextRange, NSRange(location: 0, length: 3))
-        XCTAssertFalse(view.renderedTextState!.overlays.isEmpty)
+        XCTAssertFalse(try XCTUnwrap(view.renderedTextState).overlays.isEmpty)
         view.clearFindHighlights()
         XCTAssertEqual(view.selectedText, "cat")
-        XCTAssertTrue(view.renderedTextState!.overlays.isEmpty)
+        XCTAssertTrue(try XCTUnwrap(view.renderedTextState).overlays.isEmpty)
         XCTAssertTrue(view.isCurrent(snapshot))
     }
 

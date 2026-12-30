@@ -1,4 +1,5 @@
 import AppKit
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -6,12 +7,12 @@ import XCTest
 
 @MainActor
 final class ThemeImageScaleTests: XCTestCase {
-    private func icon(pixels: Int) -> CGImage {
-        let context = unsafe CGContext(data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0,
-                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    private func icon(pixels: Int) throws -> CGImage {
+        let context = try unsafe XCTUnwrap(CGContext(data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         context.setFillColor(CGColor(red: 0, green: 0, blue: 1, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: pixels, height: pixels))
-        return context.makeImage()!
+        return try XCTUnwrap(context.makeImage())
     }
 
     private func theme(scale: CGFloat, image: CGImage) -> LoomTheme {
@@ -21,13 +22,13 @@ final class ThemeImageScaleTests: XCTestCase {
         return theme
     }
 
-    private func imageLayer(in view: LoomView) -> ImageLayer? {
+    private func imageLayer(in view: LoomView) throws -> ImageLayer? {
         var found: ImageLayer?
         func walk(_ layer: CALayer) {
             if let image = layer as? ImageLayer, image.contents != nil { found = image }
             layer.sublayers?.forEach(walk)
         }
-        walk(view.layer!)
+        walk(try XCTUnwrap(view.layer))
         return found
     }
 
@@ -38,7 +39,7 @@ final class ThemeImageScaleTests: XCTestCase {
         }
         """
         let doc = try Document(data: LoomCompiler.compile(source, trust: .app).encoded())
-        let retina = icon(pixels: 48)
+        let retina = try icon(pixels: 48)
         let view = LoomView(document: doc, context: LoomUIContext(theme: theme(scale: 2, image: retina), localize: { $0 }), frame: NSRect(x: 0, y: 0, width: 200, height: 100))
         view.wantsLayer = true
         view.setDeveloperRasterScale(2)
@@ -50,11 +51,11 @@ final class ThemeImageScaleTests: XCTestCase {
         view.updateNow()
         XCTAssertEqual(view.rect(of: element).size, CGSize(width: 24, height: 24))
 
-        let plain = icon(pixels: 24)
+        let plain = try icon(pixels: 24)
         view.theme = theme(scale: 1, image: plain)
         view.updateNow()
         let shown = try XCTUnwrap(imageLayer(in: view)?.contents)
-        XCTAssertEqual((shown as! CGImage).width, 24)
+        XCTAssertEqual((try XCTUnwrap(cfCast(shown, to: CGImage.self))).width, 24)
         XCTAssertEqual(view.rect(of: try XCTUnwrap(view.element(id: "icon"))).size, CGSize(width: 24, height: 24))
     }
 }

@@ -38,8 +38,8 @@ final class NestedCullingTests: XCTestCase {
         return true
     }
 
-    func assertVisibleTextsShown(_ view: LoomView, drawnOffset: CGFloat = 0, file: StaticString = #filePath, line: UInt = #line) -> (shown: Int, culled: Int) {
-        let scroll = view.firstScroll()!
+    func assertVisibleTextsShown(_ view: LoomView, drawnOffset: CGFloat = 0, file: StaticString = #filePath, line: UInt = #line) throws -> (shown: Int, culled: Int) {
+        let scroll = try XCTUnwrap(view.firstScroll())
         let viewport = view.absoluteFrame(scroll)
         var visible = 0, culled = 0
         for t in texts(view) {
@@ -73,14 +73,14 @@ final class NestedCullingTests: XCTestCase {
 
     func testNestedGridCellsAreCulledAndVisibleOnesStayComplete() throws {
         let view = try makeView(grid)
-        let first = assertVisibleTextsShown(view)
+        let first = try assertVisibleTextsShown(view)
         XCTAssertGreaterThan(first.culled, 500, "cells far below the viewport get no layers")
-        let scroll = view.firstScroll()!
+        let scroll = try XCTUnwrap(view.firstScroll())
         for step in [37.0, 400, 400, 1200, -900, 2500, -2400, 4000, -100, -6000] {
             view.scroll(scroll, by: CGFloat(step))
-            _ = assertVisibleTextsShown(view)
+            _ = try assertVisibleTextsShown(view)
             pumpIdle(view)
-            _ = assertVisibleTextsShown(view)
+            _ = try assertVisibleTextsShown(view)
         }
         XCTAssertLessThan(view.metrics.liveLayers, 900, "far cells are released again")
     }
@@ -101,19 +101,19 @@ final class NestedCullingTests: XCTestCase {
         }.fillHeight()
         """
         let view = try makeView(source)
-        let scroll = view.firstScroll()!
+        let scroll = try XCTUnwrap(view.firstScroll())
         view.scroll(scroll, by: 3000)
         pumpIdle(view)
-        _ = assertVisibleTextsShown(view)
+        _ = try assertVisibleTextsShown(view)
         view.runtime.set("top", .int(1500))
         view.updateNow()
         XCTAssertEqual(scroll.scrollOffset.y, 3000)
-        _ = assertVisibleTextsShown(view)
+        _ = try assertVisibleTextsShown(view)
         view.runtime.set("top", .int(2900))
         view.updateNow()
-        _ = assertVisibleTextsShown(view)
+        _ = try assertVisibleTextsShown(view)
         pumpIdle(view)
-        _ = assertVisibleTextsShown(view)
+        _ = try assertVisibleTextsShown(view)
     }
 
     func testContainerGainingATransformCreatesItsCulledChildren() throws {
@@ -128,10 +128,10 @@ final class NestedCullingTests: XCTestCase {
         }.fillHeight()
         """
         let view = try makeView(source)
-        XCTAssertGreaterThan(assertVisibleTextsShown(view).culled, 200)
+        XCTAssertGreaterThan(try assertVisibleTextsShown(view).culled, 200)
         view.runtime.set("shift", .int(-3000))
         view.updateNow()
-        _ = assertVisibleTextsShown(view, drawnOffset: -3000)
+        _ = try assertVisibleTextsShown(view, drawnOffset: -3000)
         XCTAssertTrue(texts(view).allSatisfy(shown), "a transformed container keeps every child")
     }
 
@@ -149,19 +149,19 @@ final class NestedCullingTests: XCTestCase {
         }.fillHeight()
         """
         let view = try makeView(source)
-        XCTAssertGreaterThan(assertVisibleTextsShown(view).culled, 200)
+        XCTAssertGreaterThan(try assertVisibleTextsShown(view).culled, 200)
         view.runtime.set("shift", .int(-3000))
         view.updateNow()
-        _ = assertVisibleTextsShown(view, drawnOffset: -3000)
+        _ = try assertVisibleTextsShown(view, drawnOffset: -3000)
         XCTAssertTrue(texts(view).allSatisfy(shown))
     }
 
     func testGrowingTheViewportCreatesCulledRows() throws {
         let view = try makeView(grid)
-        _ = assertVisibleTextsShown(view)
+        _ = try assertVisibleTextsShown(view)
         view.frame = NSRect(x: 0, y: 0, width: 400, height: 2400)
         view.updateNow()
-        _ = assertVisibleTextsShown(view)
+        _ = try assertVisibleTextsShown(view)
     }
 
     func testTextFieldsAndTheirContainersAreNeverCulled() throws {
@@ -184,13 +184,13 @@ final class NestedCullingTests: XCTestCase {
 
     func testSelectedTextIsNotCulled() throws {
         let view = try makeView(grid)
-        let target = texts(view).first { $0.style.text == "Item 3" }!
+        let target = try XCTUnwrap(texts(view).first { $0.style.text == "Item 3" })
         view.setTextSelection(target, NSRange(location: 0, length: 4))
-        let scroll = view.firstScroll()!
+        let scroll = try XCTUnwrap(view.firstScroll())
         view.scroll(scroll, by: 4000)
         pumpIdle(view)
         XCTAssertNotNil(target.renderObject, "the element holding the selection keeps its layer")
-        let far = texts(view).first { $0.style.text == "Item 5" }!
+        let far = try XCTUnwrap(texts(view).first { $0.style.text == "Item 5" })
         XCTAssertNil(far.renderObject)
     }
 
@@ -206,7 +206,7 @@ final class NestedCullingTests: XCTestCase {
         }.fillHeight()
         """
         let view = try makeView(source)
-        let scroll = view.firstScroll()!
+        let scroll = try XCTUnwrap(view.firstScroll())
         view.scroll(scroll, by: 37)
         pumpIdle(view)
         let row = try XCTUnwrap(view.element(id: "row250"))

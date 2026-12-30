@@ -83,7 +83,7 @@ final class EmbeddedDocPagesTests: XCTestCase {
             })
             let regex = try NSRegularExpression(pattern: #"\]\(([^)\s]+)\)"#)
             for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
-                let target = String(text[Range(match.range(at: 1), in: text)!])
+                let target = String(text[try XCTUnwrap(Range(match.range(at: 1), in: text))])
                 if target.hasPrefix("../../../docs/") || target.hasPrefix("http") { continue }
                 if target.hasPrefix("#") {
                     XCTAssertTrue(anchors.contains(String(target.dropFirst())), "\(file.lastPathComponent): \(target)")

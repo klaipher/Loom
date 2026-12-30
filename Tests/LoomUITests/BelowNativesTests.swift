@@ -137,7 +137,7 @@ final class BelowNativesTests: XCTestCase {
         let view = try makeView(scene)
         let image = try XCTUnwrap(view.snapshotImage(scale: 1))
         let width = image.width
-        let ctx = try unsafe XCTUnwrap(CGContext(data: nil, width: width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let ctx = try unsafe XCTUnwrap(CGContext(data: nil, width: width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0, space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: image.height))
         let data = try unsafe XCTUnwrap(ctx.data).assumingMemoryBound(to: UInt8.self)
         let x = width * 5 / 6

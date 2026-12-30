@@ -370,7 +370,7 @@ final class PathfindingTests: XCTestCase {
         assertClose(mesh.centroid(4), [1.5, 0, 1.5])
     }
 
-    func testNavMeshRampBetweenPlatforms() {
+    func testNavMeshRampBetweenPlatforms() throws {
         let low = rect(0, 0, 2, 2, y: 0)
         let ramp = [SIMD3<Float>(2, 0, 1.5), SIMD3<Float>(4, 1, 1.5), SIMD3<Float>(4, 1, 2), SIMD3<Float>(2, 0, 2)]
         let high = rect(4, 0, 6, 2, y: 1)
@@ -390,11 +390,11 @@ final class PathfindingTests: XCTestCase {
         XCTAssertEqual(path.last?.y ?? 0, 1, accuracy: 1e-4)
         XCTAssertTrue(mesh.findPath(from: [0.5, 5, 1.8], to: [3, 0.6, 1.8], into: &path))
         assertOnMesh(mesh, path)
-        assertClose(path[path.count - 1], mesh.nearest([3, 0.6, 1.8])!.point)
+        assertClose(path[path.count - 1], try XCTUnwrap(mesh.nearest([3, 0.6, 1.8])).point)
         XCTAssertEqual(mesh.polygon(at: path[path.count - 1], maxDistance: 1e-3), 1)
     }
 
-    func testNavMeshTJunctionConnects() {
+    func testNavMeshTJunctionConnects() throws {
         let big = rect(0, 0, 2, 2)
         let top = rect(2, 0, 3, 1)
         let bottom = rect(2, 1, 3, 2)
@@ -402,8 +402,8 @@ final class PathfindingTests: XCTestCase {
         XCTAssertEqual(mesh.portalCount, 3)
         var path: [SIMD3<Float>] = []
         XCTAssertTrue(mesh.findPath(from: [0.5, 0, 0.5], to: [2.5, 0, 1.5], into: &path))
-        assertClose(path.first!, [0.5, 0, 0.5])
-        assertClose(path.last!, [2.5, 0, 1.5])
+        assertClose(try XCTUnwrap(path.first), [0.5, 0, 0.5])
+        assertClose(try XCTUnwrap(path.last), [2.5, 0, 1.5])
     }
 
     func testNavMeshGapDoesNotConnect() {
@@ -466,7 +466,7 @@ final class PathfindingTests: XCTestCase {
         }
     }
 
-    func testNavMeshNearestAndPolygonLookup() {
+    func testNavMeshNearestAndPolygonLookup() throws {
         let mesh = LoomNavMesh(polygons: [rect(0, 0, 1, 1), rect(1, 0, 2, 1), rect(0, 0, 1, 1, y: 3)])
         XCTAssertEqual(mesh.polygon(at: [0.5, 0.1, 0.5]), 0)
         XCTAssertEqual(mesh.polygon(at: [0.5, 2.8, 0.5]), 2)
@@ -476,13 +476,13 @@ final class PathfindingTests: XCTestCase {
         XCTAssertNil(mesh.polygon(at: [-1, 0, 0.5]))
         let onMesh = mesh.nearest([1.5, 0.2, 0.5])
         XCTAssertEqual(onMesh?.polygon, 1)
-        assertClose(onMesh!.point, [1.5, 0, 0.5])
+        assertClose(try XCTUnwrap(onMesh).point, [1.5, 0, 0.5])
         let outside = mesh.nearest([4, 0, 0.5])
         XCTAssertEqual(outside?.polygon, 1)
-        assertClose(outside!.point, [2, 0, 0.5])
+        assertClose(try XCTUnwrap(outside).point, [2, 0, 0.5])
         let far = mesh.nearest([100, 0, -50])
         XCTAssertEqual(far?.polygon, 1)
-        assertClose(far!.point, [2, 0, 0])
+        assertClose(try XCTUnwrap(far).point, [2, 0, 0])
         XCTAssertNil(mesh.nearest([4, 0, 0.5], maxDistance: 1))
         XCTAssertNil(mesh.nearest([.nan, 0, 0]))
         let upper = mesh.nearest([0.5, 2.6, 0.5])
@@ -545,7 +545,7 @@ final class PathfindingTests: XCTestCase {
         assertOnMesh(mesh, path)
     }
 
-    func testNavMeshFuzz() {
+    func testNavMeshFuzz() throws {
         var random = Random(state: 99)
         var path: [SIMD3<Float>] = []
         for _ in 0..<500 {
@@ -584,8 +584,8 @@ final class PathfindingTests: XCTestCase {
                         continue
                     }
                     XCTAssertGreaterThanOrEqual(path.count, 2)
-                    assertClose(path.first!, start.point)
-                    assertClose(path.last!, goal.point)
+                    assertClose(try XCTUnwrap(path.first), start.point)
+                    assertClose(try XCTUnwrap(path.last), goal.point)
                     for point in path {
                         XCTAssertTrue(point.x.isFinite && point.y.isFinite && point.z.isFinite)
                     }

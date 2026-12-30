@@ -170,7 +170,7 @@ final class SplitTests: XCTestCase {
 
 @MainActor
 extension SplitTests {
-    func testDualLayoutFramesAndSlots() {
+    func testDualLayoutFramesAndSlots() throws {
         let split = LoomSplitView(frame: NSRect(x: 0, y: 0, width: 1000, height: 600))
         let sidebar = SplitTestPane(), left = SplitTestPane(), right = SplitTestPane()
         right.insets = NSEdgeInsets(top: 10, left: 0, bottom: 5, right: 0)
@@ -186,8 +186,8 @@ extension SplitTests {
         XCTAssertEqual(right.slot.1, 0)
         XCTAssertEqual(split.fixedLeadingWidth, 70)
         XCTAssertEqual(split.fixedPaneCount, 1)
-        XCTAssertTrue(split.subviews.firstIndex(of: right.view)! < split.subviews.firstIndex(of: left.view)!)
-        XCTAssertTrue(split.subviews.firstIndex(of: left.view)! < split.subviews.firstIndex(of: sidebar.view)!)
+        XCTAssertTrue(try XCTUnwrap(split.subviews.firstIndex(of: right.view)) < XCTUnwrap(split.subviews.firstIndex(of: left.view)))
+        XCTAssertTrue(try XCTUnwrap(split.subviews.firstIndex(of: left.view)) < XCTUnwrap(split.subviews.firstIndex(of: sidebar.view)))
     }
 
     func testStateMachineFollowsWidth() {
@@ -570,10 +570,10 @@ extension SplitTests {
         XCTAssertFalse(fixture.split.isHandleActive)
     }
 
-    private func trailingSplit(width: CGFloat) -> (LoomSplitView, SplitTestPane, NSWindow, () -> Void) {
+    private func trailingSplit(width: CGFloat) throws -> (LoomSplitView, SplitTestPane, NSWindow, () -> Void) {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: 650), styleMask: .borderless, backing: .buffered, defer: false)
         window.prepareLoomTestWindow()
-        let split = LoomSplitView(frame: window.contentView!.bounds)
+        let split = LoomSplitView(frame: try XCTUnwrap(window.contentView).bounds)
         split.canChangeState = false
         let main = SplitTestPane()
         split.add(pane: main, proportion: LoomSplitProportion(min: width, max: .greatestFiniteMagnitude))
@@ -583,8 +583,8 @@ extension SplitTests {
         return (split, main, window, { time += 1; split.stepAnimations(); split.layoutSubtreeIfNeeded() })
     }
 
-    func testTrailingShowsReservesAndOverlays() {
-        let (split, main, window, _) = trailingSplit(width: 1100)
+    func testTrailingShowsReservesAndOverlays() throws {
+        let (split, main, window, _) = try trailingSplit(width: 1100)
         defer { window.close() }
         let pane = SplitTestPane()
         split.setTrailing(pane: pane, width: 358, minimumLeadingWidth: 380, overlayWhenNarrow: true)
@@ -604,8 +604,8 @@ extension SplitTests {
         XCTAssertEqual(split.additionalWidthForTrailing(width: 358, minimumLeadingWidth: 380), 238)
     }
 
-    func testTrailingShowHideFollowsEaseOutOverTwoTenths() {
-        let (split, main, window, _) = trailingSplit(width: 1100)
+    func testTrailingShowHideFollowsEaseOutOverTwoTenths() throws {
+        let (split, main, window, _) = try trailingSplit(width: 1100)
         defer { window.close() }
         var time: CFTimeInterval = 50
         split.clockNow = { time }
@@ -633,11 +633,11 @@ extension SplitTests {
         XCTAssertEqual(pane.events, ["willAppear", "didAppear", "willDisappear", "didDisappear"])
     }
 
-    func testSharedTickerRunsTheShowAndStops() {
+    func testSharedTickerRunsTheShowAndStops() throws {
         let saved = LoomFrameClock.assumeVisible
         LoomFrameClock.assumeVisible = true
         defer { LoomFrameClock.assumeVisible = saved }
-        let (split, main, window, _) = trailingSplit(width: 1100)
+        let (split, main, window, _) = try trailingSplit(width: 1100)
         defer { window.close() }
         split.clockNow = nil
         window.orderFront(nil)
@@ -659,8 +659,8 @@ extension SplitTests {
         XCTAssertFalse(LoomSplitTicker.shared.isRunning)
     }
 
-    func testReplacementSlidesAndRunsQueuedRequests() {
-        let (split, main, window, _) = trailingSplit(width: 1100)
+    func testReplacementSlidesAndRunsQueuedRequests() throws {
+        let (split, main, window, _) = try trailingSplit(width: 1100)
         defer { window.close(); withExtendedLifetime(main) {} }
         var time: CFTimeInterval = 10
         split.clockNow = { time }
@@ -681,13 +681,13 @@ extension SplitTests {
         unsafe XCTAssertNotNil(third.view.superview)
     }
 
-    func testPaneIsReleasedAfterItsViewIsRemoved() {
+    func testPaneIsReleasedAfterItsViewIsRemoved() throws {
         for width: CGFloat in [500, 1100] {
-            let (split, main, window, settle) = trailingSplit(width: width)
+            let (split, main, window, settle) = try trailingSplit(width: width)
             defer { withExtendedLifetime(main) {} }
             var pane: SplitTestPane? = SplitTestPane()
             weak let retained = pane
-            let paneView = pane!.view
+            let paneView = try XCTUnwrap(pane).view
             split.setTrailing(pane: pane, width: 358, minimumLeadingWidth: 380, overlayWhenNarrow: true)
             split.layoutSubtreeIfNeeded()
             pane = nil
@@ -703,13 +703,13 @@ extension SplitTests {
 }
 
 extension EngineLeakTests {
-    func testSplitViewAndTrailingPaneAreFreedWhileAnimating() {
+    func testSplitViewAndTrailingPaneAreFreedWhileAnimating() throws {
         weak var weakSplit: LoomSplitView?
         weak var weakPane: SplitTestPane?
-        autoreleasepool {
+        try autoreleasepool {
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 650), styleMask: .borderless, backing: .buffered, defer: false)
             window.prepareLoomTestWindow()
-            let split = LoomSplitView(frame: window.contentView!.bounds)
+            let split = LoomSplitView(frame: try XCTUnwrap(window.contentView).bounds)
             let main = SplitTestPane()
             split.add(pane: main, proportion: LoomSplitProportion(min: 1100, max: .greatestFiniteMagnitude))
             split.setProportion(LoomSplitProportion(min: 650, max: 1250), state: .dual)

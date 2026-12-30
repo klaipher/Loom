@@ -87,9 +87,9 @@ final class RenderLimitsTests: XCTestCase {
             throw XCTSkip("Metal unavailable")
         }
         if let dir = Self.artifacts {
-            Ascii3DTests.writePNG(plain.pixels, width: plain.width, height: plain.height, to: dir.appendingPathComponent("material-colors-plain.png"))
-            Ascii3DTests.writePNG(black.pixels, width: black.width, height: black.height, to: dir.appendingPathComponent("material-colors-black-hood.png"))
-            Ascii3DTests.writePNG(glyphs.pixels, width: glyphs.width, height: glyphs.height, to: dir.appendingPathComponent("material-colors-glyphs.png"))
+            try Ascii3DTests.writePNG(plain.pixels, width: plain.width, height: plain.height, to: dir.appendingPathComponent("material-colors-plain.png"))
+            try Ascii3DTests.writePNG(black.pixels, width: black.width, height: black.height, to: dir.appendingPathComponent("material-colors-black-hood.png"))
+            try Ascii3DTests.writePNG(glyphs.pixels, width: glyphs.width, height: glyphs.height, to: dir.appendingPathComponent("material-colors-glyphs.png"))
         }
         let redBefore = count((plain.pixels, plain.width, plain.height), red)
         XCTAssertGreaterThan(redBefore, 2000, "the hood material draws red")
@@ -148,7 +148,7 @@ final class RenderLimitsTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(scene.node("grass")?.grass).cards.first.map { $0.glyph & 255 }.map { $0 == 132 || $0 == UInt32(truncatingIfNeeded: UInt8(ascii: "/")) }, true)
 
         let codes = GlyphCodes3D()
-        let many = (0 ..< 80).map { String(UnicodeScalar(0x2800 + $0)!) }.joined()
+        let many = try (0 ..< 80).map { String(try XCTUnwrap(UnicodeScalar(0x2800 + $0))) }.joined()
         for chunk in stride(from: 0, to: 80, by: 16) {
             let part = String(many.unicodeScalars.dropFirst(chunk).prefix(16).map(Character.init))
             _ = codes.codes(part)
@@ -198,7 +198,7 @@ final class RenderLimitsTests: XCTestCase {
         guard let unicode = try Ascii3DTests.render(source("₿", alphabet: "█▓"), size: size, time: 0.5),
               let blank = try Ascii3DTests.render(source(".", alphabet: "."), size: size, time: 0.5) else { throw XCTSkip("Metal unavailable") }
         if let dir = Self.artifacts {
-            Ascii3DTests.writePNG(unicode.pixels, width: unicode.width, height: unicode.height, to: dir.appendingPathComponent("unicode-glyphs.png"))
+            try Ascii3DTests.writePNG(unicode.pixels, width: unicode.width, height: unicode.height, to: dir.appendingPathComponent("unicode-glyphs.png"))
         }
         XCTAssertEqual(unicode.plugin.renderer?.glyphsPending, false, "a snapshot waits for the extra atlas")
         func lit(_ frame: (pixels: [UInt8], width: Int, height: Int, plugin: LoomScenePlugin, cpuMs: Double), right: Bool) -> Int {

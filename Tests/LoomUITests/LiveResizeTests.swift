@@ -33,7 +33,7 @@ extension TextBox {
 
 @MainActor
 final class LiveResizeTests: XCTestCase {
-    func testTextBoxServesWideningMatchesDirectShaping() {
+    func testTextBoxServesWideningMatchesDirectShaping() throws {
         let system = TextSystem(theme: .light)
         system.sharedBoxes = nil
         let samples = [
@@ -70,7 +70,7 @@ final class LiveResizeTests: XCTestCase {
                                 return XCTFail("missing box for \(text)")
                             }
                             for w in stride(from: baseW + 1, through: baseW + 80, by: 1) where box.serves(w) {
-                                let direct = system.layout(key, width: w, generation: nil)!
+                                let direct = try XCTUnwrap(system.layout(key, width: w, generation: nil))
                                 XCTAssertEqual(
                                     direct.lines.map { CTLineGetStringRange($0).location },
                                     box.lines.map { CTLineGetStringRange($0).location },
@@ -95,7 +95,7 @@ final class LiveResizeTests: XCTestCase {
         XCTAssertGreaterThan(singleLineHits, 2000)
     }
 
-    func testTruncatedTextBoxServesItsUsedWidthLikeDirectShaping() {
+    func testTruncatedTextBoxServesItsUsedWidthLikeDirectShaping() throws {
         let system = TextSystem(theme: .light)
         system.sharedBoxes = nil
         let samples = [
@@ -121,7 +121,7 @@ final class LiveResizeTests: XCTestCase {
                             guard box.truncated, box.lines.count > 1 else { continue }
                             for w in stride(from: box.size.width, to: baseW, by: 1) {
                                 XCTAssertTrue(box.serves(w), "'\(text)' limit=\(limit) base=\(baseW) w=\(w)")
-                                let direct = system.layout(key, width: w, generation: nil)!
+                                let direct = try XCTUnwrap(system.layout(key, width: w, generation: nil))
                                 let label = "'\(text)' limit=\(limit) align=\(align) base=\(baseW) w=\(w)"
                                 XCTAssertEqual(direct.lines.map { CTLineGetStringRange($0).location }, box.lines.map { CTLineGetStringRange($0).location }, label)
                                 XCTAssertEqual(direct.keptLengths, box.keptLengths, label)
@@ -238,11 +238,11 @@ final class LiveResizeTests: XCTestCase {
     }
 
     func testCompactRasterMatchesFullDrawPixelForPixelAndSkipsResizeReraster() throws {
-        func pixels(_ image: CGImage) -> (w: Int, h: Int, px: [UInt32]) {
+        func pixels(_ image: CGImage) throws -> (w: Int, h: Int, px: [UInt32]) {
             let w = image.width, h = image.height
             var px = [UInt32](repeating: 0, count: w * h)
-            px.withUnsafeMutableBytes { b in
-                let ctx = unsafe CGContext(data: b.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: LoomRasterSpace.sRGB, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+            try px.withUnsafeMutableBytes { b in
+                let ctx = try unsafe XCTUnwrap(CGContext(data: b.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: LoomRasterSpace.sRGB, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue))
                 ctx.setBlendMode(.copy)
                 ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
             }
@@ -287,8 +287,14 @@ final class LiveResizeTests: XCTestCase {
                     XCTFail("missing image for \(e.style.id)")
                     continue
                 }
-                let full = pixels(fullImg)
-                let comp = pixels(compImg)
+                let full: (w: Int, h: Int, px: [UInt32]), comp: (w: Int, h: Int, px: [UInt32])
+                do {
+                    full = try pixels(fullImg)
+                    comp = try pixels(compImg)
+                } catch {
+                    XCTFail("\(error)")
+                    continue
+                }
                 let ox = Int(o.width * scale)
                 let cx: Int
                 if plan.mode == 1 {

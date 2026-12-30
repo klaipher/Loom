@@ -1,5 +1,6 @@
 import AppKit
 import CoreText
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -107,7 +108,7 @@ final class HostTextRichTests: XCTestCase {
             let box = try textBox(view(key, text: text.string))
             XCTAssertTrue(try XCTUnwrap(box.ink()).contains(fill.rect))
             let image = try XCTUnwrap(TextRasterizer.draw(box, color: CGColor(gray: 0, alpha: 1), size: shaped.size, scale: 2,
-                                                        inset: Insets(), align: .start, space: CGColorSpace(name: CGColorSpace.sRGB)!))
+                                                        inset: Insets(), align: .start, space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))))
             return try XCTUnwrap(image.dataProvider?.data) as Data
         }
 
@@ -134,7 +135,7 @@ final class HostTextRichTests: XCTestCase {
             let box = try textBox(view(key, text: text))
             XCTAssertEqual(box.hostSpoilerMaskBounds, layout.spoilerMaskBounds)
             return try XCTUnwrap(TextRasterizer.draw(box, color: CGColor(gray: 0, alpha: 1), size: layout.size, scale: 2,
-                                                    inset: Insets(), align: .start, space: CGColorSpace(name: CGColorSpace.sRGB)!))
+                                                    inset: Insets(), align: .start, space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))))
         }
 
         let outerEdge = CGRect(x: 0, y: 0, width: 8, height: 18)
@@ -229,7 +230,7 @@ final class HostTextRichTests: XCTestCase {
         XCTAssertTrue(box.spoiler(at: CGPoint(x: 10, y: 8)))
 
         let size = CGSize(width: host.size.width, height: host.size.height)
-        let space = CGColorSpace(name: CGColorSpace.sRGB)!
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
         let color = CGColor(gray: 0, alpha: 1)
         let hidden = try XCTUnwrap(TextRasterizer.draw(box, color: color, size: size, scale: 1, inset: Insets(), align: .start, space: space, spoiler: .hidden))
         let shown = try XCTUnwrap(TextRasterizer.draw(box, color: color, size: size, scale: 1, inset: Insets(), align: .start, space: space, spoiler: .shown))
@@ -257,18 +258,18 @@ final class HostTextRichTests: XCTestCase {
         let tail = CGRect(x: clip.maxX + 2, y: 0, width: bounds.width - clip.maxX - 2, height: bounds.height)
 
         let image = try XCTUnwrap(TextRasterizer.draw(box, color: NSColor.black.cgColor, size: host.size, scale: 2,
-                                                     inset: Insets(), align: .start, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                                     inset: Insets(), align: .start, space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)),
                                                      selection: (range, NSColor.clear.cgColor)))
         XCTAssertGreaterThan(alphaSum(image, in: clip, scale: 2), 0)
         XCTAssertEqual(alphaSum(image, in: tail, scale: 2), 0)
 
-        let initial = try XCTUnwrap(layer.image) as! CGImage
+        let initial = try XCTUnwrap(cfCast(XCTUnwrap(layer.image), to: CGImage.self))
         XCTAssertEqual(alphaSum(initial, in: bounds, scale: layer.contentsScale), 0)
         mounted.setTextSelection(element, range)
-        let selected = try XCTUnwrap(layer.image) as! CGImage
+        let selected = try XCTUnwrap(cfCast(XCTUnwrap(layer.image), to: CGImage.self))
         XCTAssertGreaterThan(alphaSum(selected, in: clip, scale: layer.contentsScale), 0)
         mounted.clearTextSelection()
-        let cleared = try XCTUnwrap(layer.image) as! CGImage
+        let cleared = try XCTUnwrap(cfCast(XCTUnwrap(layer.image), to: CGImage.self))
         XCTAssertEqual(alphaSum(cleared, in: bounds, scale: layer.contentsScale), 0)
     }
 
@@ -291,7 +292,7 @@ final class HostTextRichTests: XCTestCase {
         let ink = try XCTUnwrap(hostBox.ink())
         XCTAssertTrue(ink.contains(bounds))
 
-        let space = CGColorSpace(name: CGColorSpace.sRGB)!
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
         calls.passes.removeAll()
         _ = TextRasterizer.draw(hostBox, color: CGColor(gray: 0, alpha: 1), size: host.size, scale: 1, inset: Insets(), align: .start, space: space, spoiler: .hidden)
         _ = TextRasterizer.draw(hostBox, color: CGColor(gray: 0, alpha: 1), size: host.size, scale: 1, inset: Insets(), align: .start, space: space, spoiler: .only)
@@ -312,7 +313,7 @@ final class HostTextRichTests: XCTestCase {
         LoomHostText.shared.register("rich/main", host)
         let box = try textBox(try view("rich/main", text: "Main thread only"))
         XCTAssertTrue(box.rastersOnMain)
-        let space = CGColorSpace(name: CGColorSpace.sRGB)!
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
         let plan = TextRasterizer.plan(box, color: CGColor(gray: 0, alpha: 1), size: host.size, scale: 1, inset: Insets(), align: .start, space: space)
         var delivered = false
         TextRasterizer.shared.miss(plan, box: box, color: CGColor(gray: 0, alpha: 1), scale: 1, async: true) { image in

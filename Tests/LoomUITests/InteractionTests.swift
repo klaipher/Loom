@@ -1,4 +1,5 @@
 import AppKit
+import LoomSupport
 import XCTest
 import LoomCompiler
 import LoomCore
@@ -26,9 +27,9 @@ final class InteractionTests: XCTestCase {
         return window
     }
 
-    private func rgba(_ image: CGImage, x: Int, y: Int) -> [UInt8] {
+    private func rgba(_ image: CGImage, x: Int, y: Int) throws -> [UInt8] {
         var data = [UInt8](repeating: 0, count: 4)
-        let ctx = unsafe CGContext(data: &data, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let ctx = try unsafe XCTUnwrap(CGContext(data: &data, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         ctx.draw(image, in: CGRect(x: -x, y: -(image.height - 1 - y), width: image.width, height: image.height))
         return data
     }
@@ -571,9 +572,9 @@ final class InteractionTests: XCTestCase {
         XCTAssertEqual(copy.frame.size, proxy.frame.size)
         let contents = try XCTUnwrap(copy.layer?.contents)
         XCTAssertEqual(CFGetTypeID(contents as CFTypeRef), CGImage.typeID)
-        let image = contents as! CGImage
-        let top = rgba(image, x: 4, y: 2)
-        let bottom = rgba(image, x: 4, y: image.height - 3)
+        let image = try XCTUnwrap(cfCast(contents, to: CGImage.self))
+        let top = try rgba(image, x: 4, y: 2)
+        let bottom = try rgba(image, x: 4, y: image.height - 3)
         XCTAssertGreaterThan(top[0], 200)
         XCTAssertLessThan(top[1], 120)
         XCTAssertGreaterThan(bottom[1], 120)
@@ -765,7 +766,7 @@ final class InteractionTests: XCTestCase {
         view.setInteractionHidden(true, id: "thumb")
         XCTAssertTrue(layer.isHidden)
         let proxy = try XCTUnwrap(view.interactionView(id: "thumb") as? LoomInteractionView)
-        XCTAssertTrue(proxy.elementSnapshot === FakeImageSource.image("peer:7"), "an image element snapshots as its own contents")
+        XCTAssertTrue(try proxy.elementSnapshot === FakeImageSource.image("peer:7"), "an image element snapshots as its own contents")
         view.runtime.set("shift", .int(5))
         view.updateNow()
         XCTAssertTrue((view.element(id: "thumb")?.renderObject as? CALayer)?.isHidden == true)

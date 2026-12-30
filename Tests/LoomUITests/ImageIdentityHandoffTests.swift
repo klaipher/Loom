@@ -1,4 +1,5 @@
 import AppKit
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -20,7 +21,7 @@ final class ImageIdentityHandoffTests: XCTestCase {
 
         func loadImage(_ name: String, size: CGSize, scale: CGFloat, update: @escaping (CGImage?, Bool) -> Void) -> LoomImageRequest? {
             if synchronous.contains(name) {
-                update(FakeImageSource.image(name), false)
+                do { update(try FakeImageSource.image(name), false) } catch { XCTFail("\(error)") }
                 return nil
             }
             held[name] = update
@@ -63,17 +64,17 @@ final class ImageIdentityHandoffTests: XCTestCase {
         images.synchronous = ["item:1@a"]
         let view = try view(images)
         let before = try XCTUnwrap(imageLayer(view))
-        XCTAssertTrue(before.contents as! CGImage === FakeImageSource.image("item:1@a"))
+        XCTAssertTrue(try XCTUnwrap(cfCast(before.contents, to: CGImage.self)) === FakeImageSource.image("item:1@a"))
 
         view.runtime.set("still", .bool(true))
         view.runtime.set("name", .string("item:1@b"))
         view.updateNow()
         let after = try XCTUnwrap(imageLayer(view))
-        XCTAssertTrue(after.contents as! CGImage === FakeImageSource.image("item:1@a"), "no blank frame while the same content reloads under its new name")
+        XCTAssertTrue(try XCTUnwrap(cfCast(after.contents, to: CGImage.self)) === FakeImageSource.image("item:1@a"), "no blank frame while the same content reloads under its new name")
         XCTAssertTrue(view.renderer.imageHandoff.isEmpty)
 
         try XCTUnwrap(images.held["item:1@b"])(FakeImageSource.image("item:1@b"), false)
-        XCTAssertTrue(after.contents as! CGImage === FakeImageSource.image("item:1@b"))
+        XCTAssertTrue(try XCTUnwrap(cfCast(after.contents, to: CGImage.self)) === FakeImageSource.image("item:1@b"))
     }
 
     func testNestedRenderCannotReuseAnImageFromAnotherView() throws {
@@ -101,8 +102,8 @@ final class ImageIdentityHandoffTests: XCTestCase {
         XCTAssertTrue(first.renderer.imageHandoff.isEmpty)
         XCTAssertTrue(other.renderer.imageHandoff.isEmpty)
         let update = try XCTUnwrap(otherImages.held["item:1@a"])
-        update(FakeImageSource.image("other"), false)
-        XCTAssertTrue(imageLayer(other)?.contents as AnyObject? === FakeImageSource.image("other"))
+        update(try FakeImageSource.image("other"), false)
+        XCTAssertTrue(try imageLayer(other)?.contents as AnyObject? === FakeImageSource.image("other"))
         XCTAssertTrue(imageLayer(first)?.contents as AnyObject? === original)
     }
 
@@ -118,6 +119,6 @@ final class ImageIdentityHandoffTests: XCTestCase {
         let after = try XCTUnwrap(imageLayer(view))
         XCTAssertNil(after.contents)
         try XCTUnwrap(images.held["item:2@a"])(FakeImageSource.image("item:2@a"), false)
-        XCTAssertTrue(after.contents as! CGImage === FakeImageSource.image("item:2@a"))
+        XCTAssertTrue(try XCTUnwrap(cfCast(after.contents, to: CGImage.self)) === FakeImageSource.image("item:2@a"))
     }
 }

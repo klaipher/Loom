@@ -143,14 +143,14 @@ final class ThemeRefreshTests: XCTestCase {
         XCTAssertEqual(probe.subscriptions, 1, "equivalent libraries keep the running sources")
     }
 
-    private func snapshot(_ view: LoomView) -> Data {
+    private func snapshot(_ view: LoomView) throws -> Data {
         view.updateNow()
         CATransaction.flush()
         let size = view.bounds.size
-        let ctx = unsafe CGContext(data: nil, width: Int(size.width) * 2, height: Int(size.height) * 2, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+        let ctx = try unsafe XCTUnwrap(CGContext(data: nil, width: Int(size.width) * 2, height: Int(size.height) * 2, bitsPerComponent: 8, bytesPerRow: 0, space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue))
         ctx.scaleBy(x: 2, y: 2)
-        view.layer!.render(in: ctx)
-        return unsafe Data(bytes: ctx.data!, count: ctx.bytesPerRow * ctx.height)
+        try XCTUnwrap(view.layer).render(in: ctx)
+        return unsafe Data(bytes: try XCTUnwrap(ctx.data), count: ctx.bytesPerRow * ctx.height)
     }
 
     func testSwitchedScreenLooksLikeAFreshOpenInTheNewTheme() throws {
@@ -160,9 +160,9 @@ final class ThemeRefreshTests: XCTestCase {
         switched.update(context: context(.dark, libraries(probe)))
         let freshProbe = Probe()
         let fresh = try makeView(freshProbe, theme: .dark)
-        XCTAssertEqual(snapshot(switched), snapshot(fresh))
+        XCTAssertEqual(try snapshot(switched), try snapshot(fresh))
         let lightProbe = Probe()
-        XCTAssertNotEqual(snapshot(switched), snapshot(try makeView(lightProbe, theme: .light)))
+        XCTAssertNotEqual(try snapshot(switched), try snapshot(try makeView(lightProbe, theme: .light)))
         withExtendedLifetime((freshProbe, lightProbe)) {}
     }
 

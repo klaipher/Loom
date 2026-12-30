@@ -103,13 +103,13 @@ final class SecretFieldTests: XCTestCase {
         return try XCTUnwrap((view.nativeControl(for: e) as? LoomCodeFieldControl)?.field)
     }
 
-    private func key(_ code: UInt16, _ view: NSView, _ characters: String = "") {
-        let event = unsafe NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: view.window?.windowNumber ?? 0, context: nil, characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code)!
+    private func key(_ code: UInt16, _ view: NSView, _ characters: String = "") throws {
+        let event = try unsafe XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: view.window?.windowNumber ?? 0, context: nil, characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code))
         view.keyDown(with: event)
     }
 
-    private func digit(_ d: Int, _ view: NSView) {
-        key([29, 18, 19, 20, 21, 23, 22, 26, 28, 25][d], view, "\(d)")
+    private func digit(_ d: Int, _ view: NSView) throws {
+        try key([29, 18, 19, 20, 21, 23, 22, 26, 28, 25][d], view, "\(d)")
     }
 
     private func edits(_ view: LoomView) -> [[String: Value]] {
@@ -133,10 +133,10 @@ final class SecretFieldTests: XCTestCase {
         view.bindSecretField("code", secret)
         let f = try codeField(view)
         XCTAssertTrue(view.focusField(id: "code"))
-        for d in [1, 2, 3] { digit(d, f) }
+        for d in [1, 2, 3] { try digit(d, f) }
         XCTAssertEqual(received, [])
         XCTAssertEqual(secret.text, "123")
-        digit(4, f)
+        try digit(4, f)
         XCTAssertEqual(received, ["1234"])
         XCTAssertEqual(secret.text, "1234")
         XCTAssertEqual(view.runtime.value(of: "taps"), .int(1))
@@ -156,8 +156,8 @@ final class SecretFieldTests: XCTestCase {
         view.bindSecretField("code", secret)
         let f = try codeField(view)
         XCTAssertTrue(view.focusField(id: "code"))
-        digit(7, f)
-        digit(8, f)
+        try digit(7, f)
+        try digit(8, f)
         view.runtime.set("locked", .bool(true))
         view.updateNow()
         view.runtime.set("locked", .bool(false))
@@ -185,7 +185,7 @@ final class SecretFieldTests: XCTestCase {
         view.bindSecretField("code", secret)
         let f = try codeField(view)
         XCTAssertTrue(view.focusField(id: "code"))
-        digit(1, f)
+        try digit(1, f)
         secret.submit()
         XCTAssertEqual(received, [])
         XCTAssertEqual(f.focusedCell, 1)

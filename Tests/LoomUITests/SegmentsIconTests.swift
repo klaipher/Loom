@@ -27,11 +27,11 @@ private final class IconSource: LoomImageSource {
         }
     }
 
-    static func image() -> CGImage {
-        let ctx = unsafe CGContext(data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)!
+    static func image() throws -> CGImage {
+        let ctx = try unsafe XCTUnwrap(CGContext(data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 0, space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue))
         ctx.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))
         ctx.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
-        return ctx.makeImage()!
+        return try XCTUnwrap(ctx.makeImage())
     }
 }
 
@@ -114,10 +114,10 @@ final class SegmentsIconTests: XCTestCase {
         """, images: images)
         let accessory = try XCTUnwrap(try layer(v).accessories[0])
         XCTAssertNil(accessory.icon.contents)
-        let image = IconSource.image()
+        let image = try IconSource.image()
         images.loads[0].update(image, false)
         XCTAssertTrue(accessory.icon.contents as AnyObject === image)
-        let second = IconSource.image()
+        let second = try IconSource.image()
         images.loads[0].update(second, false)
         XCTAssertTrue(accessory.icon.contents as AnyObject === second)
     }

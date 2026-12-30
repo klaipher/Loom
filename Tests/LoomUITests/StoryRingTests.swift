@@ -47,11 +47,11 @@ final class StoryRingTests: XCTestCase {
         LoomStoryRingModel(.record(fields), theme: dark ? .dark : .light)
     }
 
-    private func render(_ model: LoomStoryRingModel, size: CGFloat = 120) -> (CGFloat, CGFloat) -> [UInt8] {
+    private func render(_ model: LoomStoryRingModel, size: CGFloat = 120) throws -> (CGFloat, CGFloat) -> [UInt8] {
         let scale: CGFloat = 2
         let w = Int(size * scale)
         var data = [UInt8](repeating: 0, count: w * w * 4)
-        let ctx = unsafe CGContext(data: &data, width: w, height: w, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let ctx = try unsafe XCTUnwrap(CGContext(data: &data, width: w, height: w, bitsPerComponent: 8, bytesPerRow: w * 4, space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         ctx.scaleBy(x: scale, y: scale)
         ctx.translateBy(x: 0, y: size)
         ctx.scaleBy(x: 1, y: -1)
@@ -102,8 +102,8 @@ final class StoryRingTests: XCTestCase {
         XCTAssertNil(model(["count": .int(49)]).segments(size: CGSize(width: 20, height: 20)), Self.behaviors[2])
     }
 
-    func testSeenAndUnseenSegments() {
-        let pixel = render(model(["count": .int(2), "unseen": .int(1), "colors": .list([.string("#00ff00"), .string("#00ff00")]), "seen": .list([.string("#ff0000"), .string("#ff0000")])]))
+    func testSeenAndUnseenSegments() throws {
+        let pixel = try render(model(["count": .int(2), "unseen": .int(1), "colors": .list([.string("#00ff00"), .string("#00ff00")]), "seen": .list([.string("#ff0000"), .string("#ff0000")])]))
         assertColor(pixel(119.25, 60), [255, 0, 0], Self.behaviors[3])
         assertColor(pixel(0.75, 60), [0, 255, 0], Self.behaviors[3])
         XCTAssertEqual(pixel(60, 60)[3], 0, Self.behaviors[11])
@@ -122,22 +122,22 @@ final class StoryRingTests: XCTestCase {
         XCTAssertEqual(model([:]).liveColors, LoomStoryRingModel.liveColors, Self.behaviors[3])
     }
 
-    func testSingleRingColours() {
+    func testSingleRingColours() throws {
         let fields: [String: Value] = ["count": .int(1), "colors": .string("#00ff00"), "liveColors": .string("#0000ff"), "seen": .string("#ff0000")]
         var seen = fields
         seen["unseen"] = .int(0)
-        assertColor(render(model(seen))(0.25, 60), [255, 0, 0], Self.behaviors[4])
+        assertColor(try render(model(seen))(0.25, 60), [255, 0, 0], Self.behaviors[4])
         var active = fields
         active["unseen"] = .int(1)
-        assertColor(render(model(active))(0.75, 60), [0, 255, 0], Self.behaviors[4])
+        assertColor(try render(model(active))(0.75, 60), [0, 255, 0], Self.behaviors[4])
         var live = seen
         live["live"] = .bool(true)
-        assertColor(render(model(live))(0.25, 60), [0, 0, 255], Self.behaviors[4])
-        XCTAssertEqual(render(model(live))(60, 60)[3], 0, Self.behaviors[11])
+        assertColor(try render(model(live))(0.25, 60), [0, 0, 255], Self.behaviors[4])
+        XCTAssertEqual(try render(model(live))(60, 60)[3], 0, Self.behaviors[11])
     }
 
-    func testGradientRunsTopToBottom() {
-        let pixel = render(model(["count": .int(1), "unseen": .int(1), "colors": .list([.string("#ff0000"), .string("#0000ff")])]))
+    func testGradientRunsTopToBottom() throws {
+        let pixel = try render(model(["count": .int(1), "unseen": .int(1), "colors": .list([.string("#ff0000"), .string("#0000ff")])]))
         let top = pixel(60, 0.25), bottom = pixel(60, 119.75)
         XCTAssertGreaterThan(top[0], 240, Self.behaviors[5])
         XCTAssertLessThan(top[2], 15, Self.behaviors[5])

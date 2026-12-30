@@ -183,7 +183,7 @@ final class OverrideAccessTests: XCTestCase {
 
         let sneaky = merged.replacingOccurrences(of: "host.share(\"snow\")", with: "host.logout()")
         try resolver.writeOverride(id: "player", source: sneaky, request: "falling snow", baseSource: bases["player"])
-        bases["player"] = bases["player"]!.replacingOccurrences(of: "Text(\"Performer\")", with: "Text(\"Singer\")")
+        bases["player"] = try XCTUnwrap(bases["player"]).replacingOccurrences(of: "Text(\"Performer\")", with: "Text(\"Singer\")")
         build = "102"
         refreshVersioning()
         guard case let .pending(reason) = reconciler.reconcile(id: "player") else { return XCTFail() }

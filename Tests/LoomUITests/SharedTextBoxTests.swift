@@ -70,11 +70,11 @@ final class SharedTextBoxTests: XCTestCase {
         XCTAssertEqual(LoomSharedTextBoxes.shared.count, 0)
     }
 
-    func testThePoolDoesNotKeepReleasedBoxes() {
+    func testThePoolDoesNotKeepReleasedBoxes() throws {
         let pool = LoomSharedTextBoxes(limit: 8)
         let key = LoomSharedTextBoxes.Key(palette: 1, text: TextKey(text: "gone", font: FontSpec(), lineLimit: 0, align: .start, strike: false, underline: false), width: 10)
         var box: TextBox? = TextBox(key: key.text, width: 10, lines: [], origins: [], size: .zero)
-        pool.set(key, box!)
+        pool.set(key, try XCTUnwrap(box))
         XCTAssertTrue(pool.get(key) === box)
         box = nil
         XCTAssertNil(pool.get(key))

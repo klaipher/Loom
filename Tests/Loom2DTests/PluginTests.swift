@@ -41,7 +41,7 @@ final class PluginTests: XCTestCase {
             XCTAssertNotNil(layer.superlayer)
             XCTAssertTrue(p.stats.running)
             run(p, seconds: 0.5)
-            let ys = (0..<p.particles!.count).map { p.particles!.py[$0] }
+            let ys = try (try 0..<XCTUnwrap(p.particles).count).map { try XCTUnwrap(p.particles).py[$0] }
             XCTAssertLessThan(ys.min() ?? 0, 300, "pieces fly up first")
             if forceLayers { XCTAssertEqual(layer.sublayers?.count, P2LayerParticleRenderer.maxLayers) }
             run(p, seconds: 5)

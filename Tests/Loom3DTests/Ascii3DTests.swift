@@ -55,13 +55,13 @@ final class Ascii3DTests: XCTestCase {
         XCTAssertNotNil(Ascii3DConfig(on["ascii"]))
     }
 
-    func testConfigClampsEveryValue() {
+    func testConfigClampsEveryValue() throws {
         let raw: Value = .record(LoomRecord([
             "cell": .list([.double(1), .double(500)]), "ramp": .string(String(repeating: "#", count: 80)),
             "palette": .list(Array(repeating: .string("#ffffff"), count: 40)), "hueShift": .double(9), "stars": .double(3),
             "exposure": .double(.infinity), "shade": .double(-2), "glow": .double(100), "fog": .list([.double(30), .double(2)]),
         ]))
-        let c = Ascii3DConfig(raw)!
+        let c = try XCTUnwrap(Ascii3DConfig(raw))
         XCTAssertEqual(c.cell, SIMD2(4, 48))
         XCTAssertEqual(c.ramp.count, Ascii3DConfig.maxRamp)
         XCTAssertEqual(c.palette.count, Ascii3DConfig.maxPalette)
@@ -70,13 +70,13 @@ final class Ascii3DTests: XCTestCase {
         XCTAssertEqual(c.exposure, 1)
         XCTAssertEqual(c.shade, 0)
         XCTAssertEqual(c.glow, 4)
-        XCTAssertGreaterThan(c.fog!.y, c.fog!.x)
+        XCTAssertGreaterThan(try XCTUnwrap(c.fog).y, try XCTUnwrap(c.fog).x)
         XCTAssertNil(Ascii3DConfig(.bool(false)))
         XCTAssertNil(Ascii3DConfig(.null))
         XCTAssertNotNil(Ascii3DConfig(.bool(true)))
     }
 
-    func testReadabilityOptionsDefaultOffAndClamp() {
+    func testReadabilityOptionsDefaultOffAndClamp() throws {
         let plain = Ascii3DConfig()
         XCTAssertEqual(plain.quiet, 0)
         XCTAssertEqual(plain.outline, 0)
@@ -85,10 +85,10 @@ final class Ascii3DTests: XCTestCase {
         XCTAssertEqual(plain.groundDim, 0)
         XCTAssertEqual(plain.aerial, 0)
         XCTAssertEqual(plain.asciiAerialRange, SIMD2(12, 60))
-        let wild = Ascii3DConfig(.record(LoomRecord([
+        let wild = try XCTUnwrap(Ascii3DConfig(.record(LoomRecord([
             "quiet": .double(5), "focus": .double(-1), "groundDim": .double(2), "aerial": .double(.nan),
             "outline": .double(3), "aerialRange": .list([.double(50), .double(10)]), "fog": .list([.double(5), .double(40)]),
-        ])))!
+        ]))))
         XCTAssertEqual(wild.quiet, 1)
         XCTAssertEqual(wild.focus, 0)
         XCTAssertEqual(wild.groundDim, 1)
@@ -97,7 +97,7 @@ final class Ascii3DTests: XCTestCase {
         XCTAssertNil(wild.outlineColor)
         XCTAssertGreaterThan(wild.asciiAerialRange.y, wild.asciiAerialRange.x)
         XCTAssertEqual(wild.asciiAerialRange.x, 50)
-        let fogged = Ascii3DConfig(.record(LoomRecord(["fog": .list([.double(5), .double(40)])])))!
+        let fogged = try XCTUnwrap(Ascii3DConfig(.record(LoomRecord(["fog": .list([.double(5), .double(40)])]))))
         XCTAssertEqual(fogged.asciiAerialRange, SIMD2(5, 40), "aerial fading follows the fog range by default")
         XCTAssertEqual(Ascii3DConfig.outline(.string("#ff0000")).0, 1)
         XCTAssertEqual(Ascii3DConfig.outline(.string("#ff0000")).1, Scene3DModel.color(.string("#ff0000"), 0))
@@ -208,7 +208,7 @@ final class Ascii3DTests: XCTestCase {
         guard let frame = try render(source, size: CGSize(width: 200, height: 120)) else { return nil }
         if let dir = ProcessInfo.processInfo.environment["LOOM_ASCII_DEBUG"] {
             let name = node.filter { $0.isLetter || $0.isNumber } + scene.filter { $0.isLetter || $0.isNumber }
-            writePNG(frame.pixels, width: frame.width, height: frame.height, to: URL(fileURLWithPath: dir).appendingPathComponent(name + ".png"))
+            try writePNG(frame.pixels, width: frame.width, height: frame.height, to: URL(fileURLWithPath: dir).appendingPathComponent(name + ".png"))
         }
         return (Double(frame.pixels.reduce(0) { $0 + Int($1) }) / Double(frame.pixels.count), frame.plugin, frame.pixels)
     }
@@ -411,10 +411,10 @@ final class Ascii3DTests: XCTestCase {
         return (pixels, width, height, plugin, cpuMs)
     }
 
-    static func writePNG(_ pixels: [UInt8], width: Int, height: Int, to url: URL) {
+    static func writePNG(_ pixels: [UInt8], width: Int, height: Int, to url: URL) throws {
         guard let provider = CGDataProvider(data: Data(pixels) as CFData),
               let image = unsafe CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
-                                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue),
+                                  space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGBitmapInfo(rawValue: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue),
                                   provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent),
               let destination = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil) else { return }
         CGImageDestinationAddImage(destination, image, nil)
@@ -488,7 +488,7 @@ final class Ascii3DTests: XCTestCase {
             for (a, b) in replacements { source = source.replacingOccurrences(of: a, with: b) }
             source = source.replacingOccurrences(of: ".frame(height: 560)", with: ".frame(width: \(Int(width)), height: \(Int(width * 0.62)))")
             guard let frame = try Self.render(source, size: CGSize(width: width, height: width * 0.62), time: time) else { throw XCTSkip("Metal is unavailable") }
-            Self.writePNG(frame.pixels, width: frame.width, height: frame.height, to: URL(fileURLWithPath: directory).appendingPathComponent("\(name).png"))
+            try Self.writePNG(frame.pixels, width: frame.width, height: frame.height, to: URL(fileURLWithPath: directory).appendingPathComponent("\(name).png"))
             let renderer = try XCTUnwrap(frame.plugin.renderer)
             var gpu: [Double] = []
             for i in 0..<12 {

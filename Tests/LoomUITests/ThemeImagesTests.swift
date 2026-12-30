@@ -1,4 +1,5 @@
 import AppKit
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -34,17 +35,22 @@ final class ThemeImagesTests: XCTestCase {
             }
             guard name.hasPrefix("icon.") || name.hasPrefix("symbol:") else { return nil }
             if let image = images[name] { return image }
-            let image = ThemeImagesTests.image(side: name.hasPrefix("icon.") ? 80 : 36)
-            images[name] = image
-            return image
+            do {
+                let image = try ThemeImagesTests.image(side: name.hasPrefix("icon.") ? 80 : 36)
+                images[name] = image
+                return image
+            } catch {
+                XCTFail("\(error)")
+                return nil
+            }
         }
     }
 
-    nonisolated static func image(side: Int) -> CGImage {
-        let ctx = unsafe CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+    nonisolated static func image(side: Int) throws -> CGImage {
+        let ctx = try unsafe XCTUnwrap(CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue))
         ctx.setFillColor(CGColor(srgbRed: 0.2, green: 0.5, blue: 0.9, alpha: 1))
         ctx.fill(CGRect(x: 0, y: 0, width: side, height: side))
-        return ctx.makeImage()!
+        return try XCTUnwrap(ctx.makeImage())
     }
 
     private let source = """
@@ -75,7 +81,7 @@ final class ThemeImagesTests: XCTestCase {
         view.runtime.root.forEachDescendant { element in
             guard element.kind == .image else { return }
             let layer = element.renderObject as? CALayer
-            out.append((element.frame, layer?.contents.map { $0 as! CGImage }))
+            out.append((element.frame, cfCast(layer?.contents, to: CGImage.self)))
         }
         return out
     }

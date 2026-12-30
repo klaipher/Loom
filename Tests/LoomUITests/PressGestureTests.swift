@@ -41,8 +41,8 @@ final class PressGestureTests: XCTestCase {
         return view
     }
 
-    private func event(_ view: LoomView, _ type: NSEvent.EventType, _ p: CGPoint) -> NSEvent {
-        unsafe NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+    private func event(_ view: LoomView, _ type: NSEvent.EventType, _ p: CGPoint) throws -> NSEvent {
+        try unsafe XCTUnwrap(NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
     }
 
     private func value(_ view: LoomView, _ name: String) -> Double {
@@ -52,12 +52,12 @@ final class PressGestureTests: XCTestCase {
     func testAStationaryClickPressesThenReleasesAndStillTaps() throws {
         let view = try makeView()
         let p = CGPoint(x: 130, y: 70)
-        view.mouseDown(with: event(view, .leftMouseDown, p))
+        view.mouseDown(with: try event(view, .leftMouseDown, p))
         XCTAssertEqual(value(view, "downs"), 1)
         XCTAssertEqual(value(view, "ups"), 0)
         XCTAssertEqual(value(view, "lastX"), 30)
         XCTAssertEqual(value(view, "lastY"), 20)
-        view.mouseUp(with: event(view, .leftMouseUp, p))
+        view.mouseUp(with: try event(view, .leftMouseUp, p))
         XCTAssertEqual(value(view, "ups"), 1)
         XCTAssertEqual(value(view, "taps"), 1)
         XCTAssertEqual(value(view, "drags"), 0)
@@ -65,11 +65,11 @@ final class PressGestureTests: XCTestCase {
 
     func testTheReleaseStillArrivesAfterADragAndOutsideTheView() throws {
         let view = try makeView()
-        view.mouseDown(with: event(view, .leftMouseDown, CGPoint(x: 130, y: 70)))
-        view.mouseDragged(with: event(view, .leftMouseDragged, CGPoint(x: 330, y: 200)))
+        view.mouseDown(with: try event(view, .leftMouseDown, CGPoint(x: 130, y: 70)))
+        view.mouseDragged(with: try event(view, .leftMouseDragged, CGPoint(x: 330, y: 200)))
         XCTAssertEqual(value(view, "drags"), 1)
         XCTAssertEqual(value(view, "ups"), 0)
-        view.mouseUp(with: event(view, .leftMouseUp, CGPoint(x: 330, y: 200)))
+        view.mouseUp(with: try event(view, .leftMouseUp, CGPoint(x: 330, y: 200)))
         XCTAssertEqual(value(view, "ups"), 1)
         XCTAssertEqual(value(view, "drags"), 2)
         XCTAssertEqual(value(view, "taps"), 0)
@@ -91,8 +91,8 @@ final class PressGestureTests: XCTestCase {
     func testViewsWithoutTheHandlerAreNotPressed() throws {
         let view = try makeView()
         let p = CGPoint(x: 270, y: 70)
-        view.mouseDown(with: event(view, .leftMouseDown, p))
-        view.mouseUp(with: event(view, .leftMouseUp, p))
+        view.mouseDown(with: try event(view, .leftMouseDown, p))
+        view.mouseUp(with: try event(view, .leftMouseUp, p))
         XCTAssertEqual(value(view, "downs"), 0)
         XCTAssertEqual(value(view, "ups"), 0)
         XCTAssertEqual(value(view, "taps"), 10)
@@ -101,8 +101,8 @@ final class PressGestureTests: XCTestCase {
     func testAnUnfinishedPressEndsWhenAnotherBeginsOrTheViewLeavesTheWindow() throws {
         let view = try makeView()
         let p = CGPoint(x: 130, y: 70)
-        view.mouseDown(with: event(view, .leftMouseDown, p))
-        view.mouseDown(with: event(view, .leftMouseDown, p))
+        view.mouseDown(with: try event(view, .leftMouseDown, p))
+        view.mouseDown(with: try event(view, .leftMouseDown, p))
         XCTAssertEqual(value(view, "downs"), 2)
         XCTAssertEqual(value(view, "ups"), 1)
         let window = try unsafe XCTUnwrap(view.window)
@@ -111,7 +111,7 @@ final class PressGestureTests: XCTestCase {
         XCTAssertEqual(value(view, "lastX"), 30)
         XCTAssertEqual(value(view, "lastY"), 20)
         window.contentView = view
-        view.mouseUp(with: event(view, .leftMouseUp, p))
+        view.mouseUp(with: try event(view, .leftMouseUp, p))
         XCTAssertEqual(value(view, "ups"), 2)
     }
 }

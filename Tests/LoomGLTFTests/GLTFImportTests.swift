@@ -20,8 +20,8 @@ final class GLTFImportTests: XCTestCase {
         return w
     }
 
-    func json(_ object: [String: Any]) -> Data {
-        try! JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
+    func json(_ object: [String: Any]) throws -> Data {
+        try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
     }
 
     func expectError(_ data: Data, options: GLTFImportOptions = .standard, file: StaticString = #filePath, line: UInt = #line, _ match: (GLTFError) -> Bool) {
@@ -299,7 +299,7 @@ final class GLTFImportTests: XCTestCase {
         XCTAssertEqual(Array(payload.meshes[1].positions[6 ..< 9]), [0, 0.5, 0.25])
     }
 
-    func testRejectsMalformedContainers() {
+    func testRejectsMalformedContainers() throws {
         expectError(Data("hello".utf8)) { $0 == .notGLTF }
         expectError(Data(repeating: 0, count: 64)) { $0 == .notGLTF }
         var glb = triangleWriter().glb()
@@ -311,8 +311,8 @@ final class GLTFImportTests: XCTestCase {
         var version = triangleWriter().glb()
         version[4] = 1
         expectError(version, isUnsupported)
-        expectError(json(["asset": ["version": "1.0"]]), isUnsupported)
-        expectError(json(["asset": ["version": "2.0"], "extensionsRequired": ["KHR_draco_mesh_compression"]]), isUnsupported)
+        expectError(try json(["asset": ["version": "1.0"]]), isUnsupported)
+        expectError(try json(["asset": ["version": "2.0"], "extensionsRequired": ["KHR_draco_mesh_compression"]]), isUnsupported)
         let deep = "{\"asset\":{\"version\":\"2.0\"},\"x\":" + String(repeating: "[", count: 100) + String(repeating: "]", count: 100) + "}"
         expectError(Data(deep.utf8), isLimit)
     }
@@ -379,26 +379,26 @@ final class GLTFImportTests: XCTestCase {
         expectError(badMesh.glb(), isMalformed)
     }
 
-    func testExternalResourcesNeedSafeResolver() {
+    func testExternalResourcesNeedSafeResolver() throws {
         var w = triangleWriter()
         var doc = w.document(bufferURI: "model.bin")
-        let external = json(doc)
+        let external = try json(doc)
         expectError(external, isUnsupported)
         var opts = GLTFImportOptions.standard
         let bin = w.bin
         opts.resolveURI = { $0 == "model.bin" ? bin : nil }
         XCTAssertNoThrow(try GLTFImporter.payload(from: external, options: opts))
         doc = w.document(bufferURI: "../secret.bin")
-        expectError(json(doc), options: opts, isMalformed)
+        expectError(try json(doc), options: opts, isMalformed)
         doc = w.document(bufferURI: "/etc/passwd")
-        expectError(json(doc), options: opts, isMalformed)
+        expectError(try json(doc), options: opts, isMalformed)
         doc = w.document(bufferURI: "file:///etc/passwd")
-        expectError(json(doc), options: opts, isMalformed)
+        expectError(try json(doc), options: opts, isMalformed)
         doc = w.document(bufferURI: "a/%2E%2E/b.bin")
-        expectError(json(doc), options: opts, isMalformed)
+        expectError(try json(doc), options: opts, isMalformed)
         w.bin.append(contentsOf: [1, 2, 3])
         doc = w.document(bufferURI: "data:application/octet-stream,abc")
-        expectError(json(doc), isUnsupported)
+        expectError(try json(doc), isUnsupported)
     }
 
     func testTrustLimitsApply() throws {

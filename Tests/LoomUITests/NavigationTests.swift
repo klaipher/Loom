@@ -143,7 +143,7 @@ final class NavigationTests: XCTestCase {
 
     func pageFrame(_ view: NSView) -> NSRect { unsafe view.superview?.superview?.frame ?? .zero }
 
-    func testHeadersStackCallHeaderAdditionalAboveThePagesAndPushTheTopPageDown() {
+    func testHeadersStackCallHeaderAdditionalAboveThePagesAndPushTheTopPageDown() throws {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.borderless], backing: .buffered, defer: false)
         window.prepareLoomTestWindow()
         let root = page()
@@ -159,12 +159,12 @@ final class NavigationTests: XCTestCase {
         XCTAssertEqual(nav.headerInset, 146)
         XCTAssertEqual(pageFrame(root), NSRect(x: 0, y: 146, width: 400, height: 154))
         let order = nav.subviews
-        XCTAssertLessThan(order.firstIndex(of: additional)!, order.firstIndex(of: header)!)
-        XCTAssertLessThan(order.firstIndex(of: header)!, order.firstIndex(of: call)!)
+        XCTAssertLessThan(try XCTUnwrap(order.firstIndex(of: additional)), try XCTUnwrap(order.firstIndex(of: header)))
+        XCTAssertLessThan(try XCTUnwrap(order.firstIndex(of: header)), try XCTUnwrap(order.firstIndex(of: call)))
         let next = page()
         nav.push(next, animated: false)
         XCTAssertEqual(pageFrame(next), NSRect(x: 0, y: 146, width: 400, height: 154))
-        unsafe XCTAssertLessThan(nav.subviews.firstIndex(of: next.superview!.superview!)!, nav.subviews.firstIndex(of: additional)!)
+        unsafe XCTAssertLessThan(try XCTUnwrap(nav.subviews.firstIndex(of: try XCTUnwrap(next.superview).superview!)), try XCTUnwrap(nav.subviews.firstIndex(of: additional)))
         window.close()
     }
 

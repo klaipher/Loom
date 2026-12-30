@@ -1,5 +1,6 @@
 import AppKit
 import CoreText
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -153,7 +154,7 @@ final class RollTests: XCTestCase {
 
         func sprite(_ layer: TextLayer) throws -> Data {
             let contents = try XCTUnwrap(layer.roll?.container.sublayers?.first?.contents)
-            let image = contents as! CGImage
+            let image = try XCTUnwrap(cfCast(contents, to: CGImage.self))
             let bytes = try XCTUnwrap(image.dataProvider?.data)
             return bytes as Data
         }
@@ -205,14 +206,14 @@ final class RollTests: XCTestCase {
         }
         columns.append(current)
         XCTAssertEqual(columns.map(\.count), [2, 13, 26])
-        func draw(_ l: CALayer) {
+        func draw(_ l: CALayer) throws {
             guard let c = l.contents else { return }
-            let image = c as! CGImage
+            let image = try XCTUnwrap(cfCast(c, to: CGImage.self))
             let f = l.frame.offsetBy(dx: roll.container.frame.minX + o.width, dy: roll.container.frame.minY + o.height)
             ctx.draw(image, in: CGRect(x: f.minX * scale, y: CGFloat(ph) - f.maxY * scale, width: f.width * scale, height: f.height * scale))
         }
-        draw(try XCTUnwrap(roll.container.sublayers?.first))
-        for column in columns { draw(try XCTUnwrap(column.last)) }
+        try draw(try XCTUnwrap(roll.container.sublayers?.first))
+        for column in columns { try draw(try XCTUnwrap(column.last)) }
         let rolled = try XCTUnwrap(ctx.makeImage())
         let a = try XCTUnwrap(inkBounds(text)), b = try XCTUnwrap(inkBounds(rolled))
         XCTAssertEqual(a.minX, b.minX, accuracy: 1 * scale)

@@ -13,13 +13,13 @@ final class ListStabilityRegressionTests: XCTestCase {
         switch kind {
         case "top":
             h = try ListStabilityHarness(mode: .top, spacing: [0, 0, 4][Int(seed % 3)], seed: seed, initial: t.initial(&rng, count: rng.int(0...400), sticky: seed % 4 == 0 ? 0.1 : 0))
-            h.run(&rng, steps: steps)
+            try h.run(&rng, steps: steps)
         case "elastic":
             h = try ListStabilityHarness(mode: seed % 2 == 0 ? .top : .chat, spacing: 0, seed: seed, initial: t.initial(&rng, count: rng.int(20...300), sticky: 0))
-            h.elasticStream(&rng, steps: steps)
+            try h.elasticStream(&rng, steps: steps)
         default:
             h = try ListStabilityHarness(mode: .chat, spacing: [0, 4][Int(seed % 2)], seed: seed, initial: t.initial(&rng, count: rng.int(0...200), sticky: 0))
-            h.run(&rng, steps: steps)
+            try h.run(&rng, steps: steps)
         }
         return h.failures
     }

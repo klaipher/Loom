@@ -218,12 +218,12 @@ final class ChartMathTests: XCTestCase {
         XCTAssertEqual(ChartMath.formatRangeTitle(x: hours, range: 0...1, xFormat: .timeOfDay, stepInterval: 1), "")
     }
 
-    func testDateFormattingUsesGraphUICalendarAndDateStyles() {
+    func testDateFormattingUsesGraphUICalendarAndDateStyles() throws {
         let timestamp = 1_704_196_800.0
         let date = Date(timeIntervalSince1970: timestamp)
         var calendar = Calendar.current
         calendar.locale = Locale(identifier: "en_US_POSIX")
-        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        calendar.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
         let formatter = DateFormatter()
         formatter.calendar = calendar
         formatter.timeZone = .current
@@ -355,7 +355,7 @@ final class ChartMathTests: XCTestCase {
         layout.layout(runtime.root, in: CGSize(width: 360, height: 600))
         _ = runtime.flush()
 
-        let stack = runtime.root!
+        let stack = try XCTUnwrap(runtime.root)
         XCTAssertEqual(stack.children.count, 3)
         let chart = stack.children[0]
         let preview = stack.children[1]

@@ -3,15 +3,15 @@ import XCTest
 @testable import LoomUI
 
 final class CacheTests: XCTestCase {
-    func image(_ w: Int, _ h: Int) -> CGImage {
-        let ctx = unsafe CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)!
-        return ctx.makeImage()!
+    func image(_ w: Int, _ h: Int) throws -> CGImage {
+        let ctx = try unsafe XCTUnwrap(CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue))
+        return try XCTUnwrap(ctx.makeImage())
     }
 
-    func testBoundedByBytesOldestFirst() {
-        let one = image(100, 100).bytesPerRow * 100
+    func testBoundedByBytesOldestFirst() throws {
+        let one = try image(100, 100).bytesPerRow * 100
         let cache = LoomImageCache<Int>(byteLimit: one * 3, countLimit: 100)
-        for i in 0..<5 { cache.set(i, image(100, 100)) }
+        for i in 0..<5 { cache.set(i, try image(100, 100)) }
         XCTAssertLessThanOrEqual(cache.bytes, one * 3)
         XCTAssertEqual(cache.count, 3)
         XCTAssertTrue(cache.get(0) == nil)
@@ -23,21 +23,21 @@ final class CacheTests: XCTestCase {
         XCTAssertEqual(cache.bytes, 0)
     }
 
-    func testOwnerMustMatch() {
+    func testOwnerMustMatch() throws {
         let cache = LoomImageCache<String>(byteLimit: 1 << 20, countLimit: 10)
         let a = NSObject(), b = NSObject()
-        cache.set("k", image(4, 4), owner: a)
+        cache.set("k", try image(4, 4), owner: a)
         XCTAssertTrue(cache.get("k", owner: a) != nil)
         XCTAssertTrue(cache.get("k", owner: b) == nil)
     }
 
-    func testEntriesOfReleasedOwnersAreDropped() {
+    func testEntriesOfReleasedOwnersAreDropped() throws {
         let cache = LoomImageCache<Int>(byteLimit: 64 << 20, countLimit: 4000)
         let kept = NSObject()
-        let one = image(16, 16).bytesPerRow * 16
-        cache.set(-1, image(16, 16), owner: kept)
-        autoreleasepool {
-            for i in 0..<300 { cache.set(i, image(16, 16), owner: NSObject()) }
+        let one = try image(16, 16).bytesPerRow * 16
+        cache.set(-1, try image(16, 16), owner: kept)
+        try autoreleasepool {
+            for i in 0..<300 { cache.set(i, try image(16, 16), owner: NSObject()) }
         }
         XCTAssertTrue(cache.get(299) == nil)
         XCTAssertLessThan(cache.count, 300 - 200)
@@ -71,8 +71,8 @@ final class CacheTests: XCTestCase {
         }
     }
 
-    func testPurgeEmptiesSharedCaches() {
-        ImageLayer.cache.set("x", image(8, 8))
+    func testPurgeEmptiesSharedCaches() throws {
+        ImageLayer.cache.set("x", try image(8, 8))
         LoomCaches.purge()
         XCTAssertEqual(LoomCaches.imageBytes, 0)
         XCTAssertEqual(LoomCaches.textBytes, 0)

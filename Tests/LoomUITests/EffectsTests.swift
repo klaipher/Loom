@@ -1,4 +1,5 @@
 import AppKit
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -17,10 +18,10 @@ final class EffectsTests: XCTestCase {
         return (view, window)
     }
 
-    func element(_ view: LoomView, id: String) -> Element {
+    func element(_ view: LoomView, id: String) throws -> Element {
         var found: Element?
         view.runtime.root.forEachDescendant { if found == nil, $0.style.id == id { found = $0 } }
-        return found!
+        return try XCTUnwrap(found)
     }
 
     func layer(_ view: LoomView, id: String) throws -> LoomLayer {
@@ -91,7 +92,7 @@ final class EffectsTests: XCTestCase {
     }
 
     func testBlurRotation3DAndMasks() throws {
-        let image = unsafe CGContext(data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!.makeImage()!
+        let image = try unsafe XCTUnwrap(CGContext(data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)).makeImage()!
         let (view, window) = try render("""
         VStack {
             Rect().frame(width: 40, height: 40).fill("red").blur(5).id("blur")
@@ -107,7 +108,7 @@ final class EffectsTests: XCTestCase {
         XCTAssertEqual(t.m41, 3, accuracy: 0.001)
         let circle = try XCTUnwrap(try layer(view, id: "circle").mask as? LoomPathLayer)
         XCTAssertEqual(circle.path?.boundingBox, CGRect(x: 10, y: 0, width: 40, height: 40))
-        XCTAssertTrue(try layer(view, id: "image").mask?.contents as! CGImage === image)
+        XCTAssertTrue(try XCTUnwrap(cfCast(layer(view, id: "image").mask?.contents, to: CGImage.self)) === image)
         _ = window
     }
 
@@ -141,7 +142,7 @@ final class EffectsTests: XCTestCase {
         XCTAssertTrue(rect?.style.hasEffects ?? false)
         XCTAssertEqual(rect?.style.blur, 2)
         XCTAssertFalse(text?.style.hasEffects ?? true)
-        XCTAssertFalse(Flattener.isFlattenable(rect!))
+        XCTAssertFalse(Flattener.isFlattenable(try XCTUnwrap(rect)))
         XCTAssertLessThanOrEqual(class_getInstanceSize(Element.self), 600)
     }
 
@@ -151,7 +152,7 @@ final class EffectsTests: XCTestCase {
         _ = rt.flush()
         var text: Element?
         rt.root.forEachDescendant { if $0.kind == .text { text = $0 } }
-        XCTAssertTrue(Flattener.isFlattenable(text!))
+        XCTAssertTrue(Flattener.isFlattenable(try XCTUnwrap(text)))
         XCTAssertFalse(Flattener.isFlattenable(rt.root))
     }
 }

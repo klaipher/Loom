@@ -165,7 +165,7 @@ final class LazyGridTests: XCTestCase {
         let scroll = try XCTUnwrap(view.firstScroll())
         view.scroll(scroll, by: 2250)
         view.updateNow()
-        let realised = Set(view.runtime.lazyForEaches.first!.children.compactMap { $0.locals.last?.asInt })
+        let realised = Set(try XCTUnwrap(view.runtime.lazyForEaches.first).children.compactMap { $0.locals.last?.asInt })
         let row = Int(2250 / 110) * 3
         XCTAssertTrue(realised.isSuperset(of: [row, row + 1, row + 2]))
         for i in row..<(row + 12) { XCTAssertNotNil(view.element(id: "c\(i)")?.renderObject as? CALayer, "cell \(i)") }
@@ -323,8 +323,8 @@ final class LazyGridTests: XCTestCase {
         XCTAssertEqual(view.element(id: "c")?.frame, CGRect(x: 0, y: 36, width: 100, height: 30))
     }
 
-    private func mouse(_ type: NSEvent.EventType, _ p: NSPoint, in view: LoomView) -> NSEvent {
-        unsafe NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: 0, windowNumber: view.window!.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+    private func mouse(_ type: NSEvent.EventType, _ p: NSPoint, in view: LoomView) throws -> NSEvent {
+        try unsafe XCTUnwrap(NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: 0, windowNumber: try XCTUnwrap(view.window).windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
     }
 
     private func center(_ view: LoomView, _ id: Int) throws -> NSPoint {
@@ -346,12 +346,12 @@ final class LazyGridTests: XCTestCase {
         var moves: [String] = []
         view.onEmit = { name, args in moves.append(name + ":" + args.map { $0.text }.joined(separator: ",")) }
         let start = try center(view, 0)
-        view.mouseDown(with: mouse(.leftMouseDown, start, in: view))
-        view.mouseDragged(with: mouse(.leftMouseDragged, NSPoint(x: start.x + 6, y: start.y), in: view))
+        view.mouseDown(with: try mouse(.leftMouseDown, start, in: view))
+        view.mouseDragged(with: try mouse(.leftMouseDragged, NSPoint(x: start.x + 6, y: start.y), in: view))
         let lift = try XCTUnwrap(view.subviews.compactMap { $0 as? LoomLiftView }.first)
         let origin = lift.plate.position
         let target = try center(view, 4)
-        view.mouseDragged(with: mouse(.leftMouseDragged, target, in: view))
+        view.mouseDragged(with: try mouse(.leftMouseDragged, target, in: view))
         XCTAssertEqual(lift.plate.position.x - origin.x, target.x - start.x, accuracy: 1)
         XCTAssertEqual(lift.plate.position.y - origin.y, target.y - start.y, accuracy: 1)
         let fe = try XCTUnwrap(view.runtime.lazyForEaches.first)
@@ -359,7 +359,7 @@ final class LazyGridTests: XCTestCase {
         XCTAssertEqual(frame(view, 1)?.origin, CGPoint(x: 0, y: 0))
         XCTAssertEqual(frame(view, 3)?.origin, CGPoint(x: 238, y: 0))
         XCTAssertEqual(frame(view, 0)?.origin, CGPoint(x: 119, y: 110))
-        view.mouseUp(with: mouse(.leftMouseUp, target, in: view))
+        view.mouseUp(with: try mouse(.leftMouseUp, target, in: view))
         let end = Date().addingTimeInterval(5)
         while Date() < end, moves.isEmpty { RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.005)) }
         XCTAssertEqual(moves, ["move:0,4"])
@@ -407,14 +407,14 @@ final class LazyGridTests: XCTestCase {
         var moves: [String] = []
         view.onEmit = { name, args in moves.append(name + ":" + args.map { $0.text }.joined(separator: ",")) }
         let start = try center(view, 2)
-        view.mouseDown(with: mouse(.leftMouseDown, start, in: view))
-        view.mouseDragged(with: mouse(.leftMouseDragged, NSPoint(x: start.x, y: start.y + 25), in: view))
+        view.mouseDown(with: try mouse(.leftMouseDown, start, in: view))
+        view.mouseDragged(with: try mouse(.leftMouseDragged, NSPoint(x: start.x, y: start.y + 25), in: view))
         XCTAssertNotNil(view.subviews.compactMap { $0 as? LoomLiftView }.first)
         let target = try center(view, 5)
-        view.mouseDragged(with: mouse(.leftMouseDragged, target, in: view))
+        view.mouseDragged(with: try mouse(.leftMouseDragged, target, in: view))
         XCTAssertEqual(fe.displayOrder?.prefix(7).map { $0 }, [0, 1, 3, 4, 5, 2, 6])
         XCTAssertEqual(frame(view, 3)?.minY, 80)
-        view.mouseUp(with: mouse(.leftMouseUp, target, in: view))
+        view.mouseUp(with: try mouse(.leftMouseUp, target, in: view))
         let end = Date().addingTimeInterval(5)
         while Date() < end, moves.isEmpty { RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.005)) }
         XCTAssertEqual(moves, ["move:2,5"])

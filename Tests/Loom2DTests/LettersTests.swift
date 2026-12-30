@@ -32,13 +32,13 @@ final class LettersTests: XCTestCase {
         """
     }
 
-    func pixels(_ view: LoomView) -> [UInt8] {
+    func pixels(_ view: LoomView) throws -> [UInt8] {
         CATransaction.flush()
         let size = view.bounds.size
-        let ctx = unsafe CGContext(data: nil, width: Int(size.width) * 2, height: Int(size.height) * 2, bitsPerComponent: 8, bytesPerRow: Int(size.width) * 8, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+        let ctx = try unsafe XCTUnwrap(CGContext(data: nil, width: Int(size.width) * 2, height: Int(size.height) * 2, bitsPerComponent: 8, bytesPerRow: Int(size.width) * 8, space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue))
         ctx.scaleBy(x: 2, y: 2)
-        view.layer!.render(in: ctx)
-        return unsafe Array(UnsafeBufferPointer(start: ctx.data!.assumingMemoryBound(to: UInt8.self), count: ctx.bytesPerRow * ctx.height))
+        try XCTUnwrap(view.layer).render(in: ctx)
+        return unsafe Array(UnsafeBufferPointer(start: try XCTUnwrap(ctx.data).assumingMemoryBound(to: UInt8.self), count: ctx.bytesPerRow * ctx.height))
     }
 
     func differing(_ a: [UInt8], _ b: [UInt8], over: Int = 2) -> Int {
@@ -71,16 +71,16 @@ final class LettersTests: XCTestCase {
 
     func testLettersAtIdentityMatchTheStaticText() throws {
         let v = try view(bubble("Kerning AV To fi, café 👍🏽 שלום"))
-        let before = pixels(v)
+        let before = try pixels(v)
         let letters = try XCTUnwrap(v.beginLetters(try text(v)))
         XCTAssertGreaterThan(letters.count, 20)
-        let lettered = pixels(v)
+        let lettered = try pixels(v)
         XCTAssertEqual(differing(before, lettered), 0, "letters at rest cover the static text's pixels (only overlapping antialiased edges may differ)")
         letters.setTransform(0, CATransform3DMakeTranslation(0, -40, 0))
-        XCTAssertGreaterThan(differing(before, pixels(v)), 20, "a moved letter shows")
+        XCTAssertGreaterThan(differing(before, try pixels(v)), 20, "a moved letter shows")
         letters.end()
         XCTAssertFalse(letters.isActive)
-        XCTAssertEqual(differing(before, pixels(v), over: 0), 0, "the static text is back, byte for byte")
+        XCTAssertEqual(differing(before, try pixels(v), over: 0), 0, "the static text is back, byte for byte")
     }
 
     func testClustersStayWhole() throws {
@@ -100,14 +100,14 @@ final class LettersTests: XCTestCase {
     func testJumpSettlesBackPixelExactAndStops() throws {
         let v = try view(bubble("Hover me and watch the letters jump"))
         let p = try XCTUnwrap(v.plugin(LoomPhysicsPlugin.self))
-        let before = pixels(v)
+        let before = try pixels(v)
         let restBodies = p.world.bodyCount
         p.perform("p2d.jump", [.string("msg")])
         XCTAssertEqual(p.activeLetterSets, 1)
         XCTAssertGreaterThan(p.letterBodies, 20)
         XCTAssertTrue(p.stats.running)
         for _ in 0..<12 { p.tick(1 / 120) }
-        XCTAssertGreaterThan(differing(before, pixels(v)), 50, "letters are in the air")
+        XCTAssertGreaterThan(differing(before, try pixels(v)), 50, "letters are in the air")
         var frames = 0
         while p.stats.running && frames < 120 * 10 {
             p.tick(1 / 120)
@@ -121,7 +121,7 @@ final class LettersTests: XCTestCase {
         XCTAssertNil(v.activeLetters(try text(v)))
         XCTAssertEqual(v.runtime.value(of: "settled")?.asDouble, 1)
         v.updateNow()
-        XCTAssertEqual(differing(before, pixels(v), over: 0), 0, "0 px against the static text at rest")
+        XCTAssertEqual(differing(before, try pixels(v), over: 0), 0, "0 px against the static text at rest")
     }
 
     func testJumpOnAPlainBodyAndOtherActionsOnLetters() throws {

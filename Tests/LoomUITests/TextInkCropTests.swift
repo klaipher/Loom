@@ -1,4 +1,5 @@
 import AppKit
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -36,11 +37,11 @@ final class TextInkCropTests: XCTestCase {
     }.padding(10)
     """
 
-    private func render(_ image: CGImage) -> (w: Int, h: Int, px: [UInt32]) {
+    private func render(_ image: CGImage) throws -> (w: Int, h: Int, px: [UInt32]) {
         let w = image.width, h = image.height
         var px = [UInt32](repeating: 0, count: w * h)
-        px.withUnsafeMutableBytes { b in
-            let ctx = unsafe CGContext(data: b.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: LoomRasterSpace.sRGB, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+        try px.withUnsafeMutableBytes { b in
+            let ctx = try unsafe XCTUnwrap(CGContext(data: b.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: LoomRasterSpace.sRGB, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue))
             ctx.setBlendMode(.copy)
             ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
         }
@@ -64,7 +65,8 @@ final class TextInkCropTests: XCTestCase {
             let color = CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 1)
             for scale in [CGFloat(1), 2] {
                 guard let fullImage = TextRasterizer.draw(box, color: color, size: size, scale: scale, inset: e.style.padding, align: e.style.textAlign, space: LoomRasterSpace.sRGB) else { return }
-                let full = render(fullImage)
+                let full: (w: Int, h: Int, px: [UInt32])
+                do { full = try render(fullImage) } catch { XCTFail("\(error)"); return }
                 let raster = TextRasterizer.raster(box, color: color, size: size, scale: scale, inset: e.style.padding, align: e.style.textAlign, space: LoomRasterSpace.sRGB)
                 let id = "\(e.style.id) @\(scale)x"
                 checked += 1
@@ -72,7 +74,8 @@ final class TextInkCropTests: XCTestCase {
                     XCTAssertTrue(full.px.allSatisfy { $0 == 0 }, "\(id): no raster but the full bitmap has ink")
                     continue
                 }
-                let crop = render(raster)
+                let crop: (w: Int, h: Int, px: [UInt32])
+                do { crop = try render(raster) } catch { XCTFail("\(error)"); continue }
                 XCTAssertEqual((full.w - crop.w) % 2, 0, "\(id): the horizontal crop is symmetric")
                 XCTAssertEqual((full.h - crop.h) % 2, 0, "\(id): the vertical crop is symmetric")
                 let cx = (full.w - crop.w) / 2, cy = (full.h - crop.h) / 2
@@ -112,7 +115,7 @@ final class TextInkCropTests: XCTestCase {
         var layer: TextLayer?
         view.runtime.root.forEachDescendant { e in if e.style.id == "p" { layer = e.renderObject as? TextLayer } }
         let l = try XCTUnwrap(layer)
-        let image = try XCTUnwrap(l.contents.map { $0 as! CGImage })
+        let image = try XCTUnwrap(try l.contents.map { try XCTUnwrap(cfCast($0, to: CGImage.self)) })
         let o = TextLayer.outset
         let full = Int(((l.bounds.height + o.height * 2) * l.contentsScale).rounded(.up))
         XCTAssertLessThan(image.height, full)

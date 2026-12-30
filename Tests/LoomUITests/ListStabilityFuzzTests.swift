@@ -36,7 +36,7 @@ final class ListStabilityFuzzTests: XCTestCase {
     func testRandomStreamsTopAnchored() throws {
         try run("top") { seed, rng in
             let h = try ListStabilityHarness(mode: .top, spacing: [0, 0, 4][Int(seed % 3)], seed: seed, initial: initial(&rng, count: rng.int(0...400), sticky: seed % 4 == 0 ? 0.1 : 0))
-            h.run(&rng, steps: ListStabilityFuzzTests.steps)
+            try h.run(&rng, steps: ListStabilityFuzzTests.steps)
             return h
         }
     }
@@ -44,7 +44,7 @@ final class ListStabilityFuzzTests: XCTestCase {
     func testRandomStreamsChat() throws {
         try run("chat") { seed, rng in
             let h = try ListStabilityHarness(mode: .chat, spacing: [0, 4][Int(seed % 2)], seed: seed, initial: initial(&rng, count: rng.int(0...200), sticky: 0))
-            h.run(&rng, steps: ListStabilityFuzzTests.steps)
+            try h.run(&rng, steps: ListStabilityFuzzTests.steps)
             return h
         }
     }
@@ -54,7 +54,7 @@ final class ListStabilityFuzzTests: XCTestCase {
             let items = initial(&rng, count: rng.int(20...600), sticky: 0)
             let target = rng.pick(items.filter { $0.h > 0 })
             let h = try ListStabilityHarness(mode: seed % 2 == 0 ? .top : .chat, spacing: [0, 4][Int(seed / 2 % 2)], seed: seed, initial: items, open: (target.id, CGFloat(rng.int(0...520))))
-            h.openStream(&rng, steps: ListStabilityFuzzTests.steps)
+            try h.openStream(&rng, steps: ListStabilityFuzzTests.steps)
             return h
         }
     }
@@ -62,7 +62,7 @@ final class ListStabilityFuzzTests: XCTestCase {
     func testElasticOverscroll() throws {
         try run("elastic") { seed, rng in
             let h = try ListStabilityHarness(mode: seed % 2 == 0 ? .top : .chat, spacing: 0, seed: seed, initial: initial(&rng, count: rng.int(20...300), sticky: 0))
-            h.elasticStream(&rng, steps: ListStabilityFuzzTests.steps)
+            try h.elasticStream(&rng, steps: ListStabilityFuzzTests.steps)
             return h
         }
     }
@@ -70,7 +70,7 @@ final class ListStabilityFuzzTests: XCTestCase {
     func testElasticOverscrollWithFollowingHostedViews() throws {
         try run("elastic-responsive") { seed, rng in
             let h = try ListStabilityHarness(mode: seed % 2 == 0 ? .top : .chat, spacing: 0, seed: seed, initial: initial(&rng, count: rng.int(20...300), sticky: seed % 3 == 0 ? 0.1 : 0), follows: true)
-            h.elasticStream(&rng, steps: ListStabilityFuzzTests.steps)
+            try h.elasticStream(&rng, steps: ListStabilityFuzzTests.steps)
             return h
         }
     }
@@ -78,7 +78,7 @@ final class ListStabilityFuzzTests: XCTestCase {
     func testAIChatStreaming() throws {
         try run("aichat") { seed, rng in
             let h = try ListStabilityHarness(mode: .chat, spacing: 0, seed: seed, initial: initial(&rng, count: rng.int(3...60), sticky: 0))
-            h.chatStream(&rng, steps: ListStabilityFuzzTests.steps)
+            try h.chatStream(&rng, steps: ListStabilityFuzzTests.steps)
             return h
         }
     }
@@ -91,7 +91,7 @@ final class ListStabilityFuzzTests: XCTestCase {
             for spacing in [0] {
                 let (h, keys) = try ListStabilityHarness.traceHarness(trace, spacing: spacing)
                 h.maxFailures = 3
-                h.replay(trace: trace, keys: keys)
+                try h.replay(trace: trace, keys: keys)
                 frames += h.frames
                 checks += h.checks
                 failures += h.failures.prefix(2).map { "\(trace.name): \($0)" }

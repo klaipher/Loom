@@ -36,7 +36,7 @@ final class AudioMemoryTests: XCTestCase {
         return clips
     }
 
-    func testFarmShapedClipsAddNoCopiesAndLeaveWithTheirScope() {
+    func testFarmShapedClipsAddNoCopiesAndLeaveWithTheirScope() throws {
         LoomAudioLibrary.clearCache()
         let payloads = Self.farmPayloads()
         let payloadBytes = payloads.reduce(0) { $0 + $1.1.count }
@@ -53,12 +53,12 @@ final class AudioMemoryTests: XCTestCase {
 
         let engine = LoomAudioEngine(offline: true)
         let session = LoomAudioSession(engine: engine)
-        session.playMusic(clips["farm-music"]!, fade: 0)
-        for i in 0..<6 { session.play(clips["amb-\(i)"]!, key: "amb\(i)", loop: true, limit: 16) }
-        session.play(clips["thunder-0"]!, at: SIMD3(1, 0, 0))
-        for i in 0..<8 { session.play(clips["sfx-\(i)"]!, pitch: 1.2) }
+        session.playMusic(try XCTUnwrap(clips["farm-music"]), fade: 0)
+        for i in 0..<6 { session.play(try XCTUnwrap(clips["amb-\(i)"]), key: "amb\(i)", loop: true, limit: 16) }
+        session.play(try XCTUnwrap(clips["thunder-0"]), at: SIMD3(1, 0, 0))
+        for i in 0..<8 { session.play(try XCTUnwrap(clips["sfx-\(i)"]), pitch: 1.2) }
         XCTAssertTrue(engine.render(frames: 48000) != nil)
-        session.playMusic(clips["farm-music-dusk"]!, fade: 2)
+        session.playMusic(try XCTUnwrap(clips["farm-music-dusk"]), fade: 2)
         XCTAssertTrue(engine.render(frames: 48000 * 3) != nil)
         let streams = session.streamBufferBytes
         XCTAssertLessThan(streams, 8 << 20)

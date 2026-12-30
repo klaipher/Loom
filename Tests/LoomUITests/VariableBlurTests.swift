@@ -21,9 +21,9 @@ final class VariableBlurTests: XCTestCase {
         return try XCTUnwrap(found?.renderObject as? LoomLayer)
     }
 
-    private func alpha(_ image: CGImage, row: Int) -> CGFloat {
+    private func alpha(_ image: CGImage, row: Int) throws -> CGFloat {
         var pixel = [UInt8](repeating: 0, count: 4)
-        let ctx = unsafe CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let ctx = try unsafe XCTUnwrap(CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         ctx.draw(image, in: CGRect(x: 0, y: -CGFloat(image.height - 1 - row), width: CGFloat(image.width), height: CGFloat(image.height)))
         return CGFloat(pixel[3]) / 255
     }
@@ -31,12 +31,12 @@ final class VariableBlurTests: XCTestCase {
     func testMaskIsSolidThenFadesOverTheEdge() throws {
         let image = try XCTUnwrap(LoomVariableBlur.maskImage(height: 100, edgeSize: 40, fade: .bottom, scale: 1))
         XCTAssertEqual(image.height, 100)
-        XCTAssertEqual(alpha(image, row: 0), 1, accuracy: 0.01)
-        XCTAssertEqual(alpha(image, row: 59), 1, accuracy: 0.01)
-        XCTAssertLessThan(alpha(image, row: 99), 0.05)
+        XCTAssertEqual(try alpha(image, row: 0), 1, accuracy: 0.01)
+        XCTAssertEqual(try alpha(image, row: 59), 1, accuracy: 0.01)
+        XCTAssertLessThan(try alpha(image, row: 99), 0.05)
         let up = try XCTUnwrap(LoomVariableBlur.maskImage(height: 100, edgeSize: 40, fade: .top, scale: 1))
-        XCTAssertLessThan(alpha(up, row: 0), 0.05)
-        XCTAssertEqual(alpha(up, row: 99), 1, accuracy: 0.01)
+        XCTAssertLessThan(try alpha(up, row: 0), 0.05)
+        XCTAssertEqual(try alpha(up, row: 99), 1, accuracy: 0.01)
     }
 
     func testMaskHeightIsCappedLikeEdgeEffectView() throws {

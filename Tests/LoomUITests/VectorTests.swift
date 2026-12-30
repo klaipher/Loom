@@ -1,4 +1,5 @@
 import AppKit
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -22,9 +23,9 @@ final class VectorTests: XCTestCase {
         return try XCTUnwrap(layer.sublayers?.first { $0 is LoomVectorLayer } as? LoomVectorLayer)
     }
 
-    func pixel(_ image: CGImage, _ x: Int, _ y: Int) -> [UInt8] {
+    func pixel(_ image: CGImage, _ x: Int, _ y: Int) throws -> [UInt8] {
         var buf = [UInt8](repeating: 0, count: 4)
-        let ctx = unsafe CGContext(data: &buf, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let ctx = try unsafe XCTUnwrap(CGContext(data: &buf, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         ctx.draw(image, in: CGRect(x: -x, y: -(image.height - 1 - y), width: image.width, height: image.height))
         return buf
     }
@@ -48,8 +49,8 @@ final class VectorTests: XCTestCase {
         let previous = view.runtime.document.vectors
         let preparedIcon = try XCTUnwrap(previous[0].renderCache)
         let preparedSwatch = try XCTUnwrap(previous[1].renderCache)
-        let originalBitmap = try XCTUnwrap(try host(view, id: "swatch").contents as! CGImage?)
-        XCTAssertEqual(pixel(originalBitmap, originalBitmap.width / 2, originalBitmap.height / 2), [255, 0, 0, 255])
+        let originalBitmap = try XCTUnwrap(cfCast(host(view, id: "swatch").contents, to: CGImage.self))
+        XCTAssertEqual(try pixel(originalBitmap, originalBitmap.width / 2, originalBitmap.height / 2), [255, 0, 0, 255])
 
         let serialized = try LoomCompiler.compile(source("Edited", blue)).encoded()
         let next = try Document(data: serialized)
@@ -60,8 +61,8 @@ final class VectorTests: XCTestCase {
         XCTAssertTrue(next.vectors[0].renderCache === preparedIcon)
         XCTAssertNotNil(next.vectors[1].renderCache)
         XCTAssertFalse(next.vectors[1].renderCache === preparedSwatch)
-        let bitmap = try XCTUnwrap(try host(view, id: "swatch").contents as! CGImage?)
-        XCTAssertEqual(pixel(bitmap, bitmap.width / 2, bitmap.height / 2), [0, 0, 255, 255])
+        let bitmap = try XCTUnwrap(cfCast(host(view, id: "swatch").contents, to: CGImage.self))
+        XCTAssertEqual(try pixel(bitmap, bitmap.width / 2, bitmap.height / 2), [0, 0, 255, 255])
     }
 
     func testSvgPercentageFramePreservesTheAspectOnItsUnspecifiedAxis() throws {
@@ -122,11 +123,11 @@ final class VectorTests: XCTestCase {
         let (view, window) = try render("VStack { Svg(\"\"\"\(svg)\"\"\").frame(width: 50, height: 50).id(\"a\"); Svg(\"\"\"\(svg)\"\"\").frame(width: 50, height: 50).id(\"b\") }")
         let a = try host(view, id: "a"), b = try host(view, id: "b")
         XCTAssertFalse(a.builtLayers)
-        let image = try XCTUnwrap(a.contents as! CGImage?)
-        XCTAssertTrue((b.contents as! CGImage?) === image)
+        let image = try XCTUnwrap(cfCast(a.contents, to: CGImage.self))
+        XCTAssertTrue(cfCast(b.contents, to: CGImage.self) === image)
         XCTAssertEqual(LoomVectorRender.cache.count, 1)
         XCTAssertEqual(image.width, Int(50 * view.renderer.scale))
-        let left = pixel(image, 1, image.height / 2), right = pixel(image, image.width - 2, image.height / 2)
+        let left = try pixel(image, 1, image.height / 2), right = try pixel(image, image.width - 2, image.height / 2)
         XCTAssertGreaterThan(left[0], 240)
         XCTAssertLessThan(left[2], 15)
         XCTAssertGreaterThan(right[2], 240)
@@ -140,13 +141,13 @@ final class VectorTests: XCTestCase {
         let svg = ##"<svg viewBox="0 0 4 4"><rect width="4" height="4" fill="#00ff00"/></svg>"##
         let (view, window) = try render("VStack { Svg(\"\"\"\(svg)\"\"\").frame(width: 20, height: 20).tint(.red).rasterize(true).id(\"t\") }")
         let h = try host(view, id: "t")
-        let image = try XCTUnwrap(h.contents as! CGImage?)
-        let p = pixel(image, image.width / 2, image.height / 2)
+        let image = try XCTUnwrap(cfCast(h.contents, to: CGImage.self))
+        let p = try pixel(image, image.width / 2, image.height / 2)
         XCTAssertGreaterThan(p[0], 240)
         XCTAssertLessThan(p[1], 80)
         view.theme = .dark
         view.updateNow()
-        let dark = try XCTUnwrap(try host(view, id: "t").contents as! CGImage?)
+        let dark = try XCTUnwrap(cfCast(host(view, id: "t").contents, to: CGImage.self))
         XCTAssertFalse(dark === image)
         _ = window
     }
@@ -165,7 +166,7 @@ final class VectorTests: XCTestCase {
         let ops = Flattener.ops(row, theme: .light, scale: 2)
         XCTAssertTrue(ops.contains { if case .vector = $0 { return true } else { return false } })
         let image = try XCTUnwrap(Flattener.draw(ops, size: row.frame.size, scale: 2, space: LoomRasterSpace.sRGB))
-        let p = pixel(image, 10, 10)
+        let p = try pixel(image, 10, 10)
         XCTAssertGreaterThan(p[2], 240)
         XCTAssertLessThan(p[0], 15)
     }

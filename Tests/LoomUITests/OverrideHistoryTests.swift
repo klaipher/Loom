@@ -89,7 +89,7 @@ final class OverrideHistoryTests: XCTestCase {
         XCTAssertTrue((undo["diff"] as? String)?.contains("-    Text(\"uno\")") == true, "\(undo)")
         let afterUndo = try XCTUnwrap(try shown(host))
         XCTAssertTrue(afterUndo.contains("Text(\"Big title\")") && afterUndo.contains("Text(\"one\")"), afterUndo)
-        XCTAssertEqual(host.resolver.signature(of: host.resolver.overrideURL(id: "s")!), .signed)
+        XCTAssertEqual(host.resolver.signature(of: try XCTUnwrap(host.resolver.overrideURL(id: "s"))), .signed)
 
         let redo = tools.call("loom_redo", ["id": "s"])
         XCTAssertEqual(redo["version"] as? Int, 2, "\(redo)")
@@ -287,7 +287,7 @@ final class OverrideHistoryTests: XCTestCase {
         XCTAssertTrue(host.components().contains("No. "))
         XCTAssertEqual(tools.call("loom_undo", ["id": "components"])["version"] as? Int, 1)
         XCTAssertTrue(host.components().contains("#"))
-        XCTAssertEqual(host.resolver.signature(of: host.resolver.componentsURL!), .signed)
+        XCTAssertEqual(host.resolver.signature(of: try XCTUnwrap(host.resolver.componentsURL)), .signed)
         XCTAssertEqual(tools.call("loom_goto", ["id": "components", "version": 0])["version"] as? Int, 0)
         XCTAssertEqual(host.components(), "")
         XCTAssertEqual(tools.call("loom_redo", ["id": "components"])["version"] as? Int, 1)

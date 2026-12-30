@@ -10,7 +10,7 @@ private final class NamedSource: LoomImageSource {
     func handles(_ name: String) -> Bool { name.hasPrefix("peer:") }
     func loadImage(_ name: String, size: CGSize, scale: CGFloat, update: @escaping (CGImage?, Bool) -> Void) -> LoomImageRequest? {
         loads.append(name)
-        update(PickedImagesTests.image(), false)
+        do { update(try PickedImagesTests.image(), false) } catch { XCTFail("\(error)") }
         return nil
     }
 }
@@ -22,16 +22,16 @@ final class PickedImagesTests: XCTestCase {
         LoomCompilation.useInProcessCompiler()
     }
 
-    nonisolated static func image(side: Int = 8) -> CGImage {
-        let ctx = unsafe CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    nonisolated static func image(side: Int = 8) throws -> CGImage {
+        let ctx = try unsafe XCTUnwrap(CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         ctx.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1))
         ctx.fill(CGRect(x: 0, y: 0, width: side, height: side))
-        return ctx.makeImage()!
+        return try XCTUnwrap(ctx.makeImage())
     }
 
-    func testNamesAreMintedTokensAndNeverRepeat() {
+    func testNamesAreMintedTokensAndNeverRepeat() throws {
         let a = LoomPickedImages(), b = LoomPickedImages()
-        let first = a.add(Self.image()), second = b.add(Self.image())
+        let first = a.add(try Self.image()), second = b.add(try Self.image())
         XCTAssertTrue(first.hasPrefix(LoomPickedImages.prefix))
         XCTAssertNotEqual(first, second)
         XCTAssertFalse(first.contains("/"))
@@ -39,9 +39,9 @@ final class PickedImagesTests: XCTestCase {
         XCTAssertNotNil(a.image(first))
     }
 
-    func testTheStoreIsBoundedAndDropsTheOldest() {
+    func testTheStoreIsBoundedAndDropsTheOldest() throws {
         let store = LoomPickedImages(limit: 2)
-        let one = store.add(Self.image()), two = store.add(Self.image()), three = store.add(Self.image())
+        let one = store.add(try Self.image()), two = store.add(try Self.image()), three = store.add(try Self.image())
         XCTAssertEqual(store.count, 2)
         XCTAssertNil(store.image(one))
         XCTAssertNotNil(store.image(two))
@@ -52,10 +52,10 @@ final class PickedImagesTests: XCTestCase {
         XCTAssertEqual(store.count, 0)
     }
 
-    func testPickedNamesLoadFromTheStoreAndTheRestFromTheFallback() {
+    func testPickedNamesLoadFromTheStoreAndTheRestFromTheFallback() throws {
         let fallback = NamedSource()
         let store = LoomPickedImages(fallback: fallback)
-        let name = store.add(Self.image())
+        let name = store.add(try Self.image())
         XCTAssertTrue(store.handles(name))
         XCTAssertTrue(store.handles("peer:1"))
         XCTAssertFalse(store.handles("other:1"))
@@ -76,7 +76,7 @@ final class PickedImagesTests: XCTestCase {
         weak var weakImage: CGImage?
         try autoreleasepool {
             let store = LoomPickedImages()
-            let image = Self.image(side: 64)
+            let image = try Self.image(side: 64)
             let name = store.add(image)
             weakImage = image
             weakStore = store

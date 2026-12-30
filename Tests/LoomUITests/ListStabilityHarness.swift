@@ -334,12 +334,12 @@ final class ListStabilityHarness {
         anchorY = candidates.first?.y ?? 0
     }
 
-    func reanchor(moved: Set<Int>) {
+    func reanchor(moved: Set<Int>) throws {
         guard !pinnedBottom, !pinnedTop, !held, !candidates.isEmpty else { return }
         var index: [Int: Int] = [:]
         for (i, it) in items.enumerated() { index[it.id] = i }
         let ranksRaw = candidates.map { index[$0.id] }
-        let order = ranksRaw.indices.filter { ranksRaw[$0] != nil }.sorted { ranksRaw[$0]! < ranksRaw[$1]! }
+        let order = try ranksRaw.indices.filter { ranksRaw[$0] != nil }.sorted { try XCTUnwrap(ranksRaw[$0]) < XCTUnwrap(ranksRaw[$1]) }
         var ranks = [Int?](repeating: nil, count: ranksRaw.count)
         for (r, k) in order.enumerated() { ranks[k] = r }
         if let k = LoomListAnchor.stable(ranks) {
@@ -378,7 +378,7 @@ final class ListStabilityHarness {
         return target >= -0.01 && target <= maxOffset + 0.01
     }
 
-    func checkInstant(_ before: [Int: Shot], _ after: [Int: Shot], animated: Bool, scrolled: CGFloat?, what: String, navigation: Bool = false) {
+    func checkInstant(_ before: [Int: Shot], _ after: [Int: Shot], animated: Bool, scrolled: CGFloat?, what: String, navigation: Bool = false) throws {
         checks += 1
         if let dy = scrolled {
             for (id, b) in before {
@@ -397,7 +397,7 @@ final class ListStabilityHarness {
                 if abs(a.y - b.y) > ListStabilityHarness.tolerance {
                     let index = items.firstIndex { $0.id == id } ?? -1
                     if ProcessInfo.processInfo.environment["LIST_DEBUG"] != nil, let l = anchorLayer(id) {
-                        print("DEBUG jump row", id, "layer", l.frame, l.superlayer.map { String(describing: type(of: $0)) } ?? "nil", "anims", (l.animationKeys() ?? []).map { k in "\(k) \((l.animation(forKey: k) as? CABasicAnimation)?.keyPath ?? "") from \((l.animation(forKey: k) as? CABasicAnimation)?.fromValue ?? "") begin \(l.animation(forKey: k)!.beginTime)" }, "t", t, "model", modelFrame(id) ?? .zero, "element", list?.children.first { self.id(of: $0) == id }.map { topElement($0)!.frame } ?? .zero)
+                        print("DEBUG jump row", id, "layer", l.frame, l.superlayer.map { String(describing: type(of: $0)) } ?? "nil", "anims", (l.animationKeys() ?? []).map { k in "\(k) \((l.animation(forKey: k) as? CABasicAnimation)?.keyPath ?? "") from \((l.animation(forKey: k) as? CABasicAnimation)?.fromValue ?? "") begin \(l.animation(forKey: k)!.beginTime)" }, "t", t, "model", modelFrame(id) ?? .zero, "element", try list?.children.first { self.id(of: $0) == id }.map { try XCTUnwrap(topElement($0)).frame } ?? .zero)
                     }
                     fail("\(what): row \(id) (index \(index)) jumped \(a.y - b.y) at the update instant (\(b.y) -> \(a.y), anchor \(anchorID ?? -1) at \(anchorY), pinned \(pinnedTop)/\(pinnedBottom), offset \(scroll.scrollOffset.y), presented \(presentedOffset))")
                     return
@@ -517,7 +517,7 @@ final class ListStabilityHarness {
         }
     }
 
-    func update(_ what: String, animated: Bool, moved: Set<Int> = [], _ change: () -> Void) {
+    func update(_ what: String, animated: Bool, moved: Set<Int> = [], _ change: () -> Void) throws {
         trace.append(what + (animated ? "" : " (instant)") + (ProcessInfo.processInfo.environment["LIST_DEBUG"] != nil ? " @\(frames) nav \(scrollLayer?.activeNavigation.map { "\($0.target) end \($0.end - t)" } ?? "-") res \(scrollLayer?.content.animationKeys() ?? [])" : ""))
         let before = snapshot()
         view.structuralAnimation = animated ? 0.2 : 0
@@ -526,13 +526,13 @@ final class ListStabilityHarness {
         let oldKeys = Dictionary(uniqueKeysWithValues: (list?.children ?? []).compactMap { row in id(of: row).flatMap { i in topLayer(row).map { (i, Set($0.animationKeys() ?? [])) } } })
         let oldAnims = Dictionary(uniqueKeysWithValues: (list?.children ?? []).compactMap { row in id(of: row).flatMap { i in topLayer(row).map { l in (i, (l.animationKeys() ?? []).compactMap { k in (l.animation(forKey: k) as? CABasicAnimation).map { (k, $0) } }) } } })
         change()
-        reanchor(moved: moved)
+        try reanchor(moved: moved)
         push()
         flushLayers()
         refreshBusy()
         checkLayers(what)
         let after = snapshot()
-        checkInstant(before, after, animated: animated, scrolled: nil, what: what, navigation: interrupting)
+        try checkInstant(before, after, animated: animated, scrolled: nil, what: what, navigation: interrupting)
         let wasReachable = anchorID.map { reachable($0) } ?? false
         checkAnchor(what)
         let pinnedNow = list?.pinnedRow.flatMap { self.id(of: $0.row) }
@@ -554,7 +554,7 @@ final class ListStabilityHarness {
     var presentedOffset: CGFloat { scrollLayer.map { -(($0.content.presentation() ?? $0.content).position.y) } ?? scroll.scrollOffset.y }
 
     @discardableResult
-    func userScroll(_ dy: CGFloat, fling: Bool = false) -> CGFloat {
+    func userScroll(_ dy: CGFloat, fling: Bool = false) throws -> CGFloat {
         held = false
         let before = snapshot()
         let old = presentedOffset
@@ -566,7 +566,7 @@ final class ListStabilityHarness {
         let inside = scroll.scrollOffset.y > 0.01 && scroll.scrollOffset.y < maxOffset - 0.01
         let applied = inside ? dy : presentedOffset - old
         let after = snapshot()
-        if inside || abs(applied) < 1e-6 { checkInstant(before, after, animated: false, scrolled: applied, what: fling ? "fling" : "pan") }
+        if inside || abs(applied) < 1e-6 { try checkInstant(before, after, animated: false, scrolled: applied, what: fling ? "fling" : "pan") }
         refreshBusy()
         resetExpectations()
         return applied
@@ -594,24 +594,24 @@ final class ListStabilityHarness {
         }
     }
 
-    func randomStep(_ rng: inout FuzzRNG) {
+    func randomStep(_ rng: inout FuzzRNG) throws {
         let animated = rng.chance(0.75)
         switch rng.int(0..<100) {
         case 0..<18:
             let at = region(&rng)
             let n = rng.chance(0.2) ? rng.int(2...40) : 1
             let new = (0..<n).map { _ in newItem(&rng) }
-            update("insert \(n) at \(at)", animated: animated) { items.insert(contentsOf: new, at: min(at, items.count)) }
+            try update("insert \(n) at \(at)", animated: animated) { items.insert(contentsOf: new, at: min(at, items.count)) }
         case 18..<32:
             guard items.count > 4 else { return }
             let at = min(region(&rng), items.count - 1)
             let n = min(items.count - at, rng.chance(0.2) ? rng.int(2...20) : 1)
-            update("delete \(n) at \(at)", animated: animated) { items.removeSubrange(at..<(at + n)) }
+            try update("delete \(n) at \(at)", animated: animated) { items.removeSubrange(at..<(at + n)) }
         case 32..<38:
             guard items.count > 2 else { return }
             let from = min(region(&rng), items.count - 1)
             let to = min(region(&rng), items.count - 1)
-            update("move \(items[from].id) \(from)->\(to)", animated: animated, moved: [items[from].id]) {
+            try update("move \(items[from].id) \(from)->\(to)", animated: animated, moved: [items[from].id]) {
                 let x = items.remove(at: from)
                 items.insert(x, at: to)
             }
@@ -621,11 +621,11 @@ final class ListStabilityHarness {
             var picks: [Int] = []
             for _ in 0..<n { picks.append(min(region(&rng), items.count - 1)) }
             let hs = picks.map { _ in rng.pick([0.0, 22, 30, 44, 60, 90, 130, 200, 51.5]) }
-            update("resize \(zip(picks.map { items[$0].id }, hs).map { "\($0)=\($1)" })", animated: animated) {
+            try update("resize \(zip(picks.map { items[$0].id }, hs).map { "\($0)=\($1)" })", animated: animated) {
                 for (i, h) in zip(picks, hs) { items[i].h = h }
             }
         case 56..<60:
-            update("replace same keys", animated: animated) { for i in items.indices { items[i].tint += 1 } }
+            try update("replace same keys", animated: animated) { for i in items.indices { items[i].tint += 1 } }
         case 60..<63:
             let w = CGFloat(rng.pick([320, 400, 480, 360]))
             trace.append("width \(w)")
@@ -633,12 +633,12 @@ final class ListStabilityHarness {
             view.setFrameSize(NSSize(width: w, height: view.frame.height))
             flushLayers()
             refreshBusy()
-            checkInstant(before, snapshot(), animated: true, scrolled: nil, what: "width")
+            try checkInstant(before, snapshot(), animated: true, scrolled: nil, what: "width")
             checkAnchor("width")
         case 63..<75:
             let dy = CGFloat(rng.int(-90...90)) + (rng.chance(0.3) ? 0.5 : 0)
             trace.append("pan \(dy)")
-            userScroll(dy)
+            try userScroll(dy)
         case 75..<83:
             var v = CGFloat(rng.int(-6000...6000))
             let n = rng.int(10...90)
@@ -646,10 +646,10 @@ final class ListStabilityHarness {
             for _ in 0..<n {
                 let dy = v * CGFloat(ListStabilityHarness.frameTime)
                 let s0 = snapshot()
-                let applied = userScroll(dy, fling: true)
+                let applied = try userScroll(dy, fling: true)
                 let tracked = anchorID.flatMap { id in anchorLayer(id).flatMap { ($0.animationKeys() ?? []).isEmpty ? id : nil } }
                 v *= 0.95
-                if rng.chance(0.12) { randomUpdateMidGesture(&rng) }
+                if rng.chance(0.12) { try randomUpdateMidGesture(&rng) }
                 advance(1)
                 if let id = tracked, id == anchorID, let a = s0[id], let b = snapshot()[id], a.z == 0, b.z == 0, a.opacity > 0.99, abs(applied) > 1e-6, scroll.scrollOffset.y > 0.01, scroll.scrollOffset.y < maxOffset - 0.01, !(scrollLayer?.hasResiduals ?? false) {
                     checks += 1
@@ -660,38 +660,38 @@ final class ListStabilityHarness {
             guard !items.isEmpty else { return }
             let target = items[rng.int(0..<items.count)]
             trace.append("reveal \(target.id)")
-            navigate("reveal") { _ = view.reveal(id: "r\(target.id)", animated: true, flash: false) }
+            try navigate("reveal") { _ = view.reveal(id: "r\(target.id)", animated: true, flash: false) }
         case 87..<90:
             trace.append("toBottom")
-            navigate("scroll to bottom") { scrollToBottom(animated: true) }
+            try navigate("scroll to bottom") { scrollToBottom(animated: true) }
         default:
             let n = rng.int(0...3)
             trace.append("burst \(n)")
-            for _ in 0..<n { randomUpdateMidGesture(&rng) }
+            for _ in 0..<n { try randomUpdateMidGesture(&rng) }
         }
         advance(rng.chance(0.3) ? 0 : rng.int(1...40))
     }
 
-    func randomUpdateMidGesture(_ rng: inout FuzzRNG) {
+    func randomUpdateMidGesture(_ rng: inout FuzzRNG) throws {
         let animated = rng.chance(0.75)
         switch rng.int(0..<3) {
         case 0:
             let at = region(&rng)
             let new = newItem(&rng, sticky: 0)
-            update("mid insert at \(at)", animated: animated) { items.insert(new, at: min(at, items.count)) }
+            try update("mid insert at \(at)", animated: animated) { items.insert(new, at: min(at, items.count)) }
         case 1:
             guard items.count > 4 else { return }
             let at = min(region(&rng), items.count - 1)
-            update("mid delete \(items[at].id)", animated: animated) { _ = items.remove(at: at) }
+            try update("mid delete \(items[at].id)", animated: animated) { _ = items.remove(at: at) }
         default:
             guard !items.isEmpty else { return }
             let at = min(region(&rng), items.count - 1)
             let h = rng.pick([22.0, 44, 90, 150])
-            update("mid resize \(items[at].id)=\(h)", animated: animated) { items[at].h = h }
+            try update("mid resize \(items[at].id)=\(h)", animated: animated) { items[at].h = h }
         }
     }
 
-    func navigate(_ what: String, _ action: () -> Void) {
+    func navigate(_ what: String, _ action: () -> Void) throws {
         held = false
         let before = snapshot()
         let p0 = presentedOffset
@@ -702,7 +702,7 @@ final class ListStabilityHarness {
         checkLayers(what)
         let shift = probe.flatMap { p in modelFrame(p.id).map { $0.minY + scroll.scrollOffset.y - p.y } } ?? 0
         if abs(p0 + shift - scroll.scrollOffset.y) <= viewport.height {
-            checkInstant(before, snapshot(), animated: true, scrolled: nil, what: what, navigation: true)
+            try checkInstant(before, snapshot(), animated: true, scrolled: nil, what: what, navigation: true)
         }
         resetExpectations()
     }
@@ -711,15 +711,15 @@ final class ListStabilityHarness {
         view.scroll(scroll, toOffset: maxOffset, animated: animated)
     }
 
-    func run(_ rng: inout FuzzRNG, steps: Int) {
+    func run(_ rng: inout FuzzRNG, steps: Int) throws {
         for _ in 0..<steps {
-            randomStep(&rng)
+            try randomStep(&rng)
             if failures.count >= maxFailures { return }
         }
         advance(40)
     }
 
-    func openStream(_ rng: inout FuzzRNG, steps: Int) {
+    func openStream(_ rng: inout FuzzRNG, steps: Int) throws {
         for _ in 0..<steps {
             let animated = rng.chance(0.6)
             switch rng.int(0..<100) {
@@ -729,18 +729,18 @@ final class ListStabilityHarness {
                 var picks: [Int] = []
                 for _ in 0..<n { picks.append(min(region(&rng), items.count - 1)) }
                 let hs = picks.map { _ in rng.pick([0.0, 22, 30, 44, 60, 90, 130, 200, 51.5, 300]) }
-                update("measure \(zip(picks.map { items[$0].id }, hs).map { "\($0)=\($1)" })", animated: animated) {
+                try update("measure \(zip(picks.map { items[$0].id }, hs).map { "\($0)=\($1)" })", animated: animated) {
                     for (i, h) in zip(picks, hs) where items[i].id != anchorID { items[i].h = h }
                 }
             case 55..<75:
                 let page = (0..<rng.int(10...60)).map { _ in newItem(&rng, sticky: 0) }
                 let top = rng.chance(0.5)
-                update("page \(page.count) at \(top ? "top" : "bottom")", animated: animated) { items.insert(contentsOf: page, at: top ? 0 : items.count) }
+                try update("page \(page.count) at \(top ? "top" : "bottom")", animated: animated) { items.insert(contentsOf: page, at: top ? 0 : items.count) }
             case 75..<85:
                 guard items.count > 4 else { break }
                 let at = min(region(&rng), items.count - 1)
                 guard items[at].id != anchorID else { break }
-                update("drop \(items[at].id)", animated: animated) { _ = items.remove(at: at) }
+                try update("drop \(items[at].id)", animated: animated) { _ = items.remove(at: at) }
             default:
                 break
             }
@@ -750,7 +750,7 @@ final class ListStabilityHarness {
         advance(40)
     }
 
-    func overscroll(to y: CGFloat, what: String) {
+    func overscroll(to y: CGFloat, what: String) throws {
         trace.append("\(what) \(y)")
         let before = snapshot()
         let old = presentedOffset
@@ -763,22 +763,22 @@ final class ListStabilityHarness {
         refreshBusy()
         let moved = presentedOffset - old
         if abs(moved - (scroll.scrollOffset.y - start)) > ListStabilityHarness.tolerance { fail("\(what): content moved \(moved) for a rubber-band delta of \(y - old) (model \(scroll.scrollOffset.y))") }
-        checkInstant(before, snapshot(), animated: false, scrolled: scroll.scrollOffset.y - start, what: what)
+        try checkInstant(before, snapshot(), animated: false, scrolled: scroll.scrollOffset.y - start, what: what)
         if abs(scroll.scrollOffset.y - y) > 0.01 { fail("\(what): model offset \(scroll.scrollOffset.y), asked \(y)") }
         resetExpectations()
     }
 
-    func elasticStream(_ rng: inout FuzzRNG, steps: Int) {
+    func elasticStream(_ rng: inout FuzzRNG, steps: Int) throws {
         for _ in 0..<steps {
                 switch rng.int(0..<100) {
             case 0..<25:
                 let d = CGFloat(rng.int(10...120))
                 let top = mode == .top ? rng.chance(0.6) : rng.chance(0.3)
-                userScroll(top ? -scroll.scrollOffset.y : maxOffset - scroll.scrollOffset.y)
+                try userScroll(top ? -scroll.scrollOffset.y : maxOffset - scroll.scrollOffset.y)
                 advance(1)
-                for k in 1...4 { overscroll(to: top ? -d * CGFloat(k) / 4 : maxOffset + d * CGFloat(k) / 4, what: "rubber band") }
+                for k in 1...4 { try overscroll(to: top ? -d * CGFloat(k) / 4 : maxOffset + d * CGFloat(k) / 4, what: "rubber band") }
                 for _ in 0..<rng.int(0...6) {
-                    randomUpdateMidGesture(&rng)
+                    try randomUpdateMidGesture(&rng)
                     advance(rng.int(0...4))
                 }
                 let n = rng.int(4...20)
@@ -786,16 +786,16 @@ final class ListStabilityHarness {
                     let from = scroll.scrollOffset.y
                     let to = min(max(0, from), maxOffset)
                     let p = 1 - pow(1 - 1 / CGFloat(n - k + 1), 3)
-                    overscroll(to: k == n ? to : from + (to - from) * p, what: "bounce")
-                    if rng.chance(0.15) { randomUpdateMidGesture(&rng) }
+                    try overscroll(to: k == n ? to : from + (to - from) * p, what: "bounce")
+                    if rng.chance(0.15) { try randomUpdateMidGesture(&rng) }
                     advance(1)
                 }
             case 25..<70:
-                randomUpdateMidGesture(&rng)
+                try randomUpdateMidGesture(&rng)
             default:
                 let dy = CGFloat(rng.int(-90...90))
                 trace.append("pan \(dy)")
-                userScroll(dy)
+                try userScroll(dy)
             }
             advance(rng.chance(0.3) ? 0 : rng.int(1...20))
             if failures.count >= maxFailures { return }
@@ -803,7 +803,7 @@ final class ListStabilityHarness {
         advance(40)
     }
 
-    func chatStream(_ rng: inout FuzzRNG, steps: Int) {
+    func chatStream(_ rng: inout FuzzRNG, steps: Int) throws {
         var streaming: Int?
         var typing: Int?
         var widgets: [Int] = []
@@ -813,52 +813,52 @@ final class ListStabilityHarness {
             case 0..<40:
                 if let id = streaming, let i = items.firstIndex(where: { $0.id == id }) {
                     let grow = Double(rng.int(4...48))
-                    update("stream \(id) +\(grow)", animated: animated) { items[i].h += grow }
+                    try update("stream \(id) +\(grow)", animated: animated) { items[i].h += grow }
                 } else {
                     let new = FuzzItem(id: nextID, h: 22)
                     nextID += 1
                     streaming = new.id
-                    update("reply \(new.id)", animated: animated) { items.append(new) }
+                    try update("reply \(new.id)", animated: animated) { items.append(new) }
                 }
             case 40..<48:
                 if let id = typing {
                     typing = nil
-                    update("typing off", animated: animated) { items.removeAll { $0.id == id } }
+                    try update("typing off", animated: animated) { items.removeAll { $0.id == id } }
                 } else {
                     let new = FuzzItem(id: nextID, h: 30)
                     nextID += 1
                     typing = new.id
-                    update("typing on", animated: animated) { items.append(new) }
+                    try update("typing on", animated: animated) { items.append(new) }
                 }
             case 48..<58:
                 if !widgets.isEmpty && rng.chance(0.4) {
                     let id = widgets.removeFirst()
-                    update("widget \(id) off", animated: animated) { items.removeAll { $0.id == id } }
+                    try update("widget \(id) off", animated: animated) { items.removeAll { $0.id == id } }
                 } else if let id = widgets.last, rng.chance(0.5), let i = items.firstIndex(where: { $0.id == id }) {
                     let h = Double(rng.pick([80, 160, 240, 60]))
-                    update("widget \(id) = \(h)", animated: animated) { items[i].h = h }
+                    try update("widget \(id) = \(h)", animated: animated) { items[i].h = h }
                 } else {
                     let new = FuzzItem(id: nextID, h: Double(rng.pick([90, 140, 200])))
                     nextID += 1
                     widgets.append(new.id)
                     let at = max(0, items.count - rng.int(0...2))
-                    update("widget \(new.id) on at \(at)", animated: animated) { items.insert(new, at: at) }
+                    try update("widget \(new.id) on at \(at)", animated: animated) { items.insert(new, at: at) }
                 }
             case 58..<64:
                 streaming = nil
                 let new = FuzzItem(id: nextID, h: Double(rng.pick([44, 60, 90])))
                 nextID += 1
-                update("message \(new.id)", animated: animated) { items.append(new) }
+                try update("message \(new.id)", animated: animated) { items.append(new) }
             case 64..<72:
                 trace.append("toBottom")
-                navigate("scroll to bottom") { scrollToBottom(animated: true) }
+                try navigate("scroll to bottom") { scrollToBottom(animated: true) }
             case 72..<82:
                 let dy = CGFloat(rng.int(-160...60))
                 trace.append("pan \(dy)")
-                userScroll(dy)
+                try userScroll(dy)
             case 82..<86:
                 let new = (0..<rng.int(5...30)).map { _ in newItem(&rng, sticky: 0) }
-                update("load more \(new.count)", animated: animated) { items.insert(contentsOf: new, at: 0) }
+                try update("load more \(new.count)", animated: animated) { items.insert(contentsOf: new, at: 0) }
             default:
                 break
             }
@@ -880,13 +880,13 @@ final class ListStabilityHarness {
         return (h, keys)
     }
 
-    func replay(trace: ListTrace, keys initialKeys: [String: Int]) {
+    func replay(trace: ListTrace, keys initialKeys: [String: Int]) throws {
         var keys = initialKeys
-        func id(_ k: String) -> Int {
+        func id(_ k: String) throws -> Int {
             if let i = keys[k] { return i }
             keys[k] = nextID
             nextID += 1
-            return keys[k]!
+            return try XCTUnwrap(keys[k])
         }
         var expected: [[ListTrace.Row]] = []
         try? trace.replay { _, rows, _ in expected.append(rows) }
@@ -896,13 +896,13 @@ final class ListStabilityHarness {
         var stablePrev: [Int: Shot]?
         var leftBottom = false
         var holding: Int?
-        func expectations() {
+        func expectations() throws {
             if let k = holding, Int(clock) >= trace.expect[k].to_ms {
                 holding = nil
                 view.setScrollPosition(nil)
                 held = false
                 if trace.expect.contains(where: { $0.mode == "pinned_bottom" && abs($0.from_ms - trace.expect[k].to_ms) <= 20 }) && scroll.scrollOffset.y < maxOffset - 0.5 {
-                    navigate("host pins the bottom after the reading space fills") { view.scroll(scroll, toOffset: maxOffset, animated: true, duration: 0.2) }
+                    try navigate("host pins the bottom after the reading space fills") { view.scroll(scroll, toOffset: maxOffset, animated: true, duration: 0.2) }
                 }
                 resetExpectations()
             }
@@ -947,21 +947,21 @@ final class ListStabilityHarness {
                 }
             }
         }
-        func tick() {
+        func tick() throws {
             if !gestures.isEmpty {
                 for g in gestures.indices where !gestures[g].isEmpty {
                     let dy = gestures[g].removeFirst()
                     unsafe trace_(String(format: "scroll %.1f", dy))
-                    userScroll(dy)
+                    try userScroll(dy)
                 }
                 gestures.removeAll { $0.isEmpty }
             }
             advance(1)
             clock += ListStabilityHarness.frameTime * 1000
-            expectations()
+            try expectations()
         }
         for (u, batch) in trace.updates.enumerated() {
-            while clock + ListStabilityHarness.frameTime * 1000 <= Double(batch.t_ms) { tick() }
+            while clock + ListStabilityHarness.frameTime * 1000 <= Double(batch.t_ms) { try tick() }
             var changed = false
             var animated = false
             var size: NSSize?
@@ -969,7 +969,7 @@ final class ListStabilityHarness {
             for ev in batch.events {
                 switch ev.op {
                 case "insert":
-                    let item = FuzzItem(id: id(ev.key ?? "?"), h: ev.height ?? 44, tint: nextID % 2)
+                    let item = FuzzItem(id: try id(ev.key ?? "?"), h: ev.height ?? 44, tint: nextID % 2)
                     var at = next.count
                     if let a = ev.after, let i = next.firstIndex(where: { $0.id == keys[a] }) { at = i + 1 }
                     else if let b = ev.before, let i = next.firstIndex(where: { $0.id == keys[b] }) { at = i }
@@ -978,24 +978,24 @@ final class ListStabilityHarness {
                     changed = true
                     animated = animated || (ev.anim ?? true)
                 case "insert_many":
-                    let rows = (ev.rows ?? []).map { FuzzItem(id: id($0.key), h: $0.height) }
+                    let rows = try (ev.rows ?? []).map { FuzzItem(id: try id($0.key), h: $0.height) }
                     next.insert(contentsOf: rows, at: ev.at == "top" ? 0 : next.count)
                     changed = true
                     animated = animated || (ev.anim ?? true)
                 case "remove":
-                    let rid = id(ev.key ?? "?")
+                    let rid = try id(ev.key ?? "?")
                     next.removeAll { $0.id == rid }
                     changed = true
                     animated = animated || (ev.anim ?? true)
                 case "resize", "reload":
-                    let rid = id(ev.key ?? "?")
+                    let rid = try id(ev.key ?? "?")
                     if let i = next.firstIndex(where: { $0.id == rid }) { next[i].h = ev.height ?? next[i].h }
                     changed = true
                     animated = animated || (ev.anim ?? true)
                 case "viewport":
                     size = NSSize(width: ev.width ?? view.frame.width, height: ev.viewport_height ?? view.frame.height)
                     for (k, hh) in ev.heights ?? [:] {
-                        let rid = id(k)
+                        let rid = try id(k)
                         if let i = next.firstIndex(where: { $0.id == rid }) { next[i].h = hh }
                     }
                 case "scroll":
@@ -1008,7 +1008,7 @@ final class ListStabilityHarness {
                 case "scroll_to_bottom":
                     let d = Double(ev.duration_ms ?? 350) / 1000
                     trace_("toBottom")
-                    navigate("scroll to bottom") { view.scroll(scroll, toOffset: maxOffset, animated: ev.anim ?? true, duration: d) }
+                    try navigate("scroll to bottom") { view.scroll(scroll, toOffset: maxOffset, animated: ev.anim ?? true, duration: d) }
                 default:
                     fail("trace \(trace.name): unknown op \(ev.op)")
                 }
@@ -1018,16 +1018,16 @@ final class ListStabilityHarness {
                 let before = snapshot()
                 resetExpectations()
                 items = next
-                reanchor(moved: [])
+                try reanchor(moved: [])
                 view.runtime.set("items", value())
                 view.setFrameSize(size)
                 flushLayers()
                 refreshBusy()
-                checkInstant(before, snapshot(), animated: false, scrolled: nil, what: "viewport")
+                try checkInstant(before, snapshot(), animated: false, scrolled: nil, what: "viewport")
                 checkAnchor("viewport")
             } else if changed {
                 let target = next
-                self.update("trace \(trace.name) update \(u) t=\(batch.t_ms)", animated: animated) { items = target }
+                try self.update("trace \(trace.name) update \(u) t=\(batch.t_ms)", animated: animated) { items = target }
             }
             if u < expected.count {
                 let want = expected[u].map { (keys[$0.key] ?? -1, $0.height) }
@@ -1036,7 +1036,7 @@ final class ListStabilityHarness {
             }
             if failures.count >= maxFailures { return }
         }
-        for _ in 0..<60 { tick() }
+        for _ in 0..<60 { try tick() }
     }
 
     func trace_(_ s: String) { trace.append(s) }

@@ -184,7 +184,7 @@ final class SlideTransitionTests: XCTestCase {
         let page = try XCTUnwrap(made["page"])
         let scene = try XCTUnwrap(made["scene"])
         unsafe XCTAssertTrue(page.view.superview is LoomRaisedView, Self.behaviors[6])
-        unsafe XCTAssertTrue(view.subviews.firstIndex(of: scene.view)! < view.subviews.firstIndex(of: try XCTUnwrap(page.view.superview))!, Self.behaviors[6])
+        unsafe XCTAssertTrue(try XCTUnwrap(view.subviews.firstIndex(of: scene.view)) < XCTUnwrap(view.subviews.firstIndex(of: try XCTUnwrap(page.view.superview))), Self.behaviors[6])
         XCTAssertEqual(page.view.frame.size, CGSize(width: 300, height: 300), Self.behaviors[6])
         let enter = try XCTUnwrap(page.view.layer?.animation(forKey: "loom.appear") as? CASpringAnimation, Self.behaviors[6])
         XCTAssertEqual(try point(enter.fromValue), CGPoint(x: 300, y: 0), Self.behaviors[6])

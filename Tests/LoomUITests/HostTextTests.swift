@@ -1,5 +1,6 @@
 import AppKit
 import CoreText
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -50,24 +51,24 @@ final class HostTextTests: XCTestCase {
                 ("Quarterly Planning شاشة and Design Resources", false),
             ]
             let maxWidth: CGFloat = 115
-            func hasRightToLeftRun(_ line: CTLine) -> Bool {
-                (CTLineGetGlyphRuns(line) as! [CTRun]).contains { CTRunGetStatus($0).contains(.rightToLeft) }
+            func hasRightToLeftRun(_ line: CTLine) throws -> Bool {
+                (try XCTUnwrap(line.loomGlyphRuns)).contains { CTRunGetStatus($0).contains(.rightToLeft) }
             }
             for (title, retainsRightToLeftRun) in samples {
                 let text = NSAttributedString(string: title, attributes: [.font: font, .foregroundColor: NSColor.white])
                 let full = CTLineCreateWithAttributedString(text)
-                XCTAssertTrue(hasRightToLeftRun(full), title)
+                XCTAssertTrue(try hasRightToLeftRun(full), title)
                 XCTAssertGreaterThan(CGFloat(CTLineGetTypographicBounds(full, nil, nil, nil)), maxWidth, title)
 
                 let prepared = try XCTUnwrap(TextSystem.shapeAttributedText(text, maxWidth: maxWidth, alignment: .natural, lineLimit: 1, truncation: .middle))
                 XCTAssertEqual(prepared.lines.count, 1, title)
                 let line = try XCTUnwrap(prepared.lines.first)
-                XCTAssertEqual(hasRightToLeftRun(line), retainsRightToLeftRun, title)
+                XCTAssertEqual(try hasRightToLeftRun(line), retainsRightToLeftRun, title)
                 let flush: Double = retainsRightToLeftRun ? 1 : 0
                 let origin = try XCTUnwrap(prepared.origins.first)
                 XCTAssertEqual(origin.x, CGFloat(CTLineGetPenOffsetForFlush(line, flush, Double(prepared.size.width))), title)
                 XCTAssertLessThanOrEqual(prepared.size.width, maxWidth, title)
-                let leadingRun = try XCTUnwrap((CTLineGetGlyphRuns(line) as! [CTRun]).first)
+                let leadingRun = try XCTUnwrap(line.loomGlyphRuns.first)
                 let runFont = try XCTUnwrap((CTRunGetAttributes(leadingRun) as NSDictionary)[kCTFontAttributeName] as? NSFont)
                 XCTAssertEqual(runFont.fontName, font.fontName, title)
             }
@@ -89,7 +90,7 @@ final class HostTextTests: XCTestCase {
             let lastOrigin = try XCTUnwrap(layout.origins.last)
             XCTAssertGreaterThan(firstOrigin.x, lastOrigin.x)
             let firstLine = try XCTUnwrap(layout.lines.first)
-            let run = try XCTUnwrap((CTLineGetGlyphRuns(firstLine) as! [CTRun]).first)
+            let run = try XCTUnwrap(firstLine.loomGlyphRuns.first)
             let runFont = try XCTUnwrap((CTRunGetAttributes(run) as NSDictionary)[kCTFontAttributeName] as? NSFont)
             XCTAssertEqual(runFont.fontName, font.fontName)
         }

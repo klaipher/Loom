@@ -113,28 +113,28 @@ final class SeveralScenesTests: XCTestCase {
         let tool = try XCTUnwrap(farm.extras.first)
         farm.render(dt: 0)
         tool.render(dt: 0)
-        func click(_ point: CGPoint) {
+        func click(_ point: CGPoint) throws {
             for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-                let event = NSEvent.mouseEvent(with: type, location: view.convert(point, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+                let event = try XCTUnwrap(NSEvent.mouseEvent(with: type, location: view.convert(point, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
                 if type == .leftMouseDown { view.mouseDown(with: event) } else { view.mouseUp(with: event) }
             }
             view.updateNow()
         }
-        func move(_ point: CGPoint) {
-            let event = NSEvent.mouseEvent(with: .mouseMoved, location: view.convert(point, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0)!
+        func move(_ point: CGPoint) throws {
+            let event = try XCTUnwrap(NSEvent.mouseEvent(with: .mouseMoved, location: view.convert(point, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0))
             view.mouseMoved(with: event)
             view.updateNow()
         }
         let toolCentre = CGPoint(x: 320, y: 220), toolCorner = CGPoint(x: 266, y: 166), barn = CGPoint(x: 200, y: 150)
-        click(toolCentre)
+        try click(toolCentre)
         XCTAssertEqual(view.runtime.value(of: "taps")?.asString, "[tool]", "a click on the small scene picks in that scene")
-        click(barn)
+        try click(barn)
         XCTAssertEqual(view.runtime.value(of: "taps")?.asString, "[tool][barn]")
-        click(toolCorner)
+        try click(toolCorner)
         XCTAssertEqual(view.runtime.value(of: "taps")?.asString, "[tool][barn]", "an empty spot of the top scene never picks the scene behind it")
-        move(toolCentre)
-        move(barn)
-        move(toolCentre)
+        try move(toolCentre)
+        try move(barn)
+        try move(toolCentre)
         XCTAssertEqual(view.runtime.value(of: "seen")?.asString, "[tool][][barn][][tool]", "the scene the pointer leaves clears first, so the last hover is the one under the pointer")
         XCTAssertEqual(farm.query("g3d.position", [.string("tool")]), .list([.double(0), .double(0), .double(0)]), "g3d calls go through the first scene and reach the scene that holds the node")
         XCTAssertEqual(farm.query("g3d.position", [.string("barn")]), .list([.double(0), .double(0), .double(0)]))

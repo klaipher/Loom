@@ -181,8 +181,8 @@ final class TiltShiftTests: XCTestCase {
         XCTAssertEqual(Self.rows(on, width: w, sharp), Self.rows(off, width: w, sharp), "glyph cells in the band stay crisp")
         XCTAssertLessThan(Self.detail(on, width: w, rows: 0 ..< h / 8), Self.detail(off, width: w, rows: 0 ..< h / 8) * 0.3, "glyph cells at the edge are out of focus")
         if let directory = ProcessInfo.processInfo.environment["LOOM_TILTSHIFT_SHOTS"] {
-            Ascii3DTests.writePNG(off, width: w, height: h, to: URL(fileURLWithPath: directory).appendingPathComponent("ascii-off.png"))
-            Ascii3DTests.writePNG(on, width: w, height: h, to: URL(fileURLWithPath: directory).appendingPathComponent("ascii-tiltshift.png"))
+            try Ascii3DTests.writePNG(off, width: w, height: h, to: URL(fileURLWithPath: directory).appendingPathComponent("ascii-off.png"))
+            try Ascii3DTests.writePNG(on, width: w, height: h, to: URL(fileURLWithPath: directory).appendingPathComponent("ascii-tiltshift.png"))
         }
     }
 

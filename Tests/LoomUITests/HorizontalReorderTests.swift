@@ -30,8 +30,8 @@ final class HorizontalReorderTests: XCTestCase {
         return view
     }
 
-    private func event(_ type: NSEvent.EventType, _ p: NSPoint, in view: LoomView) -> NSEvent {
-        unsafe NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: 0, windowNumber: view.window!.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+    private func event(_ type: NSEvent.EventType, _ p: NSPoint, in view: LoomView) throws -> NSEvent {
+        try unsafe XCTUnwrap(NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: 0, windowNumber: try XCTUnwrap(view.window).windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
     }
 
     private func chip(_ view: LoomView, _ id: String) throws -> Element { try XCTUnwrap(view.element(id: id)) }
@@ -63,15 +63,15 @@ final class HorizontalReorderTests: XCTestCase {
         let a = try chip(view, "a")
         let aRect = view.rect(of: a)
         let start = try center(view, "a")
-        view.mouseDown(with: event(.leftMouseDown, start, in: view))
-        view.mouseDragged(with: event(.leftMouseDragged, NSPoint(x: start.x, y: start.y + 40), in: view))
+        view.mouseDown(with: try event(.leftMouseDown, start, in: view))
+        view.mouseDragged(with: try event(.leftMouseDragged, NSPoint(x: start.x, y: start.y + 40), in: view))
         XCTAssertNil(lift(view), "moving across the strip doesn't start a horizontal drag")
-        view.mouseDragged(with: event(.leftMouseDragged, NSPoint(x: start.x + 35, y: start.y), in: view))
+        view.mouseDragged(with: try event(.leftMouseDragged, NSPoint(x: start.x + 35, y: start.y), in: view))
         let lifted = try XCTUnwrap(lift(view))
         XCTAssertTrue((a.renderObject as? CALayer)?.superlayer === lifted.content)
         XCTAssertNil(lifted.plate.backgroundColor, "a horizontal lift draws only the chip")
         let c = try center(view, "c")
-        view.mouseDragged(with: event(.leftMouseDragged, NSPoint(x: c.x, y: start.y + 12), in: view))
+        view.mouseDragged(with: try event(.leftMouseDragged, NSPoint(x: c.x, y: start.y + 12), in: view))
         XCTAssertEqual(try keys(view), ["all", "b", "c", "a", "add"])
         XCTAssertEqual(lifted.plate.frame.minX, (aRect.minX + c.x - start.x).rounded())
         XCTAssertEqual(lifted.plate.frame.minY, aRect.minY, "the chip moves in x only")
@@ -81,7 +81,7 @@ final class HorizontalReorderTests: XCTestCase {
         let slide = try XCTUnwrap((bLayer.animationKeys() ?? []).compactMap { bLayer.animation(forKey: $0) as? CABasicAnimation }.first { $0.keyPath == "position" })
         XCTAssertEqual(slide.duration, 0.25)
         XCTAssertNotEqual((slide.fromValue as? NSValue)?.pointValue.x, 0, "the neighbours slide sideways")
-        view.mouseUp(with: event(.leftMouseUp, NSPoint(x: c.x, y: start.y), in: view))
+        view.mouseUp(with: try event(.leftMouseUp, NSPoint(x: c.x, y: start.y), in: view))
         XCTAssertEqual(events, [])
         waitUntil { self.lift(view) == nil }
         XCTAssertNil(lift(view))
@@ -95,18 +95,18 @@ final class HorizontalReorderTests: XCTestCase {
         view.onEmit = { name, args in events.append(name + ":" + args.map { $0.text }.joined(separator: ",")) }
         let start = try center(view, "b")
         let first = try center(view, "all")
-        view.mouseDown(with: event(.leftMouseDown, start, in: view))
-        view.mouseDragged(with: event(.leftMouseDragged, NSPoint(x: start.x - 40, y: start.y), in: view))
-        view.mouseDragged(with: event(.leftMouseDragged, NSPoint(x: first.x - 20, y: start.y), in: view))
+        view.mouseDown(with: try event(.leftMouseDown, start, in: view))
+        view.mouseDragged(with: try event(.leftMouseDragged, NSPoint(x: start.x - 40, y: start.y), in: view))
+        view.mouseDragged(with: try event(.leftMouseDragged, NSPoint(x: first.x - 20, y: start.y), in: view))
         XCTAssertEqual(try keys(view), ["all", "b", "a", "c", "add"], "the hole stops at the first movable chip")
-        view.mouseUp(with: event(.leftMouseUp, NSPoint(x: first.x - 20, y: start.y), in: view))
+        view.mouseUp(with: try event(.leftMouseUp, NSPoint(x: first.x - 20, y: start.y), in: view))
         waitUntil { self.lift(view) == nil }
         XCTAssertEqual(events, ["move:2,1"])
         let add = try center(view, "add")
-        view.mouseDown(with: event(.leftMouseDown, add, in: view))
-        view.mouseDragged(with: event(.leftMouseDragged, NSPoint(x: add.x - 80, y: add.y), in: view))
+        view.mouseDown(with: try event(.leftMouseDown, add, in: view))
+        view.mouseDragged(with: try event(.leftMouseDragged, NSPoint(x: add.x - 80, y: add.y), in: view))
         XCTAssertNil(lift(view), "a fixed chip doesn't lift")
-        view.mouseUp(with: event(.leftMouseUp, NSPoint(x: add.x - 80, y: add.y), in: view))
+        view.mouseUp(with: try event(.leftMouseUp, NSPoint(x: add.x - 80, y: add.y), in: view))
         XCTAssertEqual(try keys(view), ["all", "b", "a", "c", "add"])
     }
 
@@ -116,12 +116,12 @@ final class HorizontalReorderTests: XCTestCase {
         view.runtime.root.forEachDescendant { if strip == nil, $0.kind == .hscroll { strip = $0 } }
         let scroll = try XCTUnwrap(strip)
         let p = try center(view, "a")
-        view.mouseDown(with: event(.leftMouseDown, p, in: view))
-        view.mouseDragged(with: event(.leftMouseDragged, NSPoint(x: p.x + 40, y: p.y), in: view))
+        view.mouseDown(with: try event(.leftMouseDown, p, in: view))
+        view.mouseDragged(with: try event(.leftMouseDragged, NSPoint(x: p.x + 40, y: p.y), in: view))
         XCTAssertEqual(scroll.scrollOffset.x, 0)
-        view.mouseDragged(with: event(.leftMouseDragged, NSPoint(x: 212, y: p.y), in: view))
+        view.mouseDragged(with: try event(.leftMouseDragged, NSPoint(x: 212, y: p.y), in: view))
         XCTAssertEqual(scroll.scrollOffset.x, 12)
-        view.mouseUp(with: event(.leftMouseUp, NSPoint(x: 212, y: p.y), in: view))
+        view.mouseUp(with: try event(.leftMouseUp, NSPoint(x: 212, y: p.y), in: view))
         waitUntil { self.lift(view) == nil }
     }
 

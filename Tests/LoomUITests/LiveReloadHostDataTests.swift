@@ -68,7 +68,7 @@ final class LiveReloadHostDataTests: XCTestCase {
         view.updateNow()
         XCTAssertTrue(texts(view).contains("gift a"))
 
-        autoreleasepool { view.reload(context: context, document: try! document("New", session)) }
+        try autoreleasepool { view.reload(context: context, document: try document("New", session)) }
         view.updateNow()
         XCTAssertTrue(texts(view).contains("New"))
         XCTAssertTrue(texts(view).contains("gift a"), "\(texts(view))")

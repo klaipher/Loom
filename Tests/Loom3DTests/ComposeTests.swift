@@ -138,7 +138,7 @@ final class ComposeTests: XCTestCase {
         let t = try XCTUnwrap(p.panelTextures[ObjectIdentifier(card)])
         XCTAssertEqual(t.rasters, 1)
         XCTAssertGreaterThan(p.stats.panelTextureBytes, 0)
-        XCTAssertLessThanOrEqual(p.stats.panelTextureBytes, LoomScenePlugin.panelTextureCap[.app]!)
+        XCTAssertLessThanOrEqual(p.stats.panelTextureBytes, try XCTUnwrap(LoomScenePlugin.panelTextureCap[.app]))
         t.animateUntil = 0
         p.render(dt: 0)
         XCTAssertEqual(t.rasters, 1, "an unchanged panel isn't redrawn")

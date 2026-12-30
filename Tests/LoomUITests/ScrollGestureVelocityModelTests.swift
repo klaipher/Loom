@@ -135,7 +135,7 @@ final class ScrollGestureVelocityModelTests: XCTestCase {
         XCTAssertFalse(fixture.gestureWheel.cases.isEmpty)
         var ledger = ErrorLedger()
         for wheelCase in fixture.gestureWheel.cases {
-            let mode = ScrollGestureVelocityModel.PredominantAxisMode(rawValue: wheelCase.predominantAxisMode)!
+            let mode = try XCTUnwrap(ScrollGestureVelocityModel.PredominantAxisMode(rawValue: wheelCase.predominantAxisMode))
             var monitor = ScrollGestureVelocityModel(
                 initialDeltaX: asReportedByScrollEvent(wheelCase.initDelta[0]),
                 initialDeltaY: asReportedByScrollEvent(wheelCase.initDelta[1]),
@@ -175,7 +175,7 @@ final class ScrollGestureVelocityModelTests: XCTestCase {
         XCTAssertFalse(fixture.axisFilter.cases.isEmpty)
         var ledger = ErrorLedger()
         for axisCase in fixture.axisFilter.cases {
-            let mode = ScrollGestureVelocityModel.PredominantAxisMode(rawValue: axisCase.predominantAxisMode)!
+            let mode = try XCTUnwrap(ScrollGestureVelocityModel.PredominantAxisMode(rawValue: axisCase.predominantAxisMode))
             var filter = ScrollGestureVelocityModel.PredominantAxisFilter(mode: mode)
             for (index, event) in axisCase.events.enumerated() {
                 let output = filter.filter(deltaX: event.delta[0], deltaY: event.delta[1], at: event.timestamp)
@@ -195,7 +195,7 @@ final class ScrollGestureVelocityModelTests: XCTestCase {
         XCTAssertFalse(fixture.axisFilter.resetIfOutOfDateProbes.isEmpty)
         var ledger = ErrorLedger()
         for probe in fixture.axisFilter.resetIfOutOfDateProbes {
-            let mode = ScrollGestureVelocityModel.PredominantAxisMode(rawValue: probe.predominantAxisMode)!
+            let mode = try XCTUnwrap(ScrollGestureVelocityModel.PredominantAxisMode(rawValue: probe.predominantAxisMode))
             var filter = ScrollGestureVelocityModel.PredominantAxisFilter(mode: mode)
             for event in source.events {
                 _ = filter.filter(deltaX: event.delta[0], deltaY: event.delta[1], at: event.timestamp)

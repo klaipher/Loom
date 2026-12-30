@@ -335,7 +335,7 @@ final class CharacterRigTests: XCTestCase {
                     strip.replaceSubrange(to ..< to + width * 4, with: pixels[from ..< from + width * 4])
                 }
             }
-            Ascii3DTests.writePNG(strip, width: width * frames, height: height, to: URL(fileURLWithPath: directory).appendingPathComponent("\(name).png"))
+            try Ascii3DTests.writePNG(strip, width: width * frames, height: height, to: URL(fileURLWithPath: directory).appendingPathComponent("\(name).png"))
         }
     }
 

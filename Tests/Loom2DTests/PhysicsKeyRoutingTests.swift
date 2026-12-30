@@ -15,9 +15,9 @@ final class PhysicsKeyRoutingTests: XCTestCase {
         LoomFunction("pass", [], kind: .action, summary: "Leave the key to the app.")
     ])
 
-    func key(_ code: UInt16, _ characters: String) -> NSEvent {
-        NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
-                         characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code)!
+    func key(_ code: UInt16, _ characters: String) throws -> NSEvent {
+        try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+                         characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code))
     }
 
     func testKeysPassThroughWithoutAPhysicsContainerOnScreen() throws {
@@ -41,15 +41,15 @@ final class PhysicsKeyRoutingTests: XCTestCase {
         let v = LoomView(document: doc, context: context, frame: NSRect(x: 0, y: 0, width: 300, height: 300), trust: .user)
         v.updateNow()
         let p = try XCTUnwrap(v.plugin(LoomPhysicsPlugin.self))
-        XCTAssertFalse(p.keyDown(v, event: key(0, "a")), "without a Physics container on screen the view routes the key with its modifiers")
+        XCTAssertFalse(p.keyDown(v, event: try key(0, "a")), "without a Physics container on screen the view routes the key with its modifiers")
         XCTAssertEqual(v.runtime.value(of: "keys"), .list([]))
         v.runtime.set("falling", .bool(true))
         v.updateNow()
-        XCTAssertTrue(p.keyDown(v, event: key(0, "a")))
+        XCTAssertTrue(p.keyDown(v, event: try key(0, "a")))
         XCTAssertEqual(v.runtime.value(of: "keys"), .list([.string("a")]))
-        XCTAssertFalse(p.keyDown(v, event: key(53, "\u{1b}")), "a handler that passes the key leaves it to the app")
+        XCTAssertFalse(p.keyDown(v, event: try key(53, "\u{1b}")), "a handler that passes the key leaves it to the app")
         v.runtime.set("falling", .bool(false))
         v.updateNow()
-        XCTAssertFalse(p.keyDown(v, event: key(1, "s")))
+        XCTAssertFalse(p.keyDown(v, event: try key(1, "s")))
     }
 }

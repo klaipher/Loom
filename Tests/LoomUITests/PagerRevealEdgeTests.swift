@@ -63,20 +63,20 @@ final class PagerRevealEdgeTests: XCTestCase {
     private static let began: Int64 = 1, changed: Int64 = 2, ended: Int64 = 4
     private static var clock: UInt64 = 3_000_000_000_000
 
-    private func wheel(dx: CGFloat, phase: Int64, ms: UInt64) -> NSEvent {
+    private func wheel(dx: CGFloat, phase: Int64, ms: UInt64) throws -> NSEvent {
         let x = Int32(saturating: LoomNavigationView.isScrollInverted ? dx : -dx)
-        let cg = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: 0, wheel2: x, wheel3: 0)!
+        let cg = try XCTUnwrap(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: 0, wheel2: x, wheel3: 0))
         cg.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
         cg.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
         cg.setIntegerValueField(.scrollWheelEventMomentumPhase, value: 0)
         cg.timestamp = PagerRevealEdgeTests.clock + ms * 1_000_000
-        return NSEvent(cgEvent: cg)!
+        return try XCTUnwrap(NSEvent(cgEvent: cg))
     }
 
-    private func swipe(_ view: LoomView, at p: CGPoint, dx: CGFloat = -60, finish: Bool = true) {
+    private func swipe(_ view: LoomView, at p: CGPoint, dx: CGFloat = -60, finish: Bool = true) throws {
         var steps: [(CGFloat, Int64, UInt64)] = [(0, Self.began, 0), (dx, Self.changed, 16), (dx, Self.changed, 32), (dx, Self.changed, 48)]
         if finish { steps.append((0, Self.ended, 600)) }
-        for (delta, phase, ms) in steps { view.scrollWheel(with: wheel(dx: delta, phase: phase, ms: ms), at: p) }
+        for (delta, phase, ms) in steps { view.scrollWheel(with: try wheel(dx: delta, phase: phase, ms: ms), at: p) }
         PagerRevealEdgeTests.clock += 10_000_000_000
     }
 
@@ -86,7 +86,7 @@ final class PagerRevealEdgeTests: XCTestCase {
     func testWithoutEdgeTheRowKeepsTheSwipeAndThePagerStaysPut() throws {
         preparePagerRevealEdge()
         let view = try make(source(edge: ""))
-        swipe(view, at: middle, finish: false)
+        try swipe(view, at: middle, finish: false)
         XCTAssertTrue(view.isRevealActive)
         XCTAssertEqual(view.runtime.value(of: "page")?.asInt, 0)
     }
@@ -94,12 +94,12 @@ final class PagerRevealEdgeTests: XCTestCase {
     func testTheMiddleOfAnEdgeRowPagesAndTheEdgeReveals() throws {
         preparePagerRevealEdge()
         let view = try make(source(edge: ", edge: 60"))
-        swipe(view, at: middle)
+        try swipe(view, at: middle)
         XCTAssertFalse(view.isRevealActive)
         XCTAssertEqual(view.runtime.value(of: "page")?.asInt, 1)
 
         let edge = try make(source(edge: ", edge: 60"))
-        swipe(edge, at: nearTrailing, finish: false)
+        try swipe(edge, at: nearTrailing, finish: false)
         XCTAssertTrue(edge.isRevealActive)
         XCTAssertEqual(edge.runtime.value(of: "page")?.asInt, 0)
     }
@@ -107,10 +107,10 @@ final class PagerRevealEdgeTests: XCTestCase {
     func testTheEdgeFollowsState() throws {
         preparePagerRevealEdge()
         let view = try make("state w = 60\n" + source(edge: ", edge: w"))
-        swipe(view, at: middle)
+        try swipe(view, at: middle)
         XCTAssertEqual(view.runtime.value(of: "page")?.asInt, 1)
         let wide = try make("state w = 250\n" + source(edge: ", edge: w"))
-        swipe(wide, at: middle, finish: false)
+        try swipe(wide, at: middle, finish: false)
         XCTAssertTrue(wide.isRevealActive)
         XCTAssertEqual(wide.runtime.value(of: "page")?.asInt, 0)
     }
@@ -118,22 +118,22 @@ final class PagerRevealEdgeTests: XCTestCase {
     func testAnOpenEdgeRowKeepsThePagerFromPaging() throws {
         preparePagerRevealEdge()
         let view = try make(source(edge: ", edge: 60"))
-        swipe(view, at: nearTrailing)
+        try swipe(view, at: nearTrailing)
         XCTAssertTrue(view.isRevealOpen || view.isRevealActive)
-        swipe(view, at: CGPoint(x: 200, y: 250))
+        try swipe(view, at: CGPoint(x: 200, y: 250))
         XCTAssertEqual(view.runtime.value(of: "page")?.asInt, 0)
     }
 
     func testOutsideAPagerEdgeStillLimitsWhereTheRevealStarts() throws {
         preparePagerRevealEdge()
         let view = try make(source(edge: ", edge: 60", pager: false))
-        swipe(view, at: middle, finish: false)
+        try swipe(view, at: middle, finish: false)
         XCTAssertFalse(view.isRevealActive)
         let edge = try make(source(edge: ", edge: 60", pager: false))
-        swipe(edge, at: nearTrailing, finish: false)
+        try swipe(edge, at: nearTrailing, finish: false)
         XCTAssertTrue(edge.isRevealActive)
         let plain = try make(source(edge: "", pager: false))
-        swipe(plain, at: middle, finish: false)
+        try swipe(plain, at: middle, finish: false)
         XCTAssertTrue(plain.isRevealActive)
     }
 }

@@ -128,7 +128,7 @@ final class StandardLibraryTests: XCTestCase {
         }
         XCTAssertEqual(try eval("formatFileSize(-1)", env: en), .null)
 
-        func expectedDuration(_ seconds: Double, env: FixedEnvironment) -> String {
+        func expectedDuration(_ seconds: Double, env: FixedEnvironment) throws -> String {
             let f = DateComponentsFormatter()
             var cal = Calendar(identifier: .gregorian)
             cal.locale = env.loomLocale
@@ -136,11 +136,11 @@ final class StandardLibraryTests: XCTestCase {
             f.allowedUnits = [.day, .hour, .minute, .second]
             f.unitsStyle = .abbreviated
             f.maximumUnitCount = 2
-            return f.string(from: seconds)!
+            return try XCTUnwrap(f.string(from: seconds))
         }
         for secs in [0.0, 45.0, 90.0, 3661.0, 90_061.0] {
-            XCTAssertEqual(try eval("formatDuration(\(secs))", env: en), .string(expectedDuration(secs, env: en)))
-            XCTAssertEqual(try eval("formatDuration(\(secs))", env: de), .string(expectedDuration(secs, env: de)))
+            XCTAssertEqual(try eval("formatDuration(\(secs))", env: en), .string(try expectedDuration(secs, env: en)))
+            XCTAssertEqual(try eval("formatDuration(\(secs))", env: de), .string(try expectedDuration(secs, env: de)))
         }
         XCTAssertEqual(try eval("formatDuration(-1)", env: en), .null)
         XCTAssertEqual(try eval("formatDuration(253402300800)", env: en), .null)

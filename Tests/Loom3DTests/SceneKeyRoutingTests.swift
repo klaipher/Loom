@@ -31,9 +31,9 @@ final class SceneKeyRoutingTests: XCTestCase {
         return v
     }
 
-    func key(_ code: UInt16, _ characters: String, repeat isARepeat: Bool = false) -> NSEvent {
-        NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
-                         characters: characters, charactersIgnoringModifiers: characters, isARepeat: isARepeat, keyCode: code)!
+    func key(_ code: UInt16, _ characters: String, repeat isARepeat: Bool = false) throws -> NSEvent {
+        try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+                         characters: characters, charactersIgnoringModifiers: characters, isARepeat: isARepeat, keyCode: code))
     }
 
     let source = """
@@ -53,17 +53,17 @@ final class SceneKeyRoutingTests: XCTestCase {
     func testKeysPassThroughWithoutASceneOnScreen() throws {
         let v = try view(source)
         let p = try XCTUnwrap(v.plugin(LoomScenePlugin.self))
-        XCTAssertFalse(p.keyDown(v, event: key(0, "a")), "no Scene3D on screen: the key goes on to the view and the app")
+        XCTAssertFalse(p.keyDown(v, event: try key(0, "a")), "no Scene3D on screen: the key goes on to the view and the app")
         XCTAssertEqual(v.runtime.value(of: "keys"), .list([]))
         v.runtime.set("shown", .bool(true))
         v.updateNow()
-        XCTAssertTrue(p.keyDown(v, event: key(0, "a")))
+        XCTAssertTrue(p.keyDown(v, event: try key(0, "a")))
         XCTAssertEqual(v.runtime.value(of: "keys"), .list([.string("a")]))
-        XCTAssertTrue(p.keyDown(v, event: key(0, "a", repeat: true)), "a repeat of a taken key stays taken")
-        XCTAssertFalse(p.keyDown(v, event: key(53, "\u{1b}")), "a handler that passes the key leaves it to the app")
-        XCTAssertFalse(p.keyDown(v, event: key(53, "\u{1b}", repeat: true)))
+        XCTAssertTrue(p.keyDown(v, event: try key(0, "a", repeat: true)), "a repeat of a taken key stays taken")
+        XCTAssertFalse(p.keyDown(v, event: try key(53, "\u{1b}")), "a handler that passes the key leaves it to the app")
+        XCTAssertFalse(p.keyDown(v, event: try key(53, "\u{1b}", repeat: true)))
         v.runtime.set("shown", .bool(false))
         v.updateNow()
-        XCTAssertFalse(p.keyDown(v, event: key(1, "s")), "the scene left the screen")
+        XCTAssertFalse(p.keyDown(v, event: try key(1, "s")), "the scene left the screen")
     }
 }

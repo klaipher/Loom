@@ -26,8 +26,8 @@ final class AudioEngineTests: XCTestCase {
         return .mono(name: "tone\(freq)", samples: (0..<n).map { Float(sin(Double($0) * 2 * .pi * freq / 48000)) * amp })
     }
 
-    func rms(_ b: AVAudioPCMBuffer, channel: Int, from: Int = 0, to: Int? = nil) -> Float {
-        let data = unsafe b.floatChannelData![channel]
+    func rms(_ b: AVAudioPCMBuffer, channel: Int, from: Int = 0, to: Int? = nil) throws -> Float {
+        let data = try unsafe XCTUnwrap(b.floatChannelData)[channel]
         let end = min(to ?? Int(b.frameLength), Int(b.frameLength))
         guard end > from else { return 0 }
         var s: Float = 0
@@ -35,8 +35,8 @@ final class AudioEngineTests: XCTestCase {
         return (s / Float(end - from)).squareRoot()
     }
 
-    func render(_ seconds: Double) -> AVAudioPCMBuffer {
-        let b = engine.render(frames: Int(seconds * 48000))!
+    func render(_ seconds: Double) throws -> AVAudioPCMBuffer {
+        let b = try XCTUnwrap(engine.render(frames: Int(seconds * 48000)))
         session.update()
         return b
     }
@@ -121,14 +121,14 @@ final class AudioEngineTests: XCTestCase {
         XCTAssertFalse(engine.failed)
     }
 
-    func testOneShotPlaysThenEnds() {
+    func testOneShotPlaysThenEnds() throws {
         XCTAssertTrue(session.play(tone(0.1)))
-        let b = render(0.08)
-        XCTAssertGreaterThan(rms(b, channel: 0), 0.05)
+        let b = try render(0.08)
+        XCTAssertGreaterThan(try rms(b, channel: 0), 0.05)
         XCTAssertEqual(session.activeVoices, 1)
-        _ = render(0.2)
-        let after = render(0.1)
-        XCTAssertLessThan(rms(after, channel: 0), 0.001)
+        _ = try render(0.2)
+        let after = try render(0.1)
+        XCTAssertLessThan(try rms(after, channel: 0), 0.001)
         session.reapIdle()
         XCTAssertEqual(session.activeVoices, 0)
         XCTAssertFalse(session.hasActivity)
@@ -158,73 +158,73 @@ final class AudioEngineTests: XCTestCase {
         XCTAssertEqual(session.stats.drops, 1)
     }
 
-    func testPanAndVolume() {
+    func testPanAndVolume() throws {
         session.play(tone(0.5), volume: 1, pan: -1)
-        let left = render(0.2)
-        XCTAssertGreaterThan(rms(left, channel: 0), rms(left, channel: 1) * 8)
+        let left = try render(0.2)
+        XCTAssertGreaterThan(try rms(left, channel: 0), try rms(left, channel: 1) * 8)
         session.stopAll(fade: 0)
         session.play(tone(0.5, freq: 330), volume: 1, pan: 1)
-        let right = render(0.2)
-        XCTAssertGreaterThan(rms(right, channel: 1, from: 4800), rms(right, channel: 0, from: 4800) * 8)
+        let right = try render(0.2)
+        XCTAssertGreaterThan(try rms(right, channel: 1, from: 4800), try rms(right, channel: 0, from: 4800) * 8)
         session.stopAll(fade: 0)
         session.play(tone(0.5, freq: 550), volume: 0.25, pan: 0)
-        let quiet = render(0.2)
+        let quiet = try render(0.2)
         session.stopAll(fade: 0)
         session.play(tone(0.5, freq: 560), volume: 1, pan: 0)
-        let loud = render(0.2)
-        XCTAssertEqual(rms(quiet, channel: 0) / rms(loud, channel: 0), 0.25, accuracy: 0.06)
+        let loud = try render(0.2)
+        XCTAssertEqual(try rms(quiet, channel: 0) / rms(loud, channel: 0), 0.25, accuracy: 0.06)
     }
 
-    func testStereoClipsUseStereoVoicesAndPitchUsesSpatialVoices() {
+    func testStereoClipsUseStereoVoicesAndPitchUsesSpatialVoices() throws {
         let n = 24000
         let stereo = LoomAudioClip.stereo(name: "st", left: (0..<n).map { Float(sin(Double($0) * 0.05)) * 0.5 }, right: [Float](repeating: 0, count: n))
         session.play(stereo)
         XCTAssertFalse(session.voices[0].spatial)
-        let b = render(0.2)
-        XCTAssertGreaterThan(rms(b, channel: 0), 0.1)
-        XCTAssertLessThan(rms(b, channel: 1), 0.01)
+        let b = try render(0.2)
+        XCTAssertGreaterThan(try rms(b, channel: 0), 0.1)
+        XCTAssertLessThan(try rms(b, channel: 1), 0.01)
         session.play(stereo, pitch: 2)
-        XCTAssertTrue(session.voices.last!.spatial)
-        XCTAssertEqual(session.voices.last!.ends - engine.now, 0.5 / 2 + 0.05, accuracy: 0.01)
+        XCTAssertTrue(try XCTUnwrap(session.voices.last).spatial)
+        XCTAssertEqual(try XCTUnwrap(session.voices.last).ends - engine.now, 0.5 / 2 + 0.05, accuracy: 0.01)
     }
 
-    func testPitchShortensOneShot() {
+    func testPitchShortensOneShot() throws {
         let clip = tone(0.4)
         session.play(clip, pitch: 2)
-        _ = render(0.15)
+        _ = try render(0.15)
         XCTAssertEqual(session.activeVoices, 1)
-        _ = render(0.15)
+        _ = try render(0.15)
         session.reapIdle()
         XCTAssertEqual(session.activeVoices, 0)
-        let quiet = render(0.1)
-        XCTAssertLessThan(rms(quiet, channel: 0), 0.001)
+        let quiet = try render(0.1)
+        XCTAssertLessThan(try rms(quiet, channel: 0), 0.001)
     }
 
-    func testLoopKeepsPlayingAndStopFades() {
+    func testLoopKeepsPlayingAndStopFades() throws {
         let clip = tone(0.05)
         session.play(clip, key: "engine", loop: true)
-        _ = render(0.3)
-        let b = render(0.1)
-        XCTAssertGreaterThan(rms(b, channel: 0), 0.05)
+        _ = try render(0.3)
+        let b = try render(0.1)
+        XCTAssertGreaterThan(try rms(b, channel: 0), 0.05)
         XCTAssertTrue(session.isPlaying("engine"))
         session.stop(key: "engine", fade: 0.1)
         XCTAssertTrue(session.needsUpdates)
-        for _ in 0..<12 { _ = render(0.01) }
+        for _ in 0..<12 { _ = try render(0.01) }
         XCTAssertFalse(session.isPlaying("engine"))
-        let after = render(0.05)
-        XCTAssertLessThan(rms(after, channel: 0), 0.001)
+        let after = try render(0.05)
+        XCTAssertLessThan(try rms(after, channel: 0), 0.001)
     }
 
-    func testSetChangesLoopVolume() {
+    func testSetChangesLoopVolume() throws {
         session.play(tone(0.05), key: "hum", volume: 1, loop: true)
-        let a = render(0.1)
+        let a = try render(0.1)
         session.set(key: "hum", volume: 0.5, pitch: nil)
-        _ = render(0.02)
-        let b = render(0.1)
-        XCTAssertEqual(rms(b, channel: 0) / rms(a, channel: 0), 0.5, accuracy: 0.08)
+        _ = try render(0.02)
+        let b = try render(0.1)
+        XCTAssertEqual(try rms(b, channel: 0) / rms(a, channel: 0), 0.5, accuracy: 0.08)
     }
 
-    func testMusicCrossfade() {
+    func testMusicCrossfade() throws {
         let a = LoomAudioClip.mono(name: "a", samples: [Float](repeating: 0.25, count: 48000))
         let b = LoomAudioClip.mono(name: "b", samples: [Float](repeating: 0.25, count: 48000))
         session.playMusic(a, fade: 0)
@@ -234,18 +234,18 @@ final class AudioEngineTests: XCTestCase {
         XCTAssertNil(session.musicFade)
         session.playMusic(b, fade: 1)
         XCTAssertEqual(session.currentMusic, "b")
-        _ = render(0.5)
+        _ = try render(0.5)
         let mid = session.musicVolumes
         XCTAssertEqual(mid[0], 0.5, accuracy: 0.06)
         XCTAssertEqual(mid[1], 0.5, accuracy: 0.06)
-        _ = render(0.6)
+        _ = try render(0.6)
         XCTAssertEqual(session.musicVolumes, [0, 1])
         XCTAssertFalse(session.decks[0].active)
-        let out = render(0.1)
-        XCTAssertGreaterThan(rms(out, channel: 0), 0.1)
+        let out = try render(0.1)
+        XCTAssertGreaterThan(try rms(out, channel: 0), 0.1)
         session.stopMusic(fade: 0.2)
-        _ = render(0.1)
-        _ = render(0.15)
+        _ = try render(0.1)
+        _ = try render(0.15)
         XCTAssertEqual(session.currentMusic, "")
         XCTAssertEqual(session.musicVolumes, [0, 0])
     }
@@ -258,19 +258,19 @@ final class AudioEngineTests: XCTestCase {
         XCTAssertEqual(session.currentMusic, "")
     }
 
-    func testPauseHoldsVoicesAndShiftsTheirEnd() {
+    func testPauseHoldsVoicesAndShiftsTheirEnd() throws {
         session.play(tone(0.3))
-        _ = render(0.1)
+        _ = try render(0.1)
         let ends = session.voices[0].ends
         session.setGamePaused(true)
         XCTAssertTrue(session.paused)
-        let silent = render(0.5)
-        XCTAssertLessThan(rms(silent, channel: 0), 0.001)
+        let silent = try render(0.5)
+        XCTAssertLessThan(try rms(silent, channel: 0), 0.001)
         XCTAssertEqual(session.activeVoices, 1)
         session.setGamePaused(false)
         XCTAssertEqual(session.voices[0].ends, ends + 0.5, accuracy: 0.02)
-        let resumed = render(0.1)
-        XCTAssertGreaterThan(rms(resumed, channel: 0), 0.05)
+        let resumed = try render(0.1)
+        XCTAssertGreaterThan(try rms(resumed, channel: 0), 0.05)
         session.setUserPaused(true)
         session.setHidden(true)
         session.setUserPaused(false)
@@ -279,22 +279,22 @@ final class AudioEngineTests: XCTestCase {
         XCTAssertFalse(session.paused)
     }
 
-    func testPositional2DPansAndAttenuates() {
+    func testPositional2DPansAndAttenuates() throws {
         var s = session.settings
         s.range = 400
         session.update(settings: s)
         session.setListener2D(SIMD3(200, 200, 0))
         session.play(tone(1), at: SIMD3(380, 200, 0))
         let v = session.voices[0]
-        let right = render(0.2)
-        XCTAssertGreaterThan(rms(right, channel: 1), rms(right, channel: 0) * 3)
+        let right = try render(0.2)
+        XCTAssertGreaterThan(try rms(right, channel: 1), try rms(right, channel: 0) * 3)
         XCTAssertLessThan(v.player.volume, 1)
         session.stopAll(fade: 0)
         session.play(tone(1, freq: 300), at: SIMD3(200, 200, 0))
-        XCTAssertEqual(session.voices.first { $0.active }!.player.volume, 1, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(session.voices.first { $0.active }).player.volume, 1, accuracy: 0.001)
         session.stopAll(fade: 0)
         session.play(tone(1, freq: 301), at: SIMD3(900, 200, 0))
-        XCTAssertEqual(session.voices.first { $0.active }!.player.volume, 0, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(session.voices.first { $0.active }).player.volume, 0, accuracy: 0.001)
     }
 
     func testPositionalFollowsElementEveryUpdate() {
@@ -314,26 +314,26 @@ final class AudioEngineTests: XCTestCase {
         XCTAssertLessThan(session.voices[0].player.volume, 0.3)
     }
 
-    func testSpatial3DListener() {
+    func testSpatial3DListener() throws {
         session.setListener3D(LoomAudioListener(position: .zero, forward: SIMD3(0, 0, -1), up: SIMD3(0, 1, 0)))
         session.play(tone(1), at: SIMD3(4, 0, 0), spatial3D: true)
         XCTAssertTrue(session.voices[0].is3D)
         XCTAssertNotNil(session.environment)
-        let b = render(0.2)
-        XCTAssertGreaterThan(rms(b, channel: 1), rms(b, channel: 0) * 2)
+        let b = try render(0.2)
+        XCTAssertGreaterThan(try rms(b, channel: 1), try rms(b, channel: 0) * 2)
         session.stopAll(fade: 0)
         session.play(tone(1), at: SIMD3(0, 0, -1), spatial3D: true)
-        let near = rms(render(0.2), channel: 0)
+        let near = try rms(try render(0.2), channel: 0)
         session.stopAll(fade: 0)
         session.play(tone(1), at: SIMD3(0, 0, -20), spatial3D: true)
-        let far = rms(render(0.2), channel: 0)
+        let far = try rms(try render(0.2), channel: 0)
         XCTAssertGreaterThan(far, 0)
         XCTAssertLessThan(far, near * 0.6)
         session.stopAll(fade: 0)
         session.setListener3D(LoomAudioListener(position: .zero, forward: SIMD3(0, 0, 1), up: SIMD3(0, 1, 0)))
         session.play(tone(1), at: SIMD3(4, 0, 0), spatial3D: true)
-        let turned = render(0.2)
-        XCTAssertGreaterThan(rms(turned, channel: 0), rms(turned, channel: 1) * 2)
+        let turned = try render(0.2)
+        XCTAssertGreaterThan(try rms(turned, channel: 0), try rms(turned, channel: 1) * 2)
     }
 
     func testMoving2DEngineLoopDoesNotClick() throws {
@@ -444,25 +444,25 @@ final class AudioEngineTests: XCTestCase {
         XCTAssertLessThan(session.stats.lastUpdateMicros, 2000)
     }
 
-    func testSessionsAddedWhileRunningReachTheOutput() {
+    func testSessionsAddedWhileRunningReachTheOutput() throws {
         session.play(tone(1), pan: -1)
-        _ = render(0.05)
+        _ = try render(0.05)
         XCTAssertTrue(engine.isRunning)
         let second = LoomAudioSession(engine: engine)
         second.playMusic(tone(1, freq: 330), fade: 0)
         let third = LoomAudioSession(engine: engine)
         third.play(tone(1, freq: 550), pitch: 1.5)
         session.stopAll(fade: 0)
-        let both = engine.render(frames: 9600)!
-        XCTAssertGreaterThan(rms(both, channel: 1, from: 2400), 0.1)
+        let both = try XCTUnwrap(engine.render(frames: 9600))
+        XCTAssertGreaterThan(try rms(both, channel: 1, from: 2400), 0.1)
         second.close()
         third.close()
-        let quiet = engine.render(frames: 4800)!
-        XCTAssertLessThan(rms(quiet, channel: 1, from: 2400), 0.001)
+        let quiet = try XCTUnwrap(engine.render(frames: 4800))
+        XCTAssertLessThan(try rms(quiet, channel: 1, from: 2400), 0.001)
         let fourth = LoomAudioSession(engine: engine)
         fourth.play(tone(1, freq: 700))
-        let again = engine.render(frames: 4800)!
-        XCTAssertGreaterThan(rms(again, channel: 1, from: 2400), 0.1)
+        let again = try XCTUnwrap(engine.render(frames: 4800))
+        XCTAssertGreaterThan(try rms(again, channel: 1, from: 2400), 0.1)
         XCTAssertTrue([second.mainBus, third.mainBus].contains(fourth.mainBus))
         fourth.close()
     }
@@ -478,16 +478,16 @@ final class AudioEngineTests: XCTestCase {
         XCTAssertEqual(clip.ownedByteCost, frames * 2 * 4)
         session.play(clip, pitch: 1.5)
         XCTAssertTrue(session.voices[0].spatial)
-        let out = render(0.4)
-        XCTAssertEqual(rms(out, channel: 0, from: 4800, to: 14400), 0.1 * 0.7071, accuracy: 0.03)
+        let out = try render(0.4)
+        XCTAssertEqual(try rms(out, channel: 0, from: 4800, to: 14400), 0.1 * 0.7071, accuracy: 0.03)
     }
 
-    func testBuiltinsSynthesizeDeterministically() {
+    func testBuiltinsSynthesizeDeterministically() throws {
         for name in LoomAudioSynth.names {
             let full = "builtin:" + name
             if LoomAudioSynth.isLarge(full) { continue }
-            let a = LoomAudioSynth.make(full)!
-            let b = LoomAudioSynth.make(full)!
+            let a = try XCTUnwrap(LoomAudioSynth.make(full))
+            let b = try XCTUnwrap(LoomAudioSynth.make(full))
             XCTAssertGreaterThan(a.frames, 1000, name)
             XCTAssertGreaterThan(a.peak(), 0.05, name)
             XCTAssertLessThanOrEqual(a.peak(), 1.5, name)
@@ -495,7 +495,7 @@ final class AudioEngineTests: XCTestCase {
         }
         XCTAssertNil(LoomAudioSynth.make("builtin:nope"))
         XCTAssertNil(LoomAudioSynth.make("coin"))
-        let music = LoomAudioSynth.make("builtin:music1")!
+        let music = try XCTUnwrap(LoomAudioSynth.make("builtin:music1"))
         XCTAssertEqual(music.channels, 2)
         XCTAssertEqual(music.duration, 8, accuracy: 0.01)
     }

@@ -1,3 +1,4 @@
+import LoomSupport
 import XCTest
 import AppKit
 import LoomCore
@@ -33,13 +34,13 @@ final class PaintOnlyTextTests: XCTestCase {
         return nil
     }
 
-    private func colors(_ box: TextBox) -> [CGColor] {
+    private func colors(_ box: TextBox) throws -> [CGColor] {
         var out: [CGColor] = []
         for line in box.lines {
             for run in CTLineGetGlyphRuns(line) as? [CTRun] ?? [] {
                 let attributes = CTRunGetAttributes(run) as NSDictionary
                 let value = attributes[NSAttributedString.Key.foregroundColor.rawValue as NSString] ?? attributes[kCTForegroundColorAttributeName as NSString]
-                if let c = value as? NSColor { out.append(c.cgColor) } else if let value, CFGetTypeID(value as CFTypeRef) == CGColor.typeID { out.append(value as! CGColor) }
+                if let c = value as? NSColor { out.append(c.cgColor) } else if let value, CFGetTypeID(value as CFTypeRef) == CGColor.typeID { out.append(try XCTUnwrap(cfCast(value, to: CGColor.self))) }
             }
         }
         return out
@@ -86,11 +87,11 @@ final class PaintOnlyTextTests: XCTestCase {
         state hot = false
         VStack { Text { Span("Run "); Span("now").color(hot ? .red : .blue) }.id("t") }
         """)
-        let before = colors(try box(view, "t"))
+        let before = try colors(try box(view, "t"))
         view.runtime.set("hot", .bool(true))
         view.updateNow()
         let after = try box(view, "t")
-        XCTAssertNotEqual(colors(after), before)
+        XCTAssertNotEqual(try colors(after), before)
         XCTAssertTrue(try layerBox(view, "t") === after)
     }
 
@@ -99,11 +100,11 @@ final class PaintOnlyTextTests: XCTestCase {
         state hot = false
         VStack { Text { Span("Run "); Span("now").color(.green) }.foreground(hot ? .red : .blue).id("t") }
         """)
-        let before = colors(try box(view, "t"))
+        let before = try colors(try box(view, "t"))
         view.runtime.set("hot", .bool(true))
         view.updateNow()
         let after = try box(view, "t")
-        XCTAssertNotEqual(colors(after), before)
+        XCTAssertNotEqual(try colors(after), before)
         XCTAssertTrue(try layerBox(view, "t") === after)
     }
 
@@ -114,12 +115,12 @@ final class PaintOnlyTextTests: XCTestCase {
         """)
         let first = try box(view, "t")
         XCTAssertNotNil(first.key.ink)
-        let before = colors(first)
+        let before = try colors(first)
         view.runtime.set("hot", .bool(true))
         view.updateNow()
         let after = try box(view, "t")
         XCTAssertNotEqual(after.key.ink, first.key.ink)
-        XCTAssertNotEqual(colors(after), before)
+        XCTAssertNotEqual(try colors(after), before)
         XCTAssertTrue(try layerBox(view, "t") === after)
     }
 

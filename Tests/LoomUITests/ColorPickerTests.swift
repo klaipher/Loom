@@ -39,14 +39,14 @@ final class ColorPickerTests: XCTestCase {
         return p
     }
 
-    func mouse(_ type: NSEvent.EventType, _ view: NSView, _ p: CGPoint) -> NSEvent {
-        unsafe NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: 0, windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+    func mouse(_ type: NSEvent.EventType, _ view: NSView, _ p: CGPoint) throws -> NSEvent {
+        try unsafe XCTUnwrap(NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: 0, windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
     }
 
-    func gesture(_ view: NSView, _ points: [CGPoint], release: Bool = true) {
-        view.mouseDown(with: mouse(.leftMouseDown, view, points[0]))
-        for p in points.dropFirst() { view.mouseDragged(with: mouse(.leftMouseDragged, view, p)) }
-        if release { view.mouseUp(with: mouse(.leftMouseUp, view, points.last!)) }
+    func gesture(_ view: NSView, _ points: [CGPoint], release: Bool = true) throws {
+        view.mouseDown(with: try mouse(.leftMouseDown, view, points[0]))
+        for p in points.dropFirst() { view.mouseDragged(with: try mouse(.leftMouseDragged, view, p)) }
+        if release { view.mouseUp(with: try mouse(.leftMouseUp, view, try XCTUnwrap(points.last))) }
     }
 
     func seen(_ view: LoomView) -> [String] {
@@ -83,7 +83,7 @@ final class ColorPickerTests: XCTestCase {
     func testAPressInThePlanePicksHueAndSaturation() throws {
         let (w, view) = try make("#ff0000")
         let p = try picker(view)
-        gesture(p, [CGPoint(x: 175, y: 41)])
+        try gesture(p, [CGPoint(x: 175, y: 41)])
         XCTAssertEqual(p.hsv.hue, 0.5, accuracy: 0.0001)
         XCTAssertEqual(p.hsv.saturation, 0.5, accuracy: 0.0001)
         XCTAssertEqual(p.hsv.brightness, 1, accuracy: 0.0001)
@@ -96,11 +96,11 @@ final class ColorPickerTests: XCTestCase {
         let (w, view) = try make("#2481cc")
         let p = try picker(view)
         let before = p.hsv
-        gesture(p, [CGPoint(x: 42 + 266 * 0.75, y: 97)])
+        try gesture(p, [CGPoint(x: 42 + 266 * 0.75, y: 97)])
         XCTAssertEqual(p.hsv.hue, before.hue)
         XCTAssertEqual(p.hsv.saturation, before.saturation)
         XCTAssertEqual(p.hsv.brightness, 0.25, accuracy: 0.0001)
-        gesture(p, [CGPoint(x: 100, y: 97), CGPoint(x: 500, y: 97)])
+        try gesture(p, [CGPoint(x: 100, y: 97), CGPoint(x: 500, y: 97)])
         XCTAssertEqual(p.hsv.brightness, 0)
         XCTAssertEqual(p.hsv.hue, before.hue, "black keeps the picked hue")
         XCTAssertEqual(view.runtime.value(of: "color")?.asString, "#000000")
@@ -114,14 +114,14 @@ final class ColorPickerTests: XCTestCase {
         let (w, view) = try make("#2481cc")
         let p = try picker(view)
         let before = p.hsv
-        gesture(p, [CGPoint(x: 100, y: 97), CGPoint(x: 150, y: 10)])
+        try gesture(p, [CGPoint(x: 100, y: 97), CGPoint(x: 150, y: 10)])
         XCTAssertEqual(p.hsv.hue, before.hue)
         XCTAssertEqual(p.hsv.saturation, before.saturation)
         XCTAssertEqual(p.hsv.brightness, 1 - (150 - 42) / 266, accuracy: 0.0001)
         let pointer = sublayers(p)[3].frame
-        gesture(p, [CGPoint(x: pointer.midX, y: pointer.minY + 2), CGPoint(x: 42, y: 30)])
+        try gesture(p, [CGPoint(x: pointer.midX, y: pointer.minY + 2), CGPoint(x: 42, y: 30)])
         XCTAssertEqual(p.hsv.brightness, 1, "a press on the pointer above the bar drags brightness")
-        gesture(p, [CGPoint(x: 70, y: 30), CGPoint(x: 140, y: 100)])
+        try gesture(p, [CGPoint(x: 70, y: 30), CGPoint(x: 140, y: 100)])
         XCTAssertEqual(p.hsv.hue, 0.4, accuracy: 0.0001)
         XCTAssertEqual(p.hsv.saturation, 0)
         XCTAssertEqual(p.hsv.brightness, 1)
@@ -132,10 +132,10 @@ final class ColorPickerTests: XCTestCase {
     func testDragsClampToThePlane() throws {
         let (w, view) = try make("#2481cc")
         let p = try picker(view)
-        gesture(p, [CGPoint(x: 100, y: 30), CGPoint(x: -40, y: -10)])
+        try gesture(p, [CGPoint(x: 100, y: 30), CGPoint(x: -40, y: -10)])
         XCTAssertEqual(p.hsv.hue, 1 / 350, accuracy: 0.0001)
         XCTAssertEqual(p.hsv.saturation, 1)
-        gesture(p, [CGPoint(x: 100, y: 30), CGPoint(x: 900, y: 300)])
+        try gesture(p, [CGPoint(x: 100, y: 30), CGPoint(x: 900, y: 300)])
         XCTAssertEqual(p.hsv.hue, 1)
         XCTAssertEqual(p.hsv.saturation, 0)
         let knob = sublayers(p)[2].frame
@@ -143,9 +143,9 @@ final class ColorPickerTests: XCTestCase {
         XCTAssertEqual(sublayers(p)[2].frame.minX, 350 - 45)
         XCTAssertEqual(sublayers(p)[2].frame.minY, 82 - 45)
         XCTAssertNotEqual(knob, sublayers(p)[2].frame)
-        gesture(p, [CGPoint(x: -20, y: 30)], release: false)
+        try gesture(p, [CGPoint(x: -20, y: 30)], release: false)
         XCTAssertEqual(p.hsv.hue, 0, "a press is not clamped to 1 pt, only drags are")
-        p.mouseUp(with: mouse(.leftMouseUp, p, CGPoint(x: -20, y: 30)))
+        p.mouseUp(with: try mouse(.leftMouseUp, p, CGPoint(x: -20, y: 30)))
         w.close()
     }
 
@@ -153,7 +153,7 @@ final class ColorPickerTests: XCTestCase {
     func testPressDragAndReleaseReportTheColour() throws {
         let (w, view) = try make("#2481cc")
         let p = try picker(view)
-        gesture(p, [CGPoint(x: 60, y: 20), CGPoint(x: 60, y: 20), CGPoint(x: 120, y: 40), CGPoint(x: 210, y: 55)])
+        try gesture(p, [CGPoint(x: 60, y: 20), CGPoint(x: 60, y: 20), CGPoint(x: 120, y: 40), CGPoint(x: 210, y: 55)])
         let reported = seen(view)
         XCTAssertEqual(reported.count, 4, "press, two changed drag steps, release")
         XCTAssertEqual(reported.first, LoomHSV(hue: 60.0 / 350, saturation: 1 - 20.0 / 82, brightness: p.hsv.brightness).hex)
@@ -167,7 +167,7 @@ final class ColorPickerTests: XCTestCase {
         let (w, view) = try make("#2481cc", keep: false)
         let p = try picker(view)
         XCTAssertEqual(p.hsv.hex, "#2481cc")
-        gesture(p, [CGPoint(x: 175, y: 41)])
+        try gesture(p, [CGPoint(x: 175, y: 41)])
         let picked = p.hsv
         view.updateNow()
         XCTAssertEqual(p.hsv, picked, "a screen that ignores the pick doesn't snap the knob back until its colour changes")
@@ -180,12 +180,12 @@ final class ColorPickerTests: XCTestCase {
         w.close()
     }
 
-    func testHexMatchesNSColor() {
+    func testHexMatchesNSColor() throws {
         for h in stride(from: 0.0, through: 1.0, by: 0.07) {
             for s in stride(from: 0.0, through: 1.0, by: 0.13) {
                 for v in stride(from: 0.0, through: 1.0, by: 0.11) {
                     let hsv = LoomHSV(hue: h, saturation: s, brightness: v)
-                    let c = NSColor(hue: h, saturation: s, brightness: v, alpha: 1).usingColorSpace(.deviceRGB)!
+                    let c = try XCTUnwrap(NSColor(hue: h, saturation: s, brightness: v, alpha: 1).usingColorSpace(.deviceRGB))
                     let expected = unsafe String(format: "#%02x%02x%02x", Int((c.redComponent * 255).rounded()), Int((c.greenComponent * 255).rounded()), Int((c.blueComponent * 255).rounded()))
                     XCTAssertEqual(hsv.hex, expected)
                 }
@@ -197,7 +197,7 @@ final class ColorPickerTests: XCTestCase {
     func testNoAnimationsAndNothingRedrawsAtRest() throws {
         let (w, view) = try make("#2481cc")
         let p = try picker(view)
-        gesture(p, [CGPoint(x: 60, y: 20), CGPoint(x: 200, y: 50)])
+        try gesture(p, [CGPoint(x: 60, y: 20), CGPoint(x: 200, y: 50)])
         p.flush()
         for l in sublayers(p) { XCTAssertNil(l.animationKeys(), "\(l)") }
         let contents = sublayers(p).map { $0.contents.map { $0 as AnyObject } }
@@ -215,7 +215,7 @@ final class ColorPickerTests: XCTestCase {
         try autoreleasepool {
             let (w, view) = try make()
             let p = try picker(view)
-            gesture(p, [CGPoint(x: 60, y: 20), CGPoint(x: 200, y: 50)])
+            try gesture(p, [CGPoint(x: 60, y: 20), CGPoint(x: 200, y: 50)])
             weakView = view
             weakPicker = p
             w.contentView = nil

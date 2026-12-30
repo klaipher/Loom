@@ -134,7 +134,7 @@ final class ProgressTests: XCTestCase {
         XCTAssertNil(l.model.ringTrack)
         XCTAssertEqual(l.model.ringAlpha, 1)
         XCTAssertNotNil(l.model.progressTrack)
-        XCTAssertEqual(l.horizon, l.model.progressTrack!.end, accuracy: 0.0001)
+        XCTAssertEqual(l.horizon, try XCTUnwrap(l.model.progressTrack).end, accuracy: 0.0001)
         XCTAssertEqual(l.model.displayedProgress, 0, accuracy: 0.0001)
         v.runtime.set("a", .bool(true))
         v.runtime.set("f", .bool(true))

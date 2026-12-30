@@ -171,9 +171,9 @@ final class ShortcutKeyRoutingTests: XCTestCase {
     }
 
     func testShortcutNamesComeFromTheKeyEvent() throws {
-        func event(_ characters: String, _ flags: NSEvent.ModifierFlags, code: UInt16 = 40) -> NSEvent {
-            NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil,
-                             characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code)!
+        func event(_ characters: String, _ flags: NSEvent.ModifierFlags, code: UInt16 = 40) throws -> NSEvent {
+            try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil,
+                             characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code))
         }
         let deleteToEnd = #selector(NSResponder.deleteToEndOfParagraph(_:))
         XCTAssertEqual(LoomView.fieldKeyName(deleteToEnd, event: event("k", .control)), "k")

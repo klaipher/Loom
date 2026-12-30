@@ -46,20 +46,20 @@ final class PagerTests: XCTestCase {
     static let began: Int64 = 1, changed: Int64 = 2, ended: Int64 = 4, cancelled: Int64 = 8
     static var clock: UInt64 = 1_000_000_000_000
 
-    func wheel(finger: CGFloat = 0, dy: Int32 = 0, phase: Int64, momentum: Int64 = 0, ms: UInt64) -> NSEvent {
+    func wheel(finger: CGFloat = 0, dy: Int32 = 0, phase: Int64, momentum: Int64 = 0, ms: UInt64) throws -> NSEvent {
         let dx = Int32(saturating: LoomNavigationView.isScrollInverted ? finger : -finger)
-        let cg = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: dy, wheel2: dx, wheel3: 0)!
+        let cg = try XCTUnwrap(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: dy, wheel2: dx, wheel3: 0))
         cg.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
         cg.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
         cg.setIntegerValueField(.scrollWheelEventMomentumPhase, value: momentum)
         cg.timestamp = PagerTests.clock + ms * 1_000_000
-        return NSEvent(cgEvent: cg)!
+        return try XCTUnwrap(NSEvent(cgEvent: cg))
     }
 
     let inside = CGPoint(x: 200, y: 180)
 
-    func drag(_ view: LoomView, _ steps: [(CGFloat, Int64, UInt64)]) {
-        for (finger, phase, ms) in steps { view.scrollWheel(with: wheel(finger: finger, phase: phase, ms: ms), at: inside) }
+    func drag(_ view: LoomView, _ steps: [(CGFloat, Int64, UInt64)]) throws {
+        for (finger, phase, ms) in steps { view.scrollWheel(with: try wheel(finger: finger, phase: phase, ms: ms), at: inside) }
     }
 
     func element(_ view: LoomView, _ id: String) throws -> Element { try XCTUnwrap(view.element(id: id)) }
@@ -92,16 +92,16 @@ final class PagerTests: XCTestCase {
     func testDragParksTheNeighbourOnTheFirstEventThenFollowsTheFinger() throws {
         let view = try make()
         let pager = try element(view, "pager"), p1 = try element(view, "p1")
-        drag(view, [(0, PagerTests.began, 0), (-30, PagerTests.changed, 16)])
+        try drag(view, [(0, PagerTests.began, 0), (-30, PagerTests.changed, 16)])
         XCTAssertTrue(p1.rendered, "the neighbour is attached on the first event")
         XCTAssertEqual(pager.scrollOffset.x, 0, "and nothing moves yet, as legacy's parked page")
         XCTAssertEqual(view.runtime.value(of: "positions")?.asList?.count, 0)
-        drag(view, [(-30, PagerTests.changed, 32)])
+        try drag(view, [(-30, PagerTests.changed, 32)])
         XCTAssertEqual(pager.scrollOffset.x, 60)
         XCTAssertEqual((pager.renderObject as? ScrollLayer)?.content.position.x, -60)
         XCTAssertEqual(double(view, "pos"), 0.15, accuracy: 0.0001)
         XCTAssertEqual(view.runtime.value(of: "anim"), .bool(false))
-        drag(view, [(500, PagerTests.changed, 48)])
+        try drag(view, [(500, PagerTests.changed, 48)])
         XCTAssertEqual(pager.scrollOffset.x, 0, "clamped at the first page, no rubber band")
         XCTAssertEqual(int(view, "page"), 0)
     }
@@ -109,9 +109,9 @@ final class PagerTests: XCTestCase {
     func testReleasePastAThirdOfTheWidthSwitchesWithTheSectionSpring() throws {
         let view = try make()
         let pager = try element(view, "pager"), p0 = try element(view, "p0"), p1 = try element(view, "p1")
-        drag(view, [(0, PagerTests.began, 0), (-60, PagerTests.changed, 16), (-60, PagerTests.changed, 32), (-60, PagerTests.changed, 48)])
+        try drag(view, [(0, PagerTests.began, 0), (-60, PagerTests.changed, 16), (-60, PagerTests.changed, 32), (-60, PagerTests.changed, 48)])
         XCTAssertEqual(pager.scrollOffset.x, 180, "the parked event's delta counts, as legacy's offset")
-        drag(view, [(0, PagerTests.ended, 600)])
+        try drag(view, [(0, PagerTests.ended, 600)])
         XCTAssertEqual(int(view, "page"), 1)
         XCTAssertEqual(double(view, "pos"), 1)
         XCTAssertEqual(view.runtime.value(of: "anim"), .bool(true))
@@ -134,8 +134,8 @@ final class PagerTests: XCTestCase {
     func testShortSlowDragSettlesBack() throws {
         let view = try make()
         let pager = try element(view, "pager"), p1 = try element(view, "p1")
-        drag(view, [(0, PagerTests.began, 0), (-30, PagerTests.changed, 16), (-30, PagerTests.changed, 32), (-30, PagerTests.changed, 48)])
-        drag(view, [(0, PagerTests.ended, 600)])
+        try drag(view, [(0, PagerTests.began, 0), (-30, PagerTests.changed, 16), (-30, PagerTests.changed, 32), (-30, PagerTests.changed, 48)])
+        try drag(view, [(0, PagerTests.ended, 600)])
         XCTAssertEqual(int(view, "page"), 0)
         XCTAssertEqual(pager.scrollOffset.x, 0)
         XCTAssertEqual(spring(pager)?.fromValue as? CGFloat, -90)
@@ -147,21 +147,21 @@ final class PagerTests: XCTestCase {
 
     func testFlingSwitchesOnVelocity() throws {
         let view = try make()
-        drag(view, [(0, PagerTests.began, 0), (-30, PagerTests.changed, 16), (-30, PagerTests.changed, 32), (-30, PagerTests.changed, 48), (0, PagerTests.ended, 60)])
+        try drag(view, [(0, PagerTests.began, 0), (-30, PagerTests.changed, 16), (-30, PagerTests.changed, 32), (-30, PagerTests.changed, 48), (0, PagerTests.ended, 60)])
         XCTAssertEqual(int(view, "page"), 1, "faster than 180 pt/s over the last 0.1 s in the drag direction")
     }
 
     func testMomentumAfterTheReleaseIsSwallowedAndAVerticalGestureScrollsThePage() throws {
         let view = try make()
         let p0 = try element(view, "p0"), pager = try element(view, "pager")
-        drag(view, [(0, PagerTests.began, 0), (-30, PagerTests.changed, 16), (-30, PagerTests.changed, 32), (0, PagerTests.ended, 600)])
-        view.scrollWheel(with: wheel(dy: -40, phase: 0, momentum: 1, ms: 610), at: inside)
-        view.scrollWheel(with: wheel(dy: -40, phase: 0, momentum: 3, ms: 620), at: inside)
+        try drag(view, [(0, PagerTests.began, 0), (-30, PagerTests.changed, 16), (-30, PagerTests.changed, 32), (0, PagerTests.ended, 600)])
+        view.scrollWheel(with: try wheel(dy: -40, phase: 0, momentum: 1, ms: 610), at: inside)
+        view.scrollWheel(with: try wheel(dy: -40, phase: 0, momentum: 3, ms: 620), at: inside)
         XCTAssertEqual(p0.scrollOffset.y, 0, "momentum of a paging gesture is consumed")
         waitUntil { self.spring(pager) == nil && pager.pagerKeep == -1 }
-        view.scrollWheel(with: wheel(phase: PagerTests.began, ms: 700), at: inside)
-        view.scrollWheel(with: wheel(finger: -2, dy: -40, phase: PagerTests.changed, ms: 716), at: inside)
-        view.scrollWheel(with: wheel(dy: -40, phase: PagerTests.changed, ms: 732), at: inside)
+        view.scrollWheel(with: try wheel(phase: PagerTests.began, ms: 700), at: inside)
+        view.scrollWheel(with: try wheel(finger: -2, dy: -40, phase: PagerTests.changed, ms: 716), at: inside)
+        view.scrollWheel(with: try wheel(dy: -40, phase: PagerTests.changed, ms: 732), at: inside)
         XCTAssertEqual(pager.pagerOffset, 0)
         XCTAssertGreaterThan(p0.scrollOffset.y, 0, "a vertical gesture goes to the page's own scroll")
     }
@@ -169,7 +169,7 @@ final class PagerTests: XCTestCase {
     func testNoPagingTowardsAMissingNeighbour() throws {
         let view = try make()
         let pager = try element(view, "pager"), p1 = try element(view, "p1")
-        drag(view, [(0, PagerTests.began, 0), (30, PagerTests.changed, 16), (30, PagerTests.changed, 32), (0, PagerTests.ended, 600)])
+        try drag(view, [(0, PagerTests.began, 0), (30, PagerTests.changed, 16), (30, PagerTests.changed, 32), (0, PagerTests.ended, 600)])
         XCTAssertEqual(pager.pagerOffset, 0)
         XCTAssertNil(p1.renderObject)
         XCTAssertFalse(view.pagerBlocksSwipeBack, "the first page leaves the back swipe to navigation")
@@ -438,11 +438,11 @@ final class PagerTests: XCTestCase {
         view.setFrameSize(NSSize(width: 360, height: 330))
         XCTAssertEqual(p1.frame.width, 400)
         XCTAssertNil(p1.renderObject)
-        drag(view, [(0, PagerTests.began, 0), (-30, PagerTests.changed, 16)])
+        try drag(view, [(0, PagerTests.began, 0), (-30, PagerTests.changed, 16)])
         XCTAssertTrue(p1.rendered)
         XCTAssertEqual(p1.frame, CGRect(x: 360, y: 0, width: 360, height: 330))
         XCTAssertEqual(texts(p1).map(\.frame), texts(p0).map(\.frame))
-        drag(view, [(-60, PagerTests.changed, 32), (-60, PagerTests.changed, 48), (-60, PagerTests.changed, 64), (0, PagerTests.ended, 600)])
+        try drag(view, [(-60, PagerTests.changed, 32), (-60, PagerTests.changed, 48), (-60, PagerTests.changed, 64), (0, PagerTests.ended, 600)])
         XCTAssertEqual(int(view, "page"), 1)
         view.setFrameSize(NSSize(width: 350, height: 330))
         XCTAssertEqual(p1.frame, CGRect(x: 350, y: 0, width: 350, height: 330))
@@ -456,12 +456,12 @@ final class PagerTests: XCTestCase {
         let view = try make()
         let tabs = try element(view, "tabs")
         let layer = try XCTUnwrap(tabs.renderObject as? SegmentsLayer)
-        drag(view, [(0, PagerTests.began, 0), (-30, PagerTests.changed, 16), (-100, PagerTests.changed, 32)])
+        try drag(view, [(0, PagerTests.began, 0), (-30, PagerTests.changed, 16), (-100, PagerTests.changed, 32)])
         XCTAssertEqual(double(view, "pos"), 0.325, accuracy: 0.0001)
         XCTAssertNil(layer.selectionLayer.animation(forKey: "position"), "a drag moves the pill at once")
         let expected = LoomSegmentsGeometry.selectionFrame(at: 0.325, slots: layer.slotFrames)
         XCTAssertEqual(layer.selectionLayer.frame.minX, expected.minX, accuracy: 0.5)
-        drag(view, [(0, PagerTests.ended, 600)])
+        try drag(view, [(0, PagerTests.ended, 600)])
         XCTAssertEqual(int(view, "page"), 0)
         XCTAssertNotNil(layer.selectionLayer.animation(forKey: "position"), "the settle springs it to the selected tab")
     }
@@ -508,7 +508,7 @@ final class PagerTests: XCTestCase {
 
     func testAValueSelectionSwitchesThroughOnChange() throws {
         let view = try make(source: PagerTests.source.replacingOccurrences(of: "Pager(selection: $page) {", with: "Pager(selection: page) {").replacingOccurrences(of: "}.onPage {", with: "}.onChange { page = newValue }.onPage {"))
-        drag(view, [(0, PagerTests.began, 0), (-60, PagerTests.changed, 16), (-60, PagerTests.changed, 32), (-60, PagerTests.changed, 48), (0, PagerTests.ended, 600)])
+        try drag(view, [(0, PagerTests.began, 0), (-60, PagerTests.changed, 16), (-60, PagerTests.changed, 32), (-60, PagerTests.changed, 48), (0, PagerTests.ended, 600)])
         XCTAssertEqual(int(view, "page"), 1)
     }
 

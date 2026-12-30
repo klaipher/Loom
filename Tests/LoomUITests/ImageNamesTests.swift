@@ -17,11 +17,11 @@ final class ImageNamesTests: XCTestCase {
         }
     }
 
-    private func image(_ gray: CGFloat) -> CGImage {
-        let ctx = unsafe CGContext(data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)!
+    private func image(_ gray: CGFloat) throws -> CGImage {
+        let ctx = try unsafe XCTUnwrap(CGContext(data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0, space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue))
         ctx.setFillColor(CGColor(gray: gray, alpha: 1))
         ctx.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
-        return ctx.makeImage()!
+        return try XCTUnwrap(ctx.makeImage())
     }
 
     private func watch(_ name: String) {
@@ -56,7 +56,7 @@ final class ImageNamesTests: XCTestCase {
         let b = try imageLayer(view, "b")
         XCTAssertNil(a.contents)
         let passes = view.renderPasses
-        let arrived = image(0.2)
+        let arrived = try image(0.2)
         published[name] = arrived
         LoomImageNames.invalidate([name])
         XCTAssertTrue((a.contents as AnyObject?) === arrived)
@@ -69,12 +69,12 @@ final class ImageNamesTests: XCTestCase {
         prepareImages()
         let name = "dyn.\(UUID().uuidString).photo"
         watch(name)
-        let thumb = image(0.3)
+        let thumb = try image(0.3)
         published[name] = thumb
         let view = try makeView("VStack { Image(\"\(name)\").frame(width: 40, height: 40).id(\"a\") }")
         let a = try imageLayer(view, "a")
         XCTAssertTrue((a.contents as AnyObject?) === thumb)
-        let full = image(0.7)
+        let full = try image(0.7)
         published[name] = full
         LoomImageNames.invalidate([name])
         XCTAssertTrue((a.contents as AnyObject?) === full)
@@ -88,7 +88,7 @@ final class ImageNamesTests: XCTestCase {
         XCTAssertNil(LoomImageNames.layers[name])
         let a = try imageLayer(view, "a")
         let shown = a.contents as AnyObject?
-        let arrived = image(0.5)
+        let arrived = try image(0.5)
         published[name] = arrived
         LoomImageNames.invalidate([name])
         XCTAssertTrue((a.contents as AnyObject?) === shown, "only watched names repaint")
@@ -99,7 +99,7 @@ final class ImageNamesTests: XCTestCase {
         prepareImages()
         let name = "dyn.\(UUID().uuidString).cached"
         watch(name)
-        published[name] = image(0.4)
+        published[name] = try image(0.4)
         _ = try makeView("VStack { Image(\"\(name)\").frame(width: 40, height: 40) }")
         XCTAssertTrue(ImageLayer.cache.keys.contains { $0.hasPrefix(name + "|") })
         LoomImageNames.forget([name])

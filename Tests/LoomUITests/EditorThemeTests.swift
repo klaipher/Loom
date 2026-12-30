@@ -156,14 +156,14 @@ final class EditorThemeTests: XCTestCase {
         XCTAssertEqual(try paintedPixels(), before)
     }
 
-    func testEditorDesignHexColorParsingFormattingAndSearchStyle() {
+    func testEditorDesignHexColorParsingFormattingAndSearchStyle() throws {
         let rgb = EditorDesign.parseHexColor("#2EA6FF")
         XCTAssertNotNil(rgb)
-        XCTAssertEqual(EditorDesign.hexString(rgb!.cgColor), "#2EA6FF")
+        XCTAssertEqual(EditorDesign.hexString(try XCTUnwrap(rgb).cgColor), "#2EA6FF")
 
         let rgba = EditorDesign.parseHexColor("#2ea6ff80")
         XCTAssertNotNil(rgba)
-        XCTAssertEqual(EditorDesign.hexString(rgba!.cgColor), "#2EA6FF (50%)")
+        XCTAssertEqual(EditorDesign.hexString(try XCTUnwrap(rgba).cgColor), "#2EA6FF (50%)")
 
         let nearOpaque = NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 0.996)
         XCTAssertEqual(EditorDesign.hexString(nearOpaque.cgColor), "#FF0000")

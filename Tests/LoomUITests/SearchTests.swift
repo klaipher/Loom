@@ -8,20 +8,20 @@ final class SearchTests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(seconds))
     }
 
-    func make() -> (NSWindow, LoomSearchView) {
+    func make() throws -> (NSWindow, LoomSearchView) {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 100), styleMask: [.borderless], backing: .buffered, defer: false)
         window.prepareLoomTestWindow()
         window.contentView = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 100))
-        let image = unsafe CGContext(data: nil, width: 24, height: 24, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!.makeImage()!
-        let clear = unsafe CGContext(data: nil, width: 26, height: 26, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!.makeImage()!
+        let image = try unsafe XCTUnwrap(CGContext(data: nil, width: 24, height: 24, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)).makeImage()!
+        let clear = try unsafe XCTUnwrap(CGContext(data: nil, width: 26, height: 26, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)).makeImage()!
         let style = LoomSearchView.Style(background: CGColor(gray: 0.9, alpha: 1), searchImage: image, clearImage: clear, placeholder: "Search", textColor: .black, placeholderColor: .gray)
         let view = LoomSearchView(frame: NSRect(x: 10, y: 10, width: 300, height: 30), style: style)
-        window.contentView!.addSubview(view)
+        try XCTUnwrap(window.contentView).addSubview(view)
         return (window, view)
     }
 
-    func testIdleCentresThePlaceholderAndFocusMovesItLeft() {
-        let (w, v) = make()
+    func testIdleCentresThePlaceholderAndFocusMovesItLeft() throws {
+        let (w, v) = try make()
         let idle = v.holder.frame
         XCTAssertEqual(idle.minX, ((300 - idle.width) / 2).rounded())
         XCTAssertEqual(v.clear.frame, NSRect(x: 277, y: 9, width: 13, height: 13))
@@ -42,8 +42,8 @@ final class SearchTests: XCTestCase {
         w.close()
     }
 
-    func testTextHidesThePlaceholderAndClearSearchEmptiesBeforeClosing() {
-        let (w, v) = make()
+    func testTextHidesThePlaceholderAndClearSearchEmptiesBeforeClosing() throws {
+        let (w, v) = try make()
         var texts: [String] = []
         v.onText = { texts.append($0) }
         v.change(state: .focus, animated: false)
@@ -60,27 +60,27 @@ final class SearchTests: XCTestCase {
         w.close()
     }
 
-    func testEscapeClearsAndCloses() {
-        let (w, v) = make()
+    func testEscapeClearsAndCloses() throws {
+        let (w, v) = try make()
         v.change(state: .focus, animated: false)
         v.setString("x")
-        XCTAssertTrue(v.textView(v.input!, doCommandBy: #selector(NSResponder.cancelOperation(_:))))
+        XCTAssertTrue(v.textView(try XCTUnwrap(v.input), doCommandBy: #selector(NSResponder.cancelOperation(_:))))
         XCTAssertEqual(v.state, .none)
         XCTAssertEqual(v.query, "")
         w.close()
     }
 
-    func testNewlinesAreRejected() {
-        let (w, v) = make()
+    func testNewlinesAreRejected() throws {
+        let (w, v) = try make()
         v.change(state: .focus, animated: false)
-        XCTAssertFalse(v.textView(v.input!, shouldChangeTextIn: NSRange(location: 0, length: 0), replacementString: "\n"))
-        XCTAssertFalse(v.textView(v.input!, shouldChangeTextIn: NSRange(location: 0, length: 0), replacementString: " "))
-        XCTAssertTrue(v.textView(v.input!, shouldChangeTextIn: NSRange(location: 0, length: 0), replacementString: "a"))
+        XCTAssertFalse(v.textView(try XCTUnwrap(v.input), shouldChangeTextIn: NSRange(location: 0, length: 0), replacementString: "\n"))
+        XCTAssertFalse(v.textView(try XCTUnwrap(v.input), shouldChangeTextIn: NSRange(location: 0, length: 0), replacementString: " "))
+        XCTAssertTrue(v.textView(try XCTUnwrap(v.input), shouldChangeTextIn: NSRange(location: 0, length: 0), replacementString: "a"))
         w.close()
     }
 
-    func testTheInputIsATextKit1ViewCreatedHiddenWhenTheFieldJoinsAWindow() {
-        let (w, v) = make()
+    func testTheInputIsATextKit1ViewCreatedHiddenWhenTheFieldJoinsAWindow() throws {
+        let (w, v) = try make()
         let field = LoomSearchView(frame: NSRect(x: 0, y: 0, width: 300, height: 30), style: v.style)
         XCTAssertNil(field.input)
         XCTAssertNotNil(v.input)
@@ -89,8 +89,8 @@ final class SearchTests: XCTestCase {
         w.close()
     }
 
-    func testLoadingShowsTheSpinnerInPlaceOfClearOnlyWhileFocused() {
-        let (w, v) = make()
+    func testLoadingShowsTheSpinnerInPlaceOfClearOnlyWhileFocused() throws {
+        let (w, v) = try make()
         v.isLoading = true
         XCTAssertTrue(v.spinner.isHidden)
         v.change(state: .focus, animated: false)
@@ -110,14 +110,14 @@ final class SearchTests: XCTestCase {
         w.close()
     }
 
-    func testClickingTheSpinnerClearsTheQuery() {
-        let (w, v) = make()
+    func testClickingTheSpinnerClearsTheQuery() throws {
+        let (w, v) = try make()
         v.change(state: .focus, animated: false)
         v.setString("abc")
         v.isLoading = true
         let p = v.convert(NSPoint(x: v.spinnerFrame.midX, y: v.spinnerFrame.midY), to: nil)
-        let down = NSEvent.mouseEvent(with: .leftMouseDown, location: p, modifierFlags: [], timestamp: 0, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
-        let up = NSEvent.mouseEvent(with: .leftMouseUp, location: p, modifierFlags: [], timestamp: 0, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 0)!
+        let down = try XCTUnwrap(NSEvent.mouseEvent(with: .leftMouseDown, location: p, modifierFlags: [], timestamp: 0, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        let up = try XCTUnwrap(NSEvent.mouseEvent(with: .leftMouseUp, location: p, modifierFlags: [], timestamp: 0, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 0))
         v.mouseDown(with: down)
         v.mouseUp(with: up)
         XCTAssertEqual(v.query, "")
@@ -125,8 +125,8 @@ final class SearchTests: XCTestCase {
         w.close()
     }
 
-    func testSnapshotsFollowStateQueryAndResponder() {
-        let (w, v) = make()
+    func testSnapshotsFollowStateQueryAndResponder() throws {
+        let (w, v) = try make()
         var snapshots: [LoomSearchView.Snapshot] = []
         v.onSnapshot = { snapshots.append($0) }
         v.change(state: .focus, animated: false)
@@ -140,27 +140,27 @@ final class SearchTests: XCTestCase {
         w.close()
     }
 
-    func testResigningAnEmptyFieldClosesItAndReportsTheResponder() {
-        let (w, v) = make()
+    func testResigningAnEmptyFieldClosesItAndReportsTheResponder() throws {
+        let (w, v) = try make()
         var responder: [Bool] = []
         v.onResponder = { responder.append($0) }
-        w.makeFirstResponder(v.input!)
+        w.makeFirstResponder(try XCTUnwrap(v.input))
         XCTAssertEqual(v.state, .focus)
         w.makeFirstResponder(nil)
         XCTAssertEqual(v.state, .none)
         XCTAssertEqual(responder, [true, false])
-        w.makeFirstResponder(v.input!)
+        w.makeFirstResponder(try XCTUnwrap(v.input))
         v.setString("q")
         w.makeFirstResponder(nil)
         XCTAssertEqual(v.state, .focus)
         w.close()
     }
 
-    func testScrollWheelGoesToTheHostWhenSet() {
-        let (w, v) = make()
+    func testScrollWheelGoesToTheHostWhenSet() throws {
+        let (w, v) = try make()
         var scrolled = 0
         v.onScroll = { _ in scrolled += 1 }
-        let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: 3, wheel2: 0, wheel3: 0).flatMap(NSEvent.init(cgEvent:))!
+        let event = try XCTUnwrap(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: 3, wheel2: 0, wheel3: 0).flatMap(NSEvent.init(cgEvent:)))
         v.scrollWheel(with: event)
         XCTAssertEqual(scrolled, 1)
         w.close()

@@ -11,16 +11,16 @@ final class NavGridTests: XCTestCase {
         mutating func range(_ low: Float, _ high: Float) -> Float { low + (high - low) * unit() }
     }
 
-    private func box(_ x: Float, _ z: Float, _ w: Float, _ d: Float, _ degrees: Float = 0) -> LoomNavShape {
-        LoomNavShape(boxX: x, z: z, width: w, depth: d, degrees: degrees)!
+    private func box(_ x: Float, _ z: Float, _ w: Float, _ d: Float, _ degrees: Float = 0) throws -> LoomNavShape {
+        try XCTUnwrap(LoomNavShape(boxX: x, z: z, width: w, depth: d, degrees: degrees))
     }
 
-    private func circle(_ x: Float, _ z: Float, _ r: Float) -> LoomNavShape {
-        LoomNavShape(circleX: x, z: z, radius: r)!
+    private func circle(_ x: Float, _ z: Float, _ r: Float) throws -> LoomNavShape {
+        try XCTUnwrap(LoomNavShape(circleX: x, z: z, radius: r))
     }
 
-    private func grid(_ size: Float = 20, cell: Float = 0.5, blocked: [LoomNavShape] = [], open: [LoomNavShape] = []) -> LoomNavGrid {
-        let g = LoomNavGrid(originX: -size / 2, originZ: -size / 2, sizeX: size, sizeZ: size, cell: cell)!
+    private func grid(_ size: Float = 20, cell: Float = 0.5, blocked: [LoomNavShape] = [], open: [LoomNavShape] = []) throws -> LoomNavGrid {
+        let g = try XCTUnwrap(LoomNavGrid(originX: -size / 2, originZ: -size / 2, sizeX: size, sizeZ: size, cell: cell))
         g.update(blocked: blocked, open: open)
         return g
     }
@@ -52,15 +52,15 @@ final class NavGridTests: XCTestCase {
     }
 
     func testOpenGridGivesAStraightLine() throws {
-        let g = grid()
+        let g = try grid()
         let path = try XCTUnwrap(g.path(from: [-8, -7], to: [7, 6], radius: 0.3))
         XCTAssertEqual(path.points, [[-8, -7], [7, 6]])
         XCTAssertTrue(path.reached)
     }
 
     func testPathGoesAroundAWallThroughItsGapWithClearance() throws {
-        let wall = [box(-5.5, 0, 9, 0.4), box(5.5, 0, 9, 0.4)]
-        let g = grid(blocked: wall)
+        let wall = [try box(-5.5, 0, 9, 0.4), try box(5.5, 0, 9, 0.4)]
+        let g = try grid(blocked: wall)
         let path = try XCTUnwrap(g.path(from: [-6, -6], to: [6, 6], radius: 0.4))
         XCTAssertTrue(path.reached)
         XCTAssertEqual(path.points.first, [-6, -6])
@@ -75,8 +75,8 @@ final class NavGridTests: XCTestCase {
     }
 
     func testRadiusDecidesWhetherAGapIsPassable() throws {
-        let wall = [box(-5.125, 0, 9.75, 0.4), box(5.375, 0, 9.25, 0.4)]
-        let g = grid(blocked: wall)
+        let wall = [try box(-5.125, 0, 9.75, 0.4), try box(5.375, 0, 9.25, 0.4)]
+        let g = try grid(blocked: wall)
         let thin = try XCTUnwrap(g.path(from: [0, -6], to: [0, 6], radius: 0.3))
         XCTAssertTrue(thin.reached)
         assertClear(thin.points, radius: 0.3, blocked: wall)
@@ -90,23 +90,23 @@ final class NavGridTests: XCTestCase {
     }
 
     func testThinObstaclesDoNotLetSmallAgentsTunnel() throws {
-        let fence = [box(0, 0, 20, 0.05, 0), box(0, 0, 0.05, 20, 0)]
-        let g = grid(blocked: fence)
+        let fence = [try box(0, 0, 20, 0.05, 0), try box(0, 0, 0.05, 20, 0)]
+        let g = try grid(blocked: fence)
         for r: Float in [0, 0.05, 0.1] {
             let path = try XCTUnwrap(g.path(from: [-3, -3], to: [3, 3], radius: r))
             XCTAssertFalse(path.reached, "radius \(r)")
             XCTAssertFalse(g.reachable(from: [-3, -3], to: [3, 3], radius: r))
             assertClear(path.points, radius: r, blocked: fence, tolerance: 0.035)
         }
-        let post = [circle(0.25, 0.25, 0.02)]
-        let around = grid(blocked: post)
+        let post = [try circle(0.25, 0.25, 0.02)]
+        let around = try grid(blocked: post)
         let path = try XCTUnwrap(around.path(from: [-2, -2], to: [2.5, 2.5], radius: 0.3))
         assertClear(path.points, radius: 0.3, blocked: post)
     }
 
     func testUnreachableTargetEndsAtTheNearestReachablePoint() throws {
-        let pen = [box(4, 2, 4.4, 0.4), box(4, 6, 4.4, 0.4), box(2, 4, 0.4, 4.4), box(6, 4, 0.4, 4.4)]
-        let g = grid(blocked: pen)
+        let pen = [try box(4, 2, 4.4, 0.4), try box(4, 6, 4.4, 0.4), try box(2, 4, 0.4, 4.4), try box(6, 4, 0.4, 4.4)]
+        let g = try grid(blocked: pen)
         let path = try XCTUnwrap(g.path(from: [-6, -6], to: [4, 4], radius: 0.3))
         XCTAssertFalse(path.reached)
         let end = try XCTUnwrap(path.points.last)
@@ -119,8 +119,8 @@ final class NavGridTests: XCTestCase {
     }
 
     func testBlockedTargetAndBlockedStart() throws {
-        let rock = [circle(3, 0, 1.5)]
-        let g = grid(blocked: rock)
+        let rock = [try circle(3, 0, 1.5)]
+        let g = try grid(blocked: rock)
         let toRock = try XCTUnwrap(g.path(from: [-6, 0], to: [3, 0], radius: 0.3))
         XCTAssertFalse(toRock.reached)
         let end = try XCTUnwrap(toRock.points.last)
@@ -135,15 +135,15 @@ final class NavGridTests: XCTestCase {
         let free = try XCTUnwrap(g.nearestFree([3, 0.5], radius: 0.3))
         XCTAssertGreaterThanOrEqual(trueClearance(free, blocked: rock), 0.3)
         XCTAssertEqual(g.nearestFree([-5, -5], radius: 0.3), [-5, -5])
-        let walled = grid(blocked: [box(0, 0, 40, 40)])
+        let walled = try grid(blocked: [try box(0, 0, 40, 40)])
         XCTAssertNil(walled.path(from: [0, 0], to: [1, 1], radius: 0.3))
         XCTAssertNil(walled.nearestFree([0, 0], radius: 0.3))
     }
 
     func testOpenShapesCutThroughBlockedOnes() throws {
-        let pond = [box(0, 0, 20, 4)]
-        let bridge = [box(2, 0, 1.6, 6)]
-        let g = grid(blocked: pond, open: bridge)
+        let pond = [try box(0, 0, 20, 4)]
+        let bridge = [try box(2, 0, 1.6, 6)]
+        let g = try grid(blocked: pond, open: bridge)
         let path = try XCTUnwrap(g.path(from: [-6, -5], to: [-6, 5], radius: 0.3))
         XCTAssertTrue(path.reached)
         assertClear(path.points, radius: 0.3, blocked: pond, open: bridge)
@@ -151,19 +151,19 @@ final class NavGridTests: XCTestCase {
         let (a, b) = try XCTUnwrap(crossing)
         XCTAssertEqual(a.x + (b.x - a.x) * (0 - a.y) / (b.y - a.y), 2, accuracy: 0.5)
         XCTAssertEqual(g.path(from: [-6, -5], to: [-6, 5], radius: 0.9)?.reached, false)
-        let noBridge = grid(blocked: pond)
+        let noBridge = try grid(blocked: pond)
         XCTAssertFalse(try XCTUnwrap(noBridge.path(from: [-6, -5], to: [-6, 5], radius: 0.3)).reached)
     }
 
-    func testTurnedBoxesFollowTheNodeRotation() {
-        let turned = box(0, 0, 4, 1, 90)
+    func testTurnedBoxesFollowTheNodeRotation() throws {
+        let turned = try box(0, 0, 4, 1, 90)
         XCTAssertEqual(turned.distance(x: 0, z: 1.5), -0.5, accuracy: 1e-5)
         XCTAssertEqual(turned.distance(x: 1.5, z: 0), 1, accuracy: 1e-5)
-        let thirty = box(0, 0, 4, 1, 30)
+        let thirty = try box(0, 0, 4, 1, 30)
         let along = SIMD2<Float>(Float(cos(Double.pi / 6)), -Float(sin(Double.pi / 6))) * 1.9
         XCTAssertLessThan(thirty.distance(x: along.x, z: along.y), 0)
         XCTAssertGreaterThan(thirty.distance(x: -along.x, z: along.y), 0)
-        XCTAssertEqual(box(0, 0, 4, 1, 450), turned)
+        XCTAssertEqual(try box(0, 0, 4, 1, 450), turned)
         XCTAssertNil(LoomNavShape(boxX: 0, z: 0, width: -1, depth: 1))
         XCTAssertNil(LoomNavShape(circleX: .nan, z: 0, radius: 1))
     }
@@ -173,19 +173,19 @@ final class NavGridTests: XCTestCase {
         var shapes: [LoomNavShape] = []
         for _ in 0..<60 {
             let x = random.range(-28, 28), z = random.range(-28, 28)
-            shapes.append(random.unit() < 0.3 ? circle(x, z, random.range(0.2, 1)) : box(x, z, random.range(0.5, 3), random.range(0.5, 3), [0, 90, 180, 270][Int(random.unit() * 4) % 4]))
+            shapes.append(try random.unit() < 0.3 ? circle(x, z, random.range(0.2, 1)) : box(x, z, random.range(0.5, 3), random.range(0.5, 3), [0, 90, 180, 270][Int(random.unit() * 4) % 4]))
         }
-        let g = grid(60, blocked: shapes)
+        let g = try grid(60, blocked: shapes)
         XCTAssertEqual(g.lastUpdatedCells, 120 * 120)
         let before = try XCTUnwrap(g.path(from: [-29, -29], to: [29, 29], radius: 0.3))
         var moved = shapes
-        moved[10] = box(5, 5, 2, 2)
-        moved.append(box(0, 0, 30, 0.5))
+        moved[10] = try box(5, 5, 2, 2)
+        moved.append(try box(0, 0, 30, 0.5))
         let rebuilt = g.update(blocked: moved, open: [])
         XCTAssertGreaterThan(rebuilt, 0)
         XCTAssertLessThan(rebuilt, 120 * 120 / 3)
         XCTAssertEqual(g.update(blocked: moved, open: []), 0)
-        let fresh = grid(60, blocked: moved)
+        let fresh = try grid(60, blocked: moved)
         XCTAssertEqual(g.clearance, fresh.clearance)
         XCTAssertEqual(g.clearance(at: [5, 5]), -1)
         let after = try XCTUnwrap(g.path(from: [-29, -29], to: [29, 29], radius: 0.3))
@@ -200,9 +200,9 @@ final class NavGridTests: XCTestCase {
         var maze: [LoomNavShape] = []
         for k in 0..<9 {
             let z: Float = k % 2 == 0 ? 1 : -1
-            maze.append(box(Float(k * 2 - 8), z, 0.4, 18))
+            maze.append(try box(Float(k * 2 - 8), z, 0.4, 18))
         }
-        let g = grid(blocked: maze)
+        let g = try grid(blocked: maze)
         let full = try XCTUnwrap(g.path(from: [-9.5, -9], to: [9.5, 9], radius: 0.2))
         XCTAssertTrue(full.reached)
         assertClear(full.points, radius: 0.2, blocked: maze)
@@ -213,8 +213,8 @@ final class NavGridTests: XCTestCase {
         XCTAssertNil(LoomNavGrid(originX: 0, originZ: 0, sizeX: 300, sizeZ: 300, cell: 1, maxCells: 65_536))
         XCTAssertNotNil(LoomNavGrid(originX: 0, originZ: 0, sizeX: 256, sizeZ: 256, cell: 1, maxCells: 65_536))
         XCTAssertNil(LoomNavGrid(originX: 0, originZ: 0, sizeX: 10, sizeZ: 10, cell: 0))
-        let budgeted = LoomNavGrid(originX: 0, originZ: 0, sizeX: 10, sizeZ: 10, cell: 1, shapeCellBudget: 170)!
-        budgeted.update(blocked: [box(5, 5, 1, 1), box(5, 5, 10, 10), box(2, 2, 1, 1)], open: [])
+        let budgeted = try XCTUnwrap(LoomNavGrid(originX: 0, originZ: 0, sizeX: 10, sizeZ: 10, cell: 1, shapeCellBudget: 170))
+        budgeted.update(blocked: [try box(5, 5, 1, 1), try box(5, 5, 10, 10), try box(2, 2, 1, 1)], open: [])
         XCTAssertEqual(budgeted.blocked.count, 2)
         XCTAssertEqual(budgeted.ignoredShapes, 1)
         XCTAssertEqual(g.maxRadius, 2)
@@ -223,8 +223,8 @@ final class NavGridTests: XCTestCase {
 
     func testResultsAreDeterministic() throws {
         var random = Random(state: 3)
-        let shapes = (0..<40).map { _ in circle(random.range(-9, 9), random.range(-9, 9), random.range(0.2, 1.2)) }
-        let a = grid(blocked: shapes), b = grid(blocked: shapes.reversed())
+        let shapes = try (0..<40).map { _ in try circle(random.range(-9, 9), random.range(-9, 9), random.range(0.2, 1.2)) }
+        let a = try grid(blocked: shapes), b = try grid(blocked: shapes.reversed())
         for _ in 0..<40 {
             let from = SIMD2<Float>(random.range(-10, 10), random.range(-10, 10)), to = SIMD2<Float>(random.range(-10, 10), random.range(-10, 10))
             let p = a.path(from: from, to: to, radius: 0.25)
@@ -236,15 +236,15 @@ final class NavGridTests: XCTestCase {
         }
     }
 
-    func testFarmTimings() {
+    func testFarmTimings() throws {
         var random = Random(state: 11)
         var shapes: [LoomNavShape] = []
         for _ in 0..<60 {
             let x = random.range(-27, 27), z = random.range(-27, 27)
-            shapes.append(random.unit() < 0.3 ? circle(x, z, random.range(0.2, 0.8)) : box(x, z, random.range(0.5, 2.5), random.range(0.5, 2.5), [0, 90, 180, 270][Int(random.unit() * 4) % 4]))
+            shapes.append(try random.unit() < 0.3 ? circle(x, z, random.range(0.2, 0.8)) : box(x, z, random.range(0.5, 2.5), random.range(0.5, 2.5), [0, 90, 180, 270][Int(random.unit() * 4) % 4]))
         }
-        shapes.append(box(-12, 10, 10, 6))
-        shapes.append(box(8, -10, 6, 8))
+        shapes.append(try box(-12, 10, 10, 6))
+        shapes.append(try box(8, -10, 6, 8))
         var pairs: [(SIMD2<Float>, SIMD2<Float>)] = []
         for _ in 0..<200 { pairs.append(([random.range(-29, 29), random.range(-29, 29)], [random.range(-29, 29), random.range(-29, 29)])) }
         func ms(_ block: () -> Void) -> Double {
@@ -254,7 +254,7 @@ final class NavGridTests: XCTestCase {
         }
         func text(_ v: Double) -> String { unsafe String(format: "%.3f ms", v) }
         for cell: Float in [1, 0.5] {
-            var g = LoomNavGrid(originX: -30, originZ: -30, sizeX: 60, sizeZ: 60, cell: cell)!
+            var g = try XCTUnwrap(LoomNavGrid(originX: -30, originZ: -30, sizeX: 60, sizeZ: 60, cell: cell))
             let build = ms {
                 g = LoomNavGrid(originX: -30, originZ: -30, sizeX: 60, sizeZ: 60, cell: cell)!
                 g.update(blocked: shapes, open: [])

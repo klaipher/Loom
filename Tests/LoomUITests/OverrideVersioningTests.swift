@@ -455,8 +455,8 @@ final class TextMergeTests: XCTestCase {
         XCTAssertEqual(LoomTextMerge.merge(base: base, ours: ours, theirs: adjacent), .conflict(1), "touching changes are a conflict, like git")
     }
 
-    func testReverseRefusesADiffForAnotherText() {
-        let diff = LoomTextMerge.unifiedDiff(from: "a\nb\nc", to: "a\nB\nc", name: "x")!
+    func testReverseRefusesADiffForAnotherText() throws {
+        let diff = try XCTUnwrap(LoomTextMerge.unifiedDiff(from: "a\nb\nc", to: "a\nB\nc", name: "x"))
         XCTAssertNil(LoomTextMerge.reverse(diff, appliedTo: "a\nC\nc"))
         XCTAssertNil(LoomTextMerge.reverse("@@ -1,2 +1,1 @@\n x\n", appliedTo: "x"))
     }

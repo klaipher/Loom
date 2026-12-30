@@ -33,9 +33,9 @@ final class TextQuoteTests: XCTestCase {
         XCTAssertEqual(quoted.quotes.count, 1, "the line rects merge into one block")
         let block = try XCTUnwrap(quoted.quotes.first).frame
         XCTAssertEqual(block.minX, 0)
-        XCTAssertLessThan(block.minY, inner.first!.y)
-        XCTAssertGreaterThan(block.maxY, inner.last!.y)
-        XCTAssertLessThan(block.maxY, quoted.origins.last!.y - quoted.lineHeight / 2)
+        XCTAssertLessThan(block.minY, try XCTUnwrap(inner.first).y)
+        XCTAssertGreaterThan(block.maxY, try XCTUnwrap(inner.last).y)
+        XCTAssertLessThan(block.maxY, try XCTUnwrap(quoted.origins.last).y - quoted.lineHeight / 2)
         let spacing = floor(quoted.lineHeight * 0.12)
         XCTAssertEqual(quoted.size.height, CGFloat(quoted.lines.count) * (quoted.lineHeight + spacing) + 4 + spacing + 6, "space + spacing before the block, 1.5 x space after")
     }

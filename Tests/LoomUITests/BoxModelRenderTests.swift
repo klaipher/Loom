@@ -17,10 +17,10 @@ final class BoxModelRenderTests: XCTestCase {
         return (view, window)
     }
 
-    func element(_ view: LoomView, id: String) -> Element {
+    func element(_ view: LoomView, id: String) throws -> Element {
         var found: Element?
         view.runtime.root.forEachDescendant { if found == nil, $0.style.id == id { found = $0 } }
-        return found!
+        return try XCTUnwrap(found)
     }
 
     func testLineHeightMatchesWebKit() throws {
@@ -33,14 +33,14 @@ final class BoxModelRenderTests: XCTestCase {
         }
         """)
         let fonts = TextSystem(theme: .light)
-        let a = element(view, id: "a"), b = element(view, id: "b"), c = element(view, id: "c")
+        let a = try element(view, id: "a"), b = try element(view, id: "b"), c = try element(view, id: "c")
         XCTAssertEqual(a.frame.height, 58.5, accuracy: 0.01)
         XCTAssertEqual(b.frame.height, 67.2, accuracy: 0.01)
         XCTAssertEqual(c.frame.height, 20, accuracy: 0.01)
         XCTAssertEqual(try XCTUnwrap(fonts.box(a, maxWidth: 300).origins.first?.y), 15.41, accuracy: 0.5)
         XCTAssertEqual(try XCTUnwrap(fonts.box(b, maxWidth: 300).origins.first?.y), 16.48, accuracy: 0.5)
         XCTAssertEqual(try XCTUnwrap(fonts.box(c, maxWidth: 300).origins.first?.y), 14.53, accuracy: 0.5)
-        XCTAssertEqual(element(view, id: "plain").frame.height, 17)
+        XCTAssertEqual(try element(view, id: "plain").frame.height, 17)
         _ = window
     }
 
@@ -54,8 +54,8 @@ final class BoxModelRenderTests: XCTestCase {
         }
         """)
         let fonts = TextSystem(theme: .light)
-        let indented = fonts.box(element(view, id: "indented"), maxWidth: 108)
-        let plain = fonts.box(element(view, id: "plain"), maxWidth: 108)
+        let indented = fonts.box(try element(view, id: "indented"), maxWidth: 108)
+        let plain = fonts.box(try element(view, id: "plain"), maxWidth: 108)
 
         XCTAssertEqual(indented.origins.map { $0.x }, [39, 0])
         XCTAssertEqual(plain.origins.map { $0.x }, [0, 0])
@@ -105,7 +105,7 @@ final class BoxModelRenderTests: XCTestCase {
             Rect().frame(width: 100, height: 30).fill(.blue).margin(top: 20, leading: 20).onTap { taps += 1 }.id("r")
         }
         """)
-        let r = element(view, id: "r")
+        let r = try element(view, id: "r")
         XCTAssertEqual(r.frame.minX, 20)
         XCTAssertEqual(r.frame.size, CGSize(width: 100, height: 30))
         _ = window
@@ -120,12 +120,12 @@ final class BoxModelRenderTests: XCTestCase {
             Rect().frame(width: 40, height: 20).background("#ff0000").cornerRadius(6).id("small")
         }
         """)
-        func layer(_ id: String) -> CALayer? { element(view, id: id).renderObject as? CALayer }
-        XCTAssertEqual(layer("plain")?.cornerRadius, 13)
-        XCTAssertEqual(layer("continuous")?.cornerRadius, 13)
-        XCTAssertEqual(layer("continuous")?.cornerCurve, .continuous)
-        XCTAssertEqual(layer("rect")?.cornerRadius, 10)
-        XCTAssertEqual(layer("small")?.cornerRadius, 6)
+        func layer(_ id: String) throws -> CALayer? { try element(view, id: id).renderObject as? CALayer }
+        XCTAssertEqual(try layer("plain")?.cornerRadius, 13)
+        XCTAssertEqual(try layer("continuous")?.cornerRadius, 13)
+        XCTAssertEqual(try layer("continuous")?.cornerCurve, .continuous)
+        XCTAssertEqual(try layer("rect")?.cornerRadius, 10)
+        XCTAssertEqual(try layer("small")?.cornerRadius, 6)
         _ = window
     }
 
@@ -143,7 +143,7 @@ final class BoxModelRenderTests: XCTestCase {
         let layer = try XCTUnwrap(element(app, id: "card").renderObject as? CALayer)
         XCTAssertEqual(layer.cornerRadius, 10)
         XCTAssertEqual(layer.cornerCurve, .continuous)
-        XCTAssertEqual((element(untrusted, id: "card").renderObject as? CALayer)?.cornerRadius, 9.5)
+        XCTAssertEqual((try element(untrusted, id: "card").renderObject as? CALayer)?.cornerRadius, 9.5)
 
         app.runtime.set("clamp", .bool(true))
         app.updateNow()

@@ -148,7 +148,7 @@ final class GlyphMaterialTests: XCTestCase {
             unsafe atlas.texture.getBytes(&pixels, bytesPerRow: GlyphAtlas3D.slot.x, bytesPerImage: pixels.count, from: MTLRegionMake2D(0, 0, GlyphAtlas3D.slot.x, GlyphAtlas3D.slot.y), mipmapLevel: 0, slice: slice)
             return pixels.reduce(0) { $0 + Int($1) }
         }
-        let hash = Int(Character("#").asciiValue!) - 33
+        let hash = Int(try XCTUnwrap(Character("#").asciiValue)) - 33
         let regular = coverage(hash), bold = coverage(hash + GlyphAtlas3D.count), heavy = coverage(hash + 2 * GlyphAtlas3D.count)
         XCTAssertGreaterThan(bold, regular * 11 / 10)
         XCTAssertGreaterThan(heavy, bold)

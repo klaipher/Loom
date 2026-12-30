@@ -4,14 +4,14 @@ import XCTest
 
 @MainActor
 final class TokenizedInputTests: XCTestCase {
-    func make(width: CGFloat = 340) -> (NSWindow, LoomTokenizedView) {
+    func make(width: CGFloat = 340) throws -> (NSWindow, LoomTokenizedView) {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 200), styleMask: [.borderless], backing: .buffered, defer: false)
         window.prepareLoomTestWindow()
         window.contentView = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 200))
-        let clear = unsafe CGContext(data: nil, width: 26, height: 26, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!.makeImage()!
+        let clear = try unsafe XCTUnwrap(CGContext(data: nil, width: 26, height: 26, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)).makeImage()!
         let style = LoomTokenizedView.Style(background: .white, grayBackground: .lightGray, textColor: .black, grayTextColor: .gray, underSelectColor: .white, accentColor: .blue, accentSelectColor: .systemBlue, redColor: .red, clearImage: clear, placeholder: "Search")
         let view = LoomTokenizedView(frame: NSRect(x: 10, y: 10, width: width, height: 30), style: style)
-        window.contentView!.addSubview(view)
+        try XCTUnwrap(window.contentView).addSubview(view)
         return (window, view)
     }
 
@@ -23,8 +23,8 @@ final class TokenizedInputTests: XCTestCase {
         (v.container.sublayers ?? []).compactMap { $0 as? LoomTokenizedView.TokenLayer }.filter { !$0.removing }
     }
 
-    func testEmptyFieldShowsThePlaceholderAndKeepsTheMinimumHeight() {
-        let (_, v) = make()
+    func testEmptyFieldShowsThePlaceholderAndKeepsTheMinimumHeight() throws {
+        let (_, v) = try make()
         XCTAssertEqual(v.frame.height, 30)
         XCTAssertEqual(v.container.bounds.size, NSSize(width: 340, height: 30))
         XCTAssertEqual(v.placeholder.frame.origin, NSPoint(x: 11, y: 7))
@@ -32,8 +32,8 @@ final class TokenizedInputTests: XCTestCase {
         XCTAssertEqual(v.input.frame, NSRect(x: 5, y: 7, width: 330, height: 16))
     }
 
-    func testTokensWrapWhenTheNextOneOrAThirdOfTheWidthDoesNotFit() {
-        let (_, v) = make()
+    func testTokensWrapWhenTheNextOneOrAThirdOfTheWidthDoesNotFit() throws {
+        let (_, v) = try make()
         var heights: [CGFloat] = []
         v.onHeight = { h, _ in heights.append(h) }
         v.addTokens(tokens(["Alice", "Bob Smith", "Charlie Brown"]), animated: false)
@@ -46,16 +46,16 @@ final class TokenizedInputTests: XCTestCase {
         XCTAssertEqual(v.placeholder.opacity, 0)
     }
 
-    func testHeightStopsAt108AndScrollsToTheInput() {
-        let (_, v) = make()
+    func testHeightStopsAt108AndScrollsToTheInput() throws {
+        let (_, v) = try make()
         v.addTokens(tokens((0..<16).map { "Participant \($0)" }), animated: false)
         XCTAssertEqual(v.frame.height, 108)
         XCTAssertGreaterThan(v.container.bounds.height, 108)
         XCTAssertEqual(v.bounds.minY, v.container.bounds.height - 108)
     }
 
-    func testDeclarativeTokensScrollToPreviousExtentAndExposeOnlyLiveTokenRects() {
-        let (_, v) = make()
+    func testDeclarativeTokensScrollToPreviousExtentAndExposeOnlyLiveTokenRects() throws {
+        let (_, v) = try make()
         let participants = tokens((0..<16).map { "Participant \($0)" })
         v.setTokens(participants, animated: false)
         XCTAssertEqual(v.bounds.minY, 0)
@@ -75,16 +75,16 @@ final class TokenizedInputTests: XCTestCase {
         XCTAssertNotNil(v.rect(forToken: participants[0].id))
     }
 
-    func testLongTitlesAreTruncatedToTheFieldWidth() {
-        let (_, v) = make(width: 200)
+    func testLongTitlesAreTruncatedToTheFieldWidth() throws {
+        let (_, v) = try make(width: 200)
         v.addTokens(tokens([String(repeating: "Long name ", count: 10)]), animated: false)
         let width = visible(v).first?.frame.width ?? 0
         XCTAssertLessThanOrEqual(width, 190)
         XCTAssertGreaterThan(width, 170)
     }
 
-    func testBackspaceSelectsThenRemovesAndArrowsMoveTheSelection() {
-        let (_, v) = make()
+    func testBackspaceSelectsThenRemovesAndArrowsMoveTheSelection() throws {
+        let (_, v) = try make()
         var reported: [[Int64]] = []
         v.onTokens = { reported.append($0.map(\.id)) }
         v.addTokens(tokens(["A", "B", "C"]), animated: false)
@@ -102,8 +102,8 @@ final class TokenizedInputTests: XCTestCase {
         XCTAssertTrue(v.perform(command: #selector(NSResponder.insertNewline(_:))))
     }
 
-    func testTypingClearsTheSelectionAndHidesThePlaceholder() {
-        let (_, v) = make()
+    func testTypingClearsTheSelectionAndHidesThePlaceholder() throws {
+        let (_, v) = try make()
         var texts: [String] = []
         v.onText = { texts.append($0) }
         v.addTokens(tokens(["A"]), animated: false)
@@ -115,8 +115,8 @@ final class TokenizedInputTests: XCTestCase {
         XCTAssertEqual(v.query, "Hello")
     }
 
-    func testAnimatedChangesUseLegacyTimings() {
-        let (_, v) = make()
+    func testAnimatedChangesUseLegacyTimings() throws {
+        let (_, v) = try make()
         v.addTokens(tokens(["Alice", "Bob"]), animated: false)
         v.addTokens(tokens(["Charlie Brown"], from: 3), animated: true)
         let fresh = visible(v)[2]
@@ -132,8 +132,8 @@ final class TokenizedInputTests: XCTestCase {
         XCTAssertEqual(v.tokens.map(\.id), [2, 3])
     }
 
-    func testSetTokensDiffsAndFailedTokensTurnRed() {
-        let (_, v) = make()
+    func testSetTokensDiffsAndFailedTokensTurnRed() throws {
+        let (_, v) = try make()
         v.setTokens(tokens(["A", "B", "C"]), animated: false)
         v.setTokens([LoomInputToken(id: 1, title: "A"), LoomInputToken(id: 3, title: "C"), LoomInputToken(id: 4, title: "D")], animated: false)
         XCTAssertEqual(v.tokens.map(\.id), [1, 3, 4])
@@ -144,8 +144,8 @@ final class TokenizedInputTests: XCTestCase {
         XCTAssertEqual(visible(v).map(\.isFailed), [false, false, false])
     }
 
-    func testAccessibilityListsTokensAndTheInput() {
-        let (_, v) = make()
+    func testAccessibilityListsTokensAndTheInput() throws {
+        let (_, v) = try make()
         v.addTokens(tokens(["Alice", "Bob"]), animated: false)
         let children = v.accessibilityChildren() ?? []
         XCTAssertEqual(children.count, 3)

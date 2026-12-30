@@ -61,27 +61,27 @@ final class TabGroupTests: XCTestCase {
         return view
     }
 
-    private func event(_ view: LoomView, _ type: NSEvent.EventType, _ p: CGPoint, at time: TimeInterval) -> NSEvent {
-        unsafe NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: time, windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+    private func event(_ view: LoomView, _ type: NSEvent.EventType, _ p: CGPoint, at time: TimeInterval) throws -> NSEvent {
+        try unsafe XCTUnwrap(NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: time, windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
     }
 
     private func item(_ index: Int) -> CGPoint { CGPoint(x: 4 + CGFloat(index) * 98 + 49, y: 124) }
 
-    private func click(_ view: LoomView, _ index: Int) {
-        view.mouseDown(with: event(view, .leftMouseDown, item(index), at: clock))
-        view.mouseUp(with: event(view, .leftMouseUp, item(index), at: clock))
+    private func click(_ view: LoomView, _ index: Int) throws {
+        view.mouseDown(with: try event(view, .leftMouseDown, item(index), at: clock))
+        view.mouseUp(with: try event(view, .leftMouseUp, item(index), at: clock))
     }
 
-    private func drag(_ view: LoomView, from a: CGPoint, to b: CGPoint, hold: TimeInterval) {
-        view.mouseDown(with: event(view, .leftMouseDown, a, at: clock))
+    private func drag(_ view: LoomView, from a: CGPoint, to b: CGPoint, hold: TimeInterval) throws {
+        view.mouseDown(with: try event(view, .leftMouseDown, a, at: clock))
         clock += hold
         let steps = 6
         for s in 1 ... steps {
             let p = CGPoint(x: a.x + (b.x - a.x) * CGFloat(s) / CGFloat(steps), y: a.y + (b.y - a.y) * CGFloat(s) / CGFloat(steps))
-            view.mouseDragged(with: event(view, .leftMouseDragged, p, at: clock))
+            view.mouseDragged(with: try event(view, .leftMouseDragged, p, at: clock))
             clock += 0.016
         }
-        view.mouseUp(with: event(view, .leftMouseUp, b, at: clock))
+        view.mouseUp(with: try event(view, .leftMouseUp, b, at: clock))
     }
 
     private func log(_ view: LoomView) -> String { view.runtime.value(of: "log")?.asString ?? "" }
@@ -114,7 +114,7 @@ final class TabGroupTests: XCTestCase {
     func testAClickOnAnotherTabSelectsItAfterPreviewingItOnPress() throws {
         prepareTabGroup()
         let view = try makeView()
-        click(view, 2)
+        try click(view, 2)
         XCTAssertEqual(log(view), "p2;s2;p-1;")
         XCTAssertEqual(plugin(view)?.selectedIndex, 2)
     }
@@ -122,14 +122,14 @@ final class TabGroupTests: XCTestCase {
     func testAClickOnTheSelectedTabIsARepeatClick() throws {
         prepareTabGroup()
         let view = try makeView()
-        click(view, 0)
+        try click(view, 0)
         XCTAssertEqual(log(view), "p0;r0;p-1;")
     }
 
     func testPressDragReleaseSelectsTheTabUnderThePointerAndMarksItDragged() throws {
         prepareTabGroup()
         let view = try makeView(reorder: false)
-        drag(view, from: item(0), to: item(2), hold: 0.5)
+        try drag(view, from: item(0), to: item(2), hold: 0.5)
         XCTAssertTrue(log(view).hasPrefix("p0;p1;"))
         XCTAssertTrue(log(view).contains("s2d;"))
         XCTAssertEqual(plugin(view)?.selectedIndex, 2)
@@ -138,14 +138,14 @@ final class TabGroupTests: XCTestCase {
     func testAMoveUnderThreePointsStaysAClick() throws {
         prepareTabGroup()
         let view = try makeView()
-        drag(view, from: item(1), to: CGPoint(x: item(1).x + 2, y: item(1).y), hold: 0)
+        try drag(view, from: item(1), to: CGPoint(x: item(1).x + 2, y: item(1).y), hold: 0)
         XCTAssertEqual(log(view), "p1;s1;p-1;")
     }
 
     func testAQuickDragSelectsEvenWhenReorderingIsAllowed() throws {
         prepareTabGroup()
         let view = try makeView()
-        drag(view, from: item(0), to: item(3), hold: 0.1)
+        try drag(view, from: item(0), to: item(3), hold: 0.1)
         XCTAssertTrue(log(view).contains("s3d;"))
         XCTAssertFalse(log(view).contains("m"))
     }
@@ -153,7 +153,7 @@ final class TabGroupTests: XCTestCase {
     func testHoldingForAQuarterSecondThenDraggingReorders() throws {
         prepareTabGroup()
         let view = try makeView()
-        drag(view, from: item(0), to: item(2), hold: 0.3)
+        try drag(view, from: item(0), to: item(2), hold: 0.3)
         XCTAssertEqual(log(view), "p0;p-1;m02;")
         XCTAssertNil(plugin(view)?.gesture)
     }
@@ -161,7 +161,7 @@ final class TabGroupTests: XCTestCase {
     func testAReorderReleasedFarOutsideTheCapsuleIsCancelled() throws {
         prepareTabGroup()
         let view = try makeView()
-        drag(view, from: item(0), to: CGPoint(x: item(2).x, y: 20), hold: 0.3)
+        try drag(view, from: item(0), to: CGPoint(x: item(2).x, y: 20), hold: 0.3)
         XCTAssertEqual(log(view), "p0;p-1;")
         XCTAssertNil(plugin(view)?.gesture)
     }
@@ -169,7 +169,7 @@ final class TabGroupTests: XCTestCase {
     func testReorderIsOffWhenTheStateDisallowsIt() throws {
         prepareTabGroup()
         let view = try makeView(reorder: false)
-        drag(view, from: item(0), to: item(2), hold: 0.3)
+        try drag(view, from: item(0), to: item(2), hold: 0.3)
         XCTAssertFalse(log(view).contains("m"))
         XCTAssertTrue(log(view).contains("s2d;"))
     }
@@ -178,10 +178,10 @@ final class TabGroupTests: XCTestCase {
     func testCancellingASelectionDragRestoresTheSelectedTab() throws {
         prepareTabGroup()
         let view = try makeView()
-        view.mouseDown(with: event(view, .leftMouseDown, item(0), at: clock))
-        view.mouseDragged(with: event(view, .leftMouseDragged, item(2), at: clock))
+        view.mouseDown(with: try event(view, .leftMouseDown, item(0), at: clock))
+        view.mouseDragged(with: try event(view, .leftMouseDragged, item(2), at: clock))
         plugin(view)?.cancelSelection(animated: false)
-        view.mouseUp(with: event(view, .leftMouseUp, item(2), at: clock))
+        view.mouseUp(with: try event(view, .leftMouseUp, item(2), at: clock))
         XCTAssertFalse(log(view).contains("s"))
         XCTAssertTrue(log(view).hasSuffix("p-1;"))
         XCTAssertEqual(plugin(view)?.selectedIndex, 0)
@@ -190,7 +190,7 @@ final class TabGroupTests: XCTestCase {
     func testAHiddenGroupIgnoresPresses() throws {
         prepareTabGroup()
         let view = try makeView(hidden: true)
-        click(view, 2)
+        try click(view, 2)
         XCTAssertEqual(log(view), "")
     }
 
@@ -206,15 +206,15 @@ final class TabGroupTests: XCTestCase {
     func testThePreviewedTabGrowsWithoutTheLensAndNotUnderReduceMotion() throws {
         prepareTabGroup()
         let view = try makeView()
-        view.mouseDown(with: event(view, .leftMouseDown, item(1), at: clock))
+        view.mouseDown(with: try event(view, .leftMouseDown, item(1), at: clock))
         let pressed = try XCTUnwrap(plugin(view)?.items[1])
         XCTAssertEqual(plugin(view)?.transform(for: pressed).map { $0.m11 }, 1.15)
-        view.mouseUp(with: event(view, .leftMouseUp, item(1), at: clock))
+        view.mouseUp(with: try event(view, .leftMouseUp, item(1), at: clock))
         XCTAssertNil(plugin(view)?.transform(for: pressed))
         LoomTabGroup.reduceMotion = { true }
-        view.mouseDown(with: event(view, .leftMouseDown, item(2), at: clock))
+        view.mouseDown(with: try event(view, .leftMouseDown, item(2), at: clock))
         XCTAssertNil(plugin(view)?.transform(for: try XCTUnwrap(plugin(view)?.items[2])))
-        view.mouseUp(with: event(view, .leftMouseUp, item(2), at: clock))
+        view.mouseUp(with: try event(view, .leftMouseUp, item(2), at: clock))
     }
 
     @MainActor
@@ -241,12 +241,12 @@ final class TabGroupTests: XCTestCase {
     func testThePressAnimationSurvivesTheRenderItsPreviewCauses() throws {
         prepareTabGroup()
         let view = try makeView()
-        view.mouseDown(with: event(view, .leftMouseDown, item(2), at: clock))
+        view.mouseDown(with: try event(view, .leftMouseDown, item(2), at: clock))
         let pill = try XCTUnwrap(plugin(view)?.pill)
         XCTAssertNotNil(pill.animation(forKey: "position"))
         view.updateNow()
         XCTAssertNotNil(pill.animation(forKey: "position"))
-        view.mouseUp(with: event(view, .leftMouseUp, item(2), at: clock))
+        view.mouseUp(with: try event(view, .leftMouseUp, item(2), at: clock))
         XCTAssertNotNil(pill.animation(forKey: "position"))
     }
 }

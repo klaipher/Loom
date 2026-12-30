@@ -33,11 +33,11 @@ final class WaveformTests: XCTestCase {
         return (view, layer)
     }
 
-    private func pixel(_ layer: CALayer, _ x: CGFloat, _ y: CGFloat) -> [UInt8] {
+    private func pixel(_ layer: CALayer, _ x: CGFloat, _ y: CGFloat) throws -> [UInt8] {
         let scale: CGFloat = 2
         let w = Int(layer.bounds.width * scale), h = Int(layer.bounds.height * scale)
         var data = [UInt8](repeating: 0, count: w * h * 4)
-        let ctx = unsafe CGContext(data: &data, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let ctx = try unsafe XCTUnwrap(CGContext(data: &data, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         ctx.scaleBy(x: scale, y: scale)
         layer.layoutIfNeeded()
         layer.render(in: ctx)
@@ -50,10 +50,10 @@ final class WaveformTests: XCTestCase {
         let (_, layer) = try makeView()
         XCTAssertEqual(layer.drawing.peaks.count, 10)
         XCTAssertEqual(layer.drawing.trim, 6 ..< 24)
-        XCTAssertEqual(pixel(layer, 1, 10), [255, 0, 0])
-        XCTAssertEqual(pixel(layer, 7, 10), [0, 0, 255])
-        XCTAssertEqual(pixel(layer, 25, 10), [255, 0, 0])
-        XCTAssertEqual(pixel(layer, 1, 2), [0, 0, 0])
+        XCTAssertEqual(try pixel(layer, 1, 10), [255, 0, 0])
+        XCTAssertEqual(try pixel(layer, 7, 10), [0, 0, 255])
+        XCTAssertEqual(try pixel(layer, 25, 10), [255, 0, 0])
+        XCTAssertEqual(try pixel(layer, 1, 2), [0, 0, 0])
     }
 
     func testProgressRedrawsThePlayedPartOnly() throws {
@@ -61,11 +61,11 @@ final class WaveformTests: XCTestCase {
         view.runtime.set("progress", .double(10))
         view.updateNow()
         XCTAssertEqual(layer.drawing.progress, 10)
-        XCTAssertEqual(pixel(layer, 7, 10), [0, 255, 0])
-        XCTAssertEqual(pixel(layer, 9.5, 10), [0, 255, 0])
-        XCTAssertEqual(pixel(layer, 10.5, 10), [0, 0, 255])
-        XCTAssertEqual(pixel(layer, 13, 10), [0, 0, 255])
-        XCTAssertEqual(pixel(layer, 1, 10), [255, 0, 0])
+        XCTAssertEqual(try pixel(layer, 7, 10), [0, 255, 0])
+        XCTAssertEqual(try pixel(layer, 9.5, 10), [0, 255, 0])
+        XCTAssertEqual(try pixel(layer, 10.5, 10), [0, 0, 255])
+        XCTAssertEqual(try pixel(layer, 13, 10), [0, 0, 255])
+        XCTAssertEqual(try pixel(layer, 1, 10), [255, 0, 0])
     }
 
     func testOnlyChangesInvalidateTheDrawing() throws {

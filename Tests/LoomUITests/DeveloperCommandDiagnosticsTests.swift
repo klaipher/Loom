@@ -267,14 +267,14 @@ final class DeveloperCommandDiagnosticsTests: XCTestCase {
         """, to: folder)
         let report = try LoomDeveloperTools().test(folder.appendingPathComponent("far.loom"))
         let errors = Dictionary(uniqueKeysWithValues: report.tests.map { ($0.name, $0.error ?? "") })
-        XCTAssertTrue(errors["missing"]!.hasPrefix("cannot tap #nope: no element has this id."), errors["missing"]!)
-        XCTAssertTrue(errors["far"]!.hasPrefix("cannot tap #far: it is outside the 300×300 viewport"), errors["far"]!)
-        XCTAssertTrue(errors["clipped"]!.hasPrefix("cannot tap #inside: it is clipped by #list"), errors["clipped"]!)
-        XCTAssertTrue(errors["label"]!.hasPrefix("cannot tap #label: it does not respond to taps"), errors["label"]!)
+        XCTAssertTrue(try XCTUnwrap(errors["missing"]).hasPrefix("cannot tap #nope: no element has this id."), errors["missing"] ?? "")
+        XCTAssertTrue(try XCTUnwrap(errors["far"]).hasPrefix("cannot tap #far: it is outside the 300×300 viewport"), errors["far"] ?? "")
+        XCTAssertTrue(try XCTUnwrap(errors["clipped"]).hasPrefix("cannot tap #inside: it is clipped by #list"), errors["clipped"] ?? "")
+        XCTAssertTrue(try XCTUnwrap(errors["label"]).hasPrefix("cannot tap #label: it does not respond to taps"), errors["label"] ?? "")
         XCTAssertEqual(errors["ghost"], "cannot tap #ghost: it is hidden or fully transparent")
         XCTAssertEqual(errors["type label"], "cannot type into #label: it is not a TextField or SearchField")
         XCTAssertEqual(errors["type locked"], "cannot type into #locked: it is disabled")
-        XCTAssertTrue(errors["focus far"]!.hasPrefix("cannot focus #far: it is outside the 300×300 viewport"), errors["focus far"]!)
+        XCTAssertTrue(try XCTUnwrap(errors["focus far"]).hasPrefix("cannot focus #far: it is outside the 300×300 viewport"), errors["focus far"] ?? "")
     }
 
     func testATestBodyNamesTheUnsupportedStatement() {

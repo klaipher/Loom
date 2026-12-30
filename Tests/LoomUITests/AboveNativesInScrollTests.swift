@@ -133,11 +133,11 @@ final class AboveNativesInScrollTests: XCTestCase {
         let avatar = try XCTUnwrap(boxes["avatar"])
         XCTAssertTrue(hit(view, CGPoint(x: 70, y: 92)) === view, Self.behaviors[3])
         XCTAssertTrue(hit(view, CGPoint(x: 30, y: 20)) === avatar, Self.behaviors[3])
-        func event(_ type: NSEvent.EventType, _ p: CGPoint) -> NSEvent {
-            unsafe NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+        func event(_ type: NSEvent.EventType, _ p: CGPoint) throws -> NSEvent {
+            try unsafe XCTUnwrap(NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
         }
-        view.mouseDown(with: event(.leftMouseDown, CGPoint(x: 70, y: 92)))
-        view.mouseUp(with: event(.leftMouseUp, CGPoint(x: 70, y: 92)))
+        view.mouseDown(with: try event(.leftMouseDown, CGPoint(x: 70, y: 92)))
+        view.mouseUp(with: try event(.leftMouseUp, CGPoint(x: 70, y: 92)))
         XCTAssertEqual(view.runtime.value(of: "taps")?.asInt, 1, Self.behaviors[3])
     }
 

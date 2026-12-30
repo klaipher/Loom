@@ -44,25 +44,25 @@ final class CollageDragTests: XCTestCase {
         state py = -1
         ZStack(alignment: .topLeading) { VStack(spacing: 0) { Rect().frame(width: 80, height: 60).onDrag { moved = true }.onDoubleTap { doubles += 1; px = x; py = y }.id("tile") }.padding(leading: 100, top: 50) }
         """)
-        func event(_ type: NSEvent.EventType, _ p: CGPoint, clicks: Int) -> NSEvent {
-            unsafe NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: clicks, pressure: 1)!
+        func event(_ type: NSEvent.EventType, _ p: CGPoint, clicks: Int) throws -> NSEvent {
+            try unsafe XCTUnwrap(NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: clicks, pressure: 1))
         }
-        func click(_ p: CGPoint, clicks: Int, dragTo: CGPoint? = nil) {
-            view.mouseDown(with: event(.leftMouseDown, p, clicks: clicks))
-            if let dragTo { view.mouseDragged(with: event(.leftMouseDragged, dragTo, clicks: clicks)) }
-            view.mouseUp(with: event(.leftMouseUp, dragTo ?? p, clicks: clicks))
+        func click(_ p: CGPoint, clicks: Int, dragTo: CGPoint? = nil) throws {
+            view.mouseDown(with: try event(.leftMouseDown, p, clicks: clicks))
+            if let dragTo { view.mouseDragged(with: try event(.leftMouseDragged, dragTo, clicks: clicks)) }
+            view.mouseUp(with: try event(.leftMouseUp, dragTo ?? p, clicks: clicks))
         }
-        click(CGPoint(x: 130, y: 70), clicks: 1)
+        try click(CGPoint(x: 130, y: 70), clicks: 1)
         XCTAssertEqual(view.runtime.value(of: "doubles")?.asInt, 0)
-        click(CGPoint(x: 10, y: 10), clicks: 2)
+        try click(CGPoint(x: 10, y: 10), clicks: 2)
         XCTAssertEqual(view.runtime.value(of: "doubles")?.asInt, 0, "outside the view")
-        click(CGPoint(x: 130, y: 70), clicks: 2)
+        try click(CGPoint(x: 130, y: 70), clicks: 2)
         XCTAssertEqual(view.runtime.value(of: "doubles")?.asInt, 1)
         XCTAssertEqual(view.runtime.value(of: "px")?.asDouble, 30)
         XCTAssertEqual(view.runtime.value(of: "py")?.asDouble, 20)
-        click(CGPoint(x: 130, y: 70), clicks: 3)
+        try click(CGPoint(x: 130, y: 70), clicks: 3)
         XCTAssertEqual(view.runtime.value(of: "doubles")?.asInt, 1)
-        click(CGPoint(x: 130, y: 70), clicks: 2, dragTo: CGPoint(x: 150, y: 90))
+        try click(CGPoint(x: 130, y: 70), clicks: 2, dragTo: CGPoint(x: 150, y: 90))
         XCTAssertEqual(view.runtime.value(of: "moved"), .bool(true))
         XCTAssertEqual(view.runtime.value(of: "doubles")?.asInt, 1, "a click that ended a drag is not a double tap")
     }

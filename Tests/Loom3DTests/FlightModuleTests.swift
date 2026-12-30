@@ -160,6 +160,6 @@ final class FlightGalleryTests: XCTestCase {
         XCTAssertEqual(v.runtime.value(of: "delivered"), .int(1), "bird at \(p.scene.node("bird")?.bodyPos as Any)")
         XCTAssertFalse(p.game.budget.frozen)
         let wing = try XCTUnwrap(p.scene.nodes.first { $0.attachTargetId == "bird" })
-        XCTAssertLessThan(simd_distance(F3(wing.world.columns.3.x, wing.world.columns.3.y, wing.world.columns.3.z), p.scene.node("bird")!.bodyPos), 1, "attached parts follow the body")
+        XCTAssertLessThan(simd_distance(F3(wing.world.columns.3.x, wing.world.columns.3.y, wing.world.columns.3.z), try XCTUnwrap(p.scene.node("bird")).bodyPos), 1, "attached parts follow the body")
     }
 }

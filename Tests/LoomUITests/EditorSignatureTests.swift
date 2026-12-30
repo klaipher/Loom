@@ -14,7 +14,7 @@ final class EditorSignatureTests: XCTestCase {
         config.layoutStore = LoomEditorLayoutStore(defaults: defaults)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
         window.prepareLoomTestWindow()
-        let editor = LoomEditorView(config, frame: window.contentView!.bounds)
+        let editor = LoomEditorView(config, frame: try XCTUnwrap(window.contentView).bounds)
         window.contentView = editor
         defer {
             editor.codeView.hidePopovers()

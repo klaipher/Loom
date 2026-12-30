@@ -117,7 +117,7 @@ final class BoundedPhysicsTests: XCTestCase {
         let (v, p) = try bounded(falling)
         p.perform("p2d.burst", [.double(200), .double(300), .double(5000), .double(900), .list([.string("#ff0000"), .string("accent")])])
         XCTAssertEqual(p.stats.particles, LoomEffectBudget.plugin.particles)
-        let colors = Set((0..<p.particles!.count).map { p.particles!.color[$0] })
+        let colors = Set(try (try 0..<XCTUnwrap(p.particles).count).map { try XCTUnwrap(p.particles).color[$0] })
         XCTAssertEqual(colors.count, 2, "pieces take only the colours the document names")
         XCTAssertTrue(colors.contains(0xFF00_00FF))
         run(p, seconds: 2.2)

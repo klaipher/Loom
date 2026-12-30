@@ -6,8 +6,8 @@ import XCTest
 
 @MainActor
 final class ThemeColourTests: XCTestCase {
-    func rgba(_ c: CGColor) -> [Int] {
-        let s = c.converted(to: CGColorSpace(name: CGColorSpace.sRGB)!, intent: .defaultIntent, options: nil) ?? c
+    func rgba(_ c: CGColor) throws -> [Int] {
+        let s = c.converted(to: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), intent: .defaultIntent, options: nil) ?? c
         return (s.components ?? []).map { Int(($0 * 255).rounded()) }
     }
 
@@ -64,16 +64,16 @@ final class ThemeColourTests: XCTestCase {
         XCTAssertEqual(text?.style.foreground, .alpha(.token("muted"), 0.4))
     }
 
-    func testThemeResolvesOpacityAndPairs() {
+    func testThemeResolvesOpacityAndPairs() throws {
         let light = LoomTheme.light, dark = LoomTheme.dark
-        XCTAssertEqual(rgba(light.color(.alpha(.token("accent"), 0.5), default: "text")), [0x24, 0x81, 0xcc, 128])
-        XCTAssertEqual(rgba(dark.color(.alpha(.token("accent"), 0.5), default: "text")), [0x3e, 0x88, 0xf7, 128])
+        XCTAssertEqual(try rgba(light.color(.alpha(.token("accent"), 0.5), default: "text")), [0x24, 0x81, 0xcc, 128])
+        XCTAssertEqual(try rgba(dark.color(.alpha(.token("accent"), 0.5), default: "text")), [0x3e, 0x88, 0xf7, 128])
         let pair = ColorRef(.string("#ffffff|#1c1c1e@0.5"))
-        XCTAssertEqual(rgba(light.color(pair, default: "text")), [255, 255, 255, 255])
-        XCTAssertEqual(rgba(dark.color(pair, default: "text")), [0x1c, 0x1c, 0x1e, 128])
-        XCTAssertEqual(rgba(light.color(.token("muted"), default: "text")), [0x6e, 0x6e, 0x73, 255])
-        XCTAssertEqual(rgba(dark.color(.token("muted"), default: "text")), [0x98, 0x98, 0x9d, 255])
-        XCTAssertEqual(rgba(light.color(.alpha(.token("nope"), 0.5), default: "red")), [0xff, 0x3b, 0x30, 255])
+        XCTAssertEqual(try rgba(light.color(pair, default: "text")), [255, 255, 255, 255])
+        XCTAssertEqual(try rgba(dark.color(pair, default: "text")), [0x1c, 0x1c, 0x1e, 128])
+        XCTAssertEqual(try rgba(light.color(.token("muted"), default: "text")), [0x6e, 0x6e, 0x73, 255])
+        XCTAssertEqual(try rgba(dark.color(.token("muted"), default: "text")), [0x98, 0x98, 0x9d, 255])
+        XCTAssertEqual(try rgba(light.color(.alpha(.token("nope"), 0.5), default: "red")), [0xff, 0x3b, 0x30, 255])
     }
 
     func testThemeSwitchPicksTheOtherSide() throws {
@@ -85,11 +85,11 @@ final class ThemeColourTests: XCTestCase {
         var rect: Element?
         view.runtime.root.forEachDescendant { if $0.style.id == "r" { rect = $0 } }
         let layer = try XCTUnwrap(rect?.renderObject as? CALayer)
-        XCTAssertEqual(rgba(try XCTUnwrap(layer.backgroundColor)), [0x24, 0x81, 0xcc, 64])
+        XCTAssertEqual(try rgba(try XCTUnwrap(layer.backgroundColor)), [0x24, 0x81, 0xcc, 64])
         view.theme = .dark
         view.updateNow()
         let layer2 = try XCTUnwrap(rect?.renderObject as? CALayer)
-        XCTAssertEqual(rgba(try XCTUnwrap(layer2.backgroundColor)), [0x3e, 0x88, 0xf7, 64])
+        XCTAssertEqual(try rgba(try XCTUnwrap(layer2.backgroundColor)), [0x3e, 0x88, 0xf7, 64])
         _ = window
     }
 }

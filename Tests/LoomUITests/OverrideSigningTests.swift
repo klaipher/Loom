@@ -31,10 +31,10 @@ final class OverrideSigningTests: XCTestCase {
 
     func bundled() throws -> Document { try LoomCompiler.compile(bundledSource) }
 
-    func testMacBindsNameAndBytes() {
+    func testMacBindsNameAndBytes() throws {
         let s = signer()
         let data = Data(overrideSource.utf8)
-        let sig = LoomOverrideSigner.encode(s.signature(fileName: "a.loom", data: data)!)
+        let sig = LoomOverrideSigner.encode(try XCTUnwrap(s.signature(fileName: "a.loom", data: data)))
         XCTAssertEqual(s.verify(fileName: "a.loom", data: data, sidecar: sig), .signed)
         XCTAssertEqual(s.verify(fileName: "b.loom", data: data, sidecar: sig), .mismatch)
         XCTAssertEqual(s.verify(fileName: "a.loomb", data: data, sidecar: sig), .mismatch)
@@ -129,11 +129,11 @@ final class OverrideSigningTests: XCTestCase {
         let dir = tempDir()
         let resolver = LoomScreenResolver(directory: dir, prelude: "component Base() { Text(\"base\") }", signer: signer(), requireSignatures: true)
         let components = "component Badge(n) { Text(\"#\\(n)\") }"
-        try components.write(to: resolver.componentsURL!, atomically: true, encoding: .utf8)
-        XCTAssertFalse(resolver.effectivePrelude!.contains("Badge"))
+        try components.write(to: try XCTUnwrap(resolver.componentsURL), atomically: true, encoding: .utf8)
+        XCTAssertFalse(try XCTUnwrap(resolver.effectivePrelude).contains("Badge"))
         try resolver.writeComponents(components)
-        XCTAssertTrue(resolver.effectivePrelude!.contains("Badge"))
-        XCTAssertTrue(resolver.effectivePrelude!.contains("Base"))
+        XCTAssertTrue(try XCTUnwrap(resolver.effectivePrelude).contains("Badge"))
+        XCTAssertTrue(try XCTUnwrap(resolver.effectivePrelude).contains("Base"))
     }
 
     func testStrictWithoutKeyRejectsAndWritesNothing() throws {
@@ -185,7 +185,7 @@ final class OverrideSigningTests: XCTestCase {
         XCTAssertEqual(host.resolver.signature(of: url), .signed)
         XCTAssertEqual(host.resolver.resolve(id: "demo.screen", bundled: try bundled()).1, .override(url))
         XCTAssertEqual(tools.call("loom_write_components", ["source": "component Badge(n) { Text(\"#\\(n)\") }"])["version"] as? Int, 1)
-        XCTAssertEqual(host.resolver.signature(of: host.resolver.componentsURL!), .signed)
+        XCTAssertEqual(host.resolver.signature(of: try XCTUnwrap(host.resolver.componentsURL)), .signed)
         _ = tools.call("loom_revert_screen", ["id": "demo.screen"])
         XCTAssertFalse(FileManager.default.fileExists(atPath: url.path + ".sig"))
     }

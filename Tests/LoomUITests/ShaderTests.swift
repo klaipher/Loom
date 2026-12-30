@@ -37,10 +37,10 @@ final class ShaderTests: XCTestCase {
         return try XCTUnwrap(found?.renderObject as? LoomLayer)
     }
 
-    func pixels(_ image: CGImage) -> [UInt8] {
+    func pixels(_ image: CGImage) throws -> [UInt8] {
         let w = image.width, h = image.height
         var out = [UInt8](repeating: 0, count: w * h * 4)
-        let ctx = unsafe CGContext(data: &out, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let ctx = try unsafe XCTUnwrap(CGContext(data: &out, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
         return out
     }
@@ -83,28 +83,28 @@ final class ShaderTests: XCTestCase {
 
     func testIdentityShaderReproducesContentExactly() throws {
         let w = 64, h = 32
-        let ctx = unsafe CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+        let ctx = try unsafe XCTUnwrap(CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue))
         for y in 0..<h {
             for x in 0..<w {
                 ctx.setFillColor(CGColor(srgbRed: CGFloat(x) / 63, green: CGFloat(y) / 31, blue: 0.5, alpha: x % 3 == 0 ? 0.5 : 1))
                 ctx.fill(CGRect(x: x, y: y, width: 1, height: 1))
             }
         }
-        let image = ctx.makeImage()!
+        let image = try XCTUnwrap(ctx.makeImage())
         let out = try XCTUnwrap(LoomShaders.renderImage("identity", content: image, size: CGSize(width: 32, height: 16), scale: 2))
-        let a = pixels(image), b = pixels(out)
+        let a = try pixels(image), b = try pixels(out)
         XCTAssertEqual(a.count, b.count)
         XCTAssertEqual(zip(a, b).map { abs(Int($0) - Int($1)) }.max(), 0)
     }
 
     func testGrayscaleAndFillRun() throws {
-        let ctx = unsafe CGContext(data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+        let ctx = try unsafe XCTUnwrap(CGContext(data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0, space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue))
         ctx.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))
         ctx.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
-        let gray = pixels(try XCTUnwrap(LoomShaders.renderImage("grayscale", content: ctx.makeImage(), size: CGSize(width: 8, height: 8), scale: 1, args: [1])))
+        let gray = try pixels(try XCTUnwrap(LoomShaders.renderImage("grayscale", content: ctx.makeImage(), size: CGSize(width: 8, height: 8), scale: 1, args: [1])))
         XCTAssertEqual(gray[0], gray[1])
         XCTAssertEqual(gray[1], gray[2])
-        let fill = pixels(try XCTUnwrap(LoomShaders.renderImage("aurora", content: nil, size: CGSize(width: 8, height: 8), scale: 1)))
+        let fill = try pixels(try XCTUnwrap(LoomShaders.renderImage("aurora", content: nil, size: CGSize(width: 8, height: 8), scale: 1)))
         XCTAssertEqual(fill[3], 255)
         XCTAssertNil(LoomShaders.renderImage("no_such_shader", content: nil, size: CGSize(width: 8, height: 8), scale: 1))
     }
@@ -126,7 +126,7 @@ final class ShaderTests: XCTestCase {
         XCTAssertEqual(state.draws, 1)
         XCTAssertFalse(state.holdsTexture)
         let image = try XCTUnwrap(state.lastCapture)
-        let p = pixels(image)
+        let p = try pixels(image)
         let top = (2 * image.width + image.width / 2) * 4
         let bottom = ((image.height - 2) * image.width + image.width / 2) * 4
         XCTAssertGreaterThan(Int(p[top]) - Int(p[top + 2]), 120)
@@ -182,7 +182,7 @@ final class ShaderTests: XCTestCase {
         """)
         let l = try layer(view, id: "v")
         XCTAssertNotNil(l.shader)
-        XCTAssertTrue(NSStringFromClass(object_getClass(l)!).hasPrefix("LoomShaded_"), "a shaded layer carries the setter redirects in its own subclass: \(NSStringFromClass(object_getClass(l)!)) type(of:) \(type(of: l))")
+        XCTAssertTrue(NSStringFromClass(try XCTUnwrap(object_getClass(l))).hasPrefix("LoomShaded_"), "a shaded layer carries the setter redirects in its own subclass: \(NSStringFromClass(object_getClass(l)!)) type(of:) \(type(of: l))")
         XCTAssertTrue(LoomLayerRedirects.isClass(l, LoomLayer.self))
         unsafe XCTAssertTrue((l.perform(NSSelectorFromString("class"))?.takeUnretainedValue() as? AnyClass) == LoomLayer.self, "-class answers the base, as under KVO")
         view.runtime.set("on", .bool(true))

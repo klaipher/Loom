@@ -8,8 +8,8 @@ final class SVGTests: XCTestCase {
         return (v.content, w)
     }
 
-    func verbs(_ c: VectorContent, _ n: VectorNode) -> [VectorVerb] {
-        c.verbs[Int(n.verbStart)..<Int(n.verbStart + n.verbCount)].map { VectorVerb(rawValue: $0)! }
+    func verbs(_ c: VectorContent, _ n: VectorNode) throws -> [VectorVerb] {
+        try c.verbs[Int(n.verbStart)..<Int(n.verbStart + n.verbCount)].map { try XCTUnwrap(VectorVerb(rawValue: $0)) }
     }
 
     func testInlineSvgCompilesIntoTheDocument() throws {
@@ -20,7 +20,7 @@ final class SVGTests: XCTestCase {
         XCTAssertEqual(c.width, 24)
         XCTAssertEqual(c.height, 24)
         XCTAssertEqual(c.nodes.count, 1)
-        XCTAssertEqual(verbs(c, c.nodes[0]), [.move, .line, .line, .line, .close])
+        XCTAssertEqual(try verbs(c, c.nodes[0]), [.move, .line, .line, .line, .close])
         XCTAssertEqual(Array(c.points), [2, 2, 22, 2, 22, 22, 2, 22])
         XCTAssertEqual(c.nodes[0].fill, .color(0xff00_00ff))
         let data = doc.encoded()
@@ -95,12 +95,12 @@ final class SVGTests: XCTestCase {
         """)
         XCTAssertEqual(w, [])
         XCTAssertEqual(c.nodes.count, 7)
-        XCTAssertEqual(verbs(c, c.nodes[0]), [.move, .cubic, .cubic, .cubic, .cubic, .close])
-        XCTAssertEqual(verbs(c, c.nodes[1]).filter { $0 == .cubic }.count, 4)
-        XCTAssertEqual(verbs(c, c.nodes[3]), [.move, .line])
+        XCTAssertEqual(try verbs(c, c.nodes[0]), [.move, .cubic, .cubic, .cubic, .cubic, .close])
+        XCTAssertEqual(try verbs(c, c.nodes[1]).filter { $0 == .cubic }.count, 4)
+        XCTAssertEqual(try verbs(c, c.nodes[3]), [.move, .line])
         XCTAssertEqual(c.nodes[4].fill, .none)
-        XCTAssertEqual(verbs(c, c.nodes[5]), [.move, .line, .line, .close])
-        let path = verbs(c, c.nodes[6])
+        XCTAssertEqual(try verbs(c, c.nodes[5]), [.move, .line, .line, .close])
+        let path = try verbs(c, c.nodes[6])
         XCTAssertEqual(path.first, .move)
         XCTAssertEqual(path.filter { $0 == .quad }.count, 2)
         XCTAssertTrue(path.filter { $0 == .cubic }.count >= 4)
@@ -350,8 +350,8 @@ final class SVGTests: XCTestCase {
         XCTAssertEqual(edgeContent.nodes[1].cap, 0)
         XCTAssertEqual(edgeContent.nodes[1].join, 1)
         XCTAssertEqual(edgeContent.nodes[2].dashCount, 0)
-        XCTAssertEqual(verbs(edgeContent, edgeContent.nodes[0]).filter { $0 == .cubic }.count, 4)
-        XCTAssertEqual(verbs(edgeContent, edgeContent.nodes[1]).filter { $0 == .cubic }.count, 4)
-        XCTAssertEqual(verbs(edgeContent, edgeContent.nodes[2]), [.move, .line, .line, .line, .close])
+        XCTAssertEqual(try verbs(edgeContent, edgeContent.nodes[0]).filter { $0 == .cubic }.count, 4)
+        XCTAssertEqual(try verbs(edgeContent, edgeContent.nodes[1]).filter { $0 == .cubic }.count, 4)
+        XCTAssertEqual(try verbs(edgeContent, edgeContent.nodes[2]), [.move, .line, .line, .line, .close])
     }
 }

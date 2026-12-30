@@ -1,4 +1,5 @@
 import AppKit
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -16,7 +17,7 @@ final class ImageReleaseTests: XCTestCase {
 
         func loadImage(_ name: String, size: CGSize, scale: CGFloat, update: @escaping (CGImage?, Bool) -> Void) -> LoomImageRequest? {
             if cached.contains(name) {
-                update(CachedImages.image(name), false)
+                do { update(try CachedImages.image(name), false) } catch { XCTFail("\(error)") }
             } else {
                 pending.append((name, update))
             }
@@ -25,22 +26,22 @@ final class ImageReleaseTests: XCTestCase {
 
         func thumbnailImage(_ name: String, size: CGSize, scale: CGFloat) -> CGImage? { thumbnails[name] }
 
-        func deliver() {
+        func deliver() throws {
             let loads = pending
             pending = []
-            for load in loads { load.update(CachedImages.image(load.name), false) }
+            for load in loads { load.update(try CachedImages.image(load.name), false) }
         }
 
         private static let images = loomLocked([String: CGImage]())
 
-        static func image(_ name: String, side: Int = 64) -> CGImage {
+        static func image(_ name: String, side: Int = 64) throws -> CGImage {
             let key = "\(name)|\(side)"
             if let image = images.read({ $0[key] }) { return image }
-            let context = unsafe CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                    bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)!
+            let context = try unsafe XCTUnwrap(CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)),
+                                    bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue))
             context.setFillColor(CGColor(srgbRed: CGFloat(name.count % 5) / 5, green: 0.4, blue: 0.7, alpha: 1))
             context.fill(CGRect(x: 0, y: 0, width: side, height: side))
-            let image = context.makeImage()!
+            let image = try XCTUnwrap(context.makeImage())
             return images.update { cache in
                 if let cached = cache[key] { return cached }
                 cache[key] = image
@@ -94,11 +95,11 @@ final class ImageReleaseTests: XCTestCase {
         let images = CachedImages()
         let (view, window) = try make(delay: 0.2, images: images)
         let photo = try layer(view), second = try layer(view, "second")
-        XCTAssertTrue(shows(photo, CachedImages.image("photo:1")))
+        XCTAssertTrue(shows(photo, try CachedImages.image("photo:1")))
         let detached = Date()
         window.contentView = nil
         XCTAssertNotNil(view.imageReleaseTimer)
-        XCTAssertTrue(shows(photo, CachedImages.image("photo:1")))
+        XCTAssertTrue(shows(photo, try CachedImages.image("photo:1")))
         XCTAssertTrue(wait { photo.contents == nil && second.contents == nil })
         XCTAssertGreaterThanOrEqual(Date().timeIntervalSince(detached), 0.2)
         XCTAssertTrue(photo.released)
@@ -115,8 +116,8 @@ final class ImageReleaseTests: XCTestCase {
         XCTAssertTrue(wait { photo.released })
         CATransaction.begin()
         window.contentView = view
-        XCTAssertTrue(shows(photo, CachedImages.image("photo:1")))
-        XCTAssertTrue(shows(try layer(view, "second"), CachedImages.image("photo:2")))
+        XCTAssertTrue(shows(photo, try CachedImages.image("photo:1")))
+        XCTAssertTrue(shows(try layer(view, "second"), try CachedImages.image("photo:2")))
         CATransaction.commit()
         XCTAssertFalse(photo.released)
         XCTAssertFalse(view.imagesReleased)
@@ -130,17 +131,17 @@ final class ImageReleaseTests: XCTestCase {
         window.contentView = nil
         XCTAssertTrue(wait { photo.released && second.released })
         images.cached = []
-        let hostThumbnail = CachedImages.image("photo:1", side: 6)
+        let hostThumbnail = try CachedImages.image("photo:1", side: 6)
         images.thumbnails["photo:1"] = hostThumbnail
         window.contentView = view
         XCTAssertTrue(shows(photo, hostThumbnail))
         let engineThumbnail = try XCTUnwrap(second.contents.map { $0 as AnyObject })
         XCTAssertEqual(CFGetTypeID(engineThumbnail), CGImage.typeID)
-        XCTAssertLessThanOrEqual((engineThumbnail as! CGImage).width, LoomImageThumbnails.side)
+        XCTAssertLessThanOrEqual((try XCTUnwrap(cfCast(engineThumbnail, to: CGImage.self))).width, LoomImageThumbnails.side)
         XCTAssertEqual(images.pending.count, 2)
-        images.deliver()
-        XCTAssertTrue(shows(photo, CachedImages.image("photo:1")))
-        XCTAssertTrue(shows(second, CachedImages.image("photo:2")))
+        try images.deliver()
+        XCTAssertTrue(shows(photo, try CachedImages.image("photo:1")))
+        XCTAssertTrue(shows(second, try CachedImages.image("photo:2")))
     }
 
     func testHiddenLayersShowingTheSameImageShareTheRestorationThumbnail() throws {
@@ -149,7 +150,7 @@ final class ImageReleaseTests: XCTestCase {
         view.runtime.set("name", .string("photo:2"))
         view.updateNow()
         let first = try layer(view), second = try layer(view, "second")
-        let original = CachedImages.image("photo:2")
+        let original = try CachedImages.image("photo:2")
         XCTAssertTrue(shows(first, original))
         XCTAssertTrue(shows(second, original))
 
@@ -159,11 +160,11 @@ final class ImageReleaseTests: XCTestCase {
         window.contentView = view
         let thumbnail = try XCTUnwrap(first.contents.map { $0 as AnyObject })
         XCTAssertEqual(CFGetTypeID(thumbnail), CGImage.typeID)
-        XCTAssertEqual((thumbnail as! CGImage).width, LoomImageThumbnails.side)
+        XCTAssertEqual((try XCTUnwrap(cfCast(thumbnail, to: CGImage.self))).width, LoomImageThumbnails.side)
         XCTAssertTrue(thumbnail === second.contents.map { $0 as AnyObject })
 
         XCTAssertEqual(images.pending.count, 2)
-        images.deliver()
+        try images.deliver()
         XCTAssertTrue(shows(first, original))
         XCTAssertTrue(shows(second, original))
     }
@@ -175,14 +176,14 @@ final class ImageReleaseTests: XCTestCase {
         spin(0.3)
         XCTAssertNil(view.imageReleaseTimer)
         XCTAssertFalse(photo.released)
-        XCTAssertTrue(shows(photo, CachedImages.image("photo:1")))
+        XCTAssertTrue(shows(photo, try CachedImages.image("photo:1")))
         XCTAssertEqual(images.cancelled, 0)
 
         view.isHidden = true
         XCTAssertTrue(wait { photo.released })
         XCTAssertNil(photo.contents)
         view.isHidden = false
-        XCTAssertTrue(shows(photo, CachedImages.image("photo:1")))
+        XCTAssertTrue(shows(photo, try CachedImages.image("photo:1")))
     }
 
     func testReattachingCancelsTheTimer() throws {
@@ -197,7 +198,7 @@ final class ImageReleaseTests: XCTestCase {
         XCTAssertNil(view.imageReleaseTimer)
         spin(0.5)
         XCTAssertFalse(photo.released)
-        XCTAssertTrue(shows(photo, CachedImages.image("photo:1")))
+        XCTAssertTrue(shows(photo, try CachedImages.image("photo:1")))
         XCTAssertEqual(images.cancelled, 0)
     }
 
@@ -210,11 +211,11 @@ final class ImageReleaseTests: XCTestCase {
         XCTAssertTrue(wait { photo.released })
         view.runtime.set("name", .string("photo:3"))
         view.updateNow()
-        XCTAssertTrue(shows(photo, CachedImages.image("photo:3")))
+        XCTAssertTrue(shows(photo, try CachedImages.image("photo:3")))
         XCTAssertTrue(wait { photo.released })
         XCTAssertNil(photo.contents)
         window.contentView = view
-        XCTAssertTrue(shows(photo, CachedImages.image("photo:3")))
+        XCTAssertTrue(shows(photo, try CachedImages.image("photo:3")))
     }
 
     func testAViewWithTheDefaultDelayNeverDrops() throws {
@@ -230,7 +231,7 @@ final class ImageReleaseTests: XCTestCase {
         spin(0.3)
         XCTAssertFalse(photo.released)
         XCTAssertFalse(view.imagesReleased)
-        XCTAssertTrue(shows(photo, CachedImages.image("photo:1")))
+        XCTAssertTrue(shows(photo, try CachedImages.image("photo:1")))
         XCTAssertEqual(images.cancelled, 0)
     }
 
@@ -242,6 +243,6 @@ final class ImageReleaseTests: XCTestCase {
         XCTAssertNil(view.imageReleaseTimer)
         spin(0.2)
         XCTAssertFalse(photo.released)
-        XCTAssertTrue(shows(photo, CachedImages.image("photo:1")))
+        XCTAssertTrue(shows(photo, try CachedImages.image("photo:1")))
     }
 }

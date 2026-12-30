@@ -28,8 +28,8 @@ final class GameTests: XCTestCase {
         return nil
     }
 
-    func center(_ p: LoomPhysicsPlugin, _ id: String) -> CGPoint {
-        let b = p.bodies.first { $0.element.style.id == id }!
+    func center(_ p: LoomPhysicsPlugin, _ id: String) throws -> CGPoint {
+        let b = try XCTUnwrap(p.bodies.first { $0.element.style.id == id })
         let v = p.world.position(b.id) * p.config.scale
         return CGPoint(x: CGFloat(v.x), y: CGFloat(v.y))
     }
@@ -61,13 +61,13 @@ final class GameTests: XCTestCase {
         """)
         let p = try XCTUnwrap(v.plugin(LoomPhysicsPlugin.self))
         XCTAssertEqual(p.records.count, 1)
-        let home = center(p, "card")
+        let home = try center(p, "card")
         p.perform("p2d.push", [.string("card"), .int(900), .int(-400)])
         run(p, seconds: 0.15)
-        XCTAssertGreaterThan(center(p, "card").x - home.x, 30, "the push moves it away")
+        XCTAssertGreaterThan(try center(p, "card").x - home.x, 30, "the push moves it away")
         run(p, seconds: 6)
-        XCTAssertEqual(center(p, "card").x, home.x, accuracy: 2, "the spring pulls it back")
-        XCTAssertEqual(center(p, "card").y, home.y, accuracy: 2)
+        XCTAssertEqual(try center(p, "card").x, home.x, accuracy: 2, "the spring pulls it back")
+        XCTAssertEqual(try center(p, "card").y, home.y, accuracy: 2)
         XCTAssertFalse(p.stats.running, "and the world sleeps")
     }
 
@@ -86,7 +86,7 @@ final class GameTests: XCTestCase {
         XCTAssertEqual(p.records.count, 1, "the joint to a missing id waits")
         XCTAssertTrue(p.pendingJoints)
         run(p, seconds: 0.5)
-        let hook = center(p, "hook"), bob = center(p, "bob")
+        let hook = try center(p, "hook"), bob = try center(p, "bob")
         XCTAssertEqual(hypot(bob.x - hook.x, bob.y - hook.y), hypot(105, 5), accuracy: 2, "a rigid distance joint keeps the laid-out distance")
         XCTAssertGreaterThan(bob.y, hook.y + 20, "the pendulum swings down")
         v.runtime.set("on", .bool(false))
@@ -128,17 +128,17 @@ final class GameTests: XCTestCase {
             let p = try XCTUnwrap(v.plugin(LoomPhysicsPlugin.self))
             XCTAssertEqual(p.world.jointCount, 2)
             let body = try XCTUnwrap(p.bodies.first { $0.element.style.id == "chassis" }).id
-            let start = center(p, "chassis")
+            let start = try center(p, "chassis")
             var tilt: Float = 0
             for _ in 0..<120 {
                 p.tick(1 / 60)
                 tilt = max(tilt, abs(p.world.angle(body)))
-                let c = center(p, "chassis"), l = center(p, "wl"), r = center(p, "wr")
+                let c = try center(p, "chassis"), l = try center(p, "wl"), r = try center(p, "wr")
                 XCTAssertLessThan(max(l.y, r.y) - c.y, 30, "the wheels stay on their suspension below the chassis")
                 XCTAssertEqual(r.x - l.x, 84, accuracy: 4, "the wheels keep their places along the chassis")
             }
             XCTAssertLessThan(tilt, 0.3, "the rover never flips")
-            XCTAssertGreaterThan(center(p, "chassis").x - start.x, 100, "a positive motor drives it forward")
+            XCTAssertGreaterThan(try center(p, "chassis").x - start.x, 100, "a positive motor drives it forward")
         }
     }
 
@@ -155,11 +155,11 @@ final class GameTests: XCTestCase {
         XCTAssertEqual(rec.joints.count, 14, "12 links + 1 end + 1 max-length rope")
         let rope = try XCTUnwrap(rec.rope)
         XCTAssertNotNil(rope.superlayer)
-        let start = hypot(center(p, "ball").x - center(p, "hook").x, center(p, "ball").y - center(p, "hook").y)
+        let start = hypot(try center(p, "ball").x - center(p, "hook").x, try center(p, "ball").y - center(p, "hook").y)
         var lowest: CGFloat = 0, longest: CGFloat = 0
         for _ in 0..<120 {
             p.tick(1 / 60)
-            let hook = center(p, "hook"), ball = center(p, "ball")
+            let hook = try center(p, "hook"), ball = try center(p, "ball")
             lowest = max(lowest, ball.y - hook.y)
             longest = max(longest, hypot(ball.x - hook.x, ball.y - hook.y))
         }
@@ -309,14 +309,14 @@ final class GameTests: XCTestCase {
         }.frame(width: 400, height: 600)
         """)
         let p = try XCTUnwrap(v.plugin(LoomPhysicsPlugin.self))
-        func key(_ type: NSEvent.EventType, _ code: UInt16, _ chars: String) -> NSEvent {
-            NSEvent.keyEvent(with: type, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, characters: chars, charactersIgnoringModifiers: chars, isARepeat: false, keyCode: code)!
+        func key(_ type: NSEvent.EventType, _ code: UInt16, _ chars: String) throws -> NSEvent {
+            try XCTUnwrap(NSEvent.keyEvent(with: type, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, characters: chars, charactersIgnoringModifiers: chars, isARepeat: false, keyCode: code))
         }
-        XCTAssertTrue(p.keyDown(v, event: key(.keyDown, 123, "\u{F702}")))
-        XCTAssertTrue(p.keyUp(v, event: key(.keyUp, 123, "\u{F702}")))
-        XCTAssertTrue(p.keyDown(v, event: key(.keyDown, 0, "a")))
+        XCTAssertTrue(p.keyDown(v, event: try key(.keyDown, 123, "\u{F702}")))
+        XCTAssertTrue(p.keyUp(v, event: try key(.keyUp, 123, "\u{F702}")))
+        XCTAssertTrue(p.keyDown(v, event: try key(.keyDown, 0, "a")))
         XCTAssertEqual(v.runtime.value(of: "keys"), .list([.string("left:true"), .string("left:false"), .string("a:true")]))
-        let down = NSEvent.mouseEvent(with: .leftMouseDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+        let down = try XCTUnwrap(NSEvent.mouseEvent(with: .leftMouseDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
         XCTAssertTrue(p.mouseDown(v, at: CGPoint(x: 200, y: 300), event: down))
         XCTAssertGreaterThanOrEqual(p.mouseJoint, 0)
         for i in 1...10 {
@@ -343,7 +343,7 @@ final class GameTests: XCTestCase {
         }.frame(width: 400, height: 600)
         """)
         let p = try XCTUnwrap(v.plugin(LoomPhysicsPlugin.self))
-        let down = NSEvent.mouseEvent(with: .leftMouseDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+        let down = try XCTUnwrap(NSEvent.mouseEvent(with: .leftMouseDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
         XCTAssertTrue(p.mouseDown(v, at: CGPoint(x: 200, y: 300), event: down))
         _ = p.mouseUp(v, at: CGPoint(x: 200, y: 300))
         XCTAssertEqual(v.runtime.value(of: "picked"), .string("box"))
@@ -386,7 +386,7 @@ final class GameTests: XCTestCase {
         let p = try XCTUnwrap(v.plugin(LoomPhysicsPlugin.self))
         XCTAssertEqual(p.records.count, 30)
         run(p, seconds: 0.5)
-        let before = center(p, "r3").y
+        let before = try center(p, "r3").y
         var found: Element?
         if v.runtime.root.kind.isScroll { found = v.runtime.root }
         v.runtime.root.forEachDescendant { if found == nil, $0.kind.isScroll { found = $0 } }
@@ -394,10 +394,10 @@ final class GameTests: XCTestCase {
         p.didScroll(v, scroll)
         scroll.scrollOffset.y = 100
         p.didScroll(v, scroll)
-        XCTAssertEqual(center(p, "r3").y - before, 30, accuracy: 0.5, "the row keeps 30 % of its place on screen")
+        XCTAssertEqual(try center(p, "r3").y - before, 30, accuracy: 0.5, "the row keeps 30 % of its place on screen")
         XCTAssertTrue(p.stats.running)
         run(p, seconds: 5)
-        XCTAssertEqual(center(p, "r3").y, before, accuracy: 1, "and springs back")
+        XCTAssertEqual(try center(p, "r3").y, before, accuracy: 1, "and springs back")
     }
 
     func testRandomJointSpecsNeverCrash() throws {

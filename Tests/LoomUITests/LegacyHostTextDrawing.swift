@@ -1,5 +1,6 @@
 import AppKit
 import CoreText
+import LoomSupport
 
 enum LegacyHostTextDrawing {
     typealias PixelFilter = (UnsafeMutableRawPointer, Int, Int, Int) -> Void
@@ -49,12 +50,12 @@ enum LegacyHostTextDrawing {
         }
         context.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
         for (line, origin) in zip(lines, origins) {
-            for run in CTLineGetGlyphRuns(line) as! [CTRun] {
+            for run in line.loomGlyphRuns {
                 context.textPosition = origin
                 let range = CFRange(location: 0, length: CTRunGetGlyphCount(run))
                 let attributes = CTRunGetAttributes(run) as NSDictionary
-                if let filter = unsafe filter, let font = attributes[kCTFontAttributeName], CFGetTypeID(font as CFTypeRef) == CTFontGetTypeID(),
-                   CTFontGetSymbolicTraits(font as! CTFont).contains(.traitColorGlyphs) {
+                if let filter = unsafe filter, let font = cfCast(attributes[kCTFontAttributeName], to: CTFont.self),
+                   CTFontGetSymbolicTraits(font).contains(.traitColorGlyphs) {
                     unsafe drawFilteredRun(run, in: context, range: range, filter: filter)
                 } else {
                     CTRunDraw(run, context, range)

@@ -89,7 +89,7 @@ final class RendererTests: XCTestCase {
     func testScrollingKeepsVisibleRowsComplete() throws {
         let view = try makeView()
         assertVisibleRowsComplete(view)
-        let scroll = view.firstScroll()!
+        let scroll = try XCTUnwrap(view.firstScroll())
         for step in [37.0, 400, 400, 1200, -900, 5000, -4800, 20000, 60000, -1000] {
             view.scroll(scroll, by: CGFloat(step))
             assertVisibleRowsComplete(view)
@@ -101,7 +101,7 @@ final class RendererTests: XCTestCase {
     func testSelectionTouchesOneRowAndKeepsMemoryBounded() throws {
         let view = try makeView()
         pumpIdle(view)
-        let scroll = view.firstScroll()!
+        let scroll = try XCTUnwrap(view.firstScroll())
         for _ in 0..<60 {
             view.scroll(scroll, by: 300)
             pumpIdle(view)
@@ -151,7 +151,7 @@ final class RendererTests: XCTestCase {
         let view = try makeView()
         var row: Element?
         view.runtime.root.forEachDescendant { if row == nil, $0.kind == .hstack, $0.style.onTap != nil { row = $0 } }
-        view.activate(row!)
+        view.activate(try XCTUnwrap(row))
         view.updateNow()
         XCTAssertEqual(view.runtime.value(of: "selected"), .int(0))
     }
@@ -201,20 +201,20 @@ final class FocusTests: XCTestCase {
         """)
         let view = LoomView(document: doc, frame: NSRect(x: 0, y: 0, width: 300, height: 200))
         view.updateNow()
-        func key(_ code: UInt16, shift: Bool = false) {
-            let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: shift ? [.shift] : [], timestamp: 0, windowNumber: 0, context: nil, characters: " ", charactersIgnoringModifiers: " ", isARepeat: false, keyCode: code)!
+        func key(_ code: UInt16, shift: Bool = false) throws {
+            let e = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: shift ? [.shift] : [], timestamp: 0, windowNumber: 0, context: nil, characters: " ", charactersIgnoringModifiers: " ", isARepeat: false, keyCode: code))
             view.keyDown(with: e)
             view.updateNow()
         }
-        key(48)
+        try key(48)
         XCTAssertEqual(view.focused?.kind, .button)
-        key(49)
+        try key(49)
         XCTAssertEqual(view.runtime.value(of: "n"), .int(1))
-        key(48)
+        try key(48)
         XCTAssertEqual(view.focused?.kind, .toggle)
-        key(36)
+        try key(36)
         XCTAssertEqual(view.runtime.value(of: "on"), .bool(true))
-        key(48, shift: true)
+        try key(48, shift: true)
         XCTAssertEqual(view.focused?.kind, .button)
         XCTAssertFalse(view.focusRing.isHidden)
     }
@@ -386,11 +386,11 @@ final class InsetTests: XCTestCase {
     func testScrollInsetsShiftContent() throws {
         let view = LoomView(document: try LoomCompiler.compile("ScrollView { VStack { Text(\"a\") } }"), frame: NSRect(x: 0, y: 0, width: 200, height: 200))
         view.updateNow()
-        let stack = view.firstScroll()!.layoutChildren[0]
+        let stack = try XCTUnwrap(view.firstScroll()).layoutChildren[0]
         XCTAssertEqual(stack.frame.minY, 0)
         view.setScrollInsets(top: 50, bottom: 10)
         XCTAssertEqual(stack.frame.minY, 50)
-        XCTAssertEqual(view.firstScroll()!.contentSize.height, stack.frame.maxY + 10)
+        XCTAssertEqual(try XCTUnwrap(view.firstScroll()).contentSize.height, stack.frame.maxY + 10)
     }
 
     func testScrollInsetsReachANewRootScroll() throws {

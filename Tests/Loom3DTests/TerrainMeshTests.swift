@@ -30,19 +30,19 @@ final class TerrainMeshTests: XCTestCase {
         }
     }
 
-    func testSharedStripHasEveryOriginalTriangleWithItsWinding() {
-        func key(_ a: UInt32, _ b: UInt32, _ c: UInt32) -> UInt64 {
+    func testSharedStripHasEveryOriginalTriangleWithItsWinding() throws {
+        func key(_ a: UInt32, _ b: UInt32, _ c: UInt32) throws -> UInt64 {
             let vertices = [a, b, c]
-            let first = vertices.firstIndex(of: vertices.min()!)!
+            let first = try XCTUnwrap(vertices.firstIndex(of: try XCTUnwrap(vertices.min())))
             return UInt64(truncatingIfNeeded: vertices[first]) << 32 | UInt64(truncatingIfNeeded: vertices[(first + 1) % 3]) << 16 | UInt64(truncatingIfNeeded: vertices[(first + 2) % 3])
         }
         let indices = TerrainTile.fullIndices
-        let expected = stride(from: 0, to: indices.count, by: 3).map { key(indices[$0], indices[$0 + 1], indices[$0 + 2]) }
+        let expected = try stride(from: 0, to: indices.count, by: 3).map { try key(indices[$0], indices[$0 + 1], indices[$0 + 2]) }
         var actual: [UInt64] = []
         for strip in TerrainTile.stripIndices.split(separator: .max) {
             let vertices = strip.map(UInt32.init)
             for i in 2..<vertices.count {
-                actual.append(i.isMultiple(of: 2) ? key(vertices[i - 2], vertices[i - 1], vertices[i])
+                actual.append(try i.isMultiple(of: 2) ? key(vertices[i - 2], vertices[i - 1], vertices[i])
                               : key(vertices[i - 1], vertices[i - 2], vertices[i]))
             }
         }
@@ -108,11 +108,11 @@ final class TerrainMeshTests: XCTestCase {
         XCTAssertEqual(terrain.surface(0.3, 0)?.height, 1)
     }
 
-    func testEditedRowsReconstructFullPagesAcrossAChunkSeam() {
+    func testEditedRowsReconstructFullPagesAcrossAChunkSeam() throws {
         var grid = TerrainGrid(LoomRecord(["size": .list([.int(64), .int(32)]), "cell": .double(0.5),
             "height": .record(LoomRecord(["case": .string("noise"), "seed": .int(93)])),
             "colors": .list([.list([.int(0), .string("#111111")]), .list([.int(1), .string("#eeeeee")])])]), trust: .app)
-        let original = grid.samples!.heights
+        let original = try XCTUnwrap(grid.samples).heights
         let before = [0, 1].map { index -> [UInt32] in
             var words: [UInt32] = []
             _ = TerrainTile(grid, chunk: index).appendSmooth(to: &words)

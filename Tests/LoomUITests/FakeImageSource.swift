@@ -27,7 +27,7 @@ final class FakeImageSource: LoomImageSource {
         live += 1
         shown.append(LoomImageLoad.shownImage)
         if synchronous {
-            update(FakeImageSource.image(name), false)
+            do { update(try FakeImageSource.image(name), false) } catch { XCTFail("\(error)") }
         } else if keepsShown, let image = LoomImageLoad.shownImage {
             update(image, false)
         }
@@ -39,12 +39,12 @@ final class FakeImageSource: LoomImageSource {
 
     private static let images = loomLocked([String: CGImage]())
 
-    static func image(_ name: String) -> CGImage {
+    static func image(_ name: String) throws -> CGImage {
         if let image = images.read({ $0[name] }) { return image }
-        let ctx = unsafe CGContext(data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)!
+        let ctx = try unsafe XCTUnwrap(CGContext(data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 0, space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue))
         ctx.setFillColor(CGColor(srgbRed: CGFloat(name.count % 7) / 7, green: 0.5, blue: 0.5, alpha: 1))
         ctx.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
-        let image = ctx.makeImage()!
+        let image = try XCTUnwrap(ctx.makeImage())
         return images.update { cache in
             if let cached = cache[name] { return cached }
             cache[name] = image

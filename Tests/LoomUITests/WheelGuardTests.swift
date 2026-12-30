@@ -48,19 +48,19 @@ final class WheelGuardTests: XCTestCase {
     private static let began: Int64 = 1, changed: Int64 = 2, ended: Int64 = 4
     private static var clock: UInt64 = 2_000_000_000_000
 
-    private func wheel(dx: CGFloat = 0, dy: Int32 = 0, phase: Int64, ms: UInt64) -> NSEvent {
+    private func wheel(dx: CGFloat = 0, dy: Int32 = 0, phase: Int64, ms: UInt64) throws -> NSEvent {
         let x = Int32(saturating: LoomNavigationView.isScrollInverted ? dx : -dx)
-        let cg = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: dy, wheel2: x, wheel3: 0)!
+        let cg = try XCTUnwrap(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: dy, wheel2: x, wheel3: 0))
         cg.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
         cg.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
         cg.setIntegerValueField(.scrollWheelEventMomentumPhase, value: 0)
         cg.timestamp = WheelGuardTests.clock + ms * 1_000_000
-        return NSEvent(cgEvent: cg)!
+        return try XCTUnwrap(NSEvent(cgEvent: cg))
     }
 
-    private func swipe(_ view: LoomView, at p: CGPoint) {
+    private func swipe(_ view: LoomView, at p: CGPoint) throws {
         let steps: [(CGFloat, Int64, UInt64)] = [(0, WheelGuardTests.began, 0), (-60, WheelGuardTests.changed, 16), (-60, WheelGuardTests.changed, 32), (-60, WheelGuardTests.changed, 48), (0, WheelGuardTests.ended, 600)]
-        for (dx, phase, ms) in steps { view.scrollWheel(with: wheel(dx: dx, phase: phase, ms: ms), at: p) }
+        for (dx, phase, ms) in steps { view.scrollWheel(with: try wheel(dx: dx, phase: phase, ms: ms), at: p) }
         WheelGuardTests.clock += 10_000_000_000
     }
 
@@ -73,20 +73,20 @@ final class WheelGuardTests: XCTestCase {
         prepareWheelGuard()
         let view = try make(pagerSource("Rect().frame(height: 40).fillWidth().blocksPaging().id(\"strip\")"))
         let pager = try element(view, "pager")
-        swipe(view, at: overStrip)
+        try swipe(view, at: overStrip)
         XCTAssertEqual(view.runtime.value(of: "page")?.asInt, 0)
         XCTAssertEqual(pager.scrollOffset.x, 0)
         XCTAssertNil(try element(view, "p1").renderObject)
-        swipe(view, at: overPages)
+        try swipe(view, at: overPages)
         XCTAssertEqual(view.runtime.value(of: "page")?.asInt, 1)
     }
 
     func testABlockingContainerBlocksPagingOverItsChildren() throws {
         prepareWheelGuard()
         let view = try make(pagerSource("ZStack { Rect().frame(height: 40).fillWidth().id(\"inner\") }.frame(height: 40).fillWidth().blocksPaging().id(\"strip\")"))
-        swipe(view, at: overStrip)
+        try swipe(view, at: overStrip)
         XCTAssertEqual(view.runtime.value(of: "page")?.asInt, 0)
-        swipe(view, at: overPages)
+        try swipe(view, at: overPages)
         XCTAssertEqual(view.runtime.value(of: "page")?.asInt, 1)
     }
 
@@ -94,7 +94,7 @@ final class WheelGuardTests: XCTestCase {
         prepareWheelGuard()
         for overlay in ["Rect().frame(height: 40).fillWidth().id(\"strip\")", "Rect().frame(height: 40).fillWidth().blocksPaging(false).id(\"strip\")"] {
             let view = try make(pagerSource(overlay))
-            swipe(view, at: overStrip)
+            try swipe(view, at: overStrip)
             XCTAssertEqual(view.runtime.value(of: "page")?.asInt, 1, overlay)
         }
     }
@@ -112,7 +112,7 @@ final class WheelGuardTests: XCTestCase {
         }.fillWidth().fillHeight()
         """
         let view = try make(source)
-        swipe(view, at: overStrip)
+        try swipe(view, at: overStrip)
         XCTAssertEqual(view.runtime.value(of: "page")?.asInt, 1)
     }
 
@@ -133,9 +133,9 @@ final class WheelGuardTests: XCTestCase {
         prepareWheelGuard()
         let overlay = "ZStack { Rect().frame(width: 100, height: 40).blocksPaging().id(\"pill\") }.fillWidth().frame(height: 40).id(\"strip\")"
         let view = try make(pagerSource(overlay))
-        swipe(view, at: CGPoint(x: 200, y: 20))
+        try swipe(view, at: CGPoint(x: 200, y: 20))
         XCTAssertEqual(view.runtime.value(of: "page")?.asInt, 0)
-        swipe(view, at: CGPoint(x: 20, y: 20))
+        try swipe(view, at: CGPoint(x: 20, y: 20))
         XCTAssertEqual(view.runtime.value(of: "page")?.asInt, 1)
     }
 
@@ -162,10 +162,10 @@ final class WheelGuardTests: XCTestCase {
     }
 
     @MainActor
-    private func scrollBy(_ view: LoomView, _ dy: Int32, at p: CGPoint) {
-        view.scrollWheel(with: wheel(dy: dy, phase: WheelGuardTests.began, ms: 0), at: p)
-        for i in 1...4 { view.scrollWheel(with: wheel(dy: dy, phase: WheelGuardTests.changed, ms: UInt64(clamping: 16 * i)), at: p) }
-        view.scrollWheel(with: wheel(phase: WheelGuardTests.ended, ms: 100), at: p)
+    private func scrollBy(_ view: LoomView, _ dy: Int32, at p: CGPoint) throws {
+        view.scrollWheel(with: try wheel(dy: dy, phase: WheelGuardTests.began, ms: 0), at: p)
+        for i in 1...4 { view.scrollWheel(with: try wheel(dy: dy, phase: WheelGuardTests.changed, ms: UInt64(clamping: 16 * i)), at: p) }
+        view.scrollWheel(with: try wheel(phase: WheelGuardTests.ended, ms: 100), at: p)
         view.layerScrollMotion.flush()
         WheelGuardTests.clock += 10_000_000_000
     }
@@ -175,9 +175,9 @@ final class WheelGuardTests: XCTestCase {
         prepareWheelGuard()
         let view = try make(scrollSource("Rect().frame(height: 100).fillWidth().onTap {}.swallowsScroll().id(\"cover\")"))
         let list = try element(view, "list")
-        scrollBy(view, -40, at: CGPoint(x: 200, y: 50))
+        try scrollBy(view, -40, at: CGPoint(x: 200, y: 50))
         XCTAssertEqual(list.scrollOffset.y, 0)
-        scrollBy(view, -40, at: CGPoint(x: 200, y: 250))
+        try scrollBy(view, -40, at: CGPoint(x: 200, y: 250))
         XCTAssertGreaterThan(list.scrollOffset.y, 0)
     }
 
@@ -186,7 +186,7 @@ final class WheelGuardTests: XCTestCase {
         prepareWheelGuard()
         let view = try make(scrollSource("ZStack { Text(\"x\").frame(height: 100).fillWidth().id(\"inner\") }.frame(height: 100).fillWidth().swallowsScroll().id(\"cover\")"))
         let list = try element(view, "list")
-        scrollBy(view, -40, at: CGPoint(x: 200, y: 50))
+        try scrollBy(view, -40, at: CGPoint(x: 200, y: 50))
         XCTAssertEqual(list.scrollOffset.y, 0)
     }
 
@@ -196,7 +196,7 @@ final class WheelGuardTests: XCTestCase {
         for overlay in ["Rect().frame(height: 100).fillWidth().onTap {}.id(\"cover\")", "Rect().frame(height: 100).fillWidth().onTap {}.swallowsScroll(false).id(\"cover\")"] {
             let view = try make(scrollSource(overlay))
             let list = try element(view, "list")
-            scrollBy(view, -40, at: CGPoint(x: 200, y: 50))
+            try scrollBy(view, -40, at: CGPoint(x: 200, y: 50))
             XCTAssertGreaterThan(list.scrollOffset.y, 0, overlay)
         }
     }
@@ -204,7 +204,7 @@ final class WheelGuardTests: XCTestCase {
     func testASwallowingOverlayStopsPagerSwipesUnderIt() throws {
         prepareWheelGuard()
         let view = try make(pagerSource("Rect().frame(height: 400).fillWidth().onTap {}.swallowsScroll().id(\"cover\")"))
-        swipe(view, at: overPages)
+        try swipe(view, at: overPages)
         XCTAssertEqual(view.runtime.value(of: "page")?.asInt, 0)
     }
 
@@ -220,11 +220,11 @@ final class WheelGuardTests: XCTestCase {
         """
         let view = try make(source)
         let list = try element(view, "list")
-        scrollBy(view, -40, at: CGPoint(x: 200, y: 50))
+        try scrollBy(view, -40, at: CGPoint(x: 200, y: 50))
         XCTAssertEqual(list.scrollOffset.y, 0)
         view.runtime.set("shown", .bool(false))
         view.updateNow()
-        scrollBy(view, -40, at: CGPoint(x: 200, y: 50))
+        try scrollBy(view, -40, at: CGPoint(x: 200, y: 50))
         XCTAssertGreaterThan(list.scrollOffset.y, 0)
     }
 
@@ -234,9 +234,9 @@ final class WheelGuardTests: XCTestCase {
         let overlay = "ZStack { Rect().onTap {}.id(\"material\"); VStack(spacing: 0) { Spacer() }.fillWidth().fillHeight().id(\"content\") }.frame(height: 100).fillWidth().swallowsScroll().id(\"premium\")"
         let view = try make(scrollSource(overlay))
         let list = try element(view, "list")
-        scrollBy(view, -40, at: CGPoint(x: 200, y: 50))
+        try scrollBy(view, -40, at: CGPoint(x: 200, y: 50))
         XCTAssertEqual(list.scrollOffset.y, 0)
-        scrollBy(view, -40, at: CGPoint(x: 200, y: 250))
+        try scrollBy(view, -40, at: CGPoint(x: 200, y: 250))
         XCTAssertGreaterThan(list.scrollOffset.y, 0)
     }
 
@@ -246,7 +246,7 @@ final class WheelGuardTests: XCTestCase {
         let overlay = "ZStack { Rect().onTap {}.swallowsScroll().id(\"material\"); VStack(spacing: 0) { Spacer() }.fillWidth().fillHeight().id(\"content\") }.frame(height: 100).fillWidth().id(\"premium\")"
         let view = try make(scrollSource(overlay))
         let list = try element(view, "list")
-        scrollBy(view, -40, at: CGPoint(x: 200, y: 50))
+        try scrollBy(view, -40, at: CGPoint(x: 200, y: 50))
         XCTAssertGreaterThan(list.scrollOffset.y, 0)
     }
 }

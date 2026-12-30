@@ -196,7 +196,7 @@ final class TilemapTests: XCTestCase {
         XCTAssertNil(LoomTilemap.decodeGids(Data([0xFF, 0xFF, 0xFF, 0xFF, 0x7F, 0x01]).base64EncodedString(), count: 1))
         XCTAssertNil(LoomTilemap.decodeGids(String(repeating: "A", count: 1 << 20), count: 1))
         XCTAssertNil(LoomTilemap.decodeGids("AQ==", count: 0))
-        var bytes = [UInt8](Data(base64Encoded: encoded)!)
+        var bytes = [UInt8](try XCTUnwrap(Data(base64Encoded: encoded)))
         bytes.removeLast()
         XCTAssertNil(LoomTilemap.decodeGids(Data(bytes).base64EncodedString(), count: 6))
         var rng = SplitMix64(seed: 7)
@@ -753,7 +753,7 @@ final class TilemapTests: XCTestCase {
         for _ in 0..<2000 {
             var object: Any = sample
             for _ in 0..<(1 + Int(rng.next() % 3)) {
-                object = mutate(object, rng: &rng, replacements: replacements, depth: 0)
+                object = try mutate(object, rng: &rng, replacements: replacements, depth: 0)
             }
             guard JSONSerialization.isValidJSONObject(object), let data = try? JSONSerialization.data(withJSONObject: object) else { continue }
             do {
@@ -770,7 +770,7 @@ final class TilemapTests: XCTestCase {
         XCTAssertGreaterThan(structuralParsed, 0)
     }
 
-    func mutate(_ value: Any, rng: inout SplitMix64, replacements: [Any], depth: Int) -> Any {
+    func mutate(_ value: Any, rng: inout SplitMix64, replacements: [Any], depth: Int) throws -> Any {
         let descend = depth < 6 && rng.next() % 5 != 0
         if var dictionary = value as? [String: Any], descend, !dictionary.isEmpty {
             let keys = dictionary.keys.sorted()
@@ -778,13 +778,13 @@ final class TilemapTests: XCTestCase {
             if rng.next() % 8 == 0 {
                 dictionary.removeValue(forKey: key)
             } else {
-                dictionary[key] = mutate(dictionary[key]!, rng: &rng, replacements: replacements, depth: depth + 1)
+                dictionary[key] = try mutate(try XCTUnwrap(dictionary[key]), rng: &rng, replacements: replacements, depth: depth + 1)
             }
             return dictionary
         }
         if var array = value as? [Any], descend, !array.isEmpty {
             let index = Int(rng.next() % UInt64(clamping: array.count))
-            array[index] = mutate(array[index], rng: &rng, replacements: replacements, depth: depth + 1)
+            array[index] = try mutate(array[index], rng: &rng, replacements: replacements, depth: depth + 1)
             return array
         }
         return replacements[Int(rng.next() % UInt64(clamping: replacements.count))]

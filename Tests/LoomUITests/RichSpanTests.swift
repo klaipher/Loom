@@ -1,4 +1,5 @@
 import AppKit
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -37,18 +38,18 @@ final class RichSpanTests: XCTestCase {
         }
         """, width: 600)
         let t = texts(view)
-        func fonts(_ e: Element) -> [String: String] {
+        func fonts(_ e: Element) throws -> [String: String] {
             guard let box = e.textLayout as? TextBox, let line = box.lines.first, let runs = CTLineGetGlyphRuns(line) as? [CTRun] else { return [:] }
             var out: [String: String] = [:]
             for run in runs {
                 let range = CTRunGetStringRange(run)
                 let text = box.string.substring(with: NSRange(location: range.location, length: range.length))
-                let font = (CTRunGetAttributes(run) as NSDictionary)[kCTFontAttributeName] as! CTFont
+                let font = try XCTUnwrap(cfCast((CTRunGetAttributes(run) as NSDictionary)[kCTFontAttributeName], to: CTFont.self))
                 out[text.trimmingCharacters(in: .whitespaces)] = CTFontCopyPostScriptName(font) as String
             }
             return out
         }
-        let plain = fonts(t[0]), weighted = fonts(t[1]), bold = fonts(t[2])
+        let plain = try fonts(t[0]), weighted = try fonts(t[1]), bold = try fonts(t[2])
         XCTAssertEqual(plain["Premium Plan"], plain["Subscribe to"])
         XCTAssertNotEqual(weighted["Premium Plan"], weighted["Subscribe to"])
         XCTAssertEqual(weighted["Subscribe to"], plain["Subscribe to"])
@@ -193,27 +194,27 @@ final class RichSpanTests: XCTestCase {
         }
         """, width: 200)
         let t = texts(view)
-        func edges(_ e: Element) -> (first: CGGlyph, last: CGGlyph, d: CGGlyph, a: CGGlyph) {
+        func edges(_ e: Element) throws -> (first: CGGlyph, last: CGGlyph, d: CGGlyph, a: CGGlyph) {
             guard let box = e.textLayout as? TextBox, let line = box.lines.first, let runs = CTLineGetGlyphRuns(line) as? [CTRun], let firstRun = runs.first, let lastRun = runs.last else { return (0, 0, 1, 1) }
             func glyphs(_ run: CTRun) -> [CGGlyph] {
                 var g = [CGGlyph](repeating: 0, count: CTRunGetGlyphCount(run))
                 unsafe CTRunGetGlyphs(run, CFRange(location: 0, length: 0), &g)
                 return g
             }
-            let font = (CTRunGetAttributes(firstRun) as NSDictionary)[kCTFontAttributeName] as! CTFont
+            let font = try XCTUnwrap(cfCast((CTRunGetAttributes(firstRun) as NSDictionary)[kCTFontAttributeName], to: CTFont.self))
             var chars: [UniChar] = [68, 97]
             var out: [CGGlyph] = [0, 0]
             unsafe CTFontGetGlyphsForCharacters(font, &chars, &out, 2)
             return (glyphs(firstRun).first ?? 0, glyphs(lastRun).last ?? 0, out[0], out[1])
         }
         XCTAssertEqual((t[0].textLayout as? TextBox)?.lines.count, 1)
-        XCTAssertNotEqual(edges(t[0]).last, edges(t[0]).d)
-        XCTAssertEqual(edges(t[0]).first, edges(t[0]).a)
-        XCTAssertEqual(edges(t[1]).last, edges(t[1]).d)
-        XCTAssertEqual(edges(t[1]).first, edges(t[1]).a)
-        XCTAssertNotEqual(edges(t[2]).first, edges(t[2]).a)
+        XCTAssertNotEqual(try edges(t[0]).last, try edges(t[0]).d)
+        XCTAssertEqual(try edges(t[0]).first, try edges(t[0]).a)
+        XCTAssertEqual(try edges(t[1]).last, try edges(t[1]).d)
+        XCTAssertEqual(try edges(t[1]).first, try edges(t[1]).a)
+        XCTAssertNotEqual(try edges(t[2]).first, try edges(t[2]).a)
         XCTAssertEqual((t[2].textLayout as? TextBox)?.lines.count, 1)
-        XCTAssertEqual(edges(t[2]).last, edges(t[2]).d)
+        XCTAssertEqual(try edges(t[2]).last, try edges(t[2]).d)
         XCTAssertEqual((t[3].textLayout as? TextBox)?.string, "short")
         XCTAssertEqual(t[1].frame.height, t[0].frame.height)
         _ = window
@@ -240,8 +241,8 @@ final class RichSpanTests: XCTestCase {
         XCTAssertFalse(balanced.truncated)
         XCTAssertLessThan(t[1].frame.width, t[0].frame.width)
         XCTAssertEqual(t[1].frame.height, t[0].frame.height)
-        let plainSpread = widths(plain).max()! - widths(plain).min()!
-        let balancedSpread = widths(balanced).max()! - widths(balanced).min()!
+        let plainSpread = try XCTUnwrap(widths(plain).max()) - XCTUnwrap(widths(plain).min())
+        let balancedSpread = try XCTUnwrap(widths(balanced).max()) - XCTUnwrap(widths(balanced).min())
         XCTAssertLessThan(balancedSpread, plainSpread)
         let ranges = balanced.lines.map { CTLineGetStringRange($0).length }
         XCTAssertEqual(ranges.reduce(0, +), (text as NSString).length)

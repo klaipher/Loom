@@ -99,7 +99,7 @@ final class GameAdmissionFuzzTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(cases, 300_000)
     }
 
-    func testRandomGidStreamsAndTiledDocumentsAreRejectedCleanly() {
+    func testRandomGidStreamsAndTiledDocumentsAreRejectedCleanly() throws {
         var cases = 0
         let alphabet = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=")
         for seed in 0..<100_000 {
@@ -123,7 +123,7 @@ final class GameAdmissionFuzzTests: XCTestCase {
          "layers":[{"type":"tilelayer","name":"g","width":4,"height":3,"data":[0,1,2,0,2,2,2,2,1,1,1,1],"visible":true,"opacity":1,"parallaxx":1,"parallaxy":1}]}
         """
         let tokens = ["4", "3", "16", "1", "0", "-1", "1e300", "4096", "99999999999", "-9223372036854775808", "\"x\"", "null", "true", "[]", "{}", "1.5e38", "NaN"]
-        let numberPattern = try! NSRegularExpression(pattern: "-?[0-9]+(\\.[0-9]+)?")
+        let numberPattern = try NSRegularExpression(pattern: "-?[0-9]+(\\.[0-9]+)?")
         let matches = numberPattern.matches(in: base, range: NSRange(base.startIndex..., in: base))
         for seed in 0..<20_000 {
             var r = GameFuzzRandom(UInt64(clamping: seed) &+ 7)

@@ -16,8 +16,8 @@ final class FontDesignTests: XCTestCase {
         return out
     }
 
-    private func legacy(_ base: NSFont, _ design: NSFontDescriptor.SystemDesign) -> NSFont {
-        NSFont(descriptor: base.fontDescriptor.withDesign(design)!, size: base.pointSize)!
+    private func legacy(_ base: NSFont, _ design: NSFontDescriptor.SystemDesign) throws -> NSFont {
+        try XCTUnwrap(NSFont(descriptor: try XCTUnwrap(base.fontDescriptor.withDesign(design)), size: base.pointSize))
     }
 
     private func assertSame(_ a: NSFont, _ b: NSFont, _ text: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -38,10 +38,10 @@ final class FontDesignTests: XCTestCase {
         }
         """)
         let theme = LoomTheme.light
-        assertSame(theme.font(t[0].effectiveFont), legacy(.boldSystemFont(ofSize: 20), .rounded), "500")
-        assertSame(theme.font(t[1].effectiveFont), legacy(.systemFont(ofSize: 13), .rounded), "12:59")
-        assertSame(theme.font(t[2].effectiveFont), legacy(.monospacedSystemFont(ofSize: 15, weight: .bold), .rounded), "42")
-        assertSame(theme.font(t[3].effectiveFont), legacy(.systemFont(ofSize: 14), .serif), "Serif")
+        assertSame(theme.font(t[0].effectiveFont), try legacy(.boldSystemFont(ofSize: 20), .rounded), "500")
+        assertSame(theme.font(t[1].effectiveFont), try legacy(.systemFont(ofSize: 13), .rounded), "12:59")
+        assertSame(theme.font(t[2].effectiveFont), try legacy(.monospacedSystemFont(ofSize: 15, weight: .bold), .rounded), "42")
+        assertSame(theme.font(t[3].effectiveFont), try legacy(.systemFont(ofSize: 14), .serif), "Serif")
         assertSame(theme.font(t[4].effectiveFont), .systemFont(ofSize: 13), "plain")
         XCTAssertNotEqual(theme.font(t[0].effectiveFont).fontName, NSFont.boldSystemFont(ofSize: 20).fontName)
     }
@@ -56,9 +56,9 @@ final class FontDesignTests: XCTestCase {
         }.fontDesign(round ? "rounded" : "default")
         """)
         let theme = LoomTheme.light
-        assertSame(theme.font(t[0].effectiveFont), legacy(.systemFont(ofSize: 13), .rounded), "a")
+        assertSame(theme.font(t[0].effectiveFont), try legacy(.systemFont(ofSize: 13), .rounded), "a")
         assertSame(theme.font(t[1].effectiveFont), .systemFont(ofSize: 13), "b")
-        assertSame(theme.font(t[2].effectiveFont), legacy(.monospacedDigitSystemFont(ofSize: 13, weight: .regular), .rounded), "c1")
+        assertSame(theme.font(t[2].effectiveFont), try legacy(.monospacedDigitSystemFont(ofSize: 13, weight: .regular), .rounded), "c1")
         XCTAssertEqual(t[0].effectiveFont.designName, "rounded")
         XCTAssertNil(FontSpec().designName)
     }
@@ -76,7 +76,7 @@ final class FontDesignTests: XCTestCase {
         view.updateNow()
         XCTAssertEqual(e.effectiveFont.designName, "rounded")
         let after = try XCTUnwrap(e.textLayout as? TextBox).size.width
-        let rounded = CTLineGetTypographicBounds(CTLineCreateWithAttributedString(NSAttributedString(string: "1000000", attributes: [.font: legacy(.boldSystemFont(ofSize: 20), .rounded)])), nil, nil, nil)
+        let rounded = CTLineGetTypographicBounds(CTLineCreateWithAttributedString(NSAttributedString(string: "1000000", attributes: [.font: try legacy(.boldSystemFont(ofSize: 20), .rounded)])), nil, nil, nil)
         XCTAssertEqual(after, ceil(rounded), accuracy: 1)
         XCTAssertNotEqual(before, after)
     }

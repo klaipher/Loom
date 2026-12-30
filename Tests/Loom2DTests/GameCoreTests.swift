@@ -69,8 +69,8 @@ final class GameCoreTests: XCTestCase {
         for _ in 0..<frames { p.tick(1 / hz) }
     }
 
-    func position(_ p: LoomPhysicsPlugin, _ id: String) -> V2 {
-        let i = p.body(named: id)!
+    func position(_ p: LoomPhysicsPlugin, _ id: String) throws -> V2 {
+        let i = try XCTUnwrap(p.body(named: id))
         return p.world.position(p.bodies[i].id) * p.config.scale
     }
 
@@ -96,7 +96,7 @@ final class GameCoreTests: XCTestCase {
         run(p, frames: 120, hz: 60)
         let c = p.game.controllers[0]
         XCTAssertTrue(c.state.grounded)
-        XCTAssertEqual(Double(position(p, "hero").y), 64 - 4 - 0.5, accuracy: 0.6)
+        XCTAssertEqual(Double(try position(p, "hero").y), 64 - 4 - 0.5, accuracy: 0.6)
         XCTAssertEqual(v.runtime.value(of: "lands"), .int(1))
         XCTAssertNotNil(p.game.sprites[0].layer.contents)
     }
@@ -117,14 +117,14 @@ final class GameCoreTests: XCTestCase {
         """
     }
 
-    func drive(_ p: LoomPhysicsPlugin, seconds: Double, hz: Double) -> [V2] {
+    func drive(_ p: LoomPhysicsPlugin, seconds: Double, hz: Double) throws -> [V2] {
         var trace: [V2] = []
         let frames = Int((seconds * hz).rounded())
         for f in 0..<frames {
             let ms = Int((Double(f) / hz * 1000).rounded())
             p.perform("p2d.input", [.string("hero"), .double(ms < 3500 ? 1 : 0), .bool(ms % 1000 >= 500 && ms % 1000 < 700)])
             p.tick(1 / hz)
-            if f % Int(hz / 10) == Int(hz / 10) - 1 { trace.append(position(p, "hero")) }
+            if f % Int(hz / 10) == Int(hz / 10) - 1 { trace.append(try position(p, "hero")) }
         }
         return trace
     }
@@ -132,20 +132,20 @@ final class GameCoreTests: XCTestCase {
     func testIdenticalResultsAt60And120Hz() throws {
         let (v60, p60) = try view(platformerSource())
         let (v120, p120) = try view(platformerSource())
-        let a = drive(p60, seconds: 4, hz: 60)
-        let b = drive(p120, seconds: 4, hz: 120)
+        let a = try drive(p60, seconds: 4, hz: 60)
+        let b = try drive(p120, seconds: 4, hz: 120)
         XCTAssertEqual(a.count, b.count)
         for (x, y) in zip(a, b) { XCTAssertEqual(x, y) }
-        XCTAssertEqual(position(p60, "box"), position(p120, "box"))
+        XCTAssertEqual(try position(p60, "box"), try position(p120, "box"))
         XCTAssertEqual(p60.game.clock.steps, p120.game.clock.steps)
         XCTAssertEqual(v60.runtime.value(of: "ticks"), v120.runtime.value(of: "ticks"))
         XCTAssertEqual(v60.runtime.value(of: "ticks"), .int(240))
-        XCTAssertGreaterThan(a.last!.x, 150)
+        XCTAssertGreaterThan(try XCTUnwrap(a.last).x, 150)
         XCTAssertNotEqual(a.map { $0.y }.min(), a.last?.y)
     }
 
-    func place(_ p: LoomPhysicsPlugin, _ id: String, _ x: Float, _ y: Float) {
-        let i = p.body(named: id)!
+    func place(_ p: LoomPhysicsPlugin, _ id: String, _ x: Float, _ y: Float) throws {
+        let i = try XCTUnwrap(p.body(named: id))
         let q = V2(x, y) / p.config.scale
         p.world.setTransform(p.bodies[i].id, position: q, angle: 0)
         if let c = p.game.controllerIndex(p.bodies[i].id) {
@@ -159,10 +159,10 @@ final class GameCoreTests: XCTestCase {
         run(p, frames: 60, hz: 60)
         let steps = p.game.clock.steps
         p.game.clock.paused = true
-        let before = position(p, "box")
+        let before = try position(p, "box")
         run(p, frames: 30, hz: 60)
         XCTAssertEqual(p.game.clock.steps, steps)
-        XCTAssertEqual(position(p, "box"), before)
+        XCTAssertEqual(try position(p, "box"), before)
         p.game.clock.paused = false
         p.game.clock.setTimeScale(0.5)
         run(p, frames: 60, hz: 60)
@@ -184,9 +184,9 @@ final class GameCoreTests: XCTestCase {
         XCTAssertEqual(p.game.clock.steps, 30)
         v.runtime.set("scale", .double(0))
         v.updateNow()
-        let y = position(p, "a").y
+        let y = try position(p, "a").y
         run(p, frames: 30, hz: 60)
-        XCTAssertEqual(position(p, "a").y, y)
+        XCTAssertEqual(try position(p, "a").y, y)
     }
 
     func testGameTimeRemainsContinuousWhenTheDocumentChangesPhysicsHz() throws {
@@ -233,9 +233,9 @@ final class GameCoreTests: XCTestCase {
         """
         let (v, p) = try view(source)
         run(p, frames: 120, hz: 60)
-        XCTAssertEqual(Double(position(p, "p").y), 175, accuracy: 1)
-        XCTAssertEqual(Double(position(p, "e").y), 175, accuracy: 1)
-        XCTAssertGreaterThan(position(p, "ghost").y, 200)
+        XCTAssertEqual(Double(try position(p, "p").y), 175, accuracy: 1)
+        XCTAssertEqual(Double(try position(p, "e").y), 175, accuracy: 1)
+        XCTAssertGreaterThan(try position(p, "ghost").y, 200)
         let touched = v.runtime.value(of: "touched")?.asString ?? ""
         XCTAssertTrue(touched.contains("zone:e"), touched)
         XCTAssertFalse(touched.contains("zone:p"), touched)
@@ -264,12 +264,12 @@ final class GameCoreTests: XCTestCase {
 
     func testPlatformerReachesSlopeAndTriggersSpikes() throws {
         let (v, p) = try view(platformerSource())
-        place(p, "hero", 150, 52)
+        try place(p, "hero", 150, 52)
         var maxClimb: Float = 100
         for _ in 0..<360 {
             p.perform("p2d.input", [.string("hero"), .double(1), .bool(false)])
             p.tick(1 / 60)
-            maxClimb = min(maxClimb, position(p, "hero").y)
+            maxClimb = min(maxClimb, try position(p, "hero").y)
         }
         XCTAssertLessThan(maxClimb, 56)
         XCTAssertGreaterThanOrEqual(v.runtime.value(of: "hits")?.asInt ?? 0, 1)
@@ -279,21 +279,21 @@ final class GameCoreTests: XCTestCase {
 
     func testOneWayPlatformFromBelowAndDropThrough() throws {
         let (_, p) = try view(platformerSource())
-        place(p, "hero", 96, 52)
+        try place(p, "hero", 96, 52)
         run(p, frames: 60, hz: 60)
-        XCTAssertEqual(Double(position(p, "hero").y), 72 - 4, accuracy: 1)
+        XCTAssertEqual(Double(try position(p, "hero").y), 72 - 4, accuracy: 1)
         p.perform("p2d.velocity", [.string("hero"), .double(0), .double(-350)])
         var top: Float = 100
         for _ in 0..<150 {
             p.tick(1 / 60)
-            top = min(top, position(p, "hero").y)
+            top = min(top, try position(p, "hero").y)
         }
         XCTAssertLessThan(top, 32)
-        XCTAssertEqual(Double(position(p, "hero").y), 32 - 4, accuracy: 1)
+        XCTAssertEqual(Double(try position(p, "hero").y), 32 - 4, accuracy: 1)
         XCTAssertTrue(p.game.controllers[0].state.grounded)
         p.perform("p2d.input", [.string("hero"), .double(0), .bool(true), .bool(true)])
         run(p, frames: 40, hz: 60)
-        XCTAssertGreaterThan(position(p, "hero").y, 40)
+        XCTAssertGreaterThan(try position(p, "hero").y, 40)
     }
 
     func testSpriteClipsFollowControllerAndFireEvents() throws {
@@ -386,7 +386,7 @@ final class GameCoreTests: XCTestCase {
         let (_, p) = try view(source, size: CGSize(width: 200, height: 100))
         run(p, frames: 2, hz: 60)
         XCTAssertEqual(p.game.cameraShown, CGPoint(x: 100, y: 50))
-        let i = p.body(named: "hero")!
+        let i = try XCTUnwrap(p.body(named: "hero"))
         p.world.setTransform(p.bodies[i].id, position: V2(600, 150) / p.config.scale, angle: 0)
         run(p, frames: 3, hz: 60)
         XCTAssertEqual(Double(p.game.cameraShown.x), 590, accuracy: 0.6)
@@ -394,7 +394,7 @@ final class GameCoreTests: XCTestCase {
         let rect = p.query("p2d.camera", []).asRecord
         XCTAssertEqual(rect?["x"]?.asDouble ?? 0, 490, accuracy: 0.6)
         XCTAssertEqual(p.query("p2d.pointQuery", [.double(600), .double(50)]).asString, "far")
-        let t = try XCTUnwrap(p.contentTransform(for: p.container!))
+        let t = try XCTUnwrap(p.contentTransform(for: try XCTUnwrap(p.container)))
         let mapped = CGPoint(x: 110, y: 0).applying(t)
         XCTAssertEqual(Double(mapped.x), 600, accuracy: 0.6)
         p.world.setTransform(p.bodies[i].id, position: V2(990, 150) / p.config.scale, angle: 0)
@@ -622,7 +622,7 @@ final class GameCoreTests: XCTestCase {
         }.frame(width: 200, height: 100)
         """
         let (_, p) = try view(source, trust: .untrusted)
-        let i = p.body(named: "hero")!
+        let i = try XCTUnwrap(p.body(named: "hero"))
         for k in 0..<400 {
             p.world.setTransform(p.bodies[i].id, position: V2(Float(k) * 5, 60) / p.config.scale, angle: 0)
             p.tick(1 / 60)

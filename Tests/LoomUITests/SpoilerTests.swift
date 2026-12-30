@@ -22,12 +22,12 @@ final class SpoilerTests: XCTestCase {
         return out
     }
 
-    func click(_ view: LoomView, _ p: CGPoint) {
-        func event(_ type: NSEvent.EventType) -> NSEvent {
-            unsafe NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: 0, windowNumber: view.window!.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+    func click(_ view: LoomView, _ p: CGPoint) throws {
+        func event(_ type: NSEvent.EventType) throws -> NSEvent {
+            try unsafe XCTUnwrap(NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: 0, windowNumber: try XCTUnwrap(view.window).windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
         }
-        view.mouseDown(with: event(.leftMouseDown))
-        view.mouseUp(with: event(.leftMouseUp))
+        view.mouseDown(with: try event(.leftMouseDown))
+        view.mouseUp(with: try event(.leftMouseUp))
     }
 
     func testRichMarkdownAndSpansMarkSpoilers() throws {
@@ -58,9 +58,9 @@ final class SpoilerTests: XCTestCase {
         let frame = view.frameInRoot(e)
         let inside = CGPoint(x: frame.minX + 10 + rect.midX, y: frame.minY + 10 + rect.midY)
         XCTAssertEqual(view.textCursor(at: inside), .pointingHand)
-        click(view, CGPoint(x: frame.minX + 12, y: inside.y))
+        try click(view, CGPoint(x: frame.minX + 12, y: inside.y))
         XCTAssertFalse(layer.revealed, "a click outside the spoiler keeps it hidden")
-        click(view, inside)
+        try click(view, inside)
         XCTAssertTrue(layer.revealed)
         XCTAssertNil(view.spoiler(at: inside))
         XCTAssertEqual(layer.sublayers?.compactMap { $0 as? CAEmitterLayer }.first?.animation(forKey: "opacity")?.duration, 0.2)
@@ -80,7 +80,7 @@ final class SpoilerTests: XCTestCase {
         let inside = CGPoint(x: frame.minX + rect.midX, y: frame.minY + rect.midY)
         XCTAssertNil(view.spoiler(at: inside))
         XCTAssertNotEqual(view.textCursor(at: inside), .pointingHand)
-        click(view, inside)
+        try click(view, inside)
         XCTAssertFalse(layer.revealed, "a disabled text keeps its spoilers hidden")
         XCTAssertEqual(view.runtime.value(of: "taps"), .int(1), "the click reaches the row")
         _ = window
@@ -123,9 +123,9 @@ final class SpoilerTests: XCTestCase {
             weakView = view
             weakLayer = text(view)?.renderObject as? CALayer
             let e = try XCTUnwrap(text(view))
-            let rect = (e.textLayout as! TextBox).spoilerRects()[0]
+            let rect = (try XCTUnwrap(e.textLayout as? TextBox)).spoilerRects()[0]
             let frame = view.frameInRoot(e)
-            click(view, CGPoint(x: frame.minX + rect.midX, y: frame.minY + rect.midY))
+            try click(view, CGPoint(x: frame.minX + rect.midX, y: frame.minY + rect.midY))
             window.contentView = nil
             window.close()
         }

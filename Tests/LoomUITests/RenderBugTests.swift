@@ -1,4 +1,5 @@
 import AppKit
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -133,17 +134,17 @@ final class RenderBugTests: XCTestCase {
             calls.append((element.style.id, transform != nil, motion))
             return true
         }
-        func send(_ type: NSEvent.EventType) {
+        func send(_ type: NSEvent.EventType) throws {
             let p = view.convert(NSPoint(x: 20, y: view.isFlipped ? 20 : 180), to: nil)
-            let event = NSEvent.mouseEvent(with: type, location: p, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+            let event = try XCTUnwrap(NSEvent.mouseEvent(with: type, location: p, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
             if type == .leftMouseDown { view.mouseDown(with: event) } else { view.mouseUp(with: event) }
         }
-        send(.leftMouseDown)
+        try send(.leftMouseDown)
         XCTAssertEqual(calls.count, 1)
         XCTAssertEqual(calls.first?.0, "button")
         XCTAssertEqual(calls.first?.1, true)
         XCTAssertEqual(calls.first?.2, .liftOn)
-        send(.leftMouseUp)
+        try send(.leftMouseUp)
         XCTAssertEqual(calls.count, 2)
         XCTAssertEqual(calls.last?.1, false)
         XCTAssertEqual(calls.last?.2, .liftOff)
@@ -289,13 +290,13 @@ final class RenderBugTests: XCTestCase {
         XCTAssertNotNil(layer.sublayers?.first { $0 is LoomGradientLayer })
         let glyphs = try XCTUnwrap(layer.glyphs)
         XCTAssertNotNil(glyphs.contents)
-        XCTAssertGreaterThan(white(in: layer), 20, "the text shows over the gradient")
+        XCTAssertGreaterThan(try white(in: layer), 20, "the text shows over the gradient")
         set(view, "fill", .bool(false))
         XCTAssertNil(layer.glyphs)
         XCTAssertNil(layer.sublayers?.first { $0 is LoomGradientLayer })
         XCTAssertTrue(layer.hasGlyphs)
         set(view, "fill", .bool(true))
-        XCTAssertGreaterThan(white(in: layer), 20)
+        XCTAssertGreaterThan(try white(in: layer), 20)
         _ = window
     }
 
@@ -321,16 +322,16 @@ final class RenderBugTests: XCTestCase {
             XCTAssertEqual(area.duration, line.duration)
             XCTAssertEqual(area.beginTime, line.beginTime)
             XCTAssertEqual(area.timingFunction, line.timingFunction)
-            XCTAssertEqual(area.fromValue as! CGPath?, line.fromValue as! CGPath?, "step \(step): the mask starts where the line is")
+            XCTAssertEqual(cfCast(area.fromValue, to: CGPath.self), cfCast(line.fromValue, to: CGPath.self), "step \(step): the mask starts where the line is")
             XCTAssertEqual(try shape("area").path, try shape("line").path)
             RunLoop.main.run(until: Date().addingTimeInterval(wait))
         }
     }
 
-    func white(in layer: CALayer) -> Int {
+    func white(in layer: CALayer) throws -> Int {
         let scale = 2
         let w = Int(layer.bounds.width) * scale, h = Int(layer.bounds.height) * scale
-        guard w > 0, h > 0, let ctx = unsafe CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return 0 }
+        guard w > 0, h > 0, let ctx = unsafe CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return 0 }
         ctx.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
         layer.render(in: ctx)
         guard let data = unsafe ctx.data else { return 0 }

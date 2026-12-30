@@ -52,8 +52,8 @@ final class OffMainLayoutTests: XCTestCase {
         view.waitForTextWarming()
     }
 
-    func rowFrames(_ view: LoomView) -> [Int: CGFloat] {
-        let scroll = view.firstScroll()!
+    func rowFrames(_ view: LoomView) throws -> [Int: CGFloat] {
+        let scroll = try XCTUnwrap(view.firstScroll())
         let visible = CGRect(origin: scroll.scrollOffset, size: scroll.frame.size)
         var out: [Int: CGFloat] = [:]
         func visit(_ e: Element) {
@@ -66,17 +66,17 @@ final class OffMainLayoutTests: XCTestCase {
         return out
     }
 
-    func lazyRows(_ view: LoomView) -> Element {
+    func lazyRows(_ view: LoomView) throws -> Element {
         var found: Element?
         view.runtime.root.forEachDescendant { if $0.isLazy { found = $0 } }
-        return found!
+        return try XCTUnwrap(found)
     }
 
     func testScrollingWrappedRowsShapesNothingOnMainAndNeverWalksTheList() throws {
         let view = try makeChat()
         view.textSystem.cacheLimit = 1000
         settle(view)
-        let scroll = view.firstScroll()!
+        let scroll = try XCTUnwrap(view.firstScroll())
         let layouts = view.textSystem.mainLayouts
         let walks = view.layoutEngine.listWalks
         for _ in 0..<120 {
@@ -95,12 +95,12 @@ final class OffMainLayoutTests: XCTestCase {
 
     func testIncrementalOffsetsEqualAFullWalk() throws {
         let view = try makeChat()
-        let scroll = view.firstScroll()!
+        let scroll = try XCTUnwrap(view.firstScroll())
         for step in [37.0, 900, 4000, -2500, 30000, -700, 120] {
             view.scroll(scroll, by: CGFloat(step))
             settle(view)
         }
-        let rows = lazyRows(view)
+        let rows = try lazyRows(view)
         let incremental = rows.rowOffsets
         let total = rows.totalHeight
         rows.offsetsValid = false
@@ -113,26 +113,26 @@ final class OffMainLayoutTests: XCTestCase {
     func testRowsRealisedAboveTheViewportDoNotMoveVisibleRows() throws {
         let view = try makeChat()
         settle(view)
-        let scroll = view.firstScroll()!
+        let scroll = try XCTUnwrap(view.firstScroll())
         view.scroll(scroll, by: 200_000)
-        let jumped = rowFrames(view)
+        let jumped = try rowFrames(view)
         XCTAssertGreaterThan(jumped.count, 5)
         settle(view)
-        let settled = rowFrames(view)
+        let settled = try rowFrames(view)
         for (row, y) in jumped { XCTAssertEqual(settled[row], y, "row \(row) moved after the rows above it were measured") }
         var previous = settled
         for _ in 0..<60 {
             view.scroll(scroll, by: -37)
-            let now = rowFrames(view)
+            let now = try rowFrames(view)
             for (row, y) in previous { if let y2 = now[row] { XCTAssertEqual(y2 - y, 37, "row \(row) moved by more than the scroll") } }
             settle(view)
-            let after = rowFrames(view)
+            let after = try rowFrames(view)
             for (row, y) in now { if let y2 = after[row] { XCTAssertEqual(y2, y, "row \(row) moved while idle") } }
             previous = after
         }
     }
 
-    func testBoxLaidOutWideServesEveryWidthDownToItsUsedWidth() {
+    func testBoxLaidOutWideServesEveryWidthDownToItsUsedWidth() throws {
         let system = TextSystem(theme: .light)
         let texts = OffMainLayoutTests.messages + [
             "Line one\nline two is a bit longer\n\nfour",
@@ -148,7 +148,7 @@ final class OffMainLayoutTests: XCTestCase {
                     for wide in stride(from: CGFloat(60), through: 420, by: 23) {
                         guard let box = system.layout(key, width: wide, generation: nil) else { return XCTFail() }
                         for w in stride(from: box.size.width, through: wide, by: 3) where box.serves(w) {
-                            let direct = system.layout(key, width: w, generation: nil)!
+                            let direct = try XCTUnwrap(system.layout(key, width: w, generation: nil))
                             XCTAssertEqual(direct.lines.map { CTLineGetStringRange($0).location }, box.lines.map { CTLineGetStringRange($0).location }, "\(text) at \(w) vs \(wide)")
                             XCTAssertEqual(direct.keptLengths, box.keptLengths)
                             XCTAssertEqual(direct.drawnGlyphs, box.drawnGlyphs)
@@ -196,7 +196,7 @@ final class OffMainLayoutTests: XCTestCase {
         }
 
         let chat = try makeChat()
-        let scroll = chat.firstScroll()!
+        let scroll = try XCTUnwrap(chat.firstScroll())
         chat.scroll(scroll, by: 90_000)
         let visible = CGRect(origin: scroll.scrollOffset, size: scroll.frame.size)
         var flat = 0
@@ -275,7 +275,7 @@ final class OffMainLayoutTests: XCTestCase {
             if let layer = e.renderObject as? FlatLayer, let c = layer.contents { old.append(ObjectIdentifier(c as AnyObject)) }
         }
         XCTAssertGreaterThan(old.count, 10)
-        let scroll = view.firstScroll()!
+        let scroll = try XCTUnwrap(view.firstScroll())
         view.scroll(scroll, by: 60_000)
         let visible = CGRect(origin: scroll.scrollOffset, size: scroll.frame.size)
         var rows = 0

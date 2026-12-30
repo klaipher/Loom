@@ -17,7 +17,7 @@ final class ViewportImageTests: XCTestCase {
 
     private func gradient() throws -> CGImage {
         let context = try unsafe XCTUnwrap(CGContext(data: nil, width: 1, height: 32, bitsPerComponent: 8, bytesPerRow: 0,
-                                              space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                              space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)),
                                               bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         for row in 0 ..< 32 {
             context.setFillColor(CGColor(srgbRed: CGFloat(row) / 31, green: 0.2, blue: 1 - CGFloat(row) / 31, alpha: 1))

@@ -38,15 +38,15 @@ final class TimeSourceTests: XCTestCase {
         let source = "import time\nstate t = -1 from time.tick(10, 3)\nstate now = 0 from time.now(1000)\nText(\"\\(t)\")"
         let doc = try LoomCompiler.compile(source, libraries: libraries, trust: .untrusted)
         var runtime: LoomRuntime? = LoomRuntime(document: doc, libraries: libraries, trust: .untrusted)
-        runtime!.activateSources()
-        XCTAssertEqual(runtime!.value(of: "t"), .int(0))
-        let now = try XCTUnwrap(runtime!.value(of: "now")?.asDouble)
+        try XCTUnwrap(runtime).activateSources()
+        XCTAssertEqual(try XCTUnwrap(runtime).value(of: "t"), .int(0))
+        let now = try XCTUnwrap(try XCTUnwrap(runtime).value(of: "now")?.asDouble)
         XCTAssertEqual(now, Date().timeIntervalSince1970, accuracy: 2)
         for _ in 0..<3 { clock.tickUnaligned() }
-        XCTAssertEqual(runtime!.value(of: "t"), .int(3))
+        XCTAssertEqual(try XCTUnwrap(runtime).value(of: "t"), .int(3))
         XCTAssertTrue(clock.entries.filter { !$0.aligned }.allSatisfy(\.cancelled))
         clock.tickUnaligned()
-        XCTAssertEqual(runtime!.value(of: "t"), .int(3))
+        XCTAssertEqual(try XCTUnwrap(runtime).value(of: "t"), .int(3))
         weak let gone = runtime
         runtime = nil
         XCTAssertNil(gone)
@@ -129,8 +129,8 @@ final class SourceRestartTests: XCTestCase {
         let probe = Probe()
         var r: LoomRuntime? = try runtime("import probe\nimport time\nstate run = 0\nstate v = 0 from probe.watch(run)\nstate t = 0 from time.tick(33, 0, run)\nText(\"\\(v) \\(t)\")", probe)
         for i in 1...5 {
-            r!.set("run", .int(i))
-            _ = r!.flush()
+            try XCTUnwrap(r).set("run", .int(i))
+            _ = try XCTUnwrap(r).flush()
         }
         XCTAssertEqual(probe.subscribed.count, 6)
         XCTAssertEqual(probe.cancelled, 5)

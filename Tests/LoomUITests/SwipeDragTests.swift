@@ -72,21 +72,21 @@ final class SwipeDragTests: XCTestCase {
     private static let began: Int64 = 1, changed: Int64 = 2, ended: Int64 = 4
     private static var clock: UInt64 = 5_000_000_000_000
 
-    private func wheel(dx: CGFloat, dy: CGFloat = 0, phase: Int64, momentum: Int64 = 0, ms: UInt64) -> NSEvent {
+    private func wheel(dx: CGFloat, dy: CGFloat = 0, phase: Int64, momentum: Int64 = 0, ms: UInt64) throws -> NSEvent {
         let x = Int32(saturating: LoomNavigationView.isScrollInverted ? dx : -dx)
         let y = Int32(saturating: dy)
-        let cg = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: y, wheel2: x, wheel3: 0)!
+        let cg = try XCTUnwrap(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: y, wheel2: x, wheel3: 0))
         cg.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
         cg.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
         cg.setIntegerValueField(.scrollWheelEventMomentumPhase, value: momentum)
         cg.timestamp = SwipeDragTests.clock + ms * 1_000_000
-        return NSEvent(cgEvent: cg)!
+        return try XCTUnwrap(NSEvent(cgEvent: cg))
     }
 
-    private func swipe(_ view: LoomView, at p: CGPoint, dx: CGFloat, steps: Int = 3, finish: Bool = true) {
-        view.scrollWheel(with: wheel(dx: 0, phase: Self.began, ms: 0), at: p)
-        for i in 1...steps { view.scrollWheel(with: wheel(dx: dx, phase: Self.changed, ms: UInt64(clamping: 16 * i)), at: p) }
-        if finish { view.scrollWheel(with: wheel(dx: 0, phase: Self.ended, ms: UInt64(clamping: 16 * steps + 16)), at: p) }
+    private func swipe(_ view: LoomView, at p: CGPoint, dx: CGFloat, steps: Int = 3, finish: Bool = true) throws {
+        view.scrollWheel(with: try wheel(dx: 0, phase: Self.began, ms: 0), at: p)
+        for i in 1...steps { view.scrollWheel(with: try wheel(dx: dx, phase: Self.changed, ms: UInt64(clamping: 16 * i)), at: p) }
+        if finish { view.scrollWheel(with: try wheel(dx: 0, phase: Self.ended, ms: UInt64(clamping: 16 * steps + 16)), at: p) }
         SwipeDragTests.clock += 10_000_000_000
     }
 
@@ -96,7 +96,7 @@ final class SwipeDragTests: XCTestCase {
         prepareSwipeDrag()
         let (view, events) = try make()
         let row = try XCTUnwrap(view.element(id: "row1")?.renderObject as? CALayer)
-        swipe(view, at: rowPoint, dx: -40, finish: false)
+        try swipe(view, at: rowPoint, dx: -40, finish: false)
         XCTAssertEqual(events().map { $0["phase"]?.asString }, ["began", "changed", "changed", "changed"])
         XCTAssertEqual(events().first?["row"]?.asInt, 1)
         let last = try XCTUnwrap(events().last)
@@ -106,7 +106,7 @@ final class SwipeDragTests: XCTestCase {
         XCTAssertTrue(CATransform3DIsIdentity(row.transform))
         XCTAssertNil(row.animationKeys()?.first { $0.hasPrefix("loom.reveal") })
         XCTAssertFalse(view.isRevealActive)
-        view.scrollWheel(with: wheel(dx: 0, phase: Self.ended, ms: 80), at: rowPoint)
+        view.scrollWheel(with: try wheel(dx: 0, phase: Self.ended, ms: 80), at: rowPoint)
         XCTAssertEqual(events().last?["phase"]?.asString, "ended")
         XCTAssertEqual(events().last?["progress"]?.asDouble ?? 0, -0.3, accuracy: 0.002)
     }
@@ -114,7 +114,7 @@ final class SwipeDragTests: XCTestCase {
     func testProgressIsClampedAndPositiveWhenTheContentMovesRight() throws {
         prepareSwipeDrag()
         let (view, events) = try make()
-        swipe(view, at: rowPoint, dx: 200, steps: 3)
+        try swipe(view, at: rowPoint, dx: 200, steps: 3)
         let changed = events().filter { $0["phase"]?.asString == "changed" }
         XCTAssertEqual(changed.last?["progress"]?.asDouble, 1)
         XCTAssertGreaterThan(changed.first?["progress"]?.asDouble ?? 0, 0)
@@ -124,30 +124,30 @@ final class SwipeDragTests: XCTestCase {
     func testOnlyTheAllowedSideStartsADrag() throws {
         prepareSwipeDrag()
         let (view, events) = try make(leading: true, trailing: false)
-        swipe(view, at: rowPoint, dx: -40)
+        try swipe(view, at: rowPoint, dx: -40)
         XCTAssertTrue(events().isEmpty)
-        swipe(view, at: rowPoint, dx: 40)
+        try swipe(view, at: rowPoint, dx: 40)
         XCTAssertEqual(events().first?["phase"]?.asString, "began")
     }
 
     func testAVerticalSwipeScrollsAndReportsNothing() throws {
         prepareSwipeDrag()
         let (view, events) = try make()
-        view.scrollWheel(with: wheel(dx: 0, phase: Self.began, ms: 0), at: rowPoint)
-        view.scrollWheel(with: wheel(dx: 2, dy: -30, phase: Self.changed, ms: 16), at: rowPoint)
-        view.scrollWheel(with: wheel(dx: 0, dy: -30, phase: Self.changed, ms: 32), at: rowPoint)
-        view.scrollWheel(with: wheel(dx: 0, phase: Self.ended, ms: 48), at: rowPoint)
+        view.scrollWheel(with: try wheel(dx: 0, phase: Self.began, ms: 0), at: rowPoint)
+        view.scrollWheel(with: try wheel(dx: 2, dy: -30, phase: Self.changed, ms: 16), at: rowPoint)
+        view.scrollWheel(with: try wheel(dx: 0, dy: -30, phase: Self.changed, ms: 32), at: rowPoint)
+        view.scrollWheel(with: try wheel(dx: 0, phase: Self.ended, ms: 48), at: rowPoint)
         XCTAssertTrue(events().isEmpty)
     }
 
     func testMomentumAfterTheEndIsSwallowed() throws {
         prepareSwipeDrag()
         let (view, events) = try make()
-        swipe(view, at: rowPoint, dx: -30)
+        try swipe(view, at: rowPoint, dx: -30)
         let count = events().count
         XCTAssertEqual(events().last?["phase"]?.asString, "ended")
-        XCTAssertTrue(view.handleRevealScrollWheel(wheel(dx: -20, phase: 0, momentum: 1, ms: 700), at: rowPoint))
-        XCTAssertTrue(view.handleRevealScrollWheel(wheel(dx: -10, phase: 0, momentum: 3, ms: 716), at: rowPoint))
+        XCTAssertTrue(view.handleRevealScrollWheel(try wheel(dx: -20, phase: 0, momentum: 1, ms: 700), at: rowPoint))
+        XCTAssertTrue(view.handleRevealScrollWheel(try wheel(dx: -10, phase: 0, momentum: 3, ms: 716), at: rowPoint))
         XCTAssertEqual(events().count, count)
     }
 
@@ -156,16 +156,16 @@ final class SwipeDragTests: XCTestCase {
         let (view, events) = try make(strip: true)
         let strip = try XCTUnwrap(view.element(id: "strip"))
         let stripPoint = CGPoint(x: view.rect(of: strip).midX, y: view.rect(of: strip).midY)
-        swipe(view, at: stripPoint, dx: -40)
+        try swipe(view, at: stripPoint, dx: -40)
         XCTAssertTrue(events().isEmpty)
-        swipe(view, at: CGPoint(x: 350, y: 70), dx: -40)
+        try swipe(view, at: CGPoint(x: 350, y: 70), dx: -40)
         XCTAssertEqual(events().first?["phase"]?.asString, "began")
     }
 
     func testAVerticalScrollOrANewSwipeCancelsAnOpenDrag() throws {
         prepareSwipeDrag()
         let (view, events) = try make()
-        swipe(view, at: rowPoint, dx: -20, finish: false)
+        try swipe(view, at: rowPoint, dx: -20, finish: false)
         view.closeReveal()
         XCTAssertEqual(events().last?["phase"]?.asString, "cancelled")
     }

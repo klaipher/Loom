@@ -13,7 +13,10 @@ private final class EmojiSource: LoomImageSource {
         live += 1
         names.append(name)
         sizes.append(size)
-        let ctx = unsafe CGContext(data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)!
+        guard let ctx = unsafe CGContext(data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue) else {
+            XCTFail("no bitmap context")
+            return nil
+        }
         update(ctx.makeImage(), false)
         return LoomImageRequest(cancel: { [weak self] in self?.live -= 1 })
     }
@@ -119,12 +122,12 @@ final class InlineEmojiTests: XCTestCase {
     }
 
     func testImageSpanKernsThePlaceholderAndDrawsTheImageInTheTextBitmap() throws {
-        let ctx = unsafe CGContext(data: nil, width: 22, height: 26, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+        let ctx = try unsafe XCTUnwrap(CGContext(data: nil, width: 22, height: 26, bitsPerComponent: 8, bytesPerRow: 0, space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue))
         ctx.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))
         ctx.fill(CGRect(x: 0, y: 0, width: 8, height: 26))
         ctx.fill(CGRect(x: 0, y: 18, width: 22, height: 8))
         ctx.fill(CGRect(x: 0, y: 10, width: 15, height: 4))
-        let icon = ctx.makeImage()!
+        let icon = try XCTUnwrap(ctx.makeImage())
         var theme = LoomTheme.light
         theme.images = { $0 == "icon.x" ? icon : nil }
         let doc = try Document(data: LoomCompiler.compile("VStack { Text { Span(\"Click \"); Span(\"#\").image(\"icon.x\"); Span(\" here\") }; Text(\"Click # here\") }").encoded())

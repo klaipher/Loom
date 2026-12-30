@@ -41,8 +41,8 @@ final class StickyHeaderTests: XCTestCase {
         view.runtime.lazyForEaches.first
     }
 
-    func scroll(_ view: LoomView, to y: CGFloat) {
-        let s = view.firstScroll()!
+    func scroll(_ view: LoomView, to y: CGFloat) throws {
+        let s = try XCTUnwrap(view.firstScroll())
         view.scroll(s, by: y - s.scrollOffset.y)
     }
 
@@ -56,20 +56,20 @@ final class StickyHeaderTests: XCTestCase {
         defer { window.close() }
         let fe = try XCTUnwrap(list(view))
         XCTAssertEqual(fe.stickyRows, Array(stride(from: 0, to: 72, by: 6)))
-        scroll(view, to: 100)
+        try scroll(view, to: 100)
         let pinned = try XCTUnwrap(fe.pinnedRow)
         XCTAssertTrue(pinned.row === fe.lazyRows?[0])
         XCTAssertEqual(pinned.dy, 100)
         let l = try XCTUnwrap(headerLayer(view, row: 0))
         XCTAssertEqual(l.frame.minY, 100)
         XCTAssertEqual(l.zPosition, 1)
-        scroll(view, to: 235)
+        try scroll(view, to: 235)
         XCTAssertEqual(headerLayer(view, row: 0)?.frame.minY, 220, "pushed off by the next header")
-        scroll(view, to: 260)
+        try scroll(view, to: 260)
         XCTAssertTrue(fe.pinnedRow?.row === fe.lazyRows?[6])
         XCTAssertEqual(headerLayer(view, row: 6)?.frame.minY, 260)
         XCTAssertEqual(headerLayer(view, row: 0)?.zPosition ?? 0, 0)
-        scroll(view, to: 0)
+        try scroll(view, to: 0)
         XCTAssertNil(fe.pinnedRow)
         XCTAssertEqual(headerLayer(view, row: 0)?.frame.minY, 0)
     }
@@ -77,7 +77,7 @@ final class StickyHeaderTests: XCTestCase {
     func testFixedHeadersAreNotPushed() throws {
         let (view, window) = try make(Self.rows(sections: 12, fixed: true))
         defer { window.close() }
-        scroll(view, to: 235)
+        try scroll(view, to: 235)
         XCTAssertEqual(headerLayer(view, row: 0)?.frame.minY, 235)
     }
 
@@ -85,9 +85,9 @@ final class StickyHeaderTests: XCTestCase {
         let (view, window) = try make(Self.rows(sections: 2_000))
         defer { window.close() }
         let fe = try XCTUnwrap(list(view))
-        scroll(view, to: fe.rowOffsets[9_000] + 120)
-        scroll(view, to: fe.rowOffsets[9_000] + 120)
-        let top = view.firstScroll()!.scrollOffset.y
+        try scroll(view, to: fe.rowOffsets[9_000] + 120)
+        try scroll(view, to: fe.rowOffsets[9_000] + 120)
+        let top = try XCTUnwrap(view.firstScroll()).scrollOffset.y
         XCTAssertTrue(fe.pinnedRow?.row === fe.lazyRows?[9_000])
         let l = try XCTUnwrap(headerLayer(view, row: 9_000))
         XCTAssertEqual(l.frame.minY, top)
@@ -97,7 +97,7 @@ final class StickyHeaderTests: XCTestCase {
     func testHitTestingFindsThePinnedHeader() throws {
         let (view, window) = try make(Self.rows(sections: 12))
         defer { window.close() }
-        scroll(view, to: 100)
+        try scroll(view, to: 100)
         let hit = view.hit(view.runtime.root, CGPoint(x: 10, y: 10), { $0.kind == .rect })
         XCTAssertTrue(hit?.0 === list(view)?.lazyRows?[0]?.children.first)
     }
@@ -121,13 +121,13 @@ final class StickyHeaderTests: XCTestCase {
         defer { window.close() }
         view.structuralAnimation = 0.2
         let fe = try XCTUnwrap(list(view))
-        scroll(view, to: 100)
+        try scroll(view, to: 100)
         guard case var .list(items) = Self.rows(sections: 12) else { return XCTFail() }
         items.insert(.record(["id": .int(-5), "c": .string("#000000"), "h": .double(44), "header": .bool(false)]), at: 4)
         view.runtime.set("items", .list(items))
         view.updateNow()
         XCTAssertTrue(fe.pinnedRow?.row === fe.lazyRows?[0])
-        XCTAssertEqual(headerLayer(view, row: 0)?.frame.minY, view.firstScroll()!.scrollOffset.y)
+        XCTAssertEqual(headerLayer(view, row: 0)?.frame.minY, try XCTUnwrap(view.firstScroll()).scrollOffset.y)
         XCTAssertEqual(headerLayer(view, row: 0)?.zPosition, 1)
     }
 
@@ -150,7 +150,7 @@ final class StickyHeaderTests: XCTestCase {
         defer { window.close() }
         let fe = try XCTUnwrap(list(view))
         XCTAssertEqual(fe.stickyRows, Array(stride(from: 0, to: 72, by: 6)))
-        scroll(view, to: 235)
+        try scroll(view, to: 235)
         let row = try XCTUnwrap(fe.lazyRows?[0])
         let l = try XCTUnwrap(row.children.first?.children.first?.renderObject as? CALayer)
         XCTAssertEqual(l.frame.minY, 220)
