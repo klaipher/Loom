@@ -1,5 +1,5 @@
-import Foundation
-import LoomCore
+public import Foundation
+public import LoomCore
 
 // Mutable state is behind `lock`; the public settings are set by the owner before use.
 public final class LoomUserPrelude: @unchecked Sendable {

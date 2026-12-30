@@ -1,6 +1,6 @@
 import CryptoKit
-import Foundation
-import LoomCore
+public import Foundation
+public import LoomCore
 
 public struct LoomOverrideBase: Equatable {
     public var flavour: String

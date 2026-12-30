@@ -1,4 +1,4 @@
-import AppKit
+public import AppKit
 import LoomCore
 
 final class LoomDropSession {
@@ -84,7 +84,7 @@ extension LoomView {
         return !left.isEmpty || !entered.isEmpty
     }
 
-    private func dragOperation(_ sender: NSDraggingInfo) -> NSDragOperation {
+    private func dragOperation(_ sender: any NSDraggingInfo) -> NSDragOperation {
         guard let session = dropSession, session.kinds != 0 else { return [] }
         let p = convert(sender.draggingLocation, from: nil)
         if retarget(session, at: p) {
@@ -100,29 +100,29 @@ extension LoomView {
         if retarget(session, at: nil) { updateNow() }
     }
 
-    public override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+    public override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
         endDropSession()
         dropSession = LoomDropSession(sender.draggingPasteboard)
         return dragOperation(sender)
     }
 
-    public override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+    public override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
         dragOperation(sender)
     }
 
-    public override func draggingExited(_ sender: NSDraggingInfo?) {
+    public override func draggingExited(_ sender: any NSDraggingInfo?) {
         endDropSession()
     }
 
-    public override func draggingEnded(_ sender: NSDraggingInfo) {
+    public override func draggingEnded(_ sender: any NSDraggingInfo) {
         endDropSession()
     }
 
-    public override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool {
+    public override func prepareForDragOperation(_ sender: any NSDraggingInfo) -> Bool {
         dropSession != nil
     }
 
-    public override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+    public override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
         guard let session = dropSession else { return false }
         let p = convert(sender.draggingLocation, from: nil)
         let target = hit(runtime.root, p, { self.accepts($0, session.kinds) && $0.style.onDrop != nil })?.0

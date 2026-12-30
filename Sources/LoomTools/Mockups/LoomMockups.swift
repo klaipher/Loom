@@ -1,8 +1,8 @@
 #if DEBUG
-import Foundation
-import ImageIO
-import LoomCore
-import LoomUI
+public import Foundation
+public import ImageIO
+public import LoomCore
+public import LoomUI
 
 public enum LoomMockupPresentation: String, CaseIterable {
     case modal
@@ -136,9 +136,9 @@ public final class LoomMockupFolder {
     }
 
     public final class Watch {
-        private let timer: DispatchSourceTimer
+        private let timer: any DispatchSourceTimer
 
-        fileprivate init(_ timer: DispatchSourceTimer) {
+        fileprivate init(_ timer: any DispatchSourceTimer) {
             self.timer = timer
         }
 
@@ -192,11 +192,11 @@ public final class LoomMockupImages: LoomImageSource {
         }
     }
 
-    private let fallback: LoomImageSource?
+    private let fallback: any LoomImageSource?
     private let decode: Decode?
     private let images = NSCache<NSString, CachedImage>()
 
-    public init(folder: LoomMockupFolder, fallback: LoomImageSource?, decode: Decode? = nil) {
+    public init(folder: LoomMockupFolder, fallback: any LoomImageSource?, decode: Decode? = nil) {
         self.folder = folder
         self.fallback = fallback
         self.decode = decode

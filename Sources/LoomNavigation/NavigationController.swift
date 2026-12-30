@@ -1,4 +1,4 @@
-import AppKit
+public import AppKit
 
 @MainActor public final class LoomNavigationController<Screen: AnyObject> {
     public let stage: LoomNavigationStage

@@ -14,7 +14,7 @@ private final class ListTestRenderer {
     private static let device = MTLCreateSystemDefaultDevice()
     private static let queue = device?.makeCommandQueue()
 
-    private let texture: MTLTexture
+    private let texture: any MTLTexture
     private let renderer: CARenderer
 
     init?(layer: CALayer) {

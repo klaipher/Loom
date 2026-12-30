@@ -1,6 +1,6 @@
-import AppKit
+public import AppKit
 import LoomBenchSupport
-import LoomCore
+public import LoomCore
 @_spi(LoomTools) import LoomUI
 
 public struct LoomProfileReport: Encodable {

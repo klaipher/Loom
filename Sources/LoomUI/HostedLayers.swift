@@ -1,5 +1,5 @@
-import AppKit
-import LoomCore
+public import AppKit
+public import LoomCore
 
 public protocol LoomHostedLayer: AnyObject {
     var layer: CALayer { get }
@@ -17,15 +17,15 @@ public extension LoomHostedLayer {
     func setPlayable(_ playable: Bool) {}
 }
 
-public typealias LoomHostedLayerFactory = (_ element: Element) -> LoomHostedLayer?
+public typealias LoomHostedLayerFactory = (_ element: Element) -> any LoomHostedLayer?
 public typealias LoomHostedLayerFilter = (_ element: Element) -> Bool
 
 final class NativePlayback {
-    weak var control: LoomNativePlaybackControl?
+    weak var control: any LoomNativePlaybackControl?
     var playing = false
     var visibleSince: CFTimeInterval = 0
 
-    init(_ control: LoomNativePlaybackControl) {
+    init(_ control: any LoomNativePlaybackControl) {
         self.control = control
     }
 }

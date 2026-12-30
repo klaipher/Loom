@@ -1,5 +1,5 @@
-import AppKit
-import LoomCore
+public import AppKit
+public import LoomCore
 
 extension LoomView {
     public static func keyName(_ event: NSEvent) -> String? {

@@ -1,4 +1,4 @@
-import CoreGraphics
+public import CoreGraphics
 
 public struct VectorLimits: Hashable, Sendable {
     public var maxNodes: Int

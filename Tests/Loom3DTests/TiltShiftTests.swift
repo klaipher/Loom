@@ -78,7 +78,7 @@ final class TiltShiftTests: XCTestCase {
         let view: LoomView
         let plugin: LoomScenePlugin
         let renderer: SceneRenderer
-        let target: MTLTexture
+        let target: any MTLTexture
 
         func frame(_ shift: Value) -> [UInt8] {
             view.runtime.set("shift", shift)
@@ -204,7 +204,7 @@ final class TiltShiftTests: XCTestCase {
         for (focus, band, blur) in [(0.55, 0.12, 3.0), (0.55, 0.12, 6.0), (0.55, 0.12, 12.0), (0.5, 0.0, 24.0)] {
             let pass = TiltShiftPass()
             let frame = TiltShiftFrame(effect: TiltShift3D(focus: Float(focus), band: Float(band), blur: Float(blur)), pixelsPerPoint: 2)
-            var buffers: [MTLCommandBuffer] = []
+            var buffers: [any MTLCommandBuffer] = []
             for _ in 0 ..< 120 {
                 guard let commands = s.renderer.metal.queue.makeCommandBuffer() else { continue }
                 _ = pass.encode(commands, target: s.target, frame: frame, device: s.renderer.metal.device, sampler: sampler, wait: true)

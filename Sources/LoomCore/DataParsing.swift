@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 public enum LoomJSON {
     static let byteLimit = 65_536

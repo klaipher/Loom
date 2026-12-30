@@ -1,5 +1,5 @@
-import AppKit
-import LoomCore
+public import AppKit
+public import LoomCore
 
 public struct LoomTextFindProjection {
     public var localize: ((String, [Value]) -> String?)?

@@ -1,6 +1,6 @@
 #if DEBUG
-import AppKit
-@_spi(LoomTools) import LoomUI
+public import AppKit
+@_spi(LoomTools) public import LoomUI
 import LoomCore
 
 public enum DevInspectorTree {

@@ -1,5 +1,5 @@
 import AppKit
-import LoomCore
+public import LoomCore
 
 public protocol LoomSecretInput: LoomNativeTextInput {
     var secretText: String { get }
@@ -10,7 +10,7 @@ public protocol LoomSecretInput: LoomNativeTextInput {
 public final class LoomSecretField {
     public var onSubmit: ((String) -> Void)?
     public var onAttach: (() -> Void)?
-    private weak var input: LoomSecretInput?
+    private weak var input: any LoomSecretInput?
 
     public init() {}
 
@@ -38,7 +38,7 @@ public final class LoomSecretField {
         return window.firstResponder === responder || window.makeFirstResponder(responder)
     }
 
-    func attach(_ input: LoomSecretInput) {
+    func attach(_ input: any LoomSecretInput) {
         self.input = input
         onAttach?()
     }
@@ -48,7 +48,7 @@ extension LoomView {
     public func bindSecretField(_ name: String, _ field: LoomSecretField) {
         secretFields[name] = field
         for (id, control) in natives {
-            guard let input = control as? LoomSecretInput, let e = renderer.controls[id], e.style.secretField == name else { continue }
+            guard let input = control as? (any LoomSecretInput), let e = renderer.controls[id], e.style.secretField == name else { continue }
             field.attach(input)
         }
         for (id, input) in fallbackSecrets {
@@ -64,9 +64,9 @@ extension LoomView {
         return field
     }
 
-    func attachSecretField(_ e: Element, _ control: LoomNativeControl) {
+    func attachSecretField(_ e: Element, _ control: any LoomNativeControl) {
         let name = e.style.secretField
-        guard !name.isEmpty, let input = control as? LoomSecretInput else { return }
+        guard !name.isEmpty, let input = control as? (any LoomSecretInput) else { return }
         secretField(name).attach(input)
     }
 
@@ -141,7 +141,7 @@ extension LoomView {
 
     @_spi(LoomTools) public func automationTypeSecret(_ input: String, into element: Element) -> Bool {
         guard automationVisible(element), !element.style.disabled, element.kind == .textField || element.kind == .codeField else { return false }
-        let control: LoomSecretInput? = (materialize(element) as? LoomSecretInput) ?? fallbackSecrets[ObjectIdentifier(element)]
+        let control: any LoomSecretInput? = (materialize(element) as? (any LoomSecretInput)) ?? fallbackSecrets[ObjectIdentifier(element)]
         guard let control else { return false }
         let text = control.secretText + input
         control.setSecretText(text)

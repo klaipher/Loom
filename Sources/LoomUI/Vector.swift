@@ -380,7 +380,7 @@ final class LoomVectorLayer: CALayer {
     var strokeLayers: [CAShapeLayer] = []
     var layerCount = 0
 
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 
     func clear() {
         sublayers?.forEach { $0.removeFromSuperlayer() }
@@ -391,15 +391,15 @@ final class LoomVectorLayer: CALayer {
 }
 
 final class VectorShapeLayer: CAShapeLayer {
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }
 
 final class VectorPlainLayer: CALayer {
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }
 
 final class VectorGradientLayer: CAGradientLayer {
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }
 
 struct VectorLayerBuilder {

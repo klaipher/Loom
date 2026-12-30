@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 public struct LoomRun: Hashable, Sendable {
     @usableFromInline final class QuoteBox: Hashable, Sendable {

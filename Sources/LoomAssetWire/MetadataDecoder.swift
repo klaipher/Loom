@@ -10,14 +10,14 @@ public enum LoomAssetMetadataDecoder {
 
     private struct Input: Decoder, SingleValueDecodingContainer {
         let value: LoomAssetValue
-        let codingPath: [CodingKey]
+        let codingPath: [any CodingKey]
         let userInfo: [CodingUserInfoKey: Any]
 
         var failure: DecodingError {
             .dataCorrupted(.init(codingPath: codingPath, debugDescription: "Invalid metadata value"))
         }
 
-        func child(_ value: LoomAssetValue, key: CodingKey) -> Input {
+        func child(_ value: LoomAssetValue, key: any CodingKey) -> Input {
             Input(value: value, codingPath: codingPath + [key], userInfo: userInfo)
         }
 
@@ -26,12 +26,12 @@ public enum LoomAssetMetadataDecoder {
             return KeyedDecodingContainer(Fields<Key>(input: self, values: record))
         }
 
-        func unkeyedContainer() throws -> UnkeyedDecodingContainer {
+        func unkeyedContainer() throws -> any UnkeyedDecodingContainer {
             guard case let .list(list) = value else { throw failure }
             return Items(input: self, values: list)
         }
 
-        func singleValueContainer() throws -> SingleValueDecodingContainer { self }
+        func singleValueContainer() throws -> any SingleValueDecodingContainer { self }
 
         func decodeNil() -> Bool { value == .null }
 
@@ -98,12 +98,12 @@ public enum LoomAssetMetadataDecoder {
         let input: Input
         let values: [String: LoomAssetValue]
 
-        var codingPath: [CodingKey] { input.codingPath }
+        var codingPath: [any CodingKey] { input.codingPath }
         var allKeys: [Key] { values.keys.compactMap { Key(stringValue: $0) } }
 
         func contains(_ key: Key) -> Bool { values[key.stringValue] != nil }
 
-        private func field(_ key: CodingKey) throws -> Input {
+        private func field(_ key: any CodingKey) throws -> Input {
             guard let value = values[key.stringValue] else {
                 throw DecodingError.keyNotFound(key, .init(codingPath: codingPath, debugDescription: "Missing metadata field"))
             }
@@ -115,9 +115,9 @@ public enum LoomAssetMetadataDecoder {
         func nestedContainer<NestedKey: CodingKey>(keyedBy type: NestedKey.Type, forKey key: Key) throws -> KeyedDecodingContainer<NestedKey> {
             try field(key).container(keyedBy: type)
         }
-        func nestedUnkeyedContainer(forKey key: Key) throws -> UnkeyedDecodingContainer { try field(key).unkeyedContainer() }
-        func superDecoder() throws -> Decoder { try field(EntryKey(stringValue: "super")) }
-        func superDecoder(forKey key: Key) throws -> Decoder { try field(key) }
+        func nestedUnkeyedContainer(forKey key: Key) throws -> any UnkeyedDecodingContainer { try field(key).unkeyedContainer() }
+        func superDecoder() throws -> any Decoder { try field(EntryKey(stringValue: "super")) }
+        func superDecoder(forKey key: Key) throws -> any Decoder { try field(key) }
     }
 
     private struct Items: UnkeyedDecodingContainer {
@@ -125,7 +125,7 @@ public enum LoomAssetMetadataDecoder {
         let values: [LoomAssetValue]
         var currentIndex = 0
 
-        var codingPath: [CodingKey] { input.codingPath }
+        var codingPath: [any CodingKey] { input.codingPath }
         var count: Int? { values.count }
         var isAtEnd: Bool { currentIndex == values.count }
 
@@ -147,8 +147,8 @@ public enum LoomAssetMetadataDecoder {
         mutating func nestedContainer<Key: CodingKey>(keyedBy type: Key.Type) throws -> KeyedDecodingContainer<Key> {
             try next().container(keyedBy: type)
         }
-        mutating func nestedUnkeyedContainer() throws -> UnkeyedDecodingContainer { try next().unkeyedContainer() }
-        mutating func superDecoder() throws -> Decoder { try next() }
+        mutating func nestedUnkeyedContainer() throws -> any UnkeyedDecodingContainer { try next().unkeyedContainer() }
+        mutating func superDecoder() throws -> any Decoder { try next() }
     }
 
     private struct EntryKey: CodingKey {

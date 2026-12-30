@@ -1,5 +1,5 @@
-import Foundation
-import LoomCore
+public import Foundation
+public import LoomCore
 
 extension LoomDocs {
     public static func slug(_ text: String) -> String {

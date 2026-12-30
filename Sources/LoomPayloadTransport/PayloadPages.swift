@@ -1,5 +1,5 @@
 import CryptoKit
-import Foundation
+public import Foundation
 import Synchronization
 import LoomWireBytes
 
@@ -97,10 +97,10 @@ public enum LoomPayloadPages {
 
         public func fetch(
             request: String,
-            service: LoomPayloadPagingProtocol,
+            service: any LoomPayloadPagingProtocol,
             on queue: DispatchQueue,
             isActive: @escaping () -> Bool,
-            completion: @escaping (Result<Data, Error>) -> Void
+            completion: @escaping (Result<Data, any Error>) -> Void
         ) {
             guard isActive() else { service.discardPayload(request); return }
             guard needsPage else { completion(Result { try finish() }); return }
@@ -140,11 +140,11 @@ public enum LoomPayloadPages {
         private final class Fetch: @unchecked Sendable {
             let receiver: Receiver
             let window: Window
-            let service: LoomPayloadPagingProtocol
+            let service: any LoomPayloadPagingProtocol
             let isActive: () -> Bool
-            let completion: (Result<Data, Error>) -> Void
+            let completion: (Result<Data, any Error>) -> Void
 
-            init(receiver: Receiver, window: Window, service: LoomPayloadPagingProtocol, isActive: @escaping () -> Bool, completion: @escaping (Result<Data, Error>) -> Void) {
+            init(receiver: Receiver, window: Window, service: any LoomPayloadPagingProtocol, isActive: @escaping () -> Bool, completion: @escaping (Result<Data, any Error>) -> Void) {
                 self.receiver = receiver
                 self.window = window
                 self.service = service

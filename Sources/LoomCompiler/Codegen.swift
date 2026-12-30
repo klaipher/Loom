@@ -1,5 +1,5 @@
 import Foundation
-import LoomCore
+public import LoomCore
 
 public enum LoomCompiler {
     static let preludeBase = 1 << 40

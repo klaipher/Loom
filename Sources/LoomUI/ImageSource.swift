@@ -1,4 +1,4 @@
-import AppKit
+public import AppKit
 
 public final class LoomImageRequest {
     private var onCancel: (() -> Void)?
@@ -102,7 +102,7 @@ public protocol LoomImageSource: AnyObject {
     func loadImage(_ name: String, size: CGSize, scale: CGFloat, update: @escaping (_ image: CGImage?, _ animated: Bool) -> Void) -> LoomImageRequest?
     func appliesTransforms(_ name: String) -> Bool
     func loadImage(_ name: String, size: CGSize, scale: CGFloat, options: LoomImageOptions, update: @escaping (_ image: CGImage?, _ animated: Bool) -> Void) -> LoomImageRequest?
-    func inlineMedia(_ id: String, size: CGSize, tint: CGColor) -> LoomInlineMedia?
+    func inlineMedia(_ id: String, size: CGSize, tint: CGColor) -> any LoomInlineMedia?
     func drawsRowThumbInWindowSpace(_ name: String) -> Bool
     func imageSize(_ name: String, scale: CGFloat) -> CGSize?
     func contentIdentity(_ name: String) -> String
@@ -112,7 +112,7 @@ public protocol LoomImageSource: AnyObject {
 public extension LoomImageSource {
     func appliesTransforms(_ name: String) -> Bool { false }
 
-    func inlineMedia(_ id: String, size: CGSize, tint: CGColor) -> LoomInlineMedia? { nil }
+    func inlineMedia(_ id: String, size: CGSize, tint: CGColor) -> any LoomInlineMedia? { nil }
 
     func drawsRowThumbInWindowSpace(_ name: String) -> Bool { false }
 

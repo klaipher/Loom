@@ -1,6 +1,6 @@
 #if DEBUG
-import Foundation
-import LoomCore
+public import Foundation
+public import LoomCore
 
 // Every mutable property is behind `lock`.
 public final class LoomLiveRevisions: @unchecked Sendable {

@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 extension LoomGallery {
     public static let toolIDs: [(String, LoomDemoTool)] = [

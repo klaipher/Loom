@@ -1,4 +1,4 @@
-import AppKit
+public import AppKit
 import LoomCore
 
 public final class LoomPickedImages: LoomImageSource {
@@ -6,10 +6,10 @@ public final class LoomPickedImages: LoomImageSource {
     private static let serial = loomLocked(UInt64(0))
 
     public let limit: Int
-    private let fallback: LoomImageSource?
+    private let fallback: any LoomImageSource?
     private var images: [(name: String, image: CGImage)] = []
 
-    public init(limit: Int = 2, fallback: LoomImageSource? = nil) {
+    public init(limit: Int = 2, fallback: any LoomImageSource? = nil) {
         self.limit = max(1, limit)
         self.fallback = fallback
     }
@@ -51,7 +51,7 @@ public final class LoomPickedImages: LoomImageSource {
         !owns(name) && fallback?.appliesTransforms(name) == true
     }
 
-    public func inlineMedia(_ id: String, size: CGSize, tint: CGColor) -> LoomInlineMedia? {
+    public func inlineMedia(_ id: String, size: CGSize, tint: CGColor) -> any LoomInlineMedia? {
         fallback?.inlineMedia(id, size: size, tint: tint)
     }
 

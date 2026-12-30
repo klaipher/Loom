@@ -1,6 +1,6 @@
 import Foundation
 import simd
-import LoomGame
+public import LoomGame
 
 extension P2World {
     public func castBox(halfSize: V2, radius: Float = 0, from: V2, translation d: V2, ignore: Int32, category: UInt32, mask: UInt32, oneWay: Bool) -> LoomCastHit? {

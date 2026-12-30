@@ -12,7 +12,7 @@ final class BaselineMeasurer: TextMeasurer {
 }
 
 final class BoxModelTests: XCTestCase {
-    private func layout(_ source: String, _ size: CGSize, measurer: TextMeasurer = FixedMeasurer()) throws -> Element {
+    private func layout(_ source: String, _ size: CGSize, measurer: any TextMeasurer = FixedMeasurer()) throws -> Element {
         let rt = LoomRuntime(document: try LoomCompiler.compile(source))
         _ = rt.flush()
         LayoutEngine(measurer: measurer).layout(rt.root, in: size)

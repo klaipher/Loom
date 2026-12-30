@@ -1,6 +1,6 @@
-import AppKit
-import CoreText
-import LoomCore
+public import AppKit
+public import CoreText
+public import LoomCore
 import Synchronization
 
 class HostTextIdentity: NSObject {
@@ -1039,7 +1039,7 @@ public final class TextSystem: TextMeasurer, @unchecked Sendable {
     private var current: LoomTheme
     private var paletteKey: Int?
     private var imageSizes: [ImageSizeKey: CGSize] = [:]
-    weak var images: LoomImageSource? {
+    weak var images: any LoomImageSource? {
         didSet {
             if images !== oldValue { clearImageSizeCache() }
         }

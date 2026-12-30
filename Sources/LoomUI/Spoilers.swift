@@ -129,7 +129,7 @@ final class LoomShimmerMask: CAGradientLayer {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 
     func startIfNeeded() {
         guard animation(forKey: LoomShimmerMask.animationKey) == nil else { return }
@@ -159,7 +159,7 @@ public extension LoomView {
 }
 
 final class LoomMediaDustMask: CAShapeLayer {
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }
 
 final class LoomMediaDustLayer: LoomEmitterLayer {
@@ -378,7 +378,7 @@ final class LoomPendingMask: CAGradientLayer {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 
     struct Sweep: Equatable {
         var band: CGFloat = LoomPendingMask.band

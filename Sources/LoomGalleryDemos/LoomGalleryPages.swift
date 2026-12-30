@@ -1,8 +1,8 @@
 import AppKit
 import ImageIO
 import LoomCore
-import LoomTools
-import LoomUI
+public import LoomTools
+public import LoomUI
 
 extension LoomGallery {
     public static let sections: [(title: String, pages: [LoomGalleryPage])] = [

@@ -1,6 +1,6 @@
-import AppKit
+public import AppKit
 import LoomCore
-@_spi(LoomTools) import LoomUI
+@_spi(LoomTools) public import LoomUI
 
 public protocol LoomConsentSubject: AnyObject {
     var configuration: LoomEditorConfiguration { get }
@@ -132,7 +132,7 @@ public final class LoomPreviewPane: NSView, @unsafe @MainActor LoomConsentSubjec
         }
     }
 
-    func apply(_ result: Result<EditorCompilation, Error>) {
+    func apply(_ result: Result<EditorCompilation, any Error>) {
         do {
             let compiled = try result.get()
             if configuration.validatesBeforePreview, let problem = configuration.validate?(compiled.document) {

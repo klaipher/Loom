@@ -37,7 +37,7 @@ private final class IconSource: LoomImageSource {
 
 @MainActor
 final class SegmentsIconTests: XCTestCase {
-    private func view(_ source: String, images: LoomImageSource? = nil, width: CGFloat = 600) throws -> LoomView {
+    private func view(_ source: String, images: any LoomImageSource? = nil, width: CGFloat = 600) throws -> LoomView {
         let doc = try LoomCompiler.compile(source)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: 200), styleMask: [.borderless], backing: .buffered, defer: false)
         window.prepareLoomTestWindow()

@@ -1,6 +1,6 @@
-import AppKit
+public import AppKit
 #if DEBUG
-import LoomCore
+public import LoomCore
 #endif
 
 public enum LoomSplitState: Int {
@@ -250,17 +250,17 @@ final class LoomSplitTicker {
 
 public final class LoomSplitView: NSView {
     private final class Entry {
-        weak var pane: LoomSplitPane?
+        weak var pane: any LoomSplitPane?
         var proportion: LoomSplitProportion
 
-        init(pane: LoomSplitPane, proportion: LoomSplitProportion) {
+        init(pane: any LoomSplitPane, proportion: LoomSplitProportion) {
             self.pane = pane
             self.proportion = proportion
         }
     }
 
     private struct WeakPane {
-        weak var pane: LoomSplitPane?
+        weak var pane: any LoomSplitPane?
     }
 
     private struct WeakLiveResizeView {
@@ -268,22 +268,22 @@ public final class LoomSplitView: NSView {
     }
 
     private struct SidebarAccessory {
-        weak var pane: LoomSplitPane?
+        weak var pane: any LoomSplitPane?
         let side: LoomSplitSidebarSide
         let collapsedWidth: CGFloat
     }
 
     private struct TrailingRequest {
-        let pane: LoomSplitPane?
+        let pane: any LoomSplitPane?
         let width: CGFloat
         let minimumLeadingWidth: CGFloat
         let animated: Bool
         let overlayWhenNarrow: Bool
         let replacementIsPop: Bool
-        weak var owner: LoomSplitTrailingOwner?
+        weak var owner: any LoomSplitTrailingOwner?
     }
 
-    public weak var delegate: LoomSplitViewDelegate?
+    public weak var delegate: any LoomSplitViewDelegate?
     public var mustMinimisize = false
     public private(set) var isAutoMinimisize = false
     public var canChangeState = true
@@ -337,10 +337,10 @@ public final class LoomSplitView: NSView {
     private var handleLiveResize: [WeakLiveResizeView]?
     private var orderDirty = true
 
-    private var trailingPane: LoomSplitPane?
-    private var trailingHiding: LoomSplitPane?
-    private var trailingOutgoing: LoomSplitPane?
-    private weak var trailingOwner: LoomSplitTrailingOwner?
+    private var trailingPane: any LoomSplitPane?
+    private var trailingHiding: any LoomSplitPane?
+    private var trailingOutgoing: any LoomSplitPane?
+    private weak var trailingOwner: any LoomSplitTrailingOwner?
     private var trailingWidth: CGFloat = 0
     private var trailingMinimumLeadingWidth: CGFloat = 0
     private var trailingOverlayWhenNarrow = false
@@ -354,7 +354,7 @@ public final class LoomSplitView: NSView {
     private var lastPaneAvailableWidth: CGFloat = 0
     private var lastPaneMaxX: CGFloat = 0
     private var lastTrailingOccupied: CGFloat = 0
-    private weak var lastLayoutPane: LoomSplitPane?
+    private weak var lastLayoutPane: any LoomSplitPane?
     private var lastLayoutLeading: CGFloat = 0
     private var lastLayoutOverlay = false
     private var inLayout = false
@@ -389,16 +389,16 @@ public final class LoomSplitView: NSView {
         }
     }
 
-    private func inTrailing(_ pane: LoomSplitPane) -> Bool {
+    private func inTrailing(_ pane: any LoomSplitPane) -> Bool {
         guard let container = trailingContainer, pane.splitPaneIsLoaded else { return false }
         return unsafe pane.splitPaneView.superview === container
     }
 
-    private func isFixed(_ pane: LoomSplitPane) -> Bool {
+    private func isFixed(_ pane: any LoomSplitPane) -> Bool {
         fixedPanes.contains { $0.pane === pane }
     }
 
-    public func add(pane: LoomSplitPane, proportion: LoomSplitProportion) {
+    public func add(pane: any LoomSplitPane, proportion: LoomSplitProportion) {
         pane.splitPanePrepare(frame: NSRect(x: 0, y: 0, width: proportion.min, height: frame.height))
         addSubview(pane.splitPaneView)
         orderDirty = true
@@ -407,7 +407,7 @@ public final class LoomSplitView: NSView {
         pane.splitPaneDidAppear(false)
     }
 
-    public func insert(pane: LoomSplitPane, proportion: LoomSplitProportion, at index: Int) {
+    public func insert(pane: any LoomSplitPane, proportion: LoomSplitProportion, at index: Int) {
         let insets = pane.splitPaneInsets
         pane.splitPanePrepare(frame: NSRect(x: insets.left, y: insets.top, width: Swift.max(0, proportion.min - insets.left - insets.right), height: Swift.max(0, frame.height - insets.top - insets.bottom)))
         let clamped = Swift.max(0, Swift.min(index, entries.count))
@@ -424,7 +424,7 @@ public final class LoomSplitView: NSView {
         needsLayout = true
     }
 
-    public func remove(pane: LoomSplitPane) {
+    public func remove(pane: any LoomSplitPane) {
         if sidebarAccessory?.pane === pane {
             sidebarAccessory = nil
         }
@@ -437,11 +437,11 @@ public final class LoomSplitView: NSView {
         needsLayout = true
     }
 
-    public func contains(pane: LoomSplitPane) -> Bool {
+    public func contains(pane: any LoomSplitPane) -> Bool {
         entries.contains { $0.pane === pane }
     }
 
-    public func setFixed(pane: LoomSplitPane, fixed: Bool) {
+    public func setFixed(pane: any LoomSplitPane, fixed: Bool) {
         fixedPanes.removeAll { $0.pane == nil || $0.pane === pane }
         if fixed {
             fixedPanes.append(WeakPane(pane: pane))
@@ -453,7 +453,7 @@ public final class LoomSplitView: NSView {
         fixedWidth(collapsed: state == .minimisize)
     }
 
-    public func setSidebarAccessory(pane: LoomSplitPane, side: LoomSplitSidebarSide, width: CGFloat, collapsedWidth: CGFloat) {
+    public func setSidebarAccessory(pane: any LoomSplitPane, side: LoomSplitSidebarSide, width: CGFloat, collapsedWidth: CGFloat) {
         guard let entry = entries.first(where: { $0.pane === pane }) else { return }
         if !isFixed(pane) {
             setFixed(pane: pane, fixed: true)
@@ -498,7 +498,7 @@ public final class LoomSplitView: NSView {
         }
     }
 
-    public func updateStartSize(size: NSSize, pane: LoomSplitPane) {
+    public func updateStartSize(size: NSSize, pane: any LoomSplitPane) {
         if let entry = entries.first(where: { $0.pane === pane }) {
             entry.proportion = LoomSplitProportion(min: size.width, max: size.height)
         }
@@ -981,7 +981,7 @@ public final class LoomSplitView: NSView {
         return unsafe NSAccessibility.unignoredChildren(from: panes + rest)
     }
 
-    public func setTrailing(pane: LoomSplitPane?, width: CGFloat, minimumLeadingWidth: CGFloat, animated: Bool = false, overlayWhenNarrow: Bool = false, replacementIsPop: Bool = false, owner: LoomSplitTrailingOwner? = nil) {
+    public func setTrailing(pane: any LoomSplitPane?, width: CGFloat, minimumLeadingWidth: CGFloat, animated: Bool = false, overlayWhenNarrow: Bool = false, replacementIsPop: Bool = false, owner: any LoomSplitTrailingOwner? = nil) {
         if pane == nil, trailingPane == nil, trailingHiding == nil, trailingOutgoing == nil, trailingTarget == 0, trailingShown == 0 {
             return
         }
@@ -1274,7 +1274,7 @@ public final class LoomSplitView: NSView {
         }
     }
 
-    private func removeTrailing(_ pane: LoomSplitPane) {
+    private func removeTrailing(_ pane: any LoomSplitPane) {
         let wasHiding = trailingHiding === pane
         let wasOutgoing = trailingOutgoing === pane
         if wasOutgoing { trailingOutgoing = nil }

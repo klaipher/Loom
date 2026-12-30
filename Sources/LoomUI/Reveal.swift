@@ -1,5 +1,5 @@
-import AppKit
-import LoomCore
+public import AppKit
+public import LoomCore
 
 public struct LoomRevealGeometry: Equatable {
     public var viewport: CGFloat

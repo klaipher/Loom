@@ -2,6 +2,7 @@ import AppKit
 import LoomCompiler
 import XCTest
 @testable import LoomUI
+import LoomCore
 
 @MainActor
 final class MenuPointerRowsTests: XCTestCase {

@@ -1,5 +1,5 @@
 import Foundation
-import simd
+public import simd
 
 public enum P3BodyType: UInt8 {
     case `static` = 0

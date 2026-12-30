@@ -1,6 +1,6 @@
-import AppKit
-import CoreText
-import LoomCore
+public import AppKit
+public import CoreText
+public import LoomCore
 import Synchronization
 
 public final class LoomHostGlyphInk {

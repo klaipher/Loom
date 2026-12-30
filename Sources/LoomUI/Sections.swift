@@ -1,4 +1,4 @@
-import AppKit
+public import AppKit
 
 public final class LoomSectionView: NSView {
     public static let settleDuration: CFTimeInterval = LoomPaging.settleDuration

@@ -1,4 +1,5 @@
-import CoreGraphics
+public import CoreGraphics
+import Foundation
 
 public enum ColorRef: Hashable, Sendable {
     case token(String)

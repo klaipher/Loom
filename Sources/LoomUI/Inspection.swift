@@ -1,5 +1,5 @@
-import AppKit
-import LoomCore
+public import AppKit
+public import LoomCore
 
 extension LoomView {
     public func deepestElement(at point: CGPoint, where match: (Element) -> Bool) -> Element? {

@@ -182,7 +182,7 @@ struct KFrame {
     let shapes: [LoomShape]
     let names: [String]
     let operands: [Int32]
-    let env: LoomEnvironment?
+    let env: any LoomEnvironment?
     let program: [Expr]
     let loop: KLoopRun?
 
@@ -450,7 +450,7 @@ final class Kernel {
               columns: ContiguousArray(repeating: KColumn(), count: columnCount), code: ContiguousArray(code), args: [], gen: generation)
     }
 
-    func frame(slots: [Value], locals: ValueBuffer, env: LoomEnvironment?, program: [Expr], loop: KLoopRun?) -> (KRegs, KFrame) {
+    func frame(slots: [Value], locals: ValueBuffer, env: any LoomEnvironment?, program: [Expr], loop: KLoopRun?) -> (KRegs, KFrame) {
         var taken: KRegs?
         swap(&taken, &spare)
         var regs: KRegs
@@ -489,7 +489,7 @@ final class Kernel {
         spare = r
     }
 
-    func runInPlace(_ items: inout [Value], _ slots: [Value], _ locals: ValueBuffer, _ env: LoomEnvironment?, _ program: [Expr], _ steps: inout Int, _ r: KLoopRun) -> Bool {
+    func runInPlace(_ items: inout [Value], _ slots: [Value], _ locals: ValueBuffer, _ env: any LoomEnvironment?, _ program: [Expr], _ steps: inout Int, _ r: KLoopRun) -> Bool {
         guard #available(macOS 10.14.4, *) else { return false }
         guard steps + baseCost <= VM.stepLimit, inPlaceList >= 0, Int(inPlaceList) < lists else { return false }
         runs &+= 1
@@ -517,7 +517,7 @@ final class Kernel {
         return ok
     }
 
-    func run(_ slots: [Value], _ locals: ValueBuffer, _ env: LoomEnvironment?, _ program: [Expr], _ steps: inout Int) -> Value? {
+    func run(_ slots: [Value], _ locals: ValueBuffer, _ env: any LoomEnvironment?, _ program: [Expr], _ steps: inout Int) -> Value? {
         guard #available(macOS 10.14.4, *) else { return nil }
         guard steps + baseCost <= VM.stepLimit else { return nil }
         runs &+= 1

@@ -1,10 +1,10 @@
 #if DEBUG
 import CoreGraphics
 import CoreServices
-import Foundation
+public import Foundation
 import os
-import LoomCore
-import LoomUI
+public import LoomCore
+public import LoomUI
 
 @safe public final class LoomLiveRegistry {
     private static let published = loomLocked(Checkout?.none)
@@ -109,12 +109,12 @@ import LoomUI
         case deliver([String], Bool)
     }
     private let requests = loomLocked([Request]())
-    private let ready: DispatchSourceUserDataAdd
+    private let ready: any DispatchSourceUserDataAdd
     private var previousInputs: [String: Input] = [:]
     private var baselines: [String: Baseline] = [:]
     private var notifiedSources: [String: Data] = [:]
     private var stream: FSEventStreamRef?
-    private var polling: DispatchSourceTimer?
+    private var polling: any DispatchSourceTimer?
     private var polledFiles: [String: FileStamp] = [:]
     private let debounce: TimeInterval
     private let longestDelay: TimeInterval

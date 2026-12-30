@@ -1,6 +1,7 @@
 import AppKit
 import LoomCompiler
 import LoomCore
+import LoomUI
 
 final class LibraryBrowserView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSearchFieldDelegate {
     private enum Row {

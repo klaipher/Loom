@@ -7,7 +7,7 @@ import LoomCore
 
 @MainActor
 final class LayerHelpersTests: XCTestCase {
-    private func assertSuppressesActions(_ delegate: CALayerDelegate?, file: StaticString = #filePath, line: UInt = #line) throws {
+    private func assertSuppressesActions(_ delegate: any CALayerDelegate?, file: StaticString = #filePath, line: UInt = #line) throws {
         let resolved = try XCTUnwrap(delegate, file: file, line: line)
         let probe = CALayer()
         for key in ["position", "bounds", "contents", "opacity", "sublayers"] {

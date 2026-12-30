@@ -1,6 +1,6 @@
-import AppKit
+public import AppKit
 import CoreText
-import LoomCore
+public import LoomCore
 
 public struct LoomMetrics {
     public var lastFlush: Double = 0
@@ -48,7 +48,7 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
     var raisedView: LoomRaisedView?
     var belowView: LoomBelowView?
     var scrollRaisedViews: [ObjectIdentifier: LoomRaisedView] = [:]
-    var plugins: [LoomViewPlugin] = []
+    var plugins: [any LoomViewPlugin] = []
     var composer: LoomTransformComposer?
     var hitTransforms = false
     weak var hoveredChart: Element?
@@ -634,14 +634,14 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
         if !spriteViews.isEmpty { syncSprites() }
     }
 
-    public convenience init(document: Document, context: LoomUIContext, initialState: [String: Value] = [:], frame: NSRect = .zero, images: LoomImageSource? = nil, models: LoomModelAssetSource? = nil, media: LoomNativeControlFactory? = nil, layers: LoomHostedLayerFactory? = nil, trust: LoomTrust = .untrusted, startsSources: Bool = true, rendersInitially: Bool = true, hostTextRegistry: LoomHostText? = nil) {
+    public convenience init(document: Document, context: LoomUIContext, initialState: [String: Value] = [:], frame: NSRect = .zero, images: any LoomImageSource? = nil, models: any LoomModelAssetSource? = nil, media: LoomNativeControlFactory? = nil, layers: LoomHostedLayerFactory? = nil, trust: LoomTrust = .untrusted, startsSources: Bool = true, rendersInitially: Bool = true, hostTextRegistry: LoomHostText? = nil) {
         self.init(document: document, theme: context.theme, environment: ContextEnvironment(context), initialState: initialState, frame: frame, native: context, images: images, models: models, media: media, layers: layers, trust: trust, startsSources: startsSources, rendersInitially: rendersInitially, hostTextRegistry: hostTextRegistry)
     }
 
-    public let models: LoomModelAssetSource?
-    public var sounds: LoomAudioAssetSource?
+    public let models: any LoomModelAssetSource?
+    public var sounds: any LoomAudioAssetSource?
 
-    public var images: LoomImageSource? {
+    public var images: any LoomImageSource? {
         didSet {
             guard images !== oldValue else { return }
             renderer.images = images
@@ -661,7 +661,7 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
         let size: CGSize
         var listRow: ObjectIdentifier? = nil
     }
-    private(set) var natives: [ObjectIdentifier: LoomNativeControl] = [:]
+    private(set) var natives: [ObjectIdentifier: any LoomNativeControl] = [:]
     private var retiredControls: [AnyObject] = []
     var clipOwners: [ObjectIdentifier: [ObjectIdentifier]] = [:]
     var secretFields: [String: LoomSecretField] = [:]
@@ -677,7 +677,7 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
     private var lastLiveNatives = Set<ObjectIdentifier>()
     private var nativeAppearSuppressed = false
     private var eventPassed = false
-    private var reusableMedia: [String: [LoomNativeControl]] = [:]
+    private var reusableMedia: [String: [any LoomNativeControl]] = [:]
     private var nativeOrder: [ObjectIdentifier: Int]?
     var spriteViews: [ObjectIdentifier: LoomSpriteView] = [:]
 
@@ -736,7 +736,7 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
         if found, committed { update(force: true) }
     }
 
-    private func makeControl(_ e: Element, _ changed: @escaping (Value) -> Void) -> LoomNativeControl? {
+    private func makeControl(_ e: Element, _ changed: @escaping (Value) -> Void) -> any LoomNativeControl? {
         if e.kind == .searchField { return makeNative?(e, changed) ?? LoomSearchFieldControl(e, theme: appliedTheme, changed: changed) }
         if e.kind == .tokenField { return makeNative?(e, changed) ?? LoomTokenFieldControl(e, theme: appliedTheme, changed: changed) }
         if e.kind == .timePicker { return LoomTimePickerControl(e, theme: appliedTheme, names: timePickerNames, changed: changed) }
@@ -1074,7 +1074,7 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
         }
     }
 
-    public init(document: Document, theme: LoomTheme = .light, environment: LoomEnvironment? = nil, initialState: [String: Value] = [:], frame: NSRect = .zero, native: LoomUIContext? = nil, images: LoomImageSource? = nil, models: LoomModelAssetSource? = nil, media: LoomNativeControlFactory? = nil, layers: LoomHostedLayerFactory? = nil, trust: LoomTrust = .untrusted, startsSources: Bool = true, rendersInitially: Bool = true, hostTextRegistry: LoomHostText? = nil) {
+    public init(document: Document, theme: LoomTheme = .light, environment: any LoomEnvironment? = nil, initialState: [String: Value] = [:], frame: NSRect = .zero, native: LoomUIContext? = nil, images: any LoomImageSource? = nil, models: any LoomModelAssetSource? = nil, media: LoomNativeControlFactory? = nil, layers: LoomHostedLayerFactory? = nil, trust: LoomTrust = .untrusted, startsSources: Bool = true, rendersInitially: Bool = true, hostTextRegistry: LoomHostText? = nil) {
         #if DEBUG
         _ = LoomMainStall.installed
         if let appearance = native?.liveAppearance {
@@ -1833,7 +1833,7 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
             if scalesNative { rect = unposedFrameInRoot(e) }
             if natives[id] == nil, showPreview(e) { continue }
             liveNative.insert(id)
-            let control: LoomNativeControl
+            let control: any LoomNativeControl
             let created: Bool
             if let n = natives[id] {
                 control = n
@@ -1867,7 +1867,7 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
                 control.update(e, theme: appliedTheme, animated: !created)
             }
             let frame = control.frame(for: rect)
-            if let framed = control as? LoomHostFramedControl {
+            if let framed = control as? (any LoomHostFramedControl) {
                 if !nativeExits.isEmpty { nativeExits[id] = nil }
                 if created || hostSlots[id] != frame {
                     hostSlots[id] = frame
@@ -1891,7 +1891,7 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
                 control.view.frame = frame
                 motion.appear(control, springPivot: nativeAppearanceSpringPivot?(e, control.view))
             } else if control.view.frame != frame {
-                if e.kind == .media, container == nil, nativeMovesFollowCurve || control is LoomNativeMotionControl {
+                if e.kind == .media, container == nil, nativeMovesFollowCurve || control is (any LoomNativeMotionControl) {
                     let curve: LoomCurve? = created || renderer.tracking ? nil : animation > 0 ? renderer.flushCurve ?? LoomCurve(kind: .timing("easeOut"), duration: animation, delay: 0) : moveMotion?.curve
                     if let curve { suppressFollow(id, for: curve.duration + curve.delay) }
                     LoomNativeMotion.move(control, to: frame, curve: curve)
@@ -2115,17 +2115,17 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
         withExtendedLifetime(released) {}
     }
 
-    private func attachNative(_ e: Element, id: ObjectIdentifier, into container: NSView? = nil) -> LoomNativeControl? {
+    private func attachNative(_ e: Element, id: ObjectIdentifier, into container: NSView? = nil) -> any LoomNativeControl? {
         guard let n = makeControl(e, { [weak self, weak e] value in
             guard let self = self, let e = e else { return }
             self.nativeChanged(e, value)
         }) else { return nil }
         retire(natives.updateValue(n, forKey: id))
-        if let playback = n as? LoomNativePlaybackControl, renderer.nativePlayback[ObjectIdentifier(playback)] == nil {
+        if let playback = n as? (any LoomNativePlaybackControl), renderer.nativePlayback[ObjectIdentifier(playback)] == nil {
             renderer.nativePlayback[ObjectIdentifier(playback)] = NativePlayback(playback)
             renderer.inlineMediaAdded()
         }
-        if let input = n as? LoomNativeTextInput {
+        if let input = n as? (any LoomNativeTextInput) {
             input.onSubmit = { [weak self, weak e] text in
                 guard let self = self, let e = e else { return }
                 if !e.style.secretField.isEmpty {
@@ -2235,12 +2235,12 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
     }
 
     @discardableResult
-    func materialize(_ e: Element) -> LoomNativeControl? {
+    func materialize(_ e: Element) -> any LoomNativeControl? {
         let id = ObjectIdentifier(e)
         if let n = natives[id] { return n }
         guard renderer.nativeKinds.contains(e.kind), makeNative != nil || e.kind.isFieldInput, renderer.controls[id] != nil, let rect = renderer.layerFrameInRoot(e), let n = attachNative(e, id: id) else { return nil }
         n.update(e, theme: appliedTheme, animated: false)
-        if let framed = n as? LoomHostFramedControl {
+        if let framed = n as? (any LoomHostFramedControl) {
             let frame = n.frame(for: rect)
             hostSlots[id] = frame
             framed.slotChanged(frame)
@@ -2254,7 +2254,7 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
         return n
     }
 
-    func materializedInput(_ e: Element) -> LoomNativeTextInput? { materialize(e) as? LoomNativeTextInput }
+    func materializedInput(_ e: Element) -> any LoomNativeTextInput? { materialize(e) as? (any LoomNativeTextInput) }
 
     func lazyField(at p: CGPoint) -> Element? {
         for (_, e) in renderer.controls where e.kind == .textField {
@@ -2288,7 +2288,7 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
         return changed
     }
 
-    func nativeInput(for e: Element) -> LoomNativeTextInput? { natives[ObjectIdentifier(e)] as? LoomNativeTextInput }
+    func nativeInput(for e: Element) -> any LoomNativeTextInput? { natives[ObjectIdentifier(e)] as? (any LoomNativeTextInput) }
 
     public func element(id: String) -> Element? {
         element(id: id, within: runtime.root)
@@ -2339,7 +2339,7 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
         guard let first = unsafe window?.firstResponder else { return nil }
         let firstView = first as? NSView
         for (id, n) in natives {
-            guard let input = n as? LoomNativeTextInput, let e = renderer.controls[id], e.kind == .textField || e.kind == .searchField else { continue }
+            guard let input = n as? (any LoomNativeTextInput), let e = renderer.controls[id], e.kind == .textField || e.kind == .searchField else { continue }
             if input.responder === first || firstView?.isDescendant(of: input.view) == true { return e }
         }
         for (id, field) in fields where field === first || field.currentEditor() === first {
@@ -2498,7 +2498,7 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
 
     public func nativeView(for e: Element) -> NSView? { natives[ObjectIdentifier(e)]?.view }
 
-    func nativeControl(for e: Element) -> LoomNativeControl? { natives[ObjectIdentifier(e)] }
+    func nativeControl(for e: Element) -> any LoomNativeControl? { natives[ObjectIdentifier(e)] }
 
     public func controlTextDidChange(_ obj: Notification) {
         guard let f = obj.object as? NSTextField, let (id, _) = fields.first(where: { $0.value === f }), let e = renderer.controls[id] else { return }
@@ -3868,7 +3868,7 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
         }
     }
     public var retainsFollowedMedia = false
-    public var retainsFollowedMediaControl: ((LoomNativeControl) -> Bool)?
+    public var retainsFollowedMediaControl: ((any LoomNativeControl) -> Bool)?
     public var liftsContentOverMedia = false {
         didSet {
             guard oldValue != liftsContentOverMedia else { return }

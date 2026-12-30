@@ -1,8 +1,9 @@
-import AppKit
-import LoomCore
+public import AppKit
+public import LoomCore
 import LoomDeformables
 import simd
-import LoomUI
+public import LoomUI
+import LoomGame
 
 public enum Loom2D {
     @MainActor public static func install() {
@@ -239,7 +240,7 @@ public final class LoomPhysicsPlugin: @MainActor LoomViewPlugin {
     var wasAwake = false
     var slowFrames = 0
     var particles: P2Particles?
-    var particleRenderer: P2ParticleRenderer?
+    var particleRenderer: any P2ParticleRenderer?
     var records: [JointRecord] = []
     var pendingJoints = false
     var hasBreakableJoints = false
@@ -265,7 +266,7 @@ public final class LoomPhysicsPlugin: @MainActor LoomViewPlugin {
     let game = LoomGame2D()
     var run = BoundedRun()
     var live = ContinuousRun()
-    var focusObservers: [NSObjectProtocol] = []
+    var focusObservers: [any NSObjectProtocol] = []
     @_spi(Benchmark) public var isFocused: @MainActor (LoomView) -> Bool = LoomPhysicsPlugin.focused
     var movingCount = 0
     var steerCount = 0
@@ -1201,7 +1202,7 @@ public final class LoomPhysicsPlugin: @MainActor LoomViewPlugin {
         let p = particles ?? P2Particles(limit: limit)
         particles = p
         if particleRenderer == nil {
-            let r: P2ParticleRenderer = (Loom2D.forceLayerParticles ? nil : P2MetalParticleRenderer()) ?? P2LayerParticleRenderer()
+            let r: any P2ParticleRenderer = (Loom2D.forceLayerParticles ? nil : P2MetalParticleRenderer()) ?? P2LayerParticleRenderer()
             particleRenderer = r
             stats.metalParticles = r is P2MetalParticleRenderer
         }

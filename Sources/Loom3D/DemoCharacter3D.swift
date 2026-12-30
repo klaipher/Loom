@@ -1,6 +1,6 @@
 import Foundation
 import simd
-import LoomModelPayload
+public import LoomModelPayload
 
 public enum DemoCharacter3D {
     private static func quatAxisAngle(_ ax: Float, _ ay: Float, _ az: Float, _ deg: Float) -> SIMD4<Float> {

@@ -46,7 +46,7 @@ private final class MediaSource: @MainActor LoomImageSource {
         names.append(name)
         return nil
     }
-    func inlineMedia(_ id: String, size: CGSize, tint: CGColor) -> LoomInlineMedia? {
+    func inlineMedia(_ id: String, size: CGSize, tint: CGColor) -> any LoomInlineMedia? {
         guard id.hasPrefix("lottie:") else { return nil }
         let media = TestInlineMedia(id: id, tint: tint)
         made.append(media)
@@ -56,7 +56,7 @@ private final class MediaSource: @MainActor LoomImageSource {
 
 @MainActor
 final class InlineEmojiTests: XCTestCase {
-    func render(_ source: String, images: LoomImageSource) throws -> (LoomView, NSWindow) {
+    func render(_ source: String, images: any LoomImageSource) throws -> (LoomView, NSWindow) {
         let doc = try Document(data: LoomCompiler.compile(source).encoded())
         let view = LoomView(document: doc, context: LoomUIContext(theme: .light, localize: { $0 }), frame: NSRect(x: 0, y: 0, width: 400, height: 200), images: images)
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)

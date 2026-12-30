@@ -1,4 +1,4 @@
-import AppKit
+public import AppKit
 import Accelerate
 import LoomCore
 
@@ -132,7 +132,7 @@ public final class LoomImagePipeline: LoomImageSource {
     private var pending: [(Job, () -> (() -> Void)?)] = []
 
     public private(set) var loads = 0
-    public var inlineMediaFactory: ((_ id: String, _ size: CGSize, _ tint: CGColor) -> LoomInlineMedia?)?
+    public var inlineMediaFactory: ((_ id: String, _ size: CGSize, _ tint: CGColor) -> any LoomInlineMedia?)?
     public var activeLoads: Int { jobs.count }
 
     public init() {
@@ -160,7 +160,7 @@ public final class LoomImagePipeline: LoomImageSource {
 
     public func appliesTransforms(_ name: String) -> Bool { handles(name) }
 
-    public func inlineMedia(_ id: String, size: CGSize, tint: CGColor) -> LoomInlineMedia? {
+    public func inlineMedia(_ id: String, size: CGSize, tint: CGColor) -> any LoomInlineMedia? {
         inlineMediaFactory?(id, size, tint)
     }
 

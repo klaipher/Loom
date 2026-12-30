@@ -1,6 +1,6 @@
-import AppKit
+public import AppKit
 import LoomCompiler
-@_spi(LoomTools) import LoomCore
+@_spi(LoomTools) public import LoomCore
 @_spi(LoomTools) import LoomUI
 
 public struct LoomTestReport: Encodable {
@@ -19,7 +19,7 @@ public struct LoomTestReport: Encodable {
 
     private enum CodingKeys: String, CodingKey { case tests, passed, failed }
 
-    public func encode(to encoder: Encoder) throws {
+    public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(tests, forKey: .tests)
         try container.encode(passed, forKey: .passed)

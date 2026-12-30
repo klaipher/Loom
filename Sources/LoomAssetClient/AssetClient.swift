@@ -1,5 +1,5 @@
-import Foundation
-import LoomAssetWire
+public import Foundation
+public import LoomAssetWire
 import os
 import Synchronization
 
@@ -61,7 +61,7 @@ public final class LoomAssetClient: @unchecked Sendable {
         defer { release(reservedBytes) }
         let result = Reply()
         guard let proxy = connection.remoteObjectProxyWithErrorHandler({ _ in result.resolve(.failure(.unavailable)) })
-            as? LoomAssetServiceProtocol else { throw Failure.unavailable }
+            as? (any LoomAssetServiceProtocol) else { throw Failure.unavailable }
         proxy.prepare(input, operation: operation.rawValue) { status, data, files in
             let reply: Result<Payload, Failure>
             do {

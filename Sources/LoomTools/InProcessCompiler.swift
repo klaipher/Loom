@@ -1,7 +1,7 @@
 import Foundation
 import LoomCompiler
-import LoomCore
-import LoomUI
+public import LoomCore
+public import LoomUI
 
 extension LoomCompilation {
     private static let editorPreludeCache = LoomCompiler.PreludeCache()

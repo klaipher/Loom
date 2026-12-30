@@ -1,6 +1,7 @@
 import AppKit
 import LoomCompiler
 import LoomCore
+import LoomUI
 
 enum DocBadgePalette {
     static func color(for kind: LoomCompletionItem.Kind) -> NSColor {

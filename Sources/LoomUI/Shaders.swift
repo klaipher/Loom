@@ -1,7 +1,7 @@
-import AppKit
+public import AppKit
 import Metal
 import QuartzCore
-import LoomCore
+public import LoomCore
 import Synchronization
 
 public final class LoomShaders {
@@ -37,14 +37,14 @@ public final class LoomShaders {
         return s
     }
 
-    let device: MTLDevice?
-    let queue: MTLCommandQueue?
-    private var libraries: [MTLLibrary] = []
+    let device: any MTLDevice?
+    let queue: any MTLCommandQueue?
+    private var libraries: [any MTLLibrary] = []
     private var loaded: Set<String> = []
-    private var vertex: MTLFunction?
-    private var pipelines: [String: MTLRenderPipelineState] = [:]
+    private var vertex: any MTLFunction?
+    private var pipelines: [String: any MTLRenderPipelineState] = [:]
     private var missing: Set<String> = []
-    private var documentLibraries: [Int: MTLLibrary] = [:] {
+    private var documentLibraries: [Int: any MTLLibrary] = [:] {
         didSet { if documentLibraries.count > LoomShaders.maxDocumentLibraries { evict() } }
     }
     private var libraryOrder: [Int] = []
@@ -52,7 +52,7 @@ public final class LoomShaders {
     private var compiling: [Int: [() -> Void]] = [:]
     private(set) var failures: [Int: String] = [:]
     var tripped: Set<String> = []
-    private(set) lazy var placeholder: MTLTexture? = {
+    private(set) lazy var placeholder: any MTLTexture? = {
         guard let device = device else { return nil }
         let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: 1, height: 1, mipmapped: false)
         d.usage = .shaderRead
@@ -167,7 +167,7 @@ public final class LoomShaders {
         }
     }
 
-    func pipeline(_ name: String, library key: Int? = nil) -> MTLRenderPipelineState? {
+    func pipeline(_ name: String, library key: Int? = nil) -> any MTLRenderPipelineState? {
         let cacheKey = key.map { "\($0):\(name)" } ?? name
         if let p = pipelines[cacheKey] { return p }
         guard !missing.contains(cacheKey), let device = device, let vertex = vertex else { return nil }
@@ -187,7 +187,7 @@ public final class LoomShaders {
         return p
     }
 
-    func makeTexture(width: Int, height: Int, renderTarget: Bool = false) -> MTLTexture? {
+    func makeTexture(width: Int, height: Int, renderTarget: Bool = false) -> any MTLTexture? {
         guard let device = device else { return nil }
         let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
         d.usage = renderTarget ? [.shaderRead, .renderTarget] : .shaderRead
@@ -195,7 +195,7 @@ public final class LoomShaders {
         return device.makeTexture(descriptor: d)
     }
 
-    static func readBack(_ texture: MTLTexture?) -> CGImage? {
+    static func readBack(_ texture: any MTLTexture?) -> CGImage? {
         guard let t = texture, let queue = shared.queue, let buffer = queue.makeCommandBuffer() else { return nil }
         if t.storageMode == .managed, let blit = buffer.makeBlitCommandEncoder() {
             blit.synchronize(resource: t)
@@ -256,7 +256,7 @@ public final class LoomShaders {
         d.usage = [.renderTarget, .shaderRead]
         d.storageMode = device.loomUnifiedMemory ? .shared : .managed
         guard let target = device.makeTexture(descriptor: d) else { return nil }
-        var input: MTLTexture? = nil
+        var input: any MTLTexture? = nil
         if let content = content, let ctx = LoomShaderState.context(pw, ph) {
             ctx.draw(content, in: CGRect(x: 0, y: 0, width: pw, height: ph))
             input = s.makeTexture(width: pw, height: ph)
@@ -306,12 +306,12 @@ final class LoomShaderSet {
 }
 
 final class LoomShaderMetalLayer: CAMetalLayer {
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }
 
 final class LoomShaderSource: CALayer {
     weak var owner: LoomLayer?
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }
 
 final class LoomShaderState {
@@ -330,7 +330,7 @@ final class LoomShaderState {
     var contents: Any?
     var background: CGColor?
     var borderWidth: CGFloat = 0
-    private var texture: MTLTexture?
+    private var texture: any MTLTexture?
     private var signature: Int?
     private var drawnSize = CGSize.zero
     private var needsDraw = true
@@ -853,7 +853,7 @@ final class LoomShaderTicker: NSObject {
     private var timer: Timer?
     private var link: AnyObject?
     private var observations: [Any] = []
-    private var observers: [(NotificationCenter, NSObjectProtocol)] = []
+    private var observers: [(NotificationCenter, any NSObjectProtocol)] = []
 
     @MainActor func add(_ s: LoomShaderState) {
         states.add(s)

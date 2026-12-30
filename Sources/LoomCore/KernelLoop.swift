@@ -130,7 +130,7 @@ final class KLoop {
         return c.compileLoop(cond: cond, body: body, index: index, inc: inc, written: written.sorted(), locals: locals)
     }
 
-    func run(_ slots: inout [Value], _ locals: inout [Value], _ env: LoomEnvironment?, _ program: [Expr], _ r: KLoopRun) -> Bool {
+    func run(_ slots: inout [Value], _ locals: inout [Value], _ env: any LoomEnvironment?, _ program: [Expr], _ r: KLoopRun) -> Bool {
         runs &+= 1
         let ok = kernel.runLoop(self, &slots, &locals, env, program, r)
         if !ok { deopts &+= 1 }
@@ -433,7 +433,7 @@ enum KLoopStore {
 }
 
 extension Kernel {
-    func runLoop(_ loop: KLoop, _ slots: inout [Value], _ locals: inout [Value], _ env: LoomEnvironment?, _ program: [Expr], _ r: KLoopRun) -> Bool {
+    func runLoop(_ loop: KLoop, _ slots: inout [Value], _ locals: inout [Value], _ env: any LoomEnvironment?, _ program: [Expr], _ r: KLoopRun) -> Bool {
         guard #available(macOS 10.14.4, *) else { return false }
         var (regs, f) = frame(slots: [], locals: ValueBuffer(locals), env: env, program: program, loop: r)
         swap(&f.slots, &slots)

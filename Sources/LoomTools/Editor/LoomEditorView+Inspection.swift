@@ -1,6 +1,6 @@
-import AppKit
+public import AppKit
 import LoomCompiler
-@_spi(LoomTools) import LoomCore
+@_spi(LoomTools) public import LoomCore
 @_spi(LoomTools) import LoomUI
 
 extension LoomEditorView {

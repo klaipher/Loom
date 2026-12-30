@@ -1,6 +1,6 @@
-import Foundation
+public import Foundation
 import simd
-import LoomModelPayload
+public import LoomModelPayload
 
 public enum GLTFError: Error, Equatable {
     case notGLTF

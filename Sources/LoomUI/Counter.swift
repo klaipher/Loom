@@ -224,7 +224,7 @@ final class CounterLayer: LoomLayer {
 
         required init?(coder: NSCoder) { fatalError() }
 
-        override func action(forKey event: String) -> CAAction? { NSNull() }
+        override func action(forKey event: String) -> any CAAction? { NSNull() }
     }
 
     static let duration: Double = 0.42

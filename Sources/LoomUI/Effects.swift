@@ -4,22 +4,22 @@ import LoomCore
 final class LoomGradientLayer: CAGradientLayer {
     var applied: Value = .null
     var appliedTheme = -1
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }
 
 final class LoomPathLayer: CAShapeLayer {
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }
 
 final class LoomPathMask: CAShapeLayer {
     var data = ""
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }
 
 final class LoomSlicedImageMask: CALayer {
     private(set) var previousOwnerFlip: Bool?
 
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 
     func setOwnerFlip(_ enabled: Bool, on owner: LoomLayer) {
         if enabled {
@@ -62,11 +62,11 @@ final class LoomSlicedImageMask: CALayer {
 }
 
 final class LoomBoxFillLayer: CAShapeLayer {
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }
 
 final class LoomBorderLayer: CAShapeLayer {
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }
 
 struct LoomCornerRadii: Hashable {

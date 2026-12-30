@@ -1,6 +1,6 @@
 import AppKit
 import CoreText
-import LoomCore
+public import LoomCore
 import Metal
 import simd
 
@@ -155,7 +155,7 @@ struct AsciiGlyphSet: Equatable {
 }
 
 final class AsciiGlyphAtlas {
-    let texture: MTLTexture
+    let texture: any MTLTexture
     let glyphs: AsciiGlyphSet
     let slot: SIMD2<Int>
     let bytes: Int
@@ -206,7 +206,7 @@ final class AsciiGlyphAtlas {
         return set
     }
 
-    init?(device: MTLDevice, slot: SIMD2<Int>, config: Ascii3DConfig) {
+    init?(device: any MTLDevice, slot: SIMD2<Int>, config: Ascii3DConfig) {
         guard slot.x >= 2, slot.y >= 2, slot.x <= 256, slot.y <= 256 else { return nil }
         let probe = AsciiGlyphAtlas.font(size: 10, bold: config.bold)
         let set = AsciiGlyphAtlas.glyphSet(config, font: probe)
@@ -258,18 +258,18 @@ final class AsciiGlyphAtlas {
 }
 
 final class AsciiPipelines: Sendable {
-    let dog: MTLRenderPipelineState
-    let edge: MTLRenderPipelineState
-    let cell: MTLRenderPipelineState
-    let fine: MTLRenderPipelineState
-    let compose: MTLRenderPipelineState
-    let sampler: MTLSamplerState
+    let dog: any MTLRenderPipelineState
+    let edge: any MTLRenderPipelineState
+    let cell: any MTLRenderPipelineState
+    let fine: any MTLRenderPipelineState
+    let compose: any MTLRenderPipelineState
+    let sampler: any MTLSamplerState
 
-    static func compile(_ device: MTLDevice) -> Result<MTLLibrary, Error> {
+    static func compile(_ device: any MTLDevice) -> Result<any MTLLibrary, any Error> {
         Result { try device.makeLibrary(source: AsciiPipelines.source, options: nil) }
     }
 
-    init?(device: MTLDevice) {
+    init?(device: any MTLDevice) {
         let compiled = AsciiPipelines.compile(device)
         if case let .failure(error) = compiled { NSLog("Loom3D: the ASCII shaders don't compile, so ASCII scenes draw normally: %@", "\(error)") }
         guard case let .success(library) = compiled,
@@ -756,18 +756,18 @@ final class AsciiPipelines: Sendable {
 }
 
 final class AsciiRenderer {
-    let device: MTLDevice
+    let device: any MTLDevice
     let pipelines: AsciiPipelines
     let memoryless: Bool
-    private(set) var sceneColor: MTLTexture?
-    private(set) var sceneG: MTLTexture?
-    private(set) var sceneDepth: MTLTexture?
-    private var dogTexture: MTLTexture?
-    private var edgeTexture: MTLTexture?
-    private var cellA: MTLTexture?
-    private var cellB: MTLTexture?
-    private var fineA: MTLTexture?
-    private var fineB: MTLTexture?
+    private(set) var sceneColor: any MTLTexture?
+    private(set) var sceneG: any MTLTexture?
+    private(set) var sceneDepth: any MTLTexture?
+    private var dogTexture: any MTLTexture?
+    private var edgeTexture: any MTLTexture?
+    private var cellA: any MTLTexture?
+    private var cellB: any MTLTexture?
+    private var fineA: any MTLTexture?
+    private var fineB: any MTLTexture?
     private var fineAtlas: AsciiGlyphAtlas?
     private var fineAtlasKey: (slot: SIMD2<Int>, config: Ascii3DConfig)?
     private(set) var fineCells = 0
@@ -872,7 +872,7 @@ final class AsciiRenderer {
         return sceneColor != nil && sceneG != nil && sceneDepth != nil && dogTexture != nil && edgeTexture != nil && cellA != nil && cellB != nil && atlas != nil
     }
 
-    private func makeTexture(_ format: MTLPixelFormat, _ w: Int, _ h: Int, usage: MTLTextureUsage, storage: MTLStorageMode = .private) -> MTLTexture? {
+    private func makeTexture(_ format: MTLPixelFormat, _ w: Int, _ h: Int, usage: MTLTextureUsage, storage: MTLStorageMode = .private) -> any MTLTexture? {
         let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: max(1, w), height: max(1, h), mipmapped: false)
         d.usage = usage
         d.storageMode = storage
@@ -958,7 +958,7 @@ final class AsciiRenderer {
 
     static let uniformCount = 15 + AsciiRenderer.maxFineRects + AsciiNodeSets.capacity * 2 + Ascii3DConfig.maxPalette
 
-    func encode(_ commands: MTLCommandBuffer, target: MTLTexture, config: Ascii3DConfig, background: UInt32, fogColor: UInt32, time: Float, fineRects: [SIMD4<Float>] = [], fineLevel: Int = 2, nodeSets: [F4] = [], nodeTints: [F4] = []) -> Int {
+    func encode(_ commands: any MTLCommandBuffer, target: any MTLTexture, config: Ascii3DConfig, background: UInt32, fogColor: UInt32, time: Float, fineRects: [SIMD4<Float>] = [], fineLevel: Int = 2, nodeSets: [F4] = [], nodeTints: [F4] = []) -> Int {
         guard let sceneColor, let sceneG, let sceneDepth, let dogTexture, let edgeTexture, let cellA, let cellB, let atlas else { return 0 }
         let level = max(2, min(4, fineLevel))
         var fine = fineCellRects(fineRects, target: SIMD2(target.width, target.height))

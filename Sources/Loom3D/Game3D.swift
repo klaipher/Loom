@@ -2,6 +2,8 @@ import Foundation
 import simd
 import LoomCore
 import LoomGame
+import Loom3DPhysics
+import LoomUI
 
 struct P3NavAgent {
     var path: [F3]

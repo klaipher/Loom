@@ -1,6 +1,6 @@
-import AppKit
+public import AppKit
 import LoomCore
-import LoomUI
+public import LoomUI
 
 public struct LoomEditorBrowserItem {
     public var title: String

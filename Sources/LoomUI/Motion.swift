@@ -79,7 +79,7 @@ extension LoomLayer {
         _modify { yield &actionShiftState.value }
     }
 
-    func curvedAction(forKey event: String, curve: LoomCurve) -> CAAction? {
+    func curvedAction(forKey event: String, curve: LoomCurve) -> any CAAction? {
         guard LoomLayer.animatableKeys.contains(event) else { return NSNull() }
         var from = (animatesFromModel ? self : presentation() ?? self).value(forKey: event)
         if event == "position", LoomLayer.actionShift != 0, let p = (from as? NSValue)?.pointValue {
@@ -464,7 +464,7 @@ extension Renderer {
 }
 
 extension LoomLayer {
-    func pixelStepAction(forKey event: String, curve: LoomCurve) -> CAAction? {
+    func pixelStepAction(forKey event: String, curve: LoomCurve) -> any CAAction? {
         if case .spring = curve.kind { return nil }
         return LoomPixelStepAction(curve: curve, from: (presentation() ?? self).value(forKey: event))
     }

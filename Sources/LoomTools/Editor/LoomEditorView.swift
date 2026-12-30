@@ -1,7 +1,7 @@
-import AppKit
+public import AppKit
 import LoomCompiler
-@_spi(LoomTools) import LoomUI
-@_spi(LoomTools) import LoomCore
+@_spi(LoomTools) public import LoomUI
+@_spi(LoomTools) public import LoomCore
 import LoomBenchSupport
 
 public struct LoomEditorConfiguration {
@@ -21,7 +21,7 @@ public struct LoomEditorConfiguration {
     public var moduleResolver: LoomModuleResolver?
     public var sourceID: String?
     public var media: LoomNativeControlFactory?
-    public var images: LoomImageSource?
+    public var images: any LoomImageSource?
     public var scenarioFile: LoomScenarioFile?
     public var demoTools: LoomDemoTools?
     public var documentScope: LoomDocumentScope?
@@ -1405,7 +1405,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         syncChromeBars()
     }
 
-    public func setTestCaptures(day: String?, night: String?, images: LoomImageSource? = nil) {
+    public func setTestCaptures(day: String?, night: String?, images: any LoomImageSource? = nil) {
         if let images {
             testsHost.loomView.images = images
         }
@@ -1799,7 +1799,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         let isolatedCompiler = config.isolatedCompiler
         let job = EditorCompileJob(text, isolatedCompiler: isolatedCompiler, prelude: prelude, libraries: libraries, trust: trust,
                                    modules: modules, sourceID: sourceID)
-        let finish: @MainActor @Sendable (Result<EditorCompilation, Error>) -> Void = { [weak self] result in
+        let finish: @MainActor @Sendable (Result<EditorCompilation, any Error>) -> Void = { [weak self] result in
             guard let self, self.compileRevision == revision else { return }
             self.pendingCompile = nil
             self.applyCompilation(result)
@@ -1828,7 +1828,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         }
     }
 
-    func applyCompilation(_ result: Result<EditorCompilation, Error>) {
+    func applyCompilation(_ result: Result<EditorCompilation, any Error>) {
         defer {
             onCompilation?(self)
             notifyEditorObservers(.compiled)

@@ -1,6 +1,6 @@
-import AppKit
+public import AppKit
 import LoomCore
-import ObjectiveC
+public import ObjectiveC
 
 public enum AssistantContextZone: String, Equatable, Hashable, CaseIterable {
     case editor
@@ -144,7 +144,7 @@ public enum AssistantContextResolver {
             let hitPoint = unsafe content.superview.map { $0.convert(point, from: nil) } ?? content.convert(point, from: nil)
             var current = content.hitTest(hitPoint)
             while let view = current {
-                if let provider = view as? AssistantContextProviding,
+                if let provider = view as? (any AssistantContextProviding),
                    let target = provider.assistantContextTarget(atWindowPoint: point) {
                     return target
                 }
@@ -152,7 +152,7 @@ public enum AssistantContextResolver {
                    let target = attached.assistantContextTarget(atWindowPoint: point) {
                     return target
                 }
-                if let responder = unsafe view.nextResponder as? AssistantContextProviding,
+                if let responder = unsafe view.nextResponder as? (any AssistantContextProviding),
                    let target = responder.assistantContextTarget(atWindowPoint: point) {
                     return target
                 }
@@ -162,19 +162,19 @@ public enum AssistantContextResolver {
                 return target
             }
         }
-        if let provider = window as? AssistantContextProviding,
+        if let provider = window as? (any AssistantContextProviding),
            let target = provider.assistantContextTarget(atWindowPoint: point) {
             return target
         }
-        if let provider = window.windowController as? AssistantContextProviding,
+        if let provider = window.windowController as? (any AssistantContextProviding),
            let target = provider.assistantContextTarget(atWindowPoint: point) {
             return target
         }
-        if let provider = window.contentViewController as? AssistantContextProviding,
+        if let provider = window.contentViewController as? (any AssistantContextProviding),
            let target = provider.assistantContextTarget(atWindowPoint: point) {
             return target
         }
-        if let content = window.contentView, let provider = content as? AssistantContextProviding,
+        if let content = window.contentView, let provider = content as? (any AssistantContextProviding),
            let target = provider.assistantContextTarget(atWindowPoint: point) {
             return target
         }
@@ -195,7 +195,7 @@ public enum AssistantContextResolver {
                 return found
             }
         }
-        if let provider = view as? AssistantContextProviding,
+        if let provider = view as? (any AssistantContextProviding),
            let target = provider.assistantContextTarget(atWindowPoint: point) {
             return target
         }

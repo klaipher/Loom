@@ -1,4 +1,4 @@
-import CoreGraphics
+public import CoreGraphics
 
 public struct LoomLoadMore: Equatable {
     public var id: String

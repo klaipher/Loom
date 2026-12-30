@@ -4,6 +4,7 @@ import AppKit
 import LoomCompiler
 import LoomCore
 import LoomUI
+import LoomGame
 
 @MainActor
 final class BoundedPhysicsTests: XCTestCase {

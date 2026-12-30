@@ -1,4 +1,4 @@
-import AppKit
+public import AppKit
 
 public protocol LoomMorphLiveLandingSource: AnyObject {
     var morphLandingLayer: CALayer? { get }
@@ -180,7 +180,7 @@ public final class LoomModalView: NSView {
     public static var installWindowEscapeHandler: ((NSWindow, @escaping () -> Void) -> (() -> Void)?)?
     public static var resolveWindowTarget: ((NSWindow) -> WindowTarget?)?
     public static var isExternalOverlayRoot: ((NSView) -> Bool)?
-    public static var floatsAboveModals: (NSView) -> Bool = { $0 is LoomFloatingAboveModals }
+    public static var floatsAboveModals: (NSView) -> Bool = { $0 is (any LoomFloatingAboveModals) }
 
     public let content: NSView
     public let style: Style
@@ -200,7 +200,7 @@ public final class LoomModalView: NSView {
     private var controllerPressWindowOrigin: NSPoint?
     private var monitor: Any?
     private var removeWindowEscapeHandler: (() -> Void)?
-    private var windowCloseObserver: NSObjectProtocol?
+    private var windowCloseObserver: any NSObjectProtocol?
     private var morphSource: (() -> NSView?)?
     private var morph: LoomModalMorph?
     private weak var heldSource: NSView?
@@ -505,7 +505,7 @@ public final class LoomModalView: NSView {
         preparedSource = nil
         preparedImage = nil
         let shape = LoomModalView.controlShape(source)
-        if !(source is LoomMorphLiveLandingSource) { closeMorphRect = sourceRect }
+        if !(source is (any LoomMorphLiveLandingSource)) { closeMorphRect = sourceRect }
         closeMorphCorner = shape.radius
         closeMorphCorners = shape.corners
         let border = morphBorder
@@ -541,7 +541,7 @@ public final class LoomModalView: NSView {
             return radius
         }
         func scan(_ v: NSView) -> (CGFloat, CACornerMask) {
-            if let provider = v as? LoomMorphCornerProviding { return (provider.morphCornerRadius, provider.morphCorners) }
+            if let provider = v as? (any LoomMorphCornerProviding) { return (provider.morphCornerRadius, provider.morphCorners) }
             var best = (v.layer.map(scan) ?? 0, LoomModalMorph.allCorners)
             for sub in v.subviews where min(sub.bounds.width, sub.bounds.height) >= threshold {
                 let hit = scan(sub)
@@ -564,7 +564,7 @@ public final class LoomModalView: NSView {
             heldOpacity = view.layer?.opacity ?? 1
             view.layer?.opacity = 0
         }
-        (view as? LoomMorphHoldObserving)?.morphHoldDidChange(true)
+        (view as? (any LoomMorphHoldObserving))?.morphHoldDidChange(true)
     }
 
     private static func hostsVisualEffect(_ view: NSView) -> Bool {
@@ -580,7 +580,7 @@ public final class LoomModalView: NSView {
             view.isHidden = heldHidden
         }
         heldViaOpacity = false
-        (view as? LoomMorphHoldObserving)?.morphHoldDidChange(false)
+        (view as? (any LoomMorphHoldObserving))?.morphHoldDidChange(false)
     }
 
     private func installEventHandlers() {
@@ -719,7 +719,7 @@ public final class LoomModalView: NSView {
         if disappear == .common, closeMorph(finish: finish) {
             return
         }
-        if heldSource is LoomMorphLiveLandingSource {
+        if heldSource is (any LoomMorphLiveLandingSource) {
             morph?.cancel()
             morph = nil
         }
@@ -756,10 +756,10 @@ public final class LoomModalView: NSView {
         var live: (layer: CALayer, host: NSView)?
         if morphSource != nil {
             if let source = morphCandidate() {
-                if let landing = source as? LoomMorphLiveLandingSource, source === heldSource, container.clip.frame.width >= 1, container.clip.frame.height >= 1, let layer = landing.morphLandingLayer, let host = unsafe source.superview {
+                if let landing = source as? (any LoomMorphLiveLandingSource), source === heldSource, container.clip.frame.width >= 1, container.clip.frame.height >= 1, let layer = landing.morphLandingLayer, let host = unsafe source.superview {
                     live = (layer, host)
                 }
-                if !(source is LoomMorphLiveLandingSource) || live != nil {
+                if !(source is (any LoomMorphLiveLandingSource)) || live != nil {
                     target = convert(source.bounds, from: source)
                     let shape = LoomModalView.controlShape(source)
                     corner = shape.radius

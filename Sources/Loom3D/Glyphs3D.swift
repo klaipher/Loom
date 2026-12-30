@@ -214,8 +214,8 @@ final class GlyphAtlas3D {
     static let count = 94
     static let weights = 3
     static let ascii: [UInt32] = (0..<UInt32(count)).map { UInt32(first) + $0 }
-    let texture: MTLTexture
-    let sampler: MTLSamplerState
+    let texture: any MTLTexture
+    let sampler: any MTLSamplerState
     let scalars: [UInt32]
 
     static func bytes(glyphs: Int) -> Int {
@@ -252,11 +252,11 @@ final class GlyphAtlas3D {
         return nil
     }
 
-    convenience init?(device: MTLDevice) {
+    convenience init?(device: any MTLDevice) {
         self.init(device: device, scalars: Self.ascii)
     }
 
-    init?(device: MTLDevice, scalars: [UInt32]) {
+    init?(device: any MTLDevice, scalars: [UInt32]) {
         guard !scalars.isEmpty, scalars.count <= Self.count + LoomGlyphScalars.maxPerScene else { return nil }
         self.scalars = scalars
         let glyphCount = scalars.count
@@ -366,7 +366,7 @@ final class GlyphGrass3D {
     let live: LiveGlyphs3D
     let liveCodes: SIMD4<UInt32>
     let glyphCount: Int
-    private var buffer: MTLBuffer?
+    private var buffer: any MTLBuffer?
 
     static func cardBudget(_ trust: LoomTrust) -> Int {
         switch trust {
@@ -458,7 +458,7 @@ final class GlyphGrass3D {
         hi = F3(width / 2 + height, height * 1.4, depth / 2 + height)
     }
 
-    func gpu(_ device: MTLDevice) -> MTLBuffer? {
+    func gpu(_ device: any MTLDevice) -> any MTLBuffer? {
         if let buffer { return buffer }
         guard !cards.isEmpty else { return nil }
         buffer = unsafe device.makeBuffer(bytes: cards, length: cards.count * MemoryLayout<GrassCard>.stride, options: .storageModeShared)

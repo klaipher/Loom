@@ -1,5 +1,5 @@
-import AppKit
-import LoomCore
+public import AppKit
+public import LoomCore
 
 @MainActor
 final class LoomFrameClock: NSObject {
@@ -20,7 +20,7 @@ final class LoomFrameClock: NSObject {
     private var subscribers: [Int: Subscriber] = [:]
     private var nextId = 0
     private var link: AnyObject?
-    private var timer: DispatchSourceTimer?
+    private var timer: any DispatchSourceTimer?
     private var observations: [Any] = []
     private weak var observedWindow: NSWindow?
     private weak var animationLayer: CALayer?

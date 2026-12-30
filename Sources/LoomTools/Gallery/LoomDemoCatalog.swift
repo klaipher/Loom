@@ -1,6 +1,6 @@
-import AppKit
+public import AppKit
 import CryptoKit
-import Foundation
+public import Foundation
 import ImageIO
 import LoomAssetClient
 import LoomAssetWire

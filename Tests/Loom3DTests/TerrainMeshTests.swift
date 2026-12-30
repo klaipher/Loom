@@ -2,6 +2,7 @@ import XCTest
 import simd
 @testable import Loom3D
 import LoomCore
+import Loom3DPhysics
 
 final class TerrainMeshTests: XCTestCase {
     func grid(_ rows: [[Int]], blocks: Bool = false) -> TerrainGrid {

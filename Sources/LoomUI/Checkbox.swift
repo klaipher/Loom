@@ -72,7 +72,7 @@ enum LoomCheckboxMotion {
 
 final class CheckboxLayer: LoomLayer {
     final class Mark: CALayer {
-        override func action(forKey event: String) -> CAAction? { NSNull() }
+        override func action(forKey event: String) -> any CAAction? { NSNull() }
     }
 
     let mark = Mark()

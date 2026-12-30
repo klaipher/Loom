@@ -1,6 +1,7 @@
-import LoomCore
-import LoomUI
+public import LoomCore
+public import LoomUI
 import simd
+import CoreFoundation
 
 extension LoomPhysicsPlugin: @MainActor LoomSpatialAudioSource {
     public var spatialIs3D: Bool { false }

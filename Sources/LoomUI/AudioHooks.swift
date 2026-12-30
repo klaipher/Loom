@@ -1,5 +1,5 @@
-import AppKit
-import LoomCore
+public import AppKit
+public import LoomCore
 import simd
 
 public protocol LoomAudioAssetSource: AnyObject {
@@ -33,7 +33,7 @@ public protocol LoomSpatialAudioSource: AnyObject {
 }
 
 extension LoomView {
-    public var spatialAudioSources: [LoomSpatialAudioSource] {
-        plugins.compactMap { $0 as? LoomSpatialAudioSource }
+    public var spatialAudioSources: [any LoomSpatialAudioSource] {
+        plugins.compactMap { $0 as? (any LoomSpatialAudioSource) }
     }
 }

@@ -1,4 +1,4 @@
-import AppKit
+public import AppKit
 
 public final class LoomModalMorph {
     public static let allCorners: CACornerMask = [.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner]

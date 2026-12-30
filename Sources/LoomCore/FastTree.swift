@@ -1,15 +1,15 @@
 import Foundation
 
 protocol FastTreeContext {
-    var environment: LoomEnvironment? { get }
+    var environment: any LoomEnvironment? { get }
 }
 
 struct PureTreeContext: FastTreeContext {
-    var environment: LoomEnvironment? { nil }
+    var environment: any LoomEnvironment? { nil }
 }
 
 struct HostTreeContext: FastTreeContext {
-    let environment: LoomEnvironment?
+    let environment: any LoomEnvironment?
 }
 
 final class FastTree {
@@ -421,11 +421,11 @@ final class FastTree {
         }
     }
 
-    func eval(_ slots: [Value], _ locals: [Value], _ env: LoomEnvironment?, _ steps: inout Int) -> Value {
+    func eval(_ slots: [Value], _ locals: [Value], _ env: any LoomEnvironment?, _ steps: inout Int) -> Value {
         eval(slots, ValueBuffer(locals), env, &steps)
     }
 
-    func eval(_ slots: [Value], _ locals: ValueBuffer, _ env: LoomEnvironment?, _ steps: inout Int) -> Value {
+    func eval(_ slots: [Value], _ locals: ValueBuffer, _ env: any LoomEnvironment?, _ steps: inout Int) -> Value {
         if !program.isEmpty && steps + programSteps <= VM.stepLimit {
             let v = FastTree.run(program, fields, registers, Int(root), slots, locals, &steps)
             if case .other = v {} else { return v.value }

@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 import CommonCrypto
 
 public enum LoomOverrideSignature: Equatable {

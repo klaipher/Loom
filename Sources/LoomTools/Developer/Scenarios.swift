@@ -1,6 +1,6 @@
-import AppKit
+public import AppKit
 import LoomCompiler
-import LoomCore
+public import LoomCore
 
 public struct LoomScenario {
     public var state: [String: Value] = [:]

@@ -1,6 +1,6 @@
 import Foundation
 import simd
-import LoomModelPayload
+public import LoomModelPayload
 
 public enum DemoRig3D {
     public static let walkSpeed: Float = 1.2

@@ -1,4 +1,4 @@
-import AppKit
+public import AppKit
 import LoomCore
 @_spi(LoomTools) import LoomUI
 

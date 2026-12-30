@@ -1,4 +1,4 @@
-import CoreGraphics
+public import CoreGraphics
 
 public struct GridGeometry: Equatable {
     public var columns: Int

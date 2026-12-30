@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Every Swift target turns on the six upcoming features `ExistentialAny`, `InternalImportsByDefault`, `MemberImportVisibility`,
+  `NonisolatedNonsendingByDefault`, `InferIsolatedConformances` and `ImmutableWeakCaptures`, and a new use of a deprecated call
+  and six other clean diagnostic groups is an error; so is a deprecated call in the two C targets. The sources say `any`, import
+  what they use and mark the imports their API needs as `public`. No behaviour change: the sources have no `async` functions.
+  Instructions per step of `loombench` (`create`, `rows`, `hit`) are unchanged within run-to-run noise.
 - Every other target builds in the Swift 6 language mode with strict memory safety as an error, the tests too. Locks own their
   state (`Mutex`, `OSAllocatedUnfairLock`), worker pools use `Atomic`, the grid search walks spans, shared model, mesh and plugin
   tables sit behind locks. Instructions per step are unchanged in `loom2dbench` with one thread; 3D physics joint chains cost

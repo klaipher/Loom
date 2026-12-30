@@ -5,6 +5,7 @@ import LoomCore
 import LoomGLTF
 import LoomUI
 @testable import Loom3D
+import LoomModelPayload
 
 @MainActor
 final class SceneAndDemoGLTFHelpersTests: XCTestCase {

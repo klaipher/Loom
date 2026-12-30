@@ -1,5 +1,5 @@
-import Foundation
-import LoomCore
+public import Foundation
+public import LoomCore
 
 public enum LoomCompilation {
     public struct Failure: Error, CustomStringConvertible {

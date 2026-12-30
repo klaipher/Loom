@@ -1,5 +1,5 @@
-import Foundation
-import LoomCore
+public import Foundation
+public import LoomCore
 
 public struct LoomHostProfileFile: Codable {
     public static let fileName = "profile.json"

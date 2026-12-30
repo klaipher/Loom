@@ -1,6 +1,6 @@
-import Foundation
+public import Foundation
 import CoreFoundation
-import LoomAssetWire
+public import LoomAssetWire
 
 public enum LoomAssetJSONParser {
     public static func parse(_ data: Data, limits: LoomAssetValuePayload.Limits, requiresRecord: Bool,

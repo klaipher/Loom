@@ -1,9 +1,9 @@
-import Foundation
+public import Foundation
 import os
 import Metal
-import simd
-import LoomCore
-import LoomModelPayload
+public import simd
+public import LoomCore
+public import LoomModelPayload
 
 public struct ModelVertex3D {
     public var px: Float
@@ -57,7 +57,7 @@ public final class ModelTexture3D {
     public let width: Int
     public let height: Int
     public private(set) var pixels: Data
-    var gpu: MTLTexture? {
+    var gpu: any MTLTexture? {
         didSet { if gpu != nil { pixels = Data() } }
     }
 

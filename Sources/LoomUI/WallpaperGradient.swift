@@ -34,9 +34,9 @@ final class LoomWallpaperLayer: CALayer {
         patternRequest?.cancel()
     }
 
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 
-    func sourcePattern(_ name: String, source: LoomImageSource, size: CGSize, scale: CGFloat) -> CGImage? {
+    func sourcePattern(_ name: String, source: any LoomImageSource, size: CGSize, scale: CGFloat) -> CGImage? {
         if name == patternName { return patternImage }
         dropPattern()
         patternName = name
@@ -276,12 +276,12 @@ enum LoomWallpaperGradient {
 }
 
 final class LoomWallpaperPart: CALayer {
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }
 
 final class LoomWallpaperLinear: CAGradientLayer {
     var key: [CGFloat] = []
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }
 
 extension LoomWallpaperLayer {

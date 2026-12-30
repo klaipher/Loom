@@ -4,7 +4,7 @@ import LoomCore
 final class FireTimerLayer: LoomLayer {
     enum Event: String { case half, timeout }
 
-    static let noActions: [String: CAAction & Sendable] = ["position": NSNull(), "bounds": NSNull(), "opacity": NSNull(), "transform": NSNull(), "backgroundColor": NSNull(), "cornerRadius": NSNull(), "hidden": NSNull(), "frame": NSNull(), "anchorPoint": NSNull(), "emitterPosition": NSNull(), "emitterCells": NSNull(), "birthRate": NSNull(), "contents": NSNull(), "contentsScale": NSNull(), "sublayers": NSNull(), "speed": NSNull(), "timeOffset": NSNull(), "beginTime": NSNull(), "onOrderIn": NSNull(), "onOrderOut": NSNull()]
+    static let noActions: [String: any CAAction & Sendable] = ["position": NSNull(), "bounds": NSNull(), "opacity": NSNull(), "transform": NSNull(), "backgroundColor": NSNull(), "cornerRadius": NSNull(), "hidden": NSNull(), "frame": NSNull(), "anchorPoint": NSNull(), "emitterPosition": NSNull(), "emitterCells": NSNull(), "birthRate": NSNull(), "contents": NSNull(), "contentsScale": NSNull(), "sublayers": NSNull(), "speed": NSNull(), "timeOffset": NSNull(), "beginTime": NSNull(), "onOrderIn": NSNull(), "onOrderOut": NSNull()]
     static let sparkSide: CGFloat = 16
     static let spark: CGImage? = {
         let side = Int(sparkSide)
@@ -125,7 +125,7 @@ final class FireTimerLayer: LoomLayer {
     private var pauseStart: Double?
     private var pausedTotal: Double = 0
     private var sent: Set<Event> = []
-    private var wake: DispatchSourceTimer?
+    private var wake: any DispatchSourceTimer?
     private(set) var wakeAt: Double?
     private(set) var moving = false
     private var cellWidth: CGFloat?
@@ -556,7 +556,7 @@ final class FireTimerPainter {
     private static let queue = DispatchQueue(label: "loom.firetimer", qos: .userInteractive)
     private struct Queue {
         var pending: [Request] = []
-        var flush: DispatchSourceTimer?
+        var flush: any DispatchSourceTimer?
     }
     private static let requests = LoomLocked(Queue())
     private static let masksState = LoomMainState<LoomImageCache<Mask>>(LoomImageCache<Mask>(byteLimit: 1 << 20, countLimit: 64))
@@ -570,7 +570,7 @@ final class FireTimerPainter {
     private weak var clock: CALayer?
     private var generation = 0
     private var plan: Plan?
-    private var source: DispatchSourceTimer?
+    private var source: any DispatchSourceTimer?
     private var armed = false
     private var armedAt: CFTimeInterval = .infinity
     private var now: () -> CFTimeInterval = CACurrentMediaTime

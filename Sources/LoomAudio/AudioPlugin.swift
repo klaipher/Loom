@@ -1,7 +1,7 @@
-import AppKit
+public import AppKit
 import LoomAudioPayload
-import LoomCore
-import LoomUI
+public import LoomCore
+public import LoomUI
 import simd
 
 public enum LoomAudio {
@@ -89,12 +89,12 @@ public final class LoomAudioPlugin: @MainActor LoomViewPlugin {
     var overrides: [String: Float] = [:]
     var emitters: [ObjectIdentifier: Emitter] = [:]
     var renderPass = 0
-    var spatial: [LoomSpatialAudioSource] = []
-    var spatial3D: LoomSpatialAudioSource?
+    var spatial: [any LoomSpatialAudioSource] = []
+    var spatial3D: any LoomSpatialAudioSource?
     weak var listenerElement: Element?
     weak var configElement: Element?
     var stopFrames: (@MainActor @Sendable () -> Void)?
-    var watchdog: DispatchSourceTimer?
+    var watchdog: any DispatchSourceTimer?
     var missing: Set<String> = []
     var nextEmitter = 0
     var declaredMusic = ""

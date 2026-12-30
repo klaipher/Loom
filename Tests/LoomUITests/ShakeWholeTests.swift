@@ -3,6 +3,7 @@ import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
 @testable import LoomUI
+import LoomTools
 
 @MainActor
 private final class ShakeInput: @MainActor LoomNativeTextInput {

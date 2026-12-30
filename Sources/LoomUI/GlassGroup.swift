@@ -4,7 +4,7 @@ import LoomCore
 @MainActor
 final class LoomGlassTier {
     let host = LoomGlassHostView(frame: .zero)
-    let group: LoomHostedGlassGroup
+    let group: any LoomHostedGlassGroup
     let spacing: CGFloat
     weak var owner: LoomHostedGlassGroupSlot?
     var members: [LoomHostedGlassSlot] = []
@@ -13,7 +13,7 @@ final class LoomGlassTier {
     var pendingSize: CGSize?
     static let retireKey = "loom.glassRetire"
 
-    init(_ group: LoomHostedGlassGroup, spacing: CGFloat) {
+    init(_ group: any LoomHostedGlassGroup, spacing: CGFloat) {
         self.group = group
         self.spacing = spacing
         if #available(macOS 14.0, *) { host.clipsToBounds = false }

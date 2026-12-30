@@ -1,9 +1,9 @@
-import AppKit
+public import AppKit
 import LoomAssetClient
 import LoomAssetWire
 import LoomCompiler
-@_spi(LoomTools) import LoomUI
-import LoomCore
+@_spi(LoomTools) public import LoomUI
+public import LoomCore
 
 public final class LoomDirectoryHost: LoomAgentHost {
     public let resolver: LoomScreenResolver

@@ -1,5 +1,5 @@
-import LoomAssetWire
-import LoomCore
+public import LoomAssetWire
+public import LoomCore
 
 extension LoomAssetValue {
     public init?(_ value: Value, limits: LoomAssetValuePayload.Limits) {

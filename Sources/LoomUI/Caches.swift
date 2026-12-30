@@ -95,7 +95,7 @@ final class LoomImageCache<Key: Hashable> {
 }
 
 public enum LoomCaches {
-    private static let pressure: DispatchSourceMemoryPressure = {
+    private static let pressure: any DispatchSourceMemoryPressure = {
         let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .main)
         source.setEventHandler { purge() }
         source.resume()

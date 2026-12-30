@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 import LoomWireBytes
 
 public indirect enum LoomAssetValue: Equatable, Sendable {

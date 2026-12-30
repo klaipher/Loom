@@ -3,6 +3,7 @@ import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
 @testable @_spi(LoomTools) import LoomUI
+import LoomTools
 
 private final class FlippedContainer: NSView {
     override var isFlipped: Bool { true }

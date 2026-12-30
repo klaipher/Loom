@@ -152,9 +152,9 @@ final class P2MetalParticleRenderer: P2ParticleRenderer {
     static let framesInFlight = 3
 
     struct Shared: Sendable {
-        let device: MTLDevice
-        let queue: MTLCommandQueue
-        let pipeline: MTLRenderPipelineState
+        let device: any MTLDevice
+        let queue: any MTLCommandQueue
+        let pipeline: any MTLRenderPipelineState
     }
 
     private static let sharedState: Shared? = {
@@ -204,7 +204,7 @@ final class P2MetalParticleRenderer: P2ParticleRenderer {
     let shared: Shared
     let metalLayer = CAMetalLayer()
     var layer: CALayer { metalLayer }
-    var buffers: [MTLBuffer] = []
+    var buffers: [any MTLBuffer] = []
     var bufferCapacity = 0
     var frame = 0
     var drawableWaitMs: Double = 0

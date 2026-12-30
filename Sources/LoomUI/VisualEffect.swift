@@ -2,7 +2,7 @@ import AppKit
 import LoomCore
 
 final class LoomMaterialLayer: CALayer {
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }
 
 struct LoomMaterialKey: Hashable {

@@ -1,5 +1,5 @@
 import Foundation
-import simd
+public import simd
 
 public typealias V3 = SIMD3<Float>
 public typealias Quat = simd_quatf

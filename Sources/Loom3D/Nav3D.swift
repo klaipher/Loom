@@ -1,6 +1,7 @@
 import Foundation
 import LoomCore
 import LoomGame
+import LoomUI
 
 struct NavLimits3D {
     let cells: Int

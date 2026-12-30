@@ -2,7 +2,7 @@ import AppKit
 import CoreText
 
 final class LoomRevealMask: CAShapeLayer {
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 
     static func discrete(_ a: CAAnimation) -> CAAnimation {
         if let k = a as? CAKeyframeAnimation {

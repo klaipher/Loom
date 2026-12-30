@@ -194,7 +194,7 @@ private final class StoryRingDrawLayer: CALayer {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 
     override func draw(in ctx: CGContext) {
         if !contentsAreFlipped() {
@@ -206,15 +206,15 @@ private final class StoryRingDrawLayer: CALayer {
 }
 
 private final class StoryRingQuietShape: CAShapeLayer {
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }
 
 private final class StoryRingQuietReplicator: CAReplicatorLayer {
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }
 
 private final class StoryRingQuietGradient: CAGradientLayer {
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }
 
 private final class StoryRingProgressLayer: CALayer {
@@ -261,7 +261,7 @@ private final class StoryRingProgressLayer: CALayer {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 
     func reset() {
         params = nil

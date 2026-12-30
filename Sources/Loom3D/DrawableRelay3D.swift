@@ -10,7 +10,7 @@ final class DrawableRelay3D: @unchecked Sendable {
     }
 
     enum Take {
-        case ready(CAMetalDrawable)
+        case ready(any CAMetalDrawable)
         case fetching
         case none
     }
@@ -18,7 +18,7 @@ final class DrawableRelay3D: @unchecked Sendable {
     static let patience: TimeInterval = 0.0015
 
     private let condition = NSCondition()
-    private var ready: CAMetalDrawable?
+    private var ready: any CAMetalDrawable?
     private var fetching = false
     private var generation = 0
     private let queue = DispatchQueue(label: "loom.3d.drawables", qos: .userInteractive)

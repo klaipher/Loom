@@ -1,5 +1,5 @@
-import Foundation
-import LoomGame
+public import Foundation
+public import LoomGame
 import LoomWireBytes
 import simd
 

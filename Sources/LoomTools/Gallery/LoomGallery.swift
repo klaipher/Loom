@@ -1,7 +1,7 @@
-import AppKit
+public import AppKit
 import ImageIO
-import LoomCore
-import LoomUI
+public import LoomCore
+public import LoomUI
 
 public struct LoomGalleryPage: Sendable {
     public let id: String

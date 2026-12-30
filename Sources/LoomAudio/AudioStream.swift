@@ -21,7 +21,7 @@ final class LoomAudioStream {
     private var slotEnds: [AVAudioFramePosition] = []
     private var scheduledEnd: AVAudioFramePosition = 0
     private var generation = 0
-    private var refills: [DispatchSourceUserDataAdd] = []
+    private var refills: [any DispatchSourceUserDataAdd] = []
     private var clip: LoomAudioClip?
     private var loop = false
     private var cursor = 0

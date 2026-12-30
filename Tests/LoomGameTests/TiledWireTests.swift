@@ -1,6 +1,7 @@
 import Foundation
 import LoomTiledImport
 import XCTest
+import LoomGame
 
 final class TiledWireTests: XCTestCase {
     private func map(_ bytes: Data) -> String {

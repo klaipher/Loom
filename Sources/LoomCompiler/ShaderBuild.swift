@@ -1,5 +1,5 @@
 import Foundation
-import LoomCore
+public import LoomCore
 
 public enum LoomShaderBuild {
     public struct Failure: Error, CustomStringConvertible {

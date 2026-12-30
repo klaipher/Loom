@@ -1,12 +1,13 @@
-import AppKit
+public import AppKit
 import Metal
 import CoreImage
 import simd
-import LoomCore
-import LoomUI
+public import LoomCore
+public import LoomUI
 import Loom3DPhysics
-import LoomModelPayload
+public import LoomModelPayload
 import LoomGame
+import LoomDeformables
 
 public enum Loom3D {
     @MainActor public static var modelLoader: ((_ name: String, _ completion: @escaping (Data?) -> Void) -> Void)?
@@ -331,7 +332,7 @@ public final class LoomScenePlugin: @MainActor LoomViewPlugin {
     private struct Activity {
         var count = 0
         var trimAfter = 10.0
-        var timer: DispatchSourceTimer?
+        var timer: any DispatchSourceTimer?
     }
 
     private static let activity = loomLocked(Activity())
@@ -374,7 +375,7 @@ public final class LoomScenePlugin: @MainActor LoomViewPlugin {
         }
     }
 
-    private var visibilityObservers: [NSObjectProtocol] = []
+    private var visibilityObservers: [any NSObjectProtocol] = []
     private weak var observedWindow: NSWindow?
     private var pendingRelease: DispatchWorkItem?
 
@@ -1157,7 +1158,7 @@ public final class LoomScenePlugin: @MainActor LoomViewPlugin {
     static let unoptimizedSlowdown: Double = 1
     #endif
 
-    func render(dt: Double, updated: Bool = false, snapshot: MTLTexture? = nil) {
+    func render(dt: Double, updated: Bool = false, snapshot: any MTLTexture? = nil) {
         needsDraw = false
         guard container != nil, size.width >= 1, size.height >= 1 else { return }
         if !updated { scene.update() }

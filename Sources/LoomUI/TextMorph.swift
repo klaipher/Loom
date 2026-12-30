@@ -1,6 +1,6 @@
 import AppKit
 import CoreText
-import LoomCore
+public import LoomCore
 import Synchronization
 
 enum TextMorphDiff {

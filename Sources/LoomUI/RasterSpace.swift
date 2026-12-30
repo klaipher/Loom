@@ -67,7 +67,7 @@ final class LoomGroupMask: CALayer {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }
 
 extension LoomRasterSpace {
@@ -101,5 +101,5 @@ extension LoomRasterSpace {
 }
 
 final class LoomGroupBand: CALayer {
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }

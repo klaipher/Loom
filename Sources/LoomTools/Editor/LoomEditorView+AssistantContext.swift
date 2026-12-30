@@ -1,6 +1,6 @@
-import AppKit
+public import AppKit
 import LoomCore
-@_spi(LoomTools) import LoomUI
+@_spi(LoomTools) public import LoomUI
 
 extension LoomEditorView: @MainActor AssistantContextProviding {
     public func assistantContextTarget(atWindowPoint point: NSPoint) -> AssistantDropTarget? {

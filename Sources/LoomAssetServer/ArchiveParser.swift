@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 import LoomAssetWire
 import LoomWireBytes
 import zlib

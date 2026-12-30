@@ -1,6 +1,6 @@
-import Foundation
+public import Foundation
 import Security
-import LoomAssetWire
+public import LoomAssetWire
 import LoomServiceSandbox
 import os
 

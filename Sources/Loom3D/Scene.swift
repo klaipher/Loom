@@ -1,7 +1,7 @@
 import Foundation
 import os
-import simd
-import LoomCore
+public import simd
+public import LoomCore
 import Loom3DPhysics
 
 public final class MeshEntry {

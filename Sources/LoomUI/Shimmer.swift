@@ -16,7 +16,7 @@ final class LoomShimmerLayer: CALayer {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }
 
 final class LoomShimmerBandLayer: CALayer {
@@ -27,7 +27,7 @@ final class LoomShimmerBandLayer: CALayer {
     var outsideKey: LoomShimmerOutsideKey?
     var drawnRadius: CGFloat = 0
 
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }
 
 final class LoomShimmerCornerMask: CALayer {
@@ -43,7 +43,7 @@ final class LoomShimmerCornerMask: CALayer {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }
 
 final class LoomShimmerOutsideLayer: CALayer {
@@ -59,7 +59,7 @@ final class LoomShimmerOutsideLayer: CALayer {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }
 
 struct LoomShimmerSweep: Equatable {

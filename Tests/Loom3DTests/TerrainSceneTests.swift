@@ -5,6 +5,7 @@ import LoomCompiler
 import LoomCore
 @testable import LoomUI
 @testable import Loom3D
+import Loom3DPhysics
 
 @MainActor
 final class TerrainSceneTests: XCTestCase {

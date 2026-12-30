@@ -1,5 +1,5 @@
-import AppKit
-import CoreText
+public import AppKit
+public import CoreText
 
 extension TextSystem {
     public struct AttributedParagraphBlock {

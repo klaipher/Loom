@@ -27,7 +27,7 @@ final class ChartLayer: LoomLayer {
     private(set) var options = ChartOptions()
     private(set) var palette = ChartPalette(theme: .light)
     private var theme: LoomTheme = .light
-    weak var frameDriver: LoomFrameDriver?
+    weak var frameDriver: any LoomFrameDriver?
     private var selection = ChartRangeSelection()
     private var configuredRange: Value = .null
     private var animatedRange: ClosedRange<Double>?

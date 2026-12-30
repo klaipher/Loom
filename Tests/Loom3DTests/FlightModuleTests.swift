@@ -7,6 +7,7 @@ import LoomCompiler
 import LoomCore
 import LoomTools
 import LoomGalleryDemos
+import LoomGame
 
 @MainActor
 final class FlightModuleTests: XCTestCase {

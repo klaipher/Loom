@@ -1,5 +1,5 @@
-import Foundation
-import LoomAssetWire
+public import Foundation
+public import LoomAssetWire
 
 public enum LoomCMSSignerExtractor {
     private struct Element {

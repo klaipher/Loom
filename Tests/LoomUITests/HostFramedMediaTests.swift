@@ -60,7 +60,7 @@ final class HostFramedMediaTests: XCTestCase {
     func testTheHostOwnsTheFrameAndGetsTheSlot() throws {
         let framed = HostFramed()
         let plain = Plain()
-        let view = try makeView(Self.source, media: { e, _ in e.style.image == "framed" ? framed as LoomNativeControl : plain })
+        let view = try makeView(Self.source, media: { e, _ in e.style.image == "framed" ? framed as (any LoomNativeControl) : plain })
         unsafe XCTAssertTrue(framed.view.superview === view, Self.behaviors[4])
         XCTAssertEqual(framed.slots, [NSRect(x: 0, y: 0, width: 50, height: 40)], Self.behaviors[1])
         XCTAssertEqual(framed.view.frame, .zero, Self.behaviors[0])

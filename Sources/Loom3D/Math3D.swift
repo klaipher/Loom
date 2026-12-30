@@ -1,4 +1,4 @@
-import simd
+public import simd
 
 public typealias F3 = SIMD3<Float>
 public typealias F4 = SIMD4<Float>

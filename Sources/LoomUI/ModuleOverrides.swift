@@ -1,5 +1,5 @@
-import Foundation
-import LoomCore
+public import Foundation
+public import LoomCore
 
 public struct LoomServedSource: Equatable {
     public let id: String
@@ -321,10 +321,10 @@ extension LoomScreenResolver {
         }
     }
 
-    public func compileImporters(module id: String, source: String, limit: Int = 8) -> [(screen: String, result: Result<Document, Error>)] {
+    public func compileImporters(module id: String, source: String, limit: Int = 8) -> [(screen: String, result: Result<Document, any Error>)] {
         guard let catalog = LoomScreenResolver.sources else { return [] }
         let active = activeModuleOverrides()
-        var out: [(screen: String, result: Result<Document, Error>)] = []
+        var out: [(screen: String, result: Result<Document, any Error>)] = []
         for screen in catalog.importers(of: id).prefix(limit) {
             guard let served = catalog.source(of: screen) else { continue }
             let own = activeOverrideSource(id: screen)

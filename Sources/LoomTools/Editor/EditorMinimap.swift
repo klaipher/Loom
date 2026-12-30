@@ -1,5 +1,6 @@
 import AppKit
 import LoomCompiler
+import LoomUI
 
 final class CodeMinimapView: NSView {
     static let defaultWidth: CGFloat = 68

@@ -1,5 +1,5 @@
-import AppKit
-@_spi(LoomTools) import LoomUI
+public import AppKit
+@_spi(LoomTools) public import LoomUI
 
 extension LoomTheme {
     public var exported: [String: Any] {

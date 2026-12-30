@@ -2,7 +2,7 @@ import AppKit
 import LoomCore
 
 final class LoomGlassLayer: CALayer {
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }
 
 struct LoomGlassKey: Hashable {
@@ -254,7 +254,7 @@ final class LoomGlassHostView: NSView {
 @MainActor
 final class LoomHostedGlassSlot {
     private(set) var standaloneHost: LoomGlassHostView?
-    let glass: LoomHostedGlass
+    let glass: any LoomHostedGlass
     let poolKey: String
     var spec: LoomGlassSpec?
     var backdrop = Value.null
@@ -271,7 +271,7 @@ final class LoomHostedGlassSlot {
     var placementPressScale: CGFloat = 1
     var placementPressAnchor: CGPoint = .zero
 
-    init(_ glass: LoomHostedGlass, poolKey: String) {
+    init(_ glass: any LoomHostedGlass, poolKey: String) {
         self.glass = glass
         self.poolKey = poolKey
     }

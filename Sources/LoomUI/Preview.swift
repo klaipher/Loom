@@ -1,5 +1,5 @@
-import AppKit
-import LoomCore
+public import AppKit
+public import LoomCore
 
 public enum LoomFile {
     public static func canOpen(fileName: String) -> Bool {

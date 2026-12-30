@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 public enum UnaryOp: UInt8, Sendable { case not, neg }
 
@@ -448,7 +448,7 @@ public enum VM {
     static let tailDepthUnit = 128
     public static let stringLimit = 1 << 20
 
-    public static func eval(_ expr: Expr, slots: [Value], locals: [Value], env: LoomEnvironment?, program: [Expr] = []) -> Value {
+    public static func eval(_ expr: Expr, slots: [Value], locals: [Value], env: any LoomEnvironment?, program: [Expr] = []) -> Value {
         var steps = 0
         return run(expr, slots, ValueBuffer(locals), env, program, 0, &steps)
     }
@@ -529,39 +529,39 @@ public enum VM {
         LoomRuntimeLimits.admits(v) ? v : .null
     }
 
-    public static func eval(_ expr: Expr, slots: [Value], locals: [Value], env: LoomEnvironment?, program: [Expr] = [], work: inout Int) -> Value {
+    public static func eval(_ expr: Expr, slots: [Value], locals: [Value], env: any LoomEnvironment?, program: [Expr] = [], work: inout Int) -> Value {
         var steps = 0
         defer { work += steps }
         return run(expr, slots, ValueBuffer(locals), env, program, 0, &steps)
     }
 
-    static func eval(_ expr: Expr, slots: [Value], locals: ValueBuffer, env: LoomEnvironment?, program: [Expr] = [], work: inout Int) -> Value {
+    static func eval(_ expr: Expr, slots: [Value], locals: ValueBuffer, env: any LoomEnvironment?, program: [Expr] = [], work: inout Int) -> Value {
         var steps = 0
         defer { work += steps }
         return run(expr, slots, locals, env, program, 0, &steps)
     }
 
-    static func eval(_ expr: Expr, slots: [Value], locals: ValueBuffer, env: LoomEnvironment?, program: [Expr], work: inout Int, stack: inout VMValues) -> Value {
+    static func eval(_ expr: Expr, slots: [Value], locals: ValueBuffer, env: any LoomEnvironment?, program: [Expr], work: inout Int, stack: inout VMValues) -> Value {
         var steps = 0
         defer { work += steps }
         return run(expr, slots, VMLocals(locals), env, program, 0, &steps, &stack)
     }
 
-    static func eval(_ expr: Expr, slots: [Value], locals: ValueBuffer, env: LoomEnvironment?, program: [Expr], work: inout Int, allowance: Int) -> Value {
+    static func eval(_ expr: Expr, slots: [Value], locals: ValueBuffer, env: any LoomEnvironment?, program: [Expr], work: inout Int, allowance: Int) -> Value {
         let start = stepLimit - Swift.max(stepLimit, allowance)
         var steps = start
         defer { work += steps - start }
         return run(expr, slots, locals, env, program, 0, &steps)
     }
 
-    static func eval(_ expr: Expr, slots: [Value], locals: ValueBuffer, env: LoomEnvironment?, program: [Expr], work: inout Int, allowance: Int, stack: inout VMValues) -> Value {
+    static func eval(_ expr: Expr, slots: [Value], locals: ValueBuffer, env: any LoomEnvironment?, program: [Expr], work: inout Int, allowance: Int, stack: inout VMValues) -> Value {
         let start = stepLimit - Swift.max(stepLimit, allowance)
         var steps = start
         defer { work += steps - start }
         return run(expr, slots, VMLocals(locals), env, program, 0, &steps, &stack)
     }
 
-    static func run(_ expr: Expr, _ slots: [Value], _ locals: ValueBuffer, _ env: LoomEnvironment?, _ program: [Expr], _ depth: Int, _ steps: inout Int) -> Value {
+    static func run(_ expr: Expr, _ slots: [Value], _ locals: ValueBuffer, _ env: any LoomEnvironment?, _ program: [Expr], _ depth: Int, _ steps: inout Int) -> Value {
         switch expr.fast {
         case let .operand(o):
             steps += 1
@@ -597,7 +597,7 @@ public enum VM {
         }
     }
 
-    static func run(_ expr: Expr, _ slots: [Value], _ locals: VMLocals, _ env: LoomEnvironment?, _ program: [Expr], _ depth: Int, _ steps: inout Int, _ stack: inout VMValues) -> Value {
+    static func run(_ expr: Expr, _ slots: [Value], _ locals: VMLocals, _ env: any LoomEnvironment?, _ program: [Expr], _ depth: Int, _ steps: inout Int, _ stack: inout VMValues) -> Value {
         switch expr.fast {
         case let .operand(o):
             steps += 1
@@ -617,17 +617,17 @@ public enum VM {
         stack.count > base ? stack.removeLast() : .null
     }
 
-    static func interpret(_ expr: Expr, _ slots: [Value], _ locals: [Value], _ env: LoomEnvironment?, _ program: [Expr], _ depth: Int, _ steps: inout Int, _ owner: VMStack) -> Value {
+    static func interpret(_ expr: Expr, _ slots: [Value], _ locals: [Value], _ env: any LoomEnvironment?, _ program: [Expr], _ depth: Int, _ steps: inout Int, _ owner: VMStack) -> Value {
         interpret(expr, slots, ValueBuffer(locals), env, program, depth, &steps, owner)
     }
 
-    static func interpret(_ expr: Expr, _ slots: [Value], _ locals: ValueBuffer, _ env: LoomEnvironment?, _ program: [Expr], _ depth: Int, _ steps: inout Int, _ owner: VMStack) -> Value {
+    static func interpret(_ expr: Expr, _ slots: [Value], _ locals: ValueBuffer, _ env: any LoomEnvironment?, _ program: [Expr], _ depth: Int, _ steps: inout Int, _ owner: VMStack) -> Value {
         var stack = owner.take()
         defer { owner.give(&stack) }
         return interpret(expr, from: 0, slots, VMLocals(locals), env, program, depth, &steps, &stack)
     }
 
-    static func interpret(_ expr: Expr, from start: Int, _ slots: [Value], _ entryLocals: VMLocals, _ env: LoomEnvironment?, _ program: [Expr], _ depth: Int, _ steps: inout Int, _ stack: inout VMValues) -> Value {
+    static func interpret(_ expr: Expr, from start: Int, _ slots: [Value], _ entryLocals: VMLocals, _ env: any LoomEnvironment?, _ program: [Expr], _ depth: Int, _ steps: inout Int, _ stack: inout VMValues) -> Value {
         let entry = stack.count
         var bottom = entry
         defer { stack.trim(to: entry) }
@@ -828,7 +828,7 @@ public enum VM {
         }
     }
 
-    static func each(_ op: EachOp, _ source: Value, _ initial: Value, _ body: Expr, _ base: Int, _ slots: [Value], _ locals: VMLocals, _ env: LoomEnvironment?, _ program: [Expr], _ depth: Int, _ steps: inout Int, _ stack: inout VMValues) -> Value? {
+    static func each(_ op: EachOp, _ source: Value, _ initial: Value, _ body: Expr, _ base: Int, _ slots: [Value], _ locals: VMLocals, _ env: any LoomEnvironment?, _ program: [Expr], _ depth: Int, _ steps: inout Int, _ stack: inout VMValues) -> Value? {
         let items: EachItems
         switch source {
         case let .list(values): items = .list(values)
@@ -1136,11 +1136,11 @@ public enum VM {
         }
     }
 
-    static func call(_ fn: Builtin, _ args: [Value], _ env: LoomEnvironment?) -> Value {
+    static func call(_ fn: Builtin, _ args: [Value], _ env: any LoomEnvironment?) -> Value {
         call(fn, ValueBuffer(args), env)
     }
 
-    static func call(_ fn: Builtin, _ args: ValueBuffer, _ env: LoomEnvironment?) -> Value {
+    static func call(_ fn: Builtin, _ args: ValueBuffer, _ env: any LoomEnvironment?) -> Value {
         let a0 = args.first ?? .null
         let a1 = args.count > 1 ? args[1] : .null
         switch fn {

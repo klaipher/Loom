@@ -1,5 +1,5 @@
 import Foundation
-import LoomGame
+public import LoomGame
 
 public enum LoomGameValues {
     static func int(_ v: Value?, _ fallback: Int = 0, _ range: ClosedRange<Int> = Int.min...Int.max) -> Int {

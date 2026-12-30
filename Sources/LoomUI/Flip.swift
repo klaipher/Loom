@@ -20,7 +20,7 @@ final class LoomCardFlip {
         }
         override init(layer: Any) { super.init(layer: layer) }
         required init?(coder: NSCoder) { fatalError() }
-        override func action(forKey event: String) -> CAAction? { NSNull() }
+        override func action(forKey event: String) -> any CAAction? { NSNull() }
     }
 
     private weak var host: CALayer?

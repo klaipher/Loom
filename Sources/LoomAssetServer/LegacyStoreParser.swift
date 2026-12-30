@@ -1,5 +1,5 @@
-import Foundation
-import LoomAssetWire
+public import Foundation
+public import LoomAssetWire
 import LoomWireBytes
 
 public enum LoomAssetLegacyStoreParser {

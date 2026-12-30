@@ -362,7 +362,7 @@ extension LoomView {
         return layer.animation(forKey: "appear") != nil || layer.animation(forKey: "appearOpacity") != nil
     }
 
-    func noteFollowCandidate(_ id: ObjectIdentifier, _ control: LoomNativeControl) {
+    func noteFollowCandidate(_ id: ObjectIdentifier, _ control: any LoomNativeControl) {
         guard control.followsAncestorMotion || control.followsAncestorOpacity else { return }
         renderer.followHub.active = true
         renderer.followHub.pending.insert(id)
@@ -388,7 +388,7 @@ extension LoomView {
         setFollowedOpacity(1, on: layer)
     }
 
-    func followStaticOpacity(_ control: LoomNativeControl, _ e: Element, _ container: LoomMediaScrollContainer?) {
+    func followStaticOpacity(_ control: any LoomNativeControl, _ e: Element, _ container: LoomMediaScrollContainer?) {
         let view = control.view
         if view.layer == nil { view.wantsLayer = true }
         guard let layer = view.layer else { return }

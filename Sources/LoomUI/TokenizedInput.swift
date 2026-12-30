@@ -1,4 +1,4 @@
-import AppKit
+public import AppKit
 
 public struct LoomInputToken: Equatable {
     public var id: Int64
@@ -103,7 +103,7 @@ public final class LoomTokenizedView: NSView, NSTextViewDelegate, NSViewToolTipO
     static let poppedScale: CGFloat = 0.6
     nonisolated static let minInputWidth: CGFloat = 80
     nonisolated static let maxHeight: CGFloat = 108
-    nonisolated static let noActions: [String: CAAction & Sendable] = ["position": NSNull(), "bounds": NSNull(), "opacity": NSNull(), "contents": NSNull(), "hidden": NSNull(), "backgroundColor": NSNull(), "sublayers": NSNull(), "onOrderIn": NSNull(), "onOrderOut": NSNull()]
+    nonisolated static let noActions: [String: any CAAction & Sendable] = ["position": NSNull(), "bounds": NSNull(), "opacity": NSNull(), "contents": NSNull(), "hidden": NSNull(), "backgroundColor": NSNull(), "sublayers": NSNull(), "onOrderIn": NSNull(), "onOrderOut": NSNull()]
 
     let container = CALayer()
     let placeholder = CALayer()

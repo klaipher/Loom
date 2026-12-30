@@ -1,4 +1,4 @@
-import LoomCore
+public import LoomCore
 
 public struct LoomFixtureStep {
     public let name: String

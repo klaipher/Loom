@@ -1,4 +1,4 @@
-import QuartzCore
+public import QuartzCore
 
 public enum LoomTraceClock {
     public static let origin = CACurrentMediaTime()

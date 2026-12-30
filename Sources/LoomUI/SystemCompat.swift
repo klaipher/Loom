@@ -1,5 +1,5 @@
-import AppKit
-import Metal
+public import AppKit
+public import Metal
 
 public extension CALayer {
     var loomContinuousCorners: Bool {

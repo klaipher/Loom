@@ -1,6 +1,6 @@
-import AppKit
+public import AppKit
 import simd
-import LoomCore
+public import LoomCore
 import LoomCompiler
 import LoomUI
 import LoomModelPayload

@@ -1,5 +1,6 @@
 import XCTest
 @testable import LoomCompiler
+import LoomCore
 
 final class SyntaxAPITests: XCTestCase {
     func testLexerRecognizesASCIIAndUnicodeIdentifiers() throws {

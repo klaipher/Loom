@@ -1,5 +1,5 @@
 import Foundation
-import LoomCore
+public import LoomCore
 
 public enum LoomDocs {
     public static let index = ["start", "state", "language", "layout", "lists", "overlays", "input", "accessibility", "controls", "views", "text", "theme", "surface", "animation", "testing", "troubleshooting", "stdlib", "recipes", "screens", "agents", "metrics", "effect-metrics", "hosting", "hosting-surfaces", "specialised", "shaders", "physics", "scene3d", "glyphs3d", "game", "audio"]

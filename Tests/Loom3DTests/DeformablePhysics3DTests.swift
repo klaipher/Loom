@@ -8,6 +8,7 @@ import simd
 import XCTest
 @testable import Loom3D
 import LoomGalleryDemos
+import Loom3DPhysics
 
 @MainActor
 final class DeformablePhysics3DTests: XCTestCase {

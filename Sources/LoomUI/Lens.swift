@@ -19,7 +19,7 @@ final class LoomLensRuntime {
 
     private let layerTypes: [String: CALayer.Type]
     private let effectTypes: [String: NSObject.Type]
-    private let filterClass: NSObjectProtocol
+    private let filterClass: any NSObjectProtocol
     private let filterSelector = NSSelectorFromString("filterWithName:")
 
     private init?() {
@@ -35,7 +35,7 @@ final class LoomLensRuntime {
             effectTypes[name] = type
         }
         guard let filterType = NSClassFromString("CAFilter"),
-              let filterClass = filterType as AnyObject as? NSObjectProtocol,
+              let filterClass = filterType as AnyObject as? (any NSObjectProtocol),
               let factory = unsafe class_getClassMethod(filterType, filterSelector),
               unsafe Self.matches(factory, result: "@", arguments: ["@"]),
               Self.supports(filterType, setters: ["name": "@"]),

@@ -1,4 +1,4 @@
-import AppKit
+public import AppKit
 
 public final class LoomSearchView: NSView, NSTextViewDelegate {
     public enum State: Equatable {
@@ -113,7 +113,7 @@ public final class LoomSearchView: NSView, NSTextViewDelegate {
         fatalError("init(coder:) has not been implemented")
     }
 
-    static let noActions: [String: CAAction] = ["position": NSNull(), "bounds": NSNull(), "opacity": NSNull(), "contents": NSNull(), "hidden": NSNull(), "backgroundColor": NSNull()]
+    static let noActions: [String: any CAAction] = ["position": NSNull(), "bounds": NSNull(), "opacity": NSNull(), "contents": NSNull(), "hidden": NSNull(), "backgroundColor": NSNull()]
 
     public override var isFlipped: Bool { true }
     public override var wantsUpdateLayer: Bool { true }

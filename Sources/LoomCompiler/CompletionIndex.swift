@@ -165,7 +165,7 @@ final class LoomCompletionIndex: Sendable {
     }
 
     private static let sessions = loomLocked(Sessions())
-    private static let pressure: DispatchSourceMemoryPressure = {
+    private static let pressure: any DispatchSourceMemoryPressure = {
         let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .global(qos: .utility))
         source.setEventHandler { purge() }
         source.resume()

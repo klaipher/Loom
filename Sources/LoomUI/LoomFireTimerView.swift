@@ -1,4 +1,4 @@
-import AppKit
+public import AppKit
 
 public final class LoomFireTimerView: NSView {
     public var reachedTimeout: (() -> Void)? {

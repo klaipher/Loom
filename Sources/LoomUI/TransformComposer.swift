@@ -11,14 +11,14 @@ final class LoomTransformComposer {
     }
 
     weak var view: LoomView?
-    let transformers: [LoomViewPlugin]
-    let hitters: [LoomViewPlugin]
+    let transformers: [any LoomViewPlugin]
+    let hitters: [any LoomViewPlugin]
     private var tweens: [ObjectIdentifier: Tween] = [:]
     private var lastLocal: [ObjectIdentifier: CATransform3D] = [:]
     private var stopFrames: (() -> Void)?
     var now: () -> Double = { CACurrentMediaTime() }
 
-    init(view: LoomView, transformers: [LoomViewPlugin], hitters: [LoomViewPlugin]) {
+    init(view: LoomView, transformers: [any LoomViewPlugin], hitters: [any LoomViewPlugin]) {
         self.view = view
         self.transformers = transformers
         self.hitters = hitters
@@ -37,7 +37,7 @@ final class LoomTransformComposer {
 
     func hasTween(for id: ObjectIdentifier) -> Bool { tweens[id] != nil }
 
-    private func contributions(_ e: Element, replacing plugin: LoomViewPlugin?, with own: CATransform3D?) -> (CATransform3D, Bool)? {
+    private func contributions(_ e: Element, replacing plugin: any LoomViewPlugin?, with own: CATransform3D?) -> (CATransform3D, Bool)? {
         var acc: CATransform3D?
         var owns = false
         for p in transformers {
@@ -75,7 +75,7 @@ final class LoomTransformComposer {
         return CATransform3DIsIdentity(shown) ? c : CATransform3DConcat(shown, c)
     }
 
-    func compose(_ e: Element, from plugin: LoomViewPlugin, _ t: CATransform3D) -> CATransform3D {
+    func compose(_ e: Element, from plugin: any LoomViewPlugin, _ t: CATransform3D) -> CATransform3D {
         var c = t
         var owns = plugin.ownsPose
         if transformers.count > 1, let (all, o) = contributions(e, replacing: plugin, with: t) {

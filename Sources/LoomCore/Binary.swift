@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 public struct DecodeError: Error, CustomStringConvertible {
     public let message: String

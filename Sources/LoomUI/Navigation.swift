@@ -1,4 +1,4 @@
-import AppKit
+public import AppKit
 
 public final class LoomNavigationView: NSView {
     public struct Style {
@@ -86,7 +86,7 @@ public final class LoomNavigationView: NSView {
 
     static let positionKey = "position"
 
-    static func spring(_ keyPath: String, from: Any, to: Any, duration: CFTimeInterval, delegate: CAAnimationDelegate? = nil) -> CASpringAnimation {
+    static func spring(_ keyPath: String, from: Any, to: Any, duration: CFTimeInterval, delegate: any CAAnimationDelegate? = nil) -> CASpringAnimation {
         let a = CASpringAnimation(keyPath: keyPath)
         a.mass = 3
         a.stiffness = 1000

@@ -282,7 +282,7 @@ final class ChatHistoryScrollOwnerTests: XCTestCase {
             return nil
         }
 
-        func inlineMedia(_ id: String, size: CGSize, tint: CGColor) -> LoomInlineMedia? {
+        func inlineMedia(_ id: String, size: CGSize, tint: CGColor) -> any LoomInlineMedia? {
             let media = StagedEmoji()
             emoji[id] = media
             return media

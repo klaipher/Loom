@@ -12,7 +12,7 @@ final class InteractionTests: XCTestCase {
         LoomCompilation.useInProcessCompiler()
     }
 
-    private func makeView(_ source: String, window: NSWindow, images: LoomImageSource? = nil) throws -> LoomView {
+    private func makeView(_ source: String, window: NSWindow, images: any LoomImageSource? = nil) throws -> LoomView {
         let doc = try LoomCompiler.compile(source)
         let view = LoomView(document: doc, context: LoomUIContext(theme: .light, localize: { $0 }), frame: NSRect(x: 0, y: 0, width: 300, height: 400), images: images)
         window.contentView = view

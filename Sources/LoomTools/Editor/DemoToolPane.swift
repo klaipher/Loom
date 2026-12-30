@@ -1,4 +1,5 @@
 import AppKit
+import LoomUI
 
 final class DemoToolPane: NSView {
     private let headerBar = NSView()

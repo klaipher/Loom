@@ -133,7 +133,7 @@ extension LoomScenePlugin {
 
 final class PanelTexture {
     var surfaces: [IOSurface] = []
-    var textures: [MTLTexture] = []
+    var textures: [any MTLTexture] = []
     var current = -1
     var pixelWidth = 0
     var pixelHeight = 0
@@ -144,7 +144,7 @@ final class PanelTexture {
 
     var bytes: Int { pixelWidth * pixelHeight * 4 * surfaces.count }
 
-    func ensure(width: Int, height: Int, device: MTLDevice) -> Bool {
+    func ensure(width: Int, height: Int, device: any MTLDevice) -> Bool {
         guard (1...16_384).contains(width), (1...16_384).contains(height) else { return false }
         if width == pixelWidth && height == pixelHeight && surfaces.count == 2 { return true }
         surfaces = []

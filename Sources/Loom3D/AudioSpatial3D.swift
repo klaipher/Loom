@@ -1,5 +1,5 @@
-import LoomCore
-import LoomUI
+public import LoomCore
+public import LoomUI
 import simd
 
 extension LoomScenePlugin: @MainActor LoomSpatialAudioSource {

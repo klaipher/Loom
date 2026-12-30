@@ -619,7 +619,7 @@ public enum LoomStandardLibrary {
             let resume = resumes(args, call, restartIndex: 1)
             var elapsed = resume ? max(0, call.current.asDouble ?? 0) : 0
             if !resume { emit(.int(0)) }
-            guard running, let driver = call.origin as? LoomFrameDriver else { return {} }
+            guard running, let driver = call.origin as? (any LoomFrameDriver) else { return {} }
             return driver.loomFrames(maxFps: args.first?.asDouble ?? 0) { dt in
                 guard dt > 0 else { return }
                 elapsed += min(dt, 0.25) * 1000

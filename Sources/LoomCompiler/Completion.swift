@@ -1,6 +1,6 @@
-import Foundation
+public import Foundation
 import os
-import LoomCore
+public import LoomCore
 
 public struct LoomCompletionItem: Equatable, Sendable {
     public enum Kind: Equatable, Sendable {

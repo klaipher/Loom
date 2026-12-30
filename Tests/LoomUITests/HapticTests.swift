@@ -18,7 +18,7 @@ private final class RecordingHapticPerformer: LoomHapticPerformer {
 final class HapticTests: XCTestCase {
     private var performer = RecordingHapticPerformer()
     private var scheduled: [(Double, () -> Void)] = []
-    private var savedPerformer: LoomHapticPerformer?
+    private var savedPerformer: any LoomHapticPerformer?
     private var savedSchedule: ((Double, @escaping () -> Void) -> Void)?
 
     private func prepareHaptic() {

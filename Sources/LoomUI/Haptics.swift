@@ -1,5 +1,5 @@
 import AppKit
-import LoomCore
+public import LoomCore
 
 public enum LoomHapticKind: String, CaseIterable {
     case generic
@@ -155,7 +155,7 @@ final class LoomHapticState {
 
 @MainActor
 public enum LoomHaptics {
-    public static var performer: LoomHapticPerformer = LoomSystemHapticPerformer()
+    public static var performer: any LoomHapticPerformer = LoomSystemHapticPerformer()
     public static var schedule: (Double, @escaping () -> Void) -> Void = { delay, work in
         loomOnMainLater(after: delay, work)
     }

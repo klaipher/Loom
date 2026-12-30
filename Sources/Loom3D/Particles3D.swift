@@ -176,10 +176,10 @@ final class ParticleHeights3D {
     private var builtAt: Double = -10
     private var builtCenter = SIMD2<Float>(.infinity, .infinity)
     private var heights = [Float](repeating: 0, count: side * side)
-    private(set) var texture: MTLTexture?
+    private(set) var texture: any MTLTexture?
     private var uploaded = false
 
-    func update(scene: Scene3DModel, center: SIMD2<Float>, extent: Float, device: MTLDevice) -> MTLTexture? {
+    func update(scene: Scene3DModel, center: SIMD2<Float>, extent: Float, device: any MTLDevice) -> any MTLTexture? {
         let size = max(0.05, extent * 2 / Float(Self.side))
         if simd_length(center - builtCenter) > size * 2 || abs(size - cell) > 1e-4 || scene.time - builtAt > 0.25 || scene.time < builtAt {
             rebuild(scene: scene, center: center, cell: size)

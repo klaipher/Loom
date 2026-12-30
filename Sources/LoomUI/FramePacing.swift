@@ -1,4 +1,4 @@
-import AppKit
+public import AppKit
 
 public enum LoomFrameRateMode: Equatable {
     case auto

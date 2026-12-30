@@ -1,4 +1,4 @@
-import AppKit
+public import AppKit
 import LoomBenchSupport
 import LoomCompiler
 @_spi(LoomTools) import LoomCore
@@ -245,7 +245,7 @@ extension LoomEditorView {
         var seen = Set<ObjectIdentifier>()
         func visit(_ nodes: [Any], depth: Int) {
             guard depth < 12 else { return }
-            for case let element as DemoAccessibilityNode in nodes {
+            for case let element as any DemoAccessibilityNode in nodes {
                 guard rows.count < 250 else { return }
                 guard seen.insert(ObjectIdentifier(element)).inserted else { continue }
                 let role = element.accessibilityRole()?.rawValue ?? "AXUnknown"

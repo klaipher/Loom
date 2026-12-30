@@ -1,5 +1,5 @@
-import AppKit
-import LoomCore
+public import AppKit
+public import LoomCore
 
 public protocol LoomViewPlugin: AnyObject {
     func didRender(_ view: LoomView)
@@ -47,7 +47,7 @@ extension LoomViewPlugin {
 }
 
 public enum LoomPlugins {
-    public typealias Factory = @MainActor (LoomView, Document) -> LoomViewPlugin?
+    public typealias Factory = @MainActor (LoomView, Document) -> any LoomViewPlugin?
 
     // Hosts register at launch on the main thread, where views are made.
     nonisolated(unsafe) public private(set) static var factories: [Factory] = []
@@ -118,7 +118,7 @@ extension LoomView {
         hitTransforms = !hitters.isEmpty
     }
 
-    public func composedTransform(_ e: Element, from plugin: LoomViewPlugin, _ t: CATransform3D) -> CATransform3D {
+    public func composedTransform(_ e: Element, from plugin: any LoomViewPlugin, _ t: CATransform3D) -> CATransform3D {
         composer?.compose(e, from: plugin, t) ?? t
     }
 

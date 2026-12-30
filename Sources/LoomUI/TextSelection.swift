@@ -1,6 +1,6 @@
-import AppKit
+public import AppKit
 import CoreText
-import LoomCore
+public import LoomCore
 
 extension TextBox {
     func lineFrame(_ i: Int) -> CGRect {

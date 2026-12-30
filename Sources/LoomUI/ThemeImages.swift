@@ -1,5 +1,5 @@
-import AppKit
-import LoomCore
+public import AppKit
+public import LoomCore
 
 // Mutable state is behind `state`; the provider runs under `providerLock`.
 public final class LoomThemeImages: @unchecked Sendable {

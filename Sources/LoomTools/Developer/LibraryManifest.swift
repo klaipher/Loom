@@ -1,5 +1,5 @@
-import Foundation
-import LoomCore
+public import Foundation
+public import LoomCore
 
 public struct LoomLibraryManifest: Codable {
     struct Function: Codable {

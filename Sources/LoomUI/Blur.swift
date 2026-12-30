@@ -7,15 +7,15 @@ enum LoomBlur {
     static let animationKey = "loom.blur"
     static let keyframeKey = "loom.kf.blur"
 
-    private static let factoryValue = LoomHandover<(NSObjectProtocol, Selector)?>({
-        guard let type = NSClassFromString("CAFilter"), let cls = type as AnyObject as? NSObjectProtocol else { return nil }
+    private static let factoryValue = LoomHandover<(any NSObjectProtocol, Selector)?>({
+        guard let type = NSClassFromString("CAFilter"), let cls = type as AnyObject as? (any NSObjectProtocol) else { return nil }
         for name in ["filterWithType:", "filterWithName:"] {
             let selector = NSSelectorFromString(name)
             if cls.responds(to: selector) { return (cls, selector) }
         }
         return nil
     }())
-    private static var factory: (NSObjectProtocol, Selector)? { factoryValue.value }
+    private static var factory: (any NSObjectProtocol, Selector)? { factoryValue.value }
 
     static func filter(_ radius: CGFloat) -> NSObject {
         if let (cls, selector) = factory, let f = unsafe cls.perform(selector, with: "gaussianBlur")?.takeUnretainedValue() as? NSObject {

@@ -1,5 +1,5 @@
 #if DEBUG
-import Foundation
+public import Foundation
 import Darwin
 import LoomCore
 
@@ -28,7 +28,7 @@ public final class DevInspectorServer {
     private let endpoint: Endpoint
     private let queue = DispatchQueue(label: "loom.dev-inspector", attributes: .concurrent)
     private var listener: Int32 = -1
-    private var source: DispatchSourceRead?
+    private var source: any DispatchSourceRead?
 
     public init(socketPath: String, infoURL: URL, token: String = DevInspectorToken.generate(), handler: @escaping Handler) {
         self.socketPath = socketPath

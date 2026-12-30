@@ -1,6 +1,7 @@
-import Foundation
+public import Foundation
 import os
-import LoomCore
+public import LoomCore
+import LoomUI
 
 public final class LoomJournal {
     public let diagnostics = LoomDiagnostics()

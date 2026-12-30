@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 @objc public protocol LoomCMSVerifierProtocol {
     func verify(_ signature: Data, digest: Data, certificate: Data, reply: @escaping (Data?) -> Void)
@@ -13,7 +13,7 @@ public enum LoomCMSVerifierInterface {
     public static let clientTimeout: TimeInterval = 3
 
     public static func make() -> NSXPCInterface {
-        NSXPCInterface(with: LoomCMSVerifierProtocol.self)
+        NSXPCInterface(with: (any LoomCMSVerifierProtocol).self)
     }
 
     public static func acceptable(_ signature: Data, digest: Data, certificate: Data) -> Bool {

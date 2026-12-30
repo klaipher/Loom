@@ -1,5 +1,5 @@
 import AppKit
-import LoomCore
+public import LoomCore
 
 public enum LoomEditorConsentState: Equatable {
     case allowed
@@ -7,11 +7,11 @@ public enum LoomEditorConsentState: Equatable {
 }
 
 public struct LoomEditorConsent {
-    public var check: (LoomConsentSubject, Document, String) -> LoomEditorConsentState
-    public var review: (LoomConsentSubject, Document, String, @escaping () -> Void) -> Void
+    public var check: (any LoomConsentSubject, Document, String) -> LoomEditorConsentState
+    public var review: (any LoomConsentSubject, Document, String, @escaping () -> Void) -> Void
 
-    public init(check: @escaping (LoomConsentSubject, Document, String) -> LoomEditorConsentState,
-                review: @escaping (LoomConsentSubject, Document, String, @escaping () -> Void) -> Void) {
+    public init(check: @escaping (any LoomConsentSubject, Document, String) -> LoomEditorConsentState,
+                review: @escaping (any LoomConsentSubject, Document, String, @escaping () -> Void) -> Void) {
         self.check = check
         self.review = review
     }

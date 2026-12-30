@@ -1,5 +1,5 @@
-import AppKit
-import LoomCore
+public import AppKit
+public import LoomCore
 
 public final class LoomLayerBackedProgressView: NSView, @MainActor LoomNativeControl {
     private let bar = LoomLinearBar()

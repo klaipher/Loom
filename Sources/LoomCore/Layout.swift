@@ -1,4 +1,4 @@
-import Accelerate
+public import Accelerate
 import CoreGraphics
 
 public protocol TextMeasurer: AnyObject {
@@ -16,7 +16,7 @@ public extension TextMeasurer {
 }
 
 public final class LayoutEngine {
-    public let measurer: TextMeasurer
+    public let measurer: any TextMeasurer
     private var storedMeasureCount = 0
     public private(set) var measureCount: Int {
         get { storedMeasureCount }
@@ -66,7 +66,7 @@ public final class LayoutEngine {
         return (top - margin, top + viewport + margin)
     }
 
-    public init(measurer: TextMeasurer) { self.measurer = measurer }
+    public init(measurer: any TextMeasurer) { self.measurer = measurer }
 
     public func layout(_ root: Element, in size: CGSize) {
         if root.boundaryCount > 0 { relayoutBoundaries(root) }

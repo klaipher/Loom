@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 public struct GLTFWriter {
     public var nodes: [[String: Any]] = []

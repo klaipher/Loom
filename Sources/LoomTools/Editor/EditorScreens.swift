@@ -1,7 +1,7 @@
-import Foundation
+public import Foundation
 import LoomCompiler
-import LoomCore
-import LoomUI
+public import LoomCore
+public import LoomUI
 
 extension LoomEditorConfiguration {
     public static func bundledScreen(id: String, bundledURL: URL, binaryURL: URL? = nil, resolver: LoomScreenResolver, context: LoomUIContext, completion: LoomCompletionData, themes: [(name: String, theme: LoomTheme)] = [], state: [String: Value] = [:]) -> LoomEditorConfiguration? {

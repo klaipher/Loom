@@ -9,7 +9,7 @@ final class LoomAssetWatchdog: Sendable {
     }
 
     private let state = Mutex(State())
-    private let timer: DispatchSourceTimer
+    private let timer: any DispatchSourceTimer
     private let terminate: @Sendable () -> Void
 
     init(queue: DispatchQueue, terminate: @escaping @Sendable () -> Void) {

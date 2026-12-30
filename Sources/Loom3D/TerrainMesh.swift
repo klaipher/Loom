@@ -1,4 +1,5 @@
 import simd
+import Loom3DPhysics
 
 struct TerrainTile {
     let grid: TerrainGrid

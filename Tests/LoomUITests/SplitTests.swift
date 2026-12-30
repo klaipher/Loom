@@ -2,6 +2,7 @@ import AppKit
 import XCTest
 @testable import LoomCompiler
 @testable import LoomUI
+import LoomCore
 
 @MainActor
 final class SplitTestPane: @MainActor LoomSplitPane {

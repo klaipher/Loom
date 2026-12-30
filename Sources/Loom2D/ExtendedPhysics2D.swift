@@ -1,6 +1,7 @@
 import AppKit
 import LoomCore
 import simd
+import LoomDeformables
 
 extension LoomPhysicsPlugin {
     func eventID(_ body: Int32) -> String {

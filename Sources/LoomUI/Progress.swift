@@ -820,7 +820,7 @@ final class RadialTicker {
 }
 
 final class RadialProgressLayer: LoomLayer {
-    static let noActions: [String: CAAction & Sendable] = ["position": NSNull(), "bounds": NSNull(), "opacity": NSNull(), "transform": NSNull(), "contents": NSNull(), "hidden": NSNull(), "frame": NSNull(), "anchorPoint": NSNull(), "sublayers": NSNull(), "mask": NSNull(), "contentsScale": NSNull(), "onOrderIn": NSNull(), "onOrderOut": NSNull()]
+    static let noActions: [String: any CAAction & Sendable] = ["position": NSNull(), "bounds": NSNull(), "opacity": NSNull(), "transform": NSNull(), "contents": NSNull(), "hidden": NSNull(), "frame": NSNull(), "anchorPoint": NSNull(), "sublayers": NSNull(), "mask": NSNull(), "contentsScale": NSNull(), "onOrderIn": NSNull(), "onOrderOut": NSNull()]
     private static let motionPolicy = loomLocked({ @Sendable in NSWorkspace.shared.accessibilityDisplayShouldReduceMotion })
     static var reduceMotion: @Sendable () -> Bool {
         get { motionPolicy.read { $0 } }
@@ -1103,7 +1103,7 @@ final class RadialProgressLayer: LoomLayer {
 }
 
 final class InfiniteProgressLayer: LoomLayer {
-    static let noActions: [String: CAAction & Sendable] = ["position": NSNull(), "bounds": NSNull(), "path": NSNull(), "opacity": NSNull(), "transform": NSNull(), "strokeEnd": NSNull(), "strokeStart": NSNull(), "lineWidth": NSNull(), "strokeColor": NSNull(), "fillColor": NSNull(), "contentsScale": NSNull(), "hidden": NSNull(), "frame": NSNull(), "onOrderIn": NSNull(), "onOrderOut": NSNull()]
+    static let noActions: [String: any CAAction & Sendable] = ["position": NSNull(), "bounds": NSNull(), "path": NSNull(), "opacity": NSNull(), "transform": NSNull(), "strokeEnd": NSNull(), "strokeStart": NSNull(), "lineWidth": NSNull(), "strokeColor": NSNull(), "fillColor": NSNull(), "contentsScale": NSNull(), "hidden": NSNull(), "frame": NSNull(), "onOrderIn": NSNull(), "onOrderOut": NSNull()]
     private static let easeValue = LoomHandover<CAMediaTimingFunction>(CAMediaTimingFunction(name: .easeInEaseOut))
     static var ease: CAMediaTimingFunction { easeValue.value }
     let shape = CAShapeLayer()

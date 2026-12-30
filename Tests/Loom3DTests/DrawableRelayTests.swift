@@ -24,7 +24,7 @@ final class DrawableRelayTests: XCTestCase {
         return layer
     }
 
-    private func ready(_ take: DrawableRelay3D.Take) -> CAMetalDrawable? {
+    private func ready(_ take: DrawableRelay3D.Take) -> any CAMetalDrawable? {
         if case let .ready(drawable) = take { return drawable }
         return nil
     }
@@ -47,7 +47,7 @@ final class DrawableRelayTests: XCTestCase {
         XCTAssertTrue(fetching(relay.take(layer, patience: DrawableRelay3D.patience)))
         XCTAssertLessThan(CACurrentMediaTime() - started, 0.05, "the main thread waits at most its patience, never for a free drawable")
         held.removeAll()
-        var drawable: CAMetalDrawable?
+        var drawable: any CAMetalDrawable?
         let deadline = Date().addingTimeInterval(3)
         while drawable == nil, Date() < deadline { drawable = ready(relay.take(layer, patience: 0.05)) }
         let got = try XCTUnwrap(drawable, "a drawable that comes free reaches the next frame")
@@ -95,7 +95,7 @@ final class DrawableRelayTests: XCTestCase {
         plugin.render(dt: 0)
         renderer.waitIdle()
         _ = renderer.drawables.take(renderer.layer, patience: 1)
-        var held: [CAMetalDrawable] = []
+        var held: [any CAMetalDrawable] = []
         while held.count < SceneRenderer.framesInFlight, let drawable = renderer.layer.nextDrawable() { held.append(drawable) }
         renderer.drawables.prefetch(renderer.layer)
         let draws = plugin.stats.draws

@@ -4,6 +4,7 @@ import LoomCore
 import os
 import simd
 import Synchronization
+import Metal
 
 /// A grid handed to a background job. `TerrainGrid` is not `Sendable` because `samples` is a mutable object; here it
 /// is either nil or the one `useHeights` just made for this job, so nothing else can write it.

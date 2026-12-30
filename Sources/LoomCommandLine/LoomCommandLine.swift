@@ -1,6 +1,6 @@
 import AppKit
 import LoomCompiler
-import LoomCore
+public import LoomCore
 import LoomUI
 import LoomFuzz
 import LoomTools

@@ -1,6 +1,6 @@
-import Foundation
+public import Foundation
 import CoreGraphics
-import LoomCore
+public import LoomCore
 
 public struct SVGError: Error, CustomStringConvertible {
     public let message: String

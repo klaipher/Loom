@@ -188,7 +188,7 @@ final class WaveformPlayedLayer: CALayer {
         fatalError()
     }
 
-    override func action(forKey event: String) -> CAAction? {
+    override func action(forKey event: String) -> any CAAction? {
         NSNull()
     }
 

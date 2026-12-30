@@ -1,4 +1,4 @@
-import CoreGraphics
+public import CoreGraphics
 import Foundation
 
 public struct Dirty: OptionSet, Sendable {
@@ -847,9 +847,9 @@ public final class LoomRuntime {
         get { storedRoot }
         set { storedRoot = newValue }
     }
-    public weak var delegate: LoomRuntimeDelegate?
+    public weak var delegate: any LoomRuntimeDelegate?
     weak var documentScope: LoomDocumentScope?
-    public var environment: LoomEnvironment? {
+    public var environment: any LoomEnvironment? {
         didSet { hostEnvironment?.inner = environment }
     }
     public var libraries: LoomLibraries? {
@@ -1496,7 +1496,7 @@ public final class LoomRuntime {
         return dependencies.slots.filter { slots.indices.contains($0) }
     }
 
-    package func projectLazyRow(_ list: Element, index: Int, environment: LoomEnvironment, maximumElements: Int) -> (runtime: LoomRuntime, row: Element)? {
+    package func projectLazyRow(_ list: Element, index: Int, environment: any LoomEnvironment, maximumElements: Int) -> (runtime: LoomRuntime, row: Element)? {
         guard trust == .app, !hasPendingChanges, !hasPendingLazyRowRemovals, !hasLazyRowResources,
               list.isLazy, index >= 0, index < list.rowCount, let parent = list.layoutParent, parent.kind == .list, !list.isLazyGrid else { return nil }
         let node = nodes[Int(list.node)]
@@ -1934,11 +1934,11 @@ public final class LoomRuntime {
 
     private let maximumElements: Int
 
-    public convenience init(document: Document, environment: LoomEnvironment? = nil, initialState: [String: Value] = [:], lazy: Bool = true, libraries: LoomLibraries? = nil, trust: LoomTrust = .untrusted, maximumElements: Int = LoomRuntimeLimits.elements, profiler: LoomProfiler? = nil) {
+    public convenience init(document: Document, environment: any LoomEnvironment? = nil, initialState: [String: Value] = [:], lazy: Bool = true, libraries: LoomLibraries? = nil, trust: LoomTrust = .untrusted, maximumElements: Int = LoomRuntimeLimits.elements, profiler: LoomProfiler? = nil) {
         self.init(document: document, environment: environment, initialState: initialState, lazy: lazy, libraries: libraries, trust: trust, sharesStaticStyles: true, maximumElements: maximumElements, profiler: profiler)
     }
 
-    init(document: Document, environment: LoomEnvironment? = nil, initialState: [String: Value] = [:], lazy: Bool = true, libraries: LoomLibraries? = nil, trust: LoomTrust = .untrusted, sharesStaticStyles: Bool, maximumElements: Int = LoomRuntimeLimits.elements, profiler: LoomProfiler? = nil) {
+    init(document: Document, environment: any LoomEnvironment? = nil, initialState: [String: Value] = [:], lazy: Bool = true, libraries: LoomLibraries? = nil, trust: LoomTrust = .untrusted, sharesStaticStyles: Bool, maximumElements: Int = LoomRuntimeLimits.elements, profiler: LoomProfiler? = nil) {
         self.maximumElements = min(max(1, maximumElements), LoomRuntimeLimits.elements)
         self.profiler = profiler
         self.sharesStaticStyles = sharesStaticStyles
@@ -6555,11 +6555,11 @@ struct LocalRecordChange {
 }
 
 final class HostEnvironment: LoomEnvironment {
-    var inner: LoomEnvironment?
+    var inner: any LoomEnvironment?
     let pure: [(([Value]) -> Value)?]
     let regexPrograms = LoomRegex.ProgramCache()
 
-    init(inner: LoomEnvironment?, pure: [(([Value]) -> Value)?]) {
+    init(inner: any LoomEnvironment?, pure: [(([Value]) -> Value)?]) {
         self.inner = inner
         self.pure = pure
     }

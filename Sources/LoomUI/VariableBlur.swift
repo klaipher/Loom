@@ -81,7 +81,7 @@ final class LoomVariableBlur {
     private static let backdropClass: CALayer.Type? = NSClassFromString("CABackdropLayer") as? CALayer.Type
 
     static func filter(_ name: String) -> NSObject? {
-        guard let cls = NSClassFromString("CAFilter"), let object = cls as AnyObject as? NSObjectProtocol else { return nil }
+        guard let cls = NSClassFromString("CAFilter"), let object = cls as AnyObject as? (any NSObjectProtocol) else { return nil }
         for selector in [Selector(("filterWithType:")), NSSelectorFromString("filterWithName:")] where object.responds(to: selector) {
             if let result = unsafe object.perform(selector, with: name)?.takeUnretainedValue() as? NSObject {
                 return result

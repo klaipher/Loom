@@ -2,6 +2,7 @@ import Foundation
 import LoomUI
 import XCTest
 @testable import LoomTools
+import LoomCore
 
 @MainActor
 final class EditorJournalTests: XCTestCase {

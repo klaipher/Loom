@@ -20,7 +20,7 @@ extension Builtin {
 }
 
 extension VM {
-    static func standardCall(_ fn: Builtin, _ args: ValueBuffer, _ env: LoomEnvironment?) -> Value {
+    static func standardCall(_ fn: Builtin, _ args: ValueBuffer, _ env: any LoomEnvironment?) -> Value {
         let first = args.first ?? .null
         let second = args.count > 1 ? args[1] : .null
         switch fn {
@@ -329,7 +329,7 @@ extension VM {
         return String(decoding: out, as: UTF8.self)
     }
 
-    private static func localizedFormat(_ fn: Builtin, _ args: ValueBuffer, _ env: LoomEnvironment?) -> Value {
+    private static func localizedFormat(_ fn: Builtin, _ args: ValueBuffer, _ env: any LoomEnvironment?) -> Value {
         guard let input = args.first, let value = input.asDouble, value.isFinite else { return .null }
         let option = args.count > 1 ? args[1] : .null
         let locale = env?.loomLocale ?? .current

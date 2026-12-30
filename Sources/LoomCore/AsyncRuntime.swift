@@ -15,7 +15,7 @@ final class LoomPendingAwait {
     let onError: Int32
     let exclusiveKey: LoomExclusiveKey?
     let cost: Int
-    var timer: DispatchSourceTimer?
+    var timer: any DispatchSourceTimer?
 
     init(id: UInt64, token: LoomCallToken, locals: [Value], resultLocal: Int32, resume: Int32, catchLocal: Int32, onError: Int32, exclusiveKey: LoomExclusiveKey?, cost: Int) {
         self.id = id

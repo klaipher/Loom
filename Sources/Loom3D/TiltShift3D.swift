@@ -72,8 +72,8 @@ struct TiltShiftFrame {
 }
 
 final class TiltShiftPipelines: Sendable {
-    let down: MTLRenderPipelineState
-    let up: MTLRenderPipelineState
+    let down: any MTLRenderPipelineState
+    let up: any MTLRenderPipelineState
 
     private struct Cache: Sendable {
         var built: [ObjectIdentifier: TiltShiftPipelines] = [:]
@@ -83,11 +83,11 @@ final class TiltShiftPipelines: Sendable {
 
     private static let cache = loomLocked(Cache())
 
-    static func unavailable(on device: MTLDevice) -> Bool {
+    static func unavailable(on device: any MTLDevice) -> Bool {
         cache.read { $0.failed.contains(ObjectIdentifier(device)) }
     }
 
-    static func shared(_ device: MTLDevice, wait: Bool) -> TiltShiftPipelines? {
+    static func shared(_ device: any MTLDevice, wait: Bool) -> TiltShiftPipelines? {
         let id = ObjectIdentifier(device)
         let state = cache.update { cache -> (ready: TiltShiftPipelines?, usable: Bool, starts: Bool) in
             if let ready = cache.built[id] { return (ready, true, false) }
@@ -117,8 +117,8 @@ final class TiltShiftPipelines: Sendable {
         }
     }
 
-    init?(device: MTLDevice) {
-        let library: MTLLibrary
+    init?(device: any MTLDevice) {
+        let library: any MTLLibrary
         do {
             library = try device.makeLibrary(source: TiltShiftPipelines.source, options: nil)
         } catch {
@@ -207,7 +207,7 @@ final class TiltShiftPipelines: Sendable {
 }
 
 final class TiltShiftPass {
-    private(set) var levels: [MTLTexture] = []
+    private(set) var levels: [any MTLTexture] = []
     private(set) var pending = false
     private var targetSize = SIMD2<Int>(0, 0)
     private let pass = MTLRenderPassDescriptor()
@@ -225,7 +225,7 @@ final class TiltShiftPass {
         pending = false
     }
 
-    private func prepare(device: MTLDevice, size: SIMD2<Int>, count: Int) -> Bool {
+    private func prepare(device: any MTLDevice, size: SIMD2<Int>, count: Int) -> Bool {
         if size != targetSize {
             levels = []
             targetSize = size
@@ -248,7 +248,7 @@ final class TiltShiftPass {
         return levels.count == count
     }
 
-    func encode(_ commands: MTLCommandBuffer, target: MTLTexture, frame: TiltShiftFrame, device: MTLDevice, sampler: MTLSamplerState, wait: Bool) -> Int {
+    func encode(_ commands: any MTLCommandBuffer, target: any MTLTexture, frame: TiltShiftFrame, device: any MTLDevice, sampler: any MTLSamplerState, wait: Bool) -> Int {
         pending = false
         guard target.usage.contains(.shaderRead), target.pixelFormat == .bgra8Unorm, target.sampleCount == 1 else { return 0 }
         let effect = frame.effect

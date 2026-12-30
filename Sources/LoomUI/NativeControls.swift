@@ -1,5 +1,5 @@
-import AppKit
-import LoomCore
+public import AppKit
+public import LoomCore
 
 public protocol LoomNativeControl: AnyObject {
     var view: NSView { get }
@@ -47,7 +47,7 @@ public extension LoomNativeTextInput {
     func shake(silent: Bool) { shake() }
 }
 
-public typealias LoomNativeControlFactory = (_ element: Element, _ changed: @escaping (Value) -> Void) -> LoomNativeControl?
+public typealias LoomNativeControlFactory = (_ element: Element, _ changed: @escaping (Value) -> Void) -> any LoomNativeControl?
 public typealias LoomNativeControlMeasure = (_ element: Element, _ maxWidth: CGFloat) -> CGSize?
 
 public struct LoomNativePreview {
@@ -107,16 +107,16 @@ public extension LoomHostedGlass {
     }
 }
 
-public typealias LoomGlassFactory = (_ spec: LoomGlassSpec) -> LoomHostedGlass?
+public typealias LoomGlassFactory = (_ spec: LoomGlassSpec) -> any LoomHostedGlass?
 
 public protocol LoomHostedGlassGroup: AnyObject {
     var view: NSView { get }
-    func add(_ glass: LoomHostedGlass)
-    func remove(_ glass: LoomHostedGlass)
-    func setOrder(_ glasses: [LoomHostedGlass]) -> Bool
-    func place(_ glass: LoomHostedGlass, frame: CGRect, transition: LoomGlassTransition?) -> [CALayer]
-    func press(_ glass: LoomHostedGlass, transform: CATransform3D, spring: LoomSpring?)
+    func add(_ glass: any LoomHostedGlass)
+    func remove(_ glass: any LoomHostedGlass)
+    func setOrder(_ glasses: [any LoomHostedGlass]) -> Bool
+    func place(_ glass: any LoomHostedGlass, frame: CGRect, transition: LoomGlassTransition?) -> [CALayer]
+    func press(_ glass: any LoomHostedGlass, transform: CATransform3D, spring: LoomSpring?)
     func layout(size: CGSize)
 }
 
-public typealias LoomGlassGroupFactory = (_ spacing: CGFloat) -> LoomHostedGlassGroup?
+public typealias LoomGlassGroupFactory = (_ spacing: CGFloat) -> any LoomHostedGlassGroup?

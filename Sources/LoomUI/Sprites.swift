@@ -4,7 +4,7 @@ import LoomCore
 
 final class LoomSpriteView: SKView {
     // Set on the main actor; deinit, which has no actor, removes the observer.
-    private nonisolated(unsafe) var observer: NSObjectProtocol?
+    private nonisolated(unsafe) var observer: any NSObjectProtocol?
     private var signature: Value = .null
 
     override init(frame: NSRect) {

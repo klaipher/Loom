@@ -378,7 +378,7 @@ final class SegmentsLayer: LoomLayer {
         }
     }
 
-    weak var images: LoomImageSource?
+    weak var images: any LoomImageSource?
     private(set) var accessories: [Accessory?] = []
     private var iconNames: [String] = []
     private var textSizes: [CGSize] = []

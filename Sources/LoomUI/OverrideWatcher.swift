@@ -1,5 +1,5 @@
-import Foundation
-import LoomCore
+public import Foundation
+public import LoomCore
 
 public final class LoomOverrideCompileCache {
     private struct Entry {
@@ -7,7 +7,7 @@ public final class LoomOverrideCompileCache {
         let prelude: String?
         let trust: LoomTrust
         let refusesSensitive: Bool
-        let result: Result<Document, Error>
+        let result: Result<Document, any Error>
     }
 
     private struct State {
@@ -98,8 +98,8 @@ public final class LoomOverrideWatcher: @unchecked Sendable {
     private let queue = DispatchQueue(label: "loom.overrides", qos: .utility)
     private let subscriptions = LoomLocked([ObjectIdentifier: (id: String, handler: () -> Void)]())
     private let started = LoomLocked(false)
-    private var source: DispatchSourceFileSystemObject?
-    private var fileSources: [String: (inode: UInt64, source: DispatchSourceFileSystemObject)] = [:]
+    private var source: any DispatchSourceFileSystemObject?
+    private var fileSources: [String: (inode: UInt64, source: any DispatchSourceFileSystemObject)] = [:]
     private var pending: DispatchWorkItem?
     private var snapshot: [String: Data] = [:]
     private var warm: (@Sendable (String) -> Void)?

@@ -1,4 +1,4 @@
-import AppKit
+public import AppKit
 import LoomCore
 
 public struct LoomTimeValue: Equatable {
@@ -422,7 +422,7 @@ final class LoomTimeTextLayer: CALayer {
         fatalError("init(coder:) has not been implemented")
     }
 
-    override func action(forKey event: String) -> CAAction? { nil }
+    override func action(forKey event: String) -> any CAAction? { nil }
 
     func configure(string: String, color: CGColor, fill: CGColor?, scale: CGFloat) {
         guard string != self.string || color != self.color || fill != self.fill || scale != contentsScale else { return }

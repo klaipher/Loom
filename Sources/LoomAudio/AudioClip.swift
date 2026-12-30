@@ -1,6 +1,6 @@
-import AVFoundation
-import LoomAudioPayload
-import LoomCore
+public import AVFoundation
+public import LoomAudioPayload
+public import LoomCore
 
 public final class LoomAudioClip: Sendable {
     enum Storage: Sendable {
@@ -311,7 +311,7 @@ public enum LoomAudioLibrary {
         DispatchQueue.main.async { _ = pressure }
     }()
 
-    @MainActor private static let pressure: DispatchSourceMemoryPressure = {
+    @MainActor private static let pressure: any DispatchSourceMemoryPressure = {
         let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .main)
         source.setEventHandler { clearCache() }
         source.resume()

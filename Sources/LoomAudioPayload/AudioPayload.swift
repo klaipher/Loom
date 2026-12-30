@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 import LoomWireBytes
 
 public enum LoomAudioContainer: String, CaseIterable, Sendable {

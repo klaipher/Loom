@@ -1,4 +1,4 @@
-import CoreGraphics
+public import CoreGraphics
 
 public struct ElementStyle {
     public let element: Element

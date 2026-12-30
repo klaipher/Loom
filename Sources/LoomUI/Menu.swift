@@ -1,6 +1,6 @@
-import AppKit
-import QuartzCore
-import LoomCore
+public import AppKit
+public import QuartzCore
+public import LoomCore
 
 public final class LoomMenuShadowLayer: CALayer {
     static let inset: CGFloat = 40

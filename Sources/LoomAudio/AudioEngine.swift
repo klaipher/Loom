@@ -1,5 +1,5 @@
-import AVFoundation
-import LoomUI
+public import AVFoundation
+public import LoomUI
 import QuartzCore
 import simd
 
@@ -16,7 +16,7 @@ public final class LoomAudioEngine {
     public private(set) var starts = 0
     public var idleStopSeconds = 4.0
     var sessions = 0
-    private var idleTimer: DispatchSourceTimer?
+    private var idleTimer: any DispatchSourceTimer?
     private var observer: ConfigurationObserver?
     private var renderBuffer: AVAudioPCMBuffer?
     var configurationChanged: [() -> Void] = []
@@ -26,7 +26,7 @@ public final class LoomAudioEngine {
     private var serviced: [ObjectIdentifier: () -> Void] = [:]
     private var renderBaseline: UInt64?
     private var pendingStarts: [(player: AVAudioPlayerNode, wanted: () -> Bool)] = []
-    private var startPoll: DispatchSourceTimer?
+    private var startPoll: any DispatchSourceTimer?
     private var startPollBegan = 0.0
     public private(set) var droppedStarts = 0
     static let offlineChunk = 1024

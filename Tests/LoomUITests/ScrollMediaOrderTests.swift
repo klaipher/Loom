@@ -3,6 +3,7 @@ import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
 @_spi(LoomTools) @testable import LoomUI
+import LoomTools
 
 @MainActor
 private final class OrderRow: @MainActor LoomNativeControl {

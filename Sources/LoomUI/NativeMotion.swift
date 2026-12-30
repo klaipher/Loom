@@ -129,7 +129,7 @@ struct LoomNativeMotion {
         return o
     }
 
-    func appear(_ control: LoomNativeControl, springPivot: CGPoint? = nil) {
+    func appear(_ control: any LoomNativeControl, springPivot: CGPoint? = nil) {
         let view = control.view
         let (kind, duration, timing) = Renderer.motion(appearKind, owner: owner)
         let (name, scale) = Renderer.scaled(kind)
@@ -155,7 +155,7 @@ struct LoomNativeMotion {
         }
         if name == "grow" || name == "springGrow" {
             let spring = name == "springGrow"
-            let pivot = spring ? (springPivot ?? (control as? LoomNativeMotionControl)?.appearanceSpringPivot) : nil
+            let pivot = spring ? (springPivot ?? (control as? (any LoomNativeMotionControl))?.appearanceSpringPivot) : nil
             let from = LoomNativeMotion.scaled(scale ?? 0.2, in: layer, pivot: pivot)
             layer.add(transform(from: from, to: layer.transform, spring: spring, duration: duration, timing: timing), forKey: "loom.appear")
         }
@@ -177,8 +177,8 @@ struct LoomNativeMotion {
         return owner.style.animationCurve ?? LoomCurve(kind: .timing("easeInOut"), duration: duration, delay: 0)
     }
 
-    static func move(_ control: LoomNativeControl, to frame: CGRect, curve: LoomCurve?) {
-        if let moving = control as? LoomNativeMotionControl {
+    static func move(_ control: any LoomNativeControl, to frame: CGRect, curve: LoomCurve?) {
+        if let moving = control as? (any LoomNativeMotionControl) {
             moving.move(to: frame, curve: curve)
             return
         }

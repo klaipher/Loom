@@ -1,7 +1,7 @@
-import AppKit
+public import AppKit
 import LoomCompiler
-@_spi(LoomTools) import LoomUI
-import LoomCore
+@_spi(LoomTools) public import LoomUI
+public import LoomCore
 
 public protocol LoomAgentHost: AnyObject {
     var context: LoomUIContext { get }
@@ -73,9 +73,9 @@ public struct LoomToolError: Error, CustomStringConvertible {
 }
 
 public final class LoomAgentTools {
-    public let host: LoomAgentHost
+    public let host: any LoomAgentHost
 
-    public init(host: LoomAgentHost) {
+    public init(host: any LoomAgentHost) {
         self.host = host
     }
 
@@ -276,7 +276,7 @@ public final class LoomAgentTools {
         return number.intValue
     }
 
-    public static func componentsProblem(_ source: String, host: LoomAgentHost) -> String? {
+    public static func componentsProblem(_ source: String, host: any LoomAgentHost) -> String? {
         do {
             let libraries = host.overrideLibraries
             let document = try LoomCompilation.document(source + "\nText(\"\")", prelude: host.prelude, libraries: libraries, trust: host.overrideTrust)
@@ -310,7 +310,7 @@ public final class LoomAgentTools {
 
     public static let noPreludeText = "No host profile is loaded, so there are no prelude components. The built-in views are listed in `loomc docs reference`. A host's prelude comes with its profile: pass `--profile <dir>`, a folder written by `loomc export-profile`, or use the host's own loomc.\n"
 
-    public static func docsText(_ topic: String, host: LoomAgentHost) -> String? {
+    public static func docsText(_ topic: String, host: any LoomAgentHost) -> String? {
         LoomDocs.text(topic, prelude: host.prelude, components: host.components(), host: host.vocabulary, libraries: host.libraries) ?? (topic == "prelude" ? noPreludeText : nil)
     }
 

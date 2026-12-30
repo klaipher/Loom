@@ -264,7 +264,7 @@ final class Renderer {
     private var cullBudget = 0
     var scrolls: [ObjectIdentifier: Element] = [:]
     var prefersSharedTextRasters = false
-    weak var images: LoomImageSource?
+    weak var images: any LoomImageSource?
     var rigidListRows = false
     private var insideRow = false
     private var holdsRowContent: Bool { rigidListRows && insideRow }
@@ -531,7 +531,7 @@ final class Renderer {
                 pie.particlesFrozen = dustFrozen
             case ObjectIdentifier(ChartLayer.self):
                 let chart = l as! ChartLayer
-                chart.frameDriver = hostView as? LoomFrameDriver
+                chart.frameDriver = hostView as? (any LoomFrameDriver)
                 charts.add(chart)
             case ObjectIdentifier(ChartPreviewLayer.self):
                 let preview = l as! ChartPreviewLayer
@@ -576,7 +576,7 @@ final class Renderer {
         case ObjectIdentifier(ChartLayer.self):
             let chart = ChartLayer()
             chart.chartRenderer = self
-            chart.frameDriver = hostView as? LoomFrameDriver
+            chart.frameDriver = hostView as? (any LoomFrameDriver)
             charts.add(chart)
             l = chart
         case ObjectIdentifier(ChartPreviewLayer.self):

@@ -1,4 +1,4 @@
-import AppKit
+public import AppKit
 import LoomCore
 
 public struct LoomRevealIcon {
@@ -519,7 +519,7 @@ struct LoomSwipeFrame {
 }
 
 final class LoomSwipeSession {
-    static let noActions: [String: CAAction & Sendable] = ["position": NSNull(), "bounds": NSNull(), "opacity": NSNull(), "sublayerTransform": NSNull(), "transform": NSNull(), "contents": NSNull(), "backgroundColor": NSNull(), "cornerRadius": NSNull(), "hidden": NSNull()]
+    static let noActions: [String: any CAAction & Sendable] = ["position": NSNull(), "bounds": NSNull(), "opacity": NSNull(), "sublayerTransform": NSNull(), "transform": NSNull(), "contents": NSNull(), "backgroundColor": NSNull(), "cornerRadius": NSNull(), "hidden": NSNull()]
     static let frameRate = 120.0
     static let continuationLead = 0.04
 

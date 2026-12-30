@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 public struct LoomCompletionHints: Equatable, Sendable {
     public struct Choices: Equatable, Sendable {

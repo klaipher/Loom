@@ -77,11 +77,25 @@ let package = Package(
     swiftLanguageModes: [.v6]
 )
 
-// Strict memory safety, its warnings as errors, for every Swift target. No dynamic actor checks: a main-actor closure
-// that C or a host still in the Swift 5 mode calls on another queue would trap at run time.
+// Strict memory safety as an error and the Swift 7 upcoming features for every Swift target. No dynamic actor checks: a
+// main-actor closure that C or a host still in the Swift 5 mode calls on another queue would trap at run time.
 for target in package.targets where !["LoomAtomic", "Loom2DAtomics"].contains(target.name) {
-    target.swiftSettings = [
+    var settings: [SwiftSetting] = [
         .strictMemorySafety(), .treatWarning("StrictMemorySafety", as: .error),
         .unsafeFlags(["-Xfrontend", "-disable-dynamic-actor-isolation"]),
     ]
+    settings += [
+        "ExistentialAny", "InternalImportsByDefault", "MemberImportVisibility", "NonisolatedNonsendingByDefault",
+        "InferIsolatedConformances", "ImmutableWeakCaptures",
+    ].map { .enableUpcomingFeature($0) }
+    // A new use of one of these is an error. A deprecated call that stays says why at its declaration (@diagnose).
+    settings += [
+        "DeprecatedDeclaration", "ExistentialAny", "ImplicitStrongCapture", "NoUsage", "SendableClosureCaptures",
+        "UnnecessaryEffectMarker", "VariableNeverMutated",
+    ].map { .treatWarning($0, as: .error) }
+    target.swiftSettings = settings
+}
+
+for target in package.targets where ["LoomAtomic", "Loom2DAtomics"].contains(target.name) {
+    target.cSettings = (target.cSettings ?? []) + [.unsafeFlags(["-Werror=deprecated-declarations"])]
 }

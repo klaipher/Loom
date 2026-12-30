@@ -17,7 +17,7 @@ final class ClockWrapTests: XCTestCase {
     final class Stage {
         let view: LoomView
         let plugin: LoomScenePlugin
-        let target: MTLTexture
+        let target: any MTLTexture
 
         init?(_ source: String) throws {
             view = LoomView(document: try LoomCompiler.compile(source), frame: NSRect(x: 0, y: 0, width: 240, height: 160), trust: .app)

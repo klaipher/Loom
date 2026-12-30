@@ -16,7 +16,7 @@ final class StandardLibraryTests: XCTestCase {
         func localized(_ key: String) -> String { key }
     }
 
-    private func eval(_ expression: String, env: LoomEnvironment? = nil) throws -> Value {
+    private func eval(_ expression: String, env: any LoomEnvironment? = nil) throws -> Value {
         let doc = try LoomCompiler.compile("state out = nil\non run { out = \(expression) }\nText(\"\")")
         let runtime = LoomRuntime(document: doc, environment: env)
         _ = runtime.handle("run")

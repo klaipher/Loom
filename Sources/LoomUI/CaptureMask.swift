@@ -10,7 +10,7 @@ final class LoomCaptureMask: AVSampleBufferDisplayLayer {
     }
 
     final class Placeholder: CALayer {
-        override func action(forKey event: String) -> CAAction? {
+        override func action(forKey event: String) -> any CAAction? {
             NSNull()
         }
     }
@@ -90,7 +90,7 @@ final class LoomCaptureMask: AVSampleBufferDisplayLayer {
         unsafe objc_setAssociatedObject(layer, &requestKey, request, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
     }
 
-    override func action(forKey event: String) -> CAAction? {
+    override func action(forKey event: String) -> any CAAction? {
         NSNull()
     }
 

@@ -1,6 +1,6 @@
-import AppKit
+public import AppKit
 import CoreText
-import LoomCore
+public import LoomCore
 
 public final class LoomLetters {
     public let frames: [CGRect]
@@ -104,7 +104,7 @@ public final class LoomLetters {
 }
 
 final class LetterLayer: CALayer {
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 }
 
 extension LoomView {

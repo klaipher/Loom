@@ -1,5 +1,5 @@
-import Foundation
-import LoomCore
+public import Foundation
+public import LoomCore
 
 public struct LoomToken: Equatable, Sendable {
     public enum Kind: Equatable, Sendable {

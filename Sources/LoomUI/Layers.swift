@@ -4,7 +4,7 @@ import LoomCore
 final class LoomActionlessDelegate: NSObject, CALayerDelegate, Sendable {
     static let shared = LoomActionlessDelegate()
 
-    func action(for layer: CALayer, forKey event: String) -> CAAction? {
+    func action(for layer: CALayer, forKey event: String) -> any CAAction? {
         NSNull()
     }
 }
@@ -38,7 +38,7 @@ class LoomLayer: CALayer {
     var drawnBox: LoomDrawnBox?
     final var followStamps: [String: LoomFollowStamp] = [:]
     final var followHub: LoomFollowHub?
-    var hosted: LoomHostedLayer?
+    var hosted: any LoomHostedLayer?
     final private(set) var appliedGravity: CALayerContentsGravity?
 
     override var contentsGravity: CALayerContentsGravity {
@@ -185,7 +185,7 @@ class LoomLayer: CALayer {
 
     var motionActionless: Bool { false }
 
-    override func action(forKey event: String) -> CAAction? {
+    override func action(forKey event: String) -> any CAAction? {
         guard animating else { return NSNull() }
         if let c = colorCurve, LoomLayer.colorKeys.contains(event) { return curvedAction(forKey: event, curve: c) }
         guard let curve = curve else { return NSNull() }
@@ -572,7 +572,7 @@ final class TextLayer: LoomLayer {
         var layer: CALayer
         var key: String
         var request: LoomImageRequest?
-        var media: LoomInlineMedia?
+        var media: any LoomInlineMedia?
         var playable = false
     }
     private var emoji: [EmojiSlot] = []
@@ -1348,7 +1348,7 @@ final class LiveTextLayer: CALayer {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override func action(forKey event: String) -> CAAction? { NSNull() }
+    override func action(forKey event: String) -> any CAAction? { NSNull() }
 
     func clear() {
         key = nil
@@ -1428,7 +1428,7 @@ final class ImageLayer: LoomLayer {
         if themedNames.count >= 1024 { themedNames.removeAll(keepingCapacity: true) }
         themedNames[name] = themed
     }
-    weak var source: LoomImageSource?
+    weak var source: any LoomImageSource?
     private var request: LoomImageRequest?
     private var generation = 0
     private var deliveredNow = false
@@ -1439,7 +1439,7 @@ final class ImageLayer: LoomLayer {
 
     var isSourceBacked: Bool { sourceKey != nil }
 
-    static func identityHandoffKey(_ name: String, source: LoomImageSource) -> String? {
+    static func identityHandoffKey(_ name: String, source: any LoomImageSource) -> String? {
         let identity = source.contentIdentity(name)
         return identity == name ? nil : "=" + identity
     }
@@ -1553,7 +1553,7 @@ final class ImageLayer: LoomLayer {
         return String(Int(v))
     }
 
-    private func load(_ e: Element, from source: LoomImageSource) {
+    private func load(_ e: Element, from source: any LoomImageSource) {
         let name = e.style.image
         let size = bounds.size
         let scale = contentsScale
