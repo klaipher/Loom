@@ -19,10 +19,10 @@ struct Sample {
         unsafe getrusage(RUSAGE_SELF, &usage)
         let cpu = Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) * 1000 + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1000
         var power = task_power_info_v2()
-        var count = mach_msg_type_number_t(MemoryLayout<task_power_info_v2>.size / MemoryLayout<integer_t>.size)
+        var count = mach_msg_type_number_t(clamping: MemoryLayout<task_power_info_v2>.size / MemoryLayout<integer_t>.size)
         _ = withUnsafeMutablePointer(to: &power) { unsafe $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { unsafe task_info(mach_task_self_, task_flavor_t(TASK_POWER_INFO_V2), $0, &count) } }
         var vm = task_vm_info_data_t()
-        var vmCount = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+        var vmCount = mach_msg_type_number_t(clamping: MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
         _ = withUnsafeMutablePointer(to: &vm) { unsafe $0.withMemoryRebound(to: integer_t.self, capacity: Int(vmCount)) { unsafe task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &vmCount) } }
         return Sample(cpu: cpu, gpu: power.gpu_energy.task_gpu_utilisation, interrupts: power.cpu_energy.task_interrupt_wakeups, idleWakeups: power.cpu_energy.task_platform_idle_wakeups, footprint: UInt64(truncatingIfNeeded: vm.phys_footprint))
     }
@@ -121,8 +121,9 @@ func measure(engine: String, animated: Bool, count: Int) {
 @MainActor
 func capture(_ window: NSWindow) -> CGImage? {
     typealias CaptureFunction = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
-    guard let handle = unsafe dlopen("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics", RTLD_NOW), let symbol = unsafe dlsym(handle, "CGWindowListCreateImage") else { return nil }
-    return unsafe unsafeBitCast(symbol, to: CaptureFunction.self)(.null, 1 << 3, UInt32(clamping: window.windowNumber), 1)?.takeRetainedValue()
+    guard let handle = unsafe dlopen("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics", RTLD_NOW), let symbol = unsafe dlsym(handle, "CGWindowListCreateImage"),
+          let number = UInt32(exactly: window.windowNumber), number > 0 else { return nil }
+    return unsafe unsafeBitCast(symbol, to: CaptureFunction.self)(.null, 1 << 3, number, 1)?.takeRetainedValue()
 }
 
 func must<T>(_ work: () throws -> T) -> T {
