@@ -844,14 +844,9 @@ public final class LoomRuntime {
     private var isBuildingInitialTree = true
     public private(set) var slots: [Value]
     private var storedRoot: Element?
-    /// Built once, at the end of `init`. Code that can run while the tree is being built reads `storedRoot`.
+    /// The tree. `init` builds it last; what runs during the build and reads this gets an empty element.
     public var root: Element {
-        if let storedRoot {
-            return storedRoot
-        }
-        let built = instantiate(document.root, scope: LocalScope.make(capacity: 0), parent: nil)
-        storedRoot = built
-        return built
+        return storedRoot ?? Element(node: document.root, kind: .group, scope: LocalScope.make(capacity: 0))
     }
     public weak var delegate: any LoomRuntimeDelegate?
     weak var documentScope: LoomDocumentScope?
@@ -1980,7 +1975,7 @@ public final class LoomRuntime {
         if trust < .app { resetSlotLimits() }
         resolveHost()
         meterEnter()
-        _ = root
+        self.storedRoot = instantiate(document.root, scope: LocalScope.make(capacity: 0), parent: nil)
         meterLeave()
         isBuildingInitialTree = false
         var fresh = UpdateResult()
