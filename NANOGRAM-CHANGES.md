@@ -30,6 +30,12 @@
   during updates. Exercise material warmup with both repeated requests and a
   synchronous cache miss. Check the split ticker on a live display.
 
+- LoomUI is in the Swift 6 language mode. When importing upstream UI code, keep
+  its statics and callbacks isolated as they are here, keep state inside
+  `LoomLocked` rather than next to an `NSLock`, and write `unsafe` at unsafe uses.
+  The wallpaper gradient keeps its raw pointers: the span form was 5 to 30
+  percent slower.
+
 ## Runtime and editor ownership
 
 Based on TelegramMessenger/Loom at 2bd5d6bfd3d170f2041bcc1e3e046d9d4307e6ed.

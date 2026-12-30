@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- LoomUI and LoomUITests build in the Swift 6 language mode with strict memory safety as an error (e674a705, f17b1a41; tools 6.2,
+  other targets keep the Swift 5 mode by default). `Mutex` and `Atomic` replace `NSLock` and `os_unfair_lock` (83c817f0), corner
+  masks and hex strings use spans, and the source hash uses CryptoKit with the same output (d797c0e7). `LoomView.publish` is
+  nonisolated (53e6a063).
+- Source changes for callers: `LoomOverrideWatcher.start(warm:)` takes a `@Sendable` closure, and `LoomSecretField.focus`,
+  `LoomMenuLayout.naturalSize` and `AssistantDropTarget.init` are main-actor.
 - `AudioLiveStartTests.testPendingStartIsDroppedWhenTheEngineStops` skips when the output was already rendering at `play()` (the start then goes straight to the player and nothing is pending); it failed that way in a full package run (2026-12-20).
 - `AudioEngineTests.testUpdateIsAllocationFree` measures three windows and checks the smallest block growth (2026-12-20): the count is process-wide, and in a full package run work left by earlier suites grew it to 713-828 blocks in one window, while the audio target alone stays under the limit at this commit and at 2bd5d6b.
 - `LoomMenuPresenter.TopPanel` gets a nonisolated `init(view:size:extra:appear:shown:)` for a given size; the `@MainActor` one (size taken from the view's frame) forwards to it. c763beba had made the only init main-actor, which broke the Mac's Swift 5 caller `LoomMenuOptions.topPanel` (InputDataUI).
