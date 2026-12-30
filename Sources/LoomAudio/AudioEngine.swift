@@ -228,8 +228,8 @@ public final class LoomAudioEngine {
             guard (try? engine.renderOffline(AVAudioFrameCount(n), to: chunk)) == .success else { return nil }
             let got = Int(chunk.frameLength)
             for c in 0..<Int(out.format.channelCount) {
-                let src = chunk.floatChannelData![c], dst = out.floatChannelData![c]
-                for i in 0..<got { dst[done + i] = src[i] }
+                let src = unsafe chunk.floatChannelData![c], dst = unsafe out.floatChannelData![c]
+                for i in 0..<got { unsafe dst[done + i] = unsafe src[i] }
             }
             done += got
             renderedFrames += got

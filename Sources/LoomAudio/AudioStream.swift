@@ -2,10 +2,10 @@ import AVFoundation
 
 enum LoomAudioBufferWriter {
     static func store(_ samples: [Float], count: Int, into buffer: AVAudioPCMBuffer, channel: Int, offset: Int = 0) {
-        guard let data = buffer.floatChannelData, channel >= 0, channel < Int(buffer.format.channelCount),
+        guard let data = unsafe buffer.floatChannelData, channel >= 0, channel < Int(buffer.format.channelCount),
               count >= 0, offset >= 0, count <= samples.count, offset <= Int(buffer.frameCapacity) - count else { return }
-        let out = data[channel]
-        for index in 0..<count { out[offset + index] = samples[index] }
+        let out = unsafe data[channel]
+        for index in 0..<count { unsafe out[offset + index] = samples[index] }
     }
 }
 
@@ -152,14 +152,14 @@ final class LoomAudioStream {
         guard let converter, let input else { return false }
         var error: NSError?
         var finished = false
-        let status = converter.convert(to: out, error: &error) { requested, state in
+        let status = unsafe converter.convert(to: out, error: &error) { requested, state in
             let n = self.read(into: input, max: Int(requested))
             if n == 0 {
                 finished = true
-                state.pointee = .endOfStream
+                unsafe state.pointee = .endOfStream
                 return nil
             }
-            state.pointee = .haveData
+            unsafe state.pointee = .haveData
             return input
         }
         if status == .error || status == .endOfStream || finished { ended = true }
