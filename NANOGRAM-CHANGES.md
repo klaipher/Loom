@@ -38,8 +38,10 @@
 - LoomUI is in the Swift 6 language mode. When importing upstream UI code, keep
   its statics and callbacks isolated as they are here, keep state inside
   `LoomLocked` rather than next to an `NSLock`, and write `unsafe` at unsafe uses.
-  The wallpaper gradient keeps its raw pointers: the span form was 5 to 30
-  percent slower.
+  Shared state of the layers goes into `LoomMainState` (main thread only,
+  checked in debug builds), not into a `nonisolated(unsafe)` static: the unsafe
+  inventory test counts those. What a theme switch changes in a `TextBox` is
+  behind its lock, because another queue may be drawing the same box.
 
 ## Runtime and editor ownership
 

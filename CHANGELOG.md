@@ -12,6 +12,12 @@
 - LoomUI and LoomUITests build in the Swift 6 language mode with strict memory safety as an error (e674a705, f17b1a41; tools 6.2). `Mutex` and `Atomic` replace `NSLock` and `os_unfair_lock` (83c817f0), corner
   masks and hex strings use spans, and the source hash uses CryptoKit with the same output (d797c0e7). `LoomView.publish` is
   nonisolated (53e6a063).
+- A text box shared between views can be recoloured by a theme switch while another queue draws it: its colours, fills and
+  images now sit behind a `Mutex`, and one drawing uses one palette (97873ce8, a14f3d96). The corner mask keeps its bitmap context
+  alive while its pixels are read (05c4faf2). The wallpaper gradient writes through a `MutableSpan` with the same bytes, and a
+  document's huge or infinite duration makes at most 3600 frames instead of trapping (fb2d4b52).
+- Shared state of the layers is in `LoomMainState`, which debug builds check for the main thread; the unsafe inventory of LoomUI
+  goes from 148 lines to 76, below the 84 that `UnsafeInventoryTests` allowed (77f8a984).
 - Source changes for callers: `LoomOverrideWatcher.start(warm:)` takes a `@Sendable` closure, and `LoomSecretField.focus`,
   `LoomMenuLayout.naturalSize` and `AssistantDropTarget.init` are main-actor.
 - `AudioLiveStartTests.testPendingStartIsDroppedWhenTheEngineStops` skips when the output was already rendering at `play()` (the start then goes straight to the player and nothing is pending); it failed that way in a full package run (2026-12-20).
