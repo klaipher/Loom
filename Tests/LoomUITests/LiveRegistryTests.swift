@@ -42,12 +42,12 @@ final class LiveRegistryTests: XCTestCase {
         bundled = base.appendingPathComponent("bundle/Loom")
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try? FileManager.default.createDirectory(at: bundled, withIntermediateDirectories: true)
-        savedCompile = LoomCompilation.compile
-        savedCompileWithModules = LoomCompilation.compileWithModules
-        LoomCompilation.compile = { source, prelude, libraries, trust in
+        savedCompile = unsafe LoomCompilation.compile
+        savedCompileWithModules = unsafe LoomCompilation.compileWithModules
+        unsafe LoomCompilation.compile = { source, prelude, libraries, trust in
             try LoomCompilation.inProcess(source, prelude: prelude, libraries: libraries, trust: trust)
         }
-        LoomCompilation.compileWithModules = { source, prelude, libraries, trust, modules, sourceID in
+        unsafe LoomCompilation.compileWithModules = { source, prelude, libraries, trust, modules, sourceID in
             try LoomCompilation.inProcess(source, prelude: prelude, libraries: libraries, trust: trust, modules: modules, sourceID: sourceID)
         }
     }
@@ -55,8 +55,8 @@ final class LiveRegistryTests: XCTestCase {
     override func tearDown() {
         subscriptions.removeAll()
         registry = nil
-        LoomCompilation.compile = savedCompile
-        LoomCompilation.compileWithModules = savedCompileWithModules
+        unsafe LoomCompilation.compile = savedCompile
+        unsafe LoomCompilation.compileWithModules = savedCompileWithModules
         try? FileManager.default.removeItem(at: root)
         super.tearDown()
     }

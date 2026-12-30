@@ -197,13 +197,13 @@ final class RichSpanTests: XCTestCase {
             guard let box = e.textLayout as? TextBox, let line = box.lines.first, let runs = CTLineGetGlyphRuns(line) as? [CTRun], let firstRun = runs.first, let lastRun = runs.last else { return (0, 0, 1, 1) }
             func glyphs(_ run: CTRun) -> [CGGlyph] {
                 var g = [CGGlyph](repeating: 0, count: CTRunGetGlyphCount(run))
-                CTRunGetGlyphs(run, CFRange(location: 0, length: 0), &g)
+                unsafe CTRunGetGlyphs(run, CFRange(location: 0, length: 0), &g)
                 return g
             }
             let font = (CTRunGetAttributes(firstRun) as NSDictionary)[kCTFontAttributeName] as! CTFont
             var chars: [UniChar] = [68, 97]
             var out: [CGGlyph] = [0, 0]
-            CTFontGetGlyphsForCharacters(font, &chars, &out, 2)
+            unsafe CTFontGetGlyphsForCharacters(font, &chars, &out, 2)
             return (glyphs(firstRun).first ?? 0, glyphs(lastRun).last ?? 0, out[0], out[1])
         }
         XCTAssertEqual((t[0].textLayout as? TextBox)?.lines.count, 1)

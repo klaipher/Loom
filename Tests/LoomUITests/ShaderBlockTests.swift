@@ -88,12 +88,12 @@ final class ShaderBlockTests: XCTestCase {
         XCTAssertNotNil(LoomShaders.shared.pipeline("solidEmbedded", library: key))
         XCTAssertFalse(called)
         let image = try XCTUnwrap(LoomShaders.renderImage("solidEmbedded", content: nil, size: CGSize(width: 4, height: 4), scale: 1, args: [.string("#ff0000")], library: key))
-        let ctx = CGContext(data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 16, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let ctx = unsafe CGContext(data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 16, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: 4, height: 4))
-        let p = ctx.data!.assumingMemoryBound(to: UInt8.self)
-        XCTAssertEqual(p[0], 255)
-        XCTAssertEqual(p[1], 0)
-        XCTAssertEqual(p[3], 255)
+        let p = unsafe ctx.data!.assumingMemoryBound(to: UInt8.self)
+        unsafe XCTAssertEqual(p[0], 255)
+        unsafe XCTAssertEqual(p[1], 0)
+        unsafe XCTAssertEqual(p[3], 255)
     }
 
     func view(_ source: String, trust: LoomTrust) throws -> (LoomView, NSWindow) {

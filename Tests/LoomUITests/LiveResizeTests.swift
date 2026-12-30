@@ -10,7 +10,7 @@ extension TextBox {
         lines.map { line in
             (CTLineGetGlyphRuns(line) as? [CTRun] ?? []).flatMap { run -> [CGGlyph] in
                 var glyphs = [CGGlyph](repeating: 0, count: CTRunGetGlyphCount(run))
-                CTRunGetGlyphs(run, CFRange(location: 0, length: 0), &glyphs)
+                unsafe CTRunGetGlyphs(run, CFRange(location: 0, length: 0), &glyphs)
                 return glyphs
             }
         }
@@ -20,7 +20,7 @@ extension TextBox {
         lines.map { line in
             (CTLineGetGlyphRuns(line) as? [CTRun] ?? []).flatMap { run -> [CGPoint] in
                 var points = [CGPoint](repeating: .zero, count: CTRunGetGlyphCount(run))
-                CTRunGetPositions(run, CFRange(location: 0, length: 0), &points)
+                unsafe CTRunGetPositions(run, CFRange(location: 0, length: 0), &points)
                 return points
             }
         }
@@ -242,7 +242,7 @@ final class LiveResizeTests: XCTestCase {
             let w = image.width, h = image.height
             var px = [UInt32](repeating: 0, count: w * h)
             px.withUnsafeMutableBytes { b in
-                let ctx = CGContext(data: b.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: LoomRasterSpace.sRGB, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+                let ctx = unsafe CGContext(data: b.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: LoomRasterSpace.sRGB, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
                 ctx.setBlendMode(.copy)
                 ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
             }
@@ -327,7 +327,7 @@ final class LiveResizeTests: XCTestCase {
         addTeardownBlock { window2.close() }
         view2.updateNow()
 
-        let rendered0 = TextRasterizer.shared.rendered
+        let rendered0 = unsafe TextRasterizer.shared.rendered
         view2.viewWillStartLiveResize()
         for w in stride(from: CGFloat(421), through: 460, by: 1) {
             view2.setFrameSize(NSSize(width: w, height: 600))
@@ -337,7 +337,7 @@ final class LiveResizeTests: XCTestCase {
         }
         view2.viewDidEndLiveResize()
 
-        XCTAssertEqual(TextRasterizer.shared.rendered, rendered0)
+        unsafe XCTAssertEqual(TextRasterizer.shared.rendered, rendered0)
     }
 
     func testVisibleOnlyLiveResizeSkipsOffscreenRowsAndPreservesAnchorOnEnd() throws {

@@ -565,7 +565,7 @@ final class HostTextTests: XCTestCase {
         XCTAssertEqual(try drawnBox(view).key.host?.generation, gen)
 
         var filtered = LoomTheme.dark
-        filtered.hostTextContentFilter = .init(id: "fixed-color-filter", applyBGRA: { _, _, _, _ in })
+        filtered.hostTextContentFilter = unsafe .init(id: "fixed-color-filter", applyBGRA: { _, _, _, _ in })
         view.performPresentationUpdate { view.theme = filtered }
         XCTAssertTrue(try drawnBox(view).lines.first === stable.lines.first)
         XCTAssertEqual(try drawnBox(view).key.host?.filterID, "fixed-color-filter")
@@ -654,7 +654,7 @@ final class HostTextTests: XCTestCase {
                 XCTAssertTrue(try drawnBox(view, id: "t2") === box)
                 let size = host.size
                 let inset = Insets()
-                let rasterizer = TextRasterizer.shared
+                let rasterizer = unsafe TextRasterizer.shared
                 let key = TextRasterizer.key(box, drawingColor, size, 1, inset, .start, drawingSpace)
                 let image = try XCTUnwrap(TextRasterizer.raster(box, color: drawingColor, size: size, scale: 1, inset: inset, align: .start, space: drawingSpace))
                 rasterizer.store(key, image, box: box)
@@ -704,7 +704,7 @@ final class HostTextTests: XCTestCase {
             let box = try XCTUnwrap(layer.box)
             firstElement = element
             firstBox = box
-            return try XCTUnwrap(TextRasterizer.shared.cached(box, color: layer.color, size: layer.bounds.size, scale: layer.contentsScale,
+            return try unsafe XCTUnwrap(TextRasterizer.shared.cached(box, color: layer.color, size: layer.bounds.size, scale: layer.contentsScale,
                                                               inset: layer.inset, align: layer.align, space: layer.rasterSpace))
         }
 
@@ -717,13 +717,13 @@ final class HostTextTests: XCTestCase {
         XCTAssertNil(firstElement)
         XCTAssertNotNil(firstBox)
 
-        let renders = TextRasterizer.shared.rendered
+        let renders = unsafe TextRasterizer.shared.rendered
         view.scroll(scroll, by: -scroll.scrollOffset.y)
         let element = try XCTUnwrap(view.element(id: "host-row"))
         let layer = try XCTUnwrap(element.renderObject as? TextLayer)
         XCTAssertTrue(layer.box === firstBox)
         XCTAssertTrue(layer.image as CFTypeRef? === firstRaster as CFTypeRef)
-        XCTAssertEqual(TextRasterizer.shared.rendered, renders)
+        unsafe XCTAssertEqual(TextRasterizer.shared.rendered, renders)
     }
 
     func testRegistrationScopedRasterIsReusedAndReleasedWithItsText() throws {
@@ -732,7 +732,7 @@ final class HostTextTests: XCTestCase {
         let host = try layout("Registered text", width: 130)
         let generation = registry.register(id, host)
         let view = try self.view(id, text: "Fallback", generation: generation, hostTextRegistry: registry)
-        let rasterizer = TextRasterizer.shared
+        let rasterizer = unsafe TextRasterizer.shared
         weak var retiredBox: TextBox?
         weak var retiredIdentity: RegisteredHostTextIdentity?
         try autoreleasepool {
@@ -987,7 +987,7 @@ final class HostTextTests: XCTestCase {
     private let drawingColor = LoomTheme.rgb(0)
 
     private func bitmap(width: Int, height: Int, draw: (CGContext) -> Void) throws -> CGImage {
-        let context = try XCTUnwrap(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+        let context = try unsafe XCTUnwrap(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
                                                bytesPerRow: 0, space: drawingSpace, bitmapInfo: LoomBitmap.bgra))
         draw(context)
         return try XCTUnwrap(context.makeImage())
@@ -995,17 +995,17 @@ final class HostTextTests: XCTestCase {
 
     private func pixels(_ image: CGImage, trimX: Int = 0, trimY: Int = 0) throws -> Data {
         let data = try XCTUnwrap(image.dataProvider?.data)
-        let bytes = try XCTUnwrap(CFDataGetBytePtr(data))
+        let bytes = try unsafe XCTUnwrap(CFDataGetBytePtr(data))
         var result = Data()
         for y in trimY..<(image.height - trimY) {
-            result.append(bytes + y * image.bytesPerRow + trimX * 4, count: (image.width - 2 * trimX) * 4)
+            unsafe result.append(bytes + y * image.bytesPerRow + trimX * 4, count: (image.width - 2 * trimX) * 4)
         }
         return result
     }
 
     private func drawLegacy(_ host: LoomHostTextLayout, in context: CGContext, scale: CGFloat, smooth: Bool,
                             filter: LegacyHostTextDrawing.PixelFilter? = nil, selection: (range: NSRange, color: CGColor)? = nil) {
-        LegacyHostTextDrawing.draw(lines: host.lines, origins: host.origins, backgrounds: host.backgroundFills,
+        unsafe LegacyHostTextDrawing.draw(lines: host.lines, origins: host.origins, backgrounds: host.backgroundFills,
                                    decorations: host.fills, in: context, scale: scale, smooth: smooth, filter: filter,
                                    selection: selection.map { ($0.range, $0.color, host.lineHeight) })
     }
@@ -1042,7 +1042,7 @@ final class HostTextTests: XCTestCase {
                 ctx.translateBy(x: 0, y: CGFloat(height))
                 ctx.scaleBy(x: scale, y: -scale)
                 ctx.translateBy(x: at.x - live.frame.minX, y: at.y - live.frame.minY)
-                drawLegacy(host, in: ctx, scale: scale, smooth: false)
+                unsafe drawLegacy(host, in: ctx, scale: scale, smooth: false)
             }
             XCTAssertEqual(try pixels(actual), try pixels(expected), "Live at \(scale)x")
         }
@@ -1062,9 +1062,9 @@ final class HostTextTests: XCTestCase {
         let id = "chat/raster-drawing"
         let host = try drawingLayout(emoji: true)
         LoomHostText.shared.register(id, host)
-        let filter = LegacyHostTextDrawing.monochrome
+        let filter = unsafe LegacyHostTextDrawing.monochrome
         var monochrome = LoomTheme.light
-        monochrome.hostTextContentFilter = .init(id: "monochrome", applyBGRA: filter)
+        monochrome.hostTextContentFilter = unsafe .init(id: "monochrome", applyBGRA: filter)
         XCTAssertEqual(monochrome.identity, LoomTheme.light.identity)
 
         for smooth in [false, true] {
@@ -1090,13 +1090,13 @@ final class HostTextTests: XCTestCase {
                         ctx.translateBy(x: 0, y: CGFloat(height))
                         ctx.scaleBy(x: scale, y: -scale)
                         ctx.translateBy(x: origin.x + TextLayer.outset.width, y: origin.y + TextLayer.outset.height)
-                        drawLegacy(host, in: ctx, scale: scale, smooth: smooth, filter: filter)
+                        unsafe drawLegacy(host, in: ctx, scale: scale, smooth: smooth, filter: filter)
                     }
                 }
                 let colored = try XCTUnwrap(TextRasterizer.draw(unfiltered, color: drawingColor, size: size, scale: scale, inset: inset, align: .center, space: drawingSpace))
                 let filteredImage = try XCTUnwrap(TextRasterizer.draw(filtered, color: drawingColor, size: size, scale: scale, inset: inset, align: .center, space: drawingSpace))
                 let raster = try XCTUnwrap(TextRasterizer.raster(filtered, color: drawingColor, size: size, scale: scale, inset: inset, align: .center, space: drawingSpace))
-                let reference = try expected(filter)
+                let reference = try unsafe expected(filter)
                 XCTAssertEqual(try pixels(colored), try pixels(expected(nil)), "Unfiltered at \(scale)x")
                 XCTAssertEqual(try pixels(filteredImage), try pixels(reference), "Filtered at \(scale)x")
                 XCTAssertNotEqual(try pixels(colored), try pixels(filteredImage), "Color-glyph run changed at \(scale)x")
@@ -1129,7 +1129,7 @@ final class HostTextTests: XCTestCase {
                 context.setFillColor(selection.color)
                 context.addPath(LoomSelectionShape.path(rects, radius: LoomSelectionShape.radius(lineHeight: rects.map(\.height).min() ?? 0)))
                 context.fillPath()
-                drawLegacy(host, in: context, scale: scale, smooth: false)
+                unsafe drawLegacy(host, in: context, scale: scale, smooth: false)
             }
             let selected = try XCTUnwrap(TextRasterizer.draw(box, color: drawingColor, size: size, scale: scale, inset: Insets(),
                                                               align: .start, space: drawingSpace, selection: selection))

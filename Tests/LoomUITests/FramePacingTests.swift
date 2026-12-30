@@ -327,10 +327,10 @@ final class FramePacingTests: XCTestCase {
         defer { stop() }
         let clock = try XCTUnwrap(view.frameClock)
         LoomFramePacing.mode = .fixed(60)
-        let high = Float(view.window?.screen?.maximumFramesPerSecond ?? 60) >= LoomFramePacing.pacedScreenRate
+        let high = unsafe Float(view.window?.screen?.maximumFramesPerSecond ?? 60) >= LoomFramePacing.pacedScreenRate
         XCTAssertEqual(clock.frameRateRange, high ? LoomFrameClock.steadyRange(60) : .default)
         LoomFramePacing.mode = .native
-        let full = LoomFrameClock.fastRange(screenRate: Float(view.window?.screen?.maximumFramesPerSecond ?? 60), lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled) ?? .default
+        let full = unsafe LoomFrameClock.fastRange(screenRate: Float(view.window?.screen?.maximumFramesPerSecond ?? 60), lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled) ?? .default
         XCTAssertEqual(clock.frameRateRange, full)
         LoomFramePacing.mode = .auto
         LoomFramePacing.systemCapped = true
@@ -343,7 +343,7 @@ final class FramePacingTests: XCTestCase {
         guard #available(macOS 14.0, *) else { return }
         let view = try makeView()
         let clock = try XCTUnwrap(view.frameClock)
-        let high = Float(view.window?.screen?.maximumFramesPerSecond ?? 60) >= LoomFramePacing.pacedScreenRate
+        let high = unsafe Float(view.window?.screen?.maximumFramesPerSecond ?? 60) >= LoomFramePacing.pacedScreenRate
         LoomFramePacing.mode = .fixed(60)
         let stopUnbounded = clock.add(maxFps: 0) { _ in }
         XCTAssertEqual(clock.frameRateRange, high ? CAFrameRateRange(minimum: 10, maximum: 60, preferred: 60) : .default)
@@ -360,7 +360,7 @@ final class FramePacingTests: XCTestCase {
         defer { stop() }
         let clock = try XCTUnwrap(view.frameClock)
         XCTAssertTrue(clock.isRunning)
-        let high = Float(view.window?.screen?.maximumFramesPerSecond ?? 60) >= LoomFramePacing.pacedScreenRate
+        let high = unsafe Float(view.window?.screen?.maximumFramesPerSecond ?? 60) >= LoomFramePacing.pacedScreenRate
         var generation = LoomFramePacing.generation
         LoomFramePacing.mode = .fixed(60)
         XCTAssertNotEqual(LoomFramePacing.generation, generation)

@@ -101,8 +101,8 @@ final class EditorPreviewZoomTests: XCTestCase {
     }
 
     private func displayedPoint(_ point: CGPoint, at zoom: CGFloat, in view: LoomView) throws -> CGPoint {
-        let host = try XCTUnwrap(view.superview)
-        let stage = try XCTUnwrap(host.superview)
+        let host = try unsafe XCTUnwrap(view.superview)
+        let stage = try unsafe XCTUnwrap(host.superview)
         return stage.convert(CGPoint(x: host.frame.minX + point.x * zoom, y: host.frame.minY + point.y * zoom), to: nil)
     }
 

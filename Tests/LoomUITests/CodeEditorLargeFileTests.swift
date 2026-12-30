@@ -32,7 +32,7 @@ final class CodeEditorLargeFileTests: XCTestCase {
             view.insertText(new, replacementRange: range)
             let full = LoomCodeEditorView(frame: editor.frame)
             full.setText(editor.text, language: .loom)
-            XCTAssertEqual(try XCTUnwrap(view.textStorage), try XCTUnwrap(try textView(full).textStorage), file: file, line: line)
+            unsafe XCTAssertEqual(try XCTUnwrap(view.textStorage), try XCTUnwrap(try textView(full).textStorage), file: file, line: line)
         }
         try replace("tick += 1", with: "tick += 2")
         try replace("label(x)", with: "label(x, y)")
@@ -57,10 +57,10 @@ final class CodeEditorLargeFileTests: XCTestCase {
         start = clock()
         for k in 0..<5 { view.insertText("z", replacementRange: NSRange(location: 2000 + k, length: 0)) }
         let edit = (clock() - start) / 5
-        print(String(format: "large file %d bytes: setText %.1f ms, edit %.1f ms", source.utf8.count, set * 1000, edit * 1000))
+        unsafe print(String(format: "large file %d bytes: setText %.1f ms, edit %.1f ms", source.utf8.count, set * 1000, edit * 1000))
         let full = LoomCodeEditorView(frame: editor.frame)
         full.setText(editor.text, language: .loom)
-        XCTAssertEqual(try XCTUnwrap(view.textStorage), try XCTUnwrap(try textView(full).textStorage))
+        unsafe XCTAssertEqual(try XCTUnwrap(view.textStorage), try XCTUnwrap(try textView(full).textStorage))
         XCTAssertLessThan(edit, set)
     }
 }

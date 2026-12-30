@@ -36,7 +36,7 @@ private final class ListTestRenderer {
     }
 
     func advance() {
-        renderer.beginFrame(atTime: CACurrentMediaTime(), timeStamp: nil)
+        unsafe renderer.beginFrame(atTime: CACurrentMediaTime(), timeStamp: nil)
         renderer.endFrame()
     }
 }
@@ -951,7 +951,7 @@ final class ListStabilityHarness {
             if !gestures.isEmpty {
                 for g in gestures.indices where !gestures[g].isEmpty {
                     let dy = gestures[g].removeFirst()
-                    trace_(String(format: "scroll %.1f", dy))
+                    unsafe trace_(String(format: "scroll %.1f", dy))
                     userScroll(dy)
                 }
                 gestures.removeAll { $0.isEmpty }

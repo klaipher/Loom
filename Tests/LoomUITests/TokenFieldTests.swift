@@ -40,7 +40,7 @@ final class TokenFieldTests: XCTestCase {
         XCTAssertEqual(f.frame.height, LoomTokenizedView.height(titles: ["Alice", "Bob Smith", "Charlie Brown"], width: 340))
         XCTAssertTrue(f.frame.height > 30)
         XCTAssertEqual(view.element(id: "t")?.frame.height, f.frame.height)
-        XCTAssertTrue(f.superview === view)
+        unsafe XCTAssertTrue(f.superview === view)
         w.close()
     }
 

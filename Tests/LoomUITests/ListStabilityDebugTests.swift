@@ -54,7 +54,7 @@ final class ListStabilityDebugTests: XCTestCase {
         let trace = try ListTrace.load(name)
         let (h, keys) = try ListStabilityHarness.traceHarness(trace, spacing: 0)
         h.maxFailures = 1
-        setenv("LIST_DEBUG", "1", 1)
+        unsafe setenv("LIST_DEBUG", "1", 1)
         func dump(_ l: CALayer, _ depth: Int) {
             for k in l.animationKeys() ?? [] {
                 let a = l.animation(forKey: k)!

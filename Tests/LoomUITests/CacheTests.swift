@@ -4,7 +4,7 @@ import XCTest
 
 final class CacheTests: XCTestCase {
     func image(_ w: Int, _ h: Int) -> CGImage {
-        let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)!
+        let ctx = unsafe CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)!
         return ctx.makeImage()!
     }
 
@@ -72,7 +72,7 @@ final class CacheTests: XCTestCase {
     }
 
     func testPurgeEmptiesSharedCaches() {
-        ImageLayer.cache.set("x", image(8, 8))
+        unsafe ImageLayer.cache.set("x", image(8, 8))
         LoomCaches.purge()
         XCTAssertEqual(LoomCaches.imageBytes, 0)
         XCTAssertEqual(LoomCaches.textBytes, 0)

@@ -147,10 +147,10 @@ final class ThemeRefreshTests: XCTestCase {
         view.updateNow()
         CATransaction.flush()
         let size = view.bounds.size
-        let ctx = CGContext(data: nil, width: Int(size.width) * 2, height: Int(size.height) * 2, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+        let ctx = unsafe CGContext(data: nil, width: Int(size.width) * 2, height: Int(size.height) * 2, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
         ctx.scaleBy(x: 2, y: 2)
         view.layer!.render(in: ctx)
-        return Data(bytes: ctx.data!, count: ctx.bytesPerRow * ctx.height)
+        return unsafe Data(bytes: ctx.data!, count: ctx.bytesPerRow * ctx.height)
     }
 
     func testSwitchedScreenLooksLikeAFreshOpenInTheNewTheme() throws {
@@ -229,8 +229,8 @@ final class ThemeRefreshTests: XCTestCase {
         XCTAssertEqual(made.count, 1)
         view.update(context: ctx(.dark))
         XCTAssertEqual(made.count, 2, "native views are made again for the new theme, like a fresh open")
-        XCTAssertNil(made.first?.view.superview, "the old control is removed")
-        XCTAssertTrue(made.last?.view.superview === view)
+        unsafe XCTAssertNil(made.first?.view.superview, "the old control is removed")
+        unsafe XCTAssertTrue(made.last?.view.superview === view)
         XCTAssertEqual(made.last?.themes.last, true)
         XCTAssertEqual(view.subviews.filter { v in made.contains { $0.view === v } }.count, 1, "never duplicated")
     }

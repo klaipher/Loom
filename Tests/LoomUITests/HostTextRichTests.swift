@@ -52,7 +52,7 @@ final class HostTextRichTests: XCTestCase {
     }
 
     private func alphaSum(_ image: CGImage, in rect: CGRect, scale: CGFloat) -> Int {
-        guard let data = image.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else { return 0 }
+        guard let data = image.dataProvider?.data, let bytes = unsafe CFDataGetBytePtr(data) else { return 0 }
         let o = TextLayer.outset
         let x0 = max(0, Int(((rect.minX + o.width) * scale).rounded(.down)))
         let y0 = max(0, Int(((rect.minY + o.height) * scale).rounded(.down)))
@@ -60,7 +60,7 @@ final class HostTextRichTests: XCTestCase {
         let y1 = min(image.height, Int(((rect.maxY + o.height) * scale).rounded(.up)))
         var sum = 0
         for y in y0 ..< max(y0, y1) {
-            for x in x0 ..< max(x0, x1) { sum += Int(bytes[y * image.bytesPerRow + x * 4 + 3]) }
+            for x in x0 ..< max(x0, x1) { unsafe sum += Int(bytes[y * image.bytesPerRow + x * 4 + 3]) }
         }
         return sum
     }
@@ -315,7 +315,7 @@ final class HostTextRichTests: XCTestCase {
         let space = CGColorSpace(name: CGColorSpace.sRGB)!
         let plan = TextRasterizer.plan(box, color: CGColor(gray: 0, alpha: 1), size: host.size, scale: 1, inset: Insets(), align: .start, space: space)
         var delivered = false
-        TextRasterizer.shared.miss(plan, box: box, color: CGColor(gray: 0, alpha: 1), scale: 1, async: true) { image in
+        unsafe TextRasterizer.shared.miss(plan, box: box, color: CGColor(gray: 0, alpha: 1), scale: 1, async: true) { image in
             XCTAssertTrue(Thread.isMainThread)
             XCTAssertNotNil(image)
             delivered = true

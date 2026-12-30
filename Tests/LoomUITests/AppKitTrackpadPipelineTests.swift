@@ -29,8 +29,8 @@ private struct PipelineCase {
 
 private func decodeDoubles(_ text: String) -> [Double] {
     guard let data = Data(base64Encoded: text) else { return [] }
-    return data.withUnsafeBytes { raw in
-        (0..<(data.count / 8)).map { Double(bitPattern: raw.loadUnaligned(fromByteOffset: $0 * 8, as: UInt64.self).littleEndian) }
+    return unsafe data.withUnsafeBytes { raw in
+        (0..<(data.count / 8)).map { unsafe Double(bitPattern: raw.loadUnaligned(fromByteOffset: $0 * 8, as: UInt64.self).littleEndian) }
     }
 }
 
@@ -116,7 +116,7 @@ final class AppKitTrackpadPipelineTests: XCTestCase {
         var e = try XCTUnwrap(NSEvent(cgEvent: cg))
         if abs(e.timestamp - time) > 0.001 {
             var info = mach_timebase_info()
-            mach_timebase_info(&info)
+            unsafe mach_timebase_info(&info)
             cg.timestamp = CGEventTimestamp(time * 1e9 * Double(info.denom) / Double(info.numer))
             e = try XCTUnwrap(NSEvent(cgEvent: cg))
         }

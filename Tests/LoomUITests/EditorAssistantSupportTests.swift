@@ -84,7 +84,7 @@ final class EditorAssistantSupportTests: XCTestCase {
         XCTAssertTrue(editor.pluginPanel === panel)
         editor.openPluginPanel()
         XCTAssertEqual(editor.selectedBottomTab, "plugin")
-        XCTAssertTrue(panel.superview === editor.pluginBottomContainer)
+        unsafe XCTAssertTrue(panel.superview === editor.pluginBottomContainer)
         editor.compileNow()
         let preview = editor.preview
         var plain = LoomEditorConfiguration(title: "plugin.json", source: "{}", context: LoomUIContext(theme: .light, localize: { $0 }))
@@ -100,7 +100,7 @@ final class EditorAssistantSupportTests: XCTestCase {
         XCTAssertEqual(attached, 1, "reconfiguring keeps the attached plugin panel")
         XCTAssertTrue(editor.pluginPanel === panel)
         editor.setPluginPanel(nil)
-        XCTAssertNil(panel.superview)
+        unsafe XCTAssertNil(panel.superview)
     }
 
     func testStrictValidationPreventsRenderingAndPlainModeClearsPreview() {

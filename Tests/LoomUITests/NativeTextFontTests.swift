@@ -50,7 +50,7 @@ final class NativeTextFontTests: XCTestCase {
     private func snapshot(_ view: LoomView, _ scale: CGFloat) throws -> Data {
         view.layoutSubtreeIfNeeded()
         CATransaction.flush()
-        let bitmap = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(frame.width * scale), pixelsHigh: Int(frame.height * scale),
+        let bitmap = try unsafe XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(frame.width * scale), pixelsHigh: Int(frame.height * scale),
                                  bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
                                  bytesPerRow: 0, bitsPerPixel: 0))
         bitmap.size = frame.size
@@ -77,7 +77,7 @@ final class NativeTextFontTests: XCTestCase {
 
         var ellipsis: UniChar = 0x2026
         var expectedGlyph: CGGlyph = 0
-        XCTAssertTrue(CTFontGetGlyphsForCharacters(typeface, &ellipsis, &expectedGlyph, 1))
+        unsafe XCTAssertTrue(CTFontGetGlyphsForCharacters(typeface, &ellipsis, &expectedGlyph, 1))
 
         func tokenColor() throws -> NSColor {
             let caption = try box(view, "caption")
@@ -87,7 +87,7 @@ final class NativeTextFontTests: XCTestCase {
             let token = try XCTUnwrap(runs.first { run in
                 guard CTRunGetGlyphCount(run) == 1 else { return false }
                 var glyph: CGGlyph = 0
-                CTRunGetGlyphs(run, CFRange(location: 0, length: 1), &glyph)
+                unsafe CTRunGetGlyphs(run, CFRange(location: 0, length: 1), &glyph)
                 return glyph == expectedGlyph
             })
             let ink = try XCTUnwrap(caption.runInk(CTRunGetAttributes(token) as NSDictionary))
@@ -129,14 +129,14 @@ final class NativeTextFontTests: XCTestCase {
         let height = 60
 
         func raster(_ draw: (CGContext) -> Void) throws -> Data {
-            let ctx = try XCTUnwrap(CGContext(data: nil, width: width, height: height,
+            let ctx = try unsafe XCTUnwrap(CGContext(data: nil, width: width, height: height,
                 bitsPerComponent: 8, bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
                 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
             ctx.clear(CGRect(x: 0, y: 0, width: width, height: height))
             ctx.translateBy(x: 0, y: CGFloat(height))
             ctx.scaleBy(x: 2, y: -2)
             draw(ctx)
-            return Data(bytes: try XCTUnwrap(ctx.data), count: width * height * 4)
+            return unsafe Data(bytes: try XCTUnwrap(ctx.data), count: width * height * 4)
         }
 
         let expected = try raster { ctx in

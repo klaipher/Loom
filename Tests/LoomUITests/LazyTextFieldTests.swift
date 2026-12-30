@@ -52,7 +52,7 @@ final class LazyTextFieldTests: XCTestCase {
                 self?.previews.append(element.style.text.isEmpty ? element.style.placeholder : element.style.text)
                 if element.style.text == "declined" { return nil }
                 let frame = CGRect(origin: .zero, size: size).insetBy(dx: -5, dy: -8)
-                let ctx = CGContext(data: nil, width: Int(frame.width * scale), height: Int(frame.height * scale), bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)
+                let ctx = unsafe CGContext(data: nil, width: Int(frame.width * scale), height: Int(frame.height * scale), bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)
                 return LoomNativePreview(frame: frame, image: ctx?.makeImage())
             }
         }
@@ -194,7 +194,7 @@ final class LazyTextFieldTests: XCTestCase {
         ctx.previewNativeControl = { element, size, scale in
             seen.append(element.effectiveForeground)
             let frame = CGRect(origin: .zero, size: size).insetBy(dx: -5, dy: -8)
-            let cg = CGContext(data: nil, width: Int(frame.width * scale), height: Int(frame.height * scale), bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)
+            let cg = unsafe CGContext(data: nil, width: Int(frame.width * scale), height: Int(frame.height * scale), bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)
             return LoomNativePreview(frame: frame, image: cg?.makeImage())
         }
         let view = LoomView(document: doc, context: ctx, frame: NSRect(x: 0, y: 0, width: 300, height: 200))

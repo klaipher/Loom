@@ -40,7 +40,7 @@ final class ColorPickerTests: XCTestCase {
     }
 
     func mouse(_ type: NSEvent.EventType, _ view: NSView, _ p: CGPoint) -> NSEvent {
-        NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: 0, windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+        unsafe NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: 0, windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
     }
 
     func gesture(_ view: NSView, _ points: [CGPoint], release: Bool = true) {
@@ -60,7 +60,7 @@ final class ColorPickerTests: XCTestCase {
         let (w, view) = try make()
         let p = try picker(view)
         XCTAssertEqual(view.element(id: "p")?.kind, .colorPicker)
-        XCTAssertTrue(p.superview === view)
+        unsafe XCTAssertTrue(p.superview === view)
         XCTAssertEqual(p.frame.size, CGSize(width: 350, height: 122))
         let layers = sublayers(p)
         XCTAssertEqual(layers.count, 4)
@@ -186,7 +186,7 @@ final class ColorPickerTests: XCTestCase {
                 for v in stride(from: 0.0, through: 1.0, by: 0.11) {
                     let hsv = LoomHSV(hue: h, saturation: s, brightness: v)
                     let c = NSColor(hue: h, saturation: s, brightness: v, alpha: 1).usingColorSpace(.deviceRGB)!
-                    let expected = String(format: "#%02x%02x%02x", Int((c.redComponent * 255).rounded()), Int((c.greenComponent * 255).rounded()), Int((c.blueComponent * 255).rounded()))
+                    let expected = unsafe String(format: "#%02x%02x%02x", Int((c.redComponent * 255).rounded()), Int((c.greenComponent * 255).rounded()), Int((c.blueComponent * 255).rounded()))
                     XCTAssertEqual(hsv.hex, expected)
                 }
             }

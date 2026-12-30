@@ -62,7 +62,7 @@ final class TabGroupTests: XCTestCase {
     }
 
     private func event(_ view: LoomView, _ type: NSEvent.EventType, _ p: CGPoint, at time: TimeInterval) -> NSEvent {
-        NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: time, windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+        unsafe NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: time, windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
     }
 
     private func item(_ index: Int) -> CGPoint { CGPoint(x: 4 + CGFloat(index) * 98 + 49, y: 124) }

@@ -88,7 +88,7 @@ final class HostedMediaRowTests: XCTestCase {
         """, heights: { _, _ in 0 }, made: { rows.append($0) })
         let map = try XCTUnwrap(rows.first { $0.source == "map" })
         let mask = try XCTUnwrap(map.view.layer?.mask as? CAShapeLayer)
-        let card = try XCTUnwrap(map.view.superview).convert(map.view.frame, to: view)
+        let card = try unsafe XCTUnwrap(map.view.superview).convert(map.view.frame, to: view)
         XCTAssertEqual(mask.frame.size, card.size)
         let box = try XCTUnwrap(mask.path?.boundingBox)
         XCTAssertEqual(box.width, card.width, accuracy: 0.5)

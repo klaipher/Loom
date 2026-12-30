@@ -94,7 +94,7 @@ final class NativeSoftTransitionTests: XCTestCase {
         open(view)
         let page = try XCTUnwrap(made["page"])
         close(view)
-        XCTAssertTrue(page.view.superview === view, Self.behaviors[2])
+        unsafe XCTAssertTrue(page.view.superview === view, Self.behaviors[2])
         let layer = try XCTUnwrap(page.view.layer)
         let fade = try XCTUnwrap(layer.animation(forKey: "loom.retire") as? CABasicAnimation, Self.behaviors[2])
         XCTAssertEqual(fade.toValue as? Float, 0, Self.behaviors[2])
@@ -103,10 +103,10 @@ final class NativeSoftTransitionTests: XCTestCase {
         XCTAssertEqual(try scale(shrink.toValue), 0.75, accuracy: 0.0001, Self.behaviors[2])
         XCTAssertEqual(shrink.duration, 0.2, accuracy: 0.0001, Self.behaviors[2])
         let deadline = Date().addingTimeInterval(5)
-        while page.view.superview != nil && Date() < deadline {
+        while unsafe page.view.superview != nil && Date() < deadline {
             RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.01))
         }
-        XCTAssertNil(page.view.superview, Self.behaviors[2])
+        unsafe XCTAssertNil(page.view.superview, Self.behaviors[2])
         XCTAssertNil(layer.animation(forKey: "loom.retire"), Self.behaviors[2])
         XCTAssertNil(layer.animation(forKey: "loom.retireScale"), Self.behaviors[2])
     }

@@ -55,14 +55,14 @@ final class UserPreludeTests: XCTestCase {
         directory = root.appendingPathComponent("overrides")
         cacheDirectory = root.appendingPathComponent("cache")
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        savedCompile = LoomCompilation.compile
-        savedCompileWithModules = LoomCompilation.compileWithModules
+        savedCompile = unsafe LoomCompilation.compile
+        savedCompileWithModules = unsafe LoomCompilation.compileWithModules
         let counter = self.counter
-        LoomCompilation.compile = { source, prelude, libraries, trust in
+        unsafe LoomCompilation.compile = { source, prelude, libraries, trust in
             counter.record()
             return try LoomCompilation.inProcess(source, prelude: prelude, libraries: libraries, trust: trust)
         }
-        LoomCompilation.compileWithModules = { source, prelude, libraries, trust, modules, sourceID in
+        unsafe LoomCompilation.compileWithModules = { source, prelude, libraries, trust, modules, sourceID in
             counter.record()
             return try LoomCompilation.inProcess(source, prelude: prelude, libraries: libraries, trust: trust, modules: modules, sourceID: sourceID)
         }
@@ -71,8 +71,8 @@ final class UserPreludeTests: XCTestCase {
 
     override func tearDown() {
         LoomOverrideWatcher.shared(directory).stop()
-        LoomCompilation.compile = savedCompile
-        LoomCompilation.compileWithModules = savedCompileWithModules
+        unsafe LoomCompilation.compile = savedCompile
+        unsafe LoomCompilation.compileWithModules = savedCompileWithModules
         LoomScreenResolver.lockedScreen = nil
         try? FileManager.default.removeItem(at: directory.deletingLastPathComponent())
         super.tearDown()
@@ -373,9 +373,10 @@ final class UserPreludeTests: XCTestCase {
         let folder = cacheDirectory
         store.install(resolver: resolver, abi: "abi-1", cacheDirectory: folder, servedKey: { [weak self] in self?.served[$0] ?? "" }, screens: { [weak self] completion in
             let list = self?.screens()
+            nonisolated(unsafe) let done = completion
             DispatchQueue.global().async {
                 gate.wait()
-                completion(list)
+                unsafe done(list)
             }
         })
         let components = directory.appendingPathComponent("components.loom")
@@ -413,7 +414,8 @@ final class UserPreludeTests: XCTestCase {
         let watcher = LoomOverrideWatcher.shared(directory)
         watcher.coalescing = 10
         let resolver = install(watcher.userPrelude)
-        watcher.start { resolver.warm(id: $0) }
+        nonisolated(unsafe) let warmer = resolver
+        watcher.start { unsafe warmer.warm(id: $0) }
         _ = watcher.scans
         let bundled = try bundled("settings.main")
         let lock = NSLock()

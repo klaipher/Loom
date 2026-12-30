@@ -91,7 +91,7 @@ final class EffectsTests: XCTestCase {
     }
 
     func testBlurRotation3DAndMasks() throws {
-        let image = CGContext(data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!.makeImage()!
+        let image = unsafe CGContext(data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!.makeImage()!
         let (view, window) = try render("""
         VStack {
             Rect().frame(width: 40, height: 40).fill("red").blur(5).id("blur")

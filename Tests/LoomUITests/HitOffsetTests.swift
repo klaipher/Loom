@@ -67,7 +67,7 @@ final class HitOffsetTests: XCTestCase {
     }
 
     private func event(_ type: NSEvent.EventType, _ view: LoomView, _ p: CGPoint) throws -> NSEvent {
-        let window = try XCTUnwrap(view.window)
+        let window = try unsafe XCTUnwrap(view.window)
         return try XCTUnwrap(NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [],
             timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
             eventNumber: 0, clickCount: type == .mouseMoved ? 0 : 1, pressure: type == .leftMouseUp || type == .mouseMoved ? 0 : 1))
@@ -221,7 +221,7 @@ final class HitOffsetTests: XCTestCase {
         let drawn = CGRect(x: 150, y: 200, width: 60, height: 30)
         XCTAssertEqual(view.rect(of: pill), drawn, Self.behaviors[3])
         XCTAssertEqual(view.drawnFrameInRoot(pill), drawn, Self.behaviors[3])
-        let window = try XCTUnwrap(view.window)
+        let window = try unsafe XCTUnwrap(view.window)
         XCTAssertEqual(view.screenFrame(pill, clipped: true), window.convertToScreen(view.convert(drawn, to: nil)), Self.behaviors[3])
         XCTAssertEqual(view.tooltipRegions.first { $0.text == "pill" }?.rect, drawn, Self.behaviors[3])
         let inner = try XCTUnwrap(view.element(id: "inner"))
@@ -333,8 +333,8 @@ final class HitOffsetTests: XCTestCase {
         }.fillWidth().fillHeight()
         """)
         let native = try XCTUnwrap(boxes["under"])
-        let container = try XCTUnwrap(view.superview)
-        func hit(_ p: CGPoint) -> NSView? { container.hitTest(container.convert(p, to: container.superview)) }
+        let container = try unsafe XCTUnwrap(view.superview)
+        func hit(_ p: CGPoint) -> NSView? { unsafe container.hitTest(container.convert(p, to: container.superview)) }
         XCTAssertNotNil(view.raisedView, Self.behaviors[7])
         XCTAssertTrue(hit(CGPoint(x: 130, y: 210)) === view, Self.behaviors[7])
         XCTAssertTrue(hit(CGPoint(x: 10, y: 10)) === native, Self.behaviors[7])
@@ -360,7 +360,7 @@ final class HitOffsetTests: XCTestCase {
             $0.aboveNativesInScrolls = true
         }
         let avatar = try XCTUnwrap(boxes["avatar"])
-        func hit(_ p: CGPoint) -> NSView? { view.hitTest(view.convert(p, to: view.superview)) }
+        func hit(_ p: CGPoint) -> NSView? { unsafe view.hitTest(view.convert(p, to: view.superview)) }
         XCTAssertEqual(view.scrollRaisedViews.count, 1, Self.behaviors[7])
         XCTAssertTrue(hit(CGPoint(x: 70, y: 92)) === view, Self.behaviors[7])
         XCTAssertTrue(hit(CGPoint(x: 30, y: 20)) === avatar, Self.behaviors[7])

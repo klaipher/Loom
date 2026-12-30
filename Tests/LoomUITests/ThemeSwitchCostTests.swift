@@ -47,10 +47,10 @@ final class ThemeSwitchCostTests: XCTestCase {
         view.updateNow()
         CATransaction.flush()
         let size = view.bounds.size
-        let ctx = CGContext(data: nil, width: Int(size.width) * 2, height: Int(size.height) * 2, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+        let ctx = unsafe CGContext(data: nil, width: Int(size.width) * 2, height: Int(size.height) * 2, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
         ctx.scaleBy(x: 2, y: 2)
         view.layer!.render(in: ctx)
-        return Array(UnsafeBufferPointer(start: ctx.data!.assumingMemoryBound(to: UInt8.self), count: ctx.bytesPerRow * ctx.height))
+        return unsafe Array(UnsafeBufferPointer(start: ctx.data!.assumingMemoryBound(to: UInt8.self), count: ctx.bytesPerRow * ctx.height))
     }
 
     private func pixelsOver(_ tolerance: Int, _ a: [UInt8], _ b: [UInt8]) -> Int {
@@ -151,9 +151,9 @@ final class ThemeSwitchCostTests: XCTestCase {
         let resolved = box.inks.map { LoomTheme.dark.color($0.ref, default: $0.fallback) }
         let fresh = TextSystem(theme: .dark).layout(key, width: 300, generation: nil)!
         func draw(_ b: TextBox) -> [UInt8] {
-            let ctx = CGContext(data: nil, width: 200, height: 40, bitsPerComponent: 8, bytesPerRow: 800, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            let ctx = unsafe CGContext(data: nil, width: 200, height: 40, bitsPerComponent: 8, bytesPerRow: 800, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
             b.draw(in: ctx, color: LoomTheme.dark.color(nil, default: "text"), height: 40)
-            return Array(UnsafeBufferPointer(start: ctx.data!.assumingMemoryBound(to: UInt8.self), count: 200 * 40 * 4))
+            return unsafe Array(UnsafeBufferPointer(start: ctx.data!.assumingMemoryBound(to: UInt8.self), count: 200 * 40 * 4))
         }
         XCTAssertFalse(resolved.isEmpty)
         XCTAssertEqual(draw(box), draw(fresh))
@@ -278,7 +278,7 @@ final class ThemeSwitchCostTests: XCTestCase {
 
     func testHiddenThemeBurstSettlesBeforeReveal() throws {
         let view = try makeView(.light)
-        let host = try XCTUnwrap(view.window)
+        let host = try unsafe XCTUnwrap(view.window)
         let parent = NSView(frame: view.frame)
         host.contentView = parent
         parent.addSubview(view)
@@ -301,7 +301,7 @@ final class ThemeSwitchCostTests: XCTestCase {
 
     func testHiddenPresentationUpdatesDeferOneForcedThemePass() throws {
         let view = try makeView(.light)
-        let host = try XCTUnwrap(view.window)
+        let host = try unsafe XCTUnwrap(view.window)
         let parent = NSView(frame: view.frame)
         host.contentView = parent
         parent.addSubview(view)
@@ -332,7 +332,7 @@ final class ThemeSwitchCostTests: XCTestCase {
 
     func testUnhidingAppliesAPendingPresentationThemeAsAForcedPass() throws {
         let view = try makeView(.light)
-        let host = try XCTUnwrap(view.window)
+        let host = try unsafe XCTUnwrap(view.window)
         let parent = NSView(frame: view.frame)
         host.contentView = parent
         parent.addSubview(view)
@@ -357,12 +357,12 @@ final class ThemeSwitchCostTests: XCTestCase {
 
     func testDetachedThemeBurstAppliesOnImmediateReattachment() throws {
         let view = try makeView(.light)
-        let host = try XCTUnwrap(view.window)
+        let host = try unsafe XCTUnwrap(view.window)
         let canvas = NSView(frame: view.frame)
         host.contentView = canvas
         canvas.addSubview(view)
         view.removeFromSuperview()
-        XCTAssertNil(view.window)
+        unsafe XCTAssertNil(view.window)
         view.theme = .dark
         view.theme = .light
         canvas.addSubview(view)
@@ -385,7 +385,7 @@ final class ThemeSwitchCostTests: XCTestCase {
 
     func testUnhidingAnAncestorAppliesOnlyTheLatestTheme() throws {
         let view = try makeView(.light)
-        let host = try XCTUnwrap(view.window)
+        let host = try unsafe XCTUnwrap(view.window)
         let parent = NSView(frame: view.frame)
         host.contentView = parent
         parent.addSubview(view)

@@ -185,7 +185,7 @@ final class ChatHistoryScrollOwnerTests: XCTestCase {
             view.scroll(scroll, toOffset: set, animated: false)
         }
         let scroll = try XCTUnwrap(view.firstScroll())
-        let window = try XCTUnwrap(view.window)
+        let window = try unsafe XCTUnwrap(view.window)
         window.orderFrontRegardless()
         for _ in 0..<5 {
             view.updateNow()
@@ -276,7 +276,7 @@ final class ChatHistoryScrollOwnerTests: XCTestCase {
 
         func loadImage(_ name: String, size: CGSize, scale: CGFloat, update: @escaping (CGImage?, Bool) -> Void) -> LoomImageRequest? {
             loads[name, default: 0] += 1
-            let bitmap = CGContext(data: nil, width: 2, height: 2, bitsPerComponent: 8, bytesPerRow: 0,
+            let bitmap = unsafe CGContext(data: nil, width: 2, height: 2, bitsPerComponent: 8, bytesPerRow: 0,
                                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
             update(bitmap?.makeImage(), false)
             return nil

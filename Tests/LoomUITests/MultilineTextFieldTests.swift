@@ -77,7 +77,7 @@ final class MultilineTextFieldTests: XCTestCase {
         let field = try XCTUnwrap(view.textField(for: element))
         view.runtime.set("draft", .string("hello"))
         view.updateNow()
-        XCTAssertTrue(view.window?.makeFirstResponder(field) == true)
+        unsafe XCTAssertTrue(view.window?.makeFirstResponder(field) == true)
         let editor = try XCTUnwrap(field.currentEditor() as? NSTextView)
         editor.setSelectedRange(NSRange(location: (editor.string as NSString).length, length: 0))
         editor.doCommand(by: #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)))

@@ -207,7 +207,7 @@ final class TooltipTests: XCTestCase {
     func testOwnerAnswersWithTheRegionText() throws {
         let view = try makeView(Self.stack)
         let tag = try XCTUnwrap(view.tooltipTags.first)
-        XCTAssertEqual(view.view(view, stringForToolTip: tag, point: .zero, userData: nil), "row 1")
+        unsafe XCTAssertEqual(view.view(view, stringForToolTip: tag, point: .zero, userData: nil), "row 1")
         let tags = view.tooltipTags
         view.runtime.set("rows", .list((1...40).map { .int($0 == 1 ? 99 : $0) }))
         view.updateNow()

@@ -191,7 +191,7 @@ final class CounterTests: XCTestCase {
     func testChangedDigitMorphsUpWithTheWalletCurveAndLeaves() throws {
         prepareCounter()
         let view = try makeView("state n = 18\nVStack(alignment: .leading) { Text(\"\\(n)\").counter() }")
-        view.window?.orderFrontRegardless()
+        unsafe view.window?.orderFrontRegardless()
         let (e, layer) = try counter(view)
         let start = freeze([layer])
         let before = glyphs(layer)
@@ -204,8 +204,8 @@ final class CounterTests: XCTestCase {
         let morph = try XCTUnwrap(incoming.animation(forKey: "transform") as? CABasicAnimation)
         XCTAssertEqual(morph.duration, 0.42)
         var c1: [Float] = [0, 0], c2: [Float] = [0, 0]
-        morph.timingFunction?.getControlPoint(at: 1, values: &c1)
-        morph.timingFunction?.getControlPoint(at: 2, values: &c2)
+        unsafe morph.timingFunction?.getControlPoint(at: 1, values: &c1)
+        unsafe morph.timingFunction?.getControlPoint(at: 2, values: &c2)
         XCTAssertEqual(c1 + c2, [0.3, 0, 0.2, 1])
         let box = try XCTUnwrap(e.textLayout as? CounterBox)
         let from = try XCTUnwrap(morph.fromValue as? NSValue).caTransform3DValue
@@ -272,7 +272,7 @@ final class CounterTests: XCTestCase {
     func testInterruptionContinuesFromThePresentationAndRevivesTheOldDigit() throws {
         prepareCounter()
         let view = try makeView("state n = 18\nVStack(alignment: .leading) { Text(\"\\(n)\").counter() }")
-        view.window?.orderFrontRegardless()
+        unsafe view.window?.orderFrontRegardless()
         let (_, layer) = try counter(view)
         let start = freeze([layer])
         let eight = glyphs(layer)[1]
@@ -300,7 +300,7 @@ final class CounterTests: XCTestCase {
     func testUpdatesFasterThanTheMorphRetargetTheRunningRoll() throws {
         prepareCounter()
         let view = try makeView("state n = 10\nVStack(alignment: .leading) { Text(\"\\(n)\").counter() }")
-        view.window?.orderFrontRegardless()
+        unsafe view.window?.orderFrontRegardless()
         let (_, layer) = try counter(view)
         let start = freeze([layer])
         for n in 11...40 {
@@ -323,7 +323,7 @@ final class CounterTests: XCTestCase {
     func testRetargetStartsFromThePresentedMorph() throws {
         prepareCounter()
         let view = try makeView("state n = 18\nVStack(alignment: .leading) { Text(\"\\(n)\").counter() }")
-        view.window?.orderFrontRegardless()
+        unsafe view.window?.orderFrontRegardless()
         let (_, layer) = try counter(view)
         let start = freeze([layer])
         view.runtime.set("n", .int(19))
@@ -394,7 +394,7 @@ final class CounterTests: XCTestCase {
         weak var weakView: LoomView?
         try autoreleasepool {
             let view = try makeView("state n = 9\nWrap { for i in range(20) { Text(\"\\(n + i)\").counter() Text(\"a\\(n)\").counter(count: \"\\(n)\") } }")
-            view.window?.orderFrontRegardless()
+            unsafe view.window?.orderFrontRegardless()
             var layers: [CounterLayer] = []
             view.runtime.root.forEachDescendant { if let l = $0.renderObject as? CounterLayer { layers.append(l) } }
             XCTAssertEqual(layers.count, 40)

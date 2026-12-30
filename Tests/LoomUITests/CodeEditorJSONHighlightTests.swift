@@ -16,8 +16,8 @@ final class CodeEditorJSONHighlightTests: XCTestCase {
             let full = LoomCodeEditorView(frame: editor.frame)
             full.setText(editor.text, language: .json)
             let fullTextView = try XCTUnwrap(full.subviews.compactMap { ($0 as? NSScrollView)?.documentView as? LoomCodeTextView }.first)
-            let actual = try XCTUnwrap(textView.textStorage)
-            let expected = try XCTUnwrap(fullTextView.textStorage)
+            let actual = try unsafe XCTUnwrap(textView.textStorage)
+            let expected = try unsafe XCTUnwrap(fullTextView.textStorage)
             XCTAssertEqual(textView.lineIndex.starts, fullTextView.lineIndex.starts, file: file, line: line)
             XCTAssertEqual(actual, expected, file: file, line: line)
         }

@@ -34,11 +34,11 @@ final class ModalTests: XCTestCase {
         XCTAssertEqual(modal.frame, w.contentView!.bounds)
         XCTAssertEqual(modal.containerFrame, NSRect(x: 99, y: 99, width: 302, height: 202))
         XCTAssertEqual(page.frame, NSRect(x: 0, y: 0, width: 300, height: 200))
-        XCTAssertEqual(page.superview?.frame, NSRect(x: 1, y: 1, width: 300, height: 200))
+        unsafe XCTAssertEqual(page.superview?.frame, NSRect(x: 1, y: 1, width: 300, height: 200))
         XCTAssertEqual(modal.layer?.backgroundColor?.alpha ?? 0, 0.6, accuracy: 0.001)
         XCTAssertTrue(modal.container.layer?.shouldRasterize == true)
         modal.close(.noneDelayed(0))
-        XCTAssertNil(modal.superview)
+        unsafe XCTAssertNil(modal.superview)
         w.close()
     }
 
@@ -82,8 +82,8 @@ final class ModalTests: XCTestCase {
         XCTAssertEqual(first.layer?.backgroundColor?.alpha ?? 0, 0.6, accuracy: 0.001)
         XCTAssertNotNil(first.layer?.animation(forKey: "backgroundColor"))
         first.close(.noneDelayed(0))
-        waitUntil { second.superview == nil }
-        XCTAssertNil(second.superview)
+        waitUntil { unsafe second.superview == nil }
+        unsafe XCTAssertNil(second.superview)
         w.close()
     }
 
@@ -160,10 +160,10 @@ final class ModalTests: XCTestCase {
         XCTAssertEqual(modal.layer?.animation(forKey: "modalMorph.dim")?.duration ?? 0, 0.4, accuracy: 0.0001)
         let landing = modal.subviews.compactMap { ($0.layer?.animation(forKey: "modalMorph.position") as? CAKeyframeAnimation)?.values?.last as? NSValue }.first
         XCTAssertEqual(landing?.pointValue, NSPoint(x: 40, y: 20), "the source in the unflipped content view, in the flipped backdrop")
-        waitUntil { closed && modal.superview == nil }
+        waitUntil { unsafe closed && modal.superview == nil }
         XCTAssertTrue(closed)
         XCTAssertEqual(source.layer?.opacity, 1, "the source is released after the close morph")
-        XCTAssertNil(modal.superview)
+        unsafe XCTAssertNil(modal.superview)
         w.close()
     }
 

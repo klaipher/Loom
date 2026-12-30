@@ -51,7 +51,7 @@ final class StoryRingTests: XCTestCase {
         let scale: CGFloat = 2
         let w = Int(size * scale)
         var data = [UInt8](repeating: 0, count: w * w * 4)
-        let ctx = CGContext(data: &data, width: w, height: w, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let ctx = unsafe CGContext(data: &data, width: w, height: w, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         ctx.scaleBy(x: scale, y: scale)
         ctx.translateBy(x: 0, y: size)
         ctx.scaleBy(x: 1, y: -1)

@@ -138,8 +138,8 @@ final class FrameCommitTests: XCTestCase {
 
     func testSubscribersOfOneClockShareOneCommitPerFrame() throws {
         typealias Counter = @convention(c) () -> UInt32
-        let symbol = try XCTUnwrap(dlsym(dlopen(nil, RTLD_NOW), "CAGetTransactionCounter"))
-        let counter = unsafeBitCast(symbol, to: Counter.self)
+        let symbol = try unsafe XCTUnwrap(dlsym(dlopen(nil, RTLD_NOW), "CAGetTransactionCounter"))
+        let counter = unsafe unsafeBitCast(symbol, to: Counter.self)
         let clock = LoomFrameClock(view: NSView(frame: NSRect(x: 0, y: 0, width: 10, height: 10)))
         let progress = CALayer(), scroll = CALayer()
         let cancelProgress = clock.add(maxFps: 0) { _ in

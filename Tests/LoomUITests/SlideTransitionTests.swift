@@ -106,17 +106,17 @@ final class SlideTransitionTests: XCTestCase {
         open(view)
         let page = try XCTUnwrap(made["page"])
         close(view)
-        XCTAssertTrue(page.view.superview === view, Self.behaviors[3])
+        unsafe XCTAssertTrue(page.view.superview === view, Self.behaviors[3])
         let layer = try XCTUnwrap(page.view.layer)
         let slide = try XCTUnwrap(layer.animation(forKey: "loom.retireSlide") as? CABasicAnimation, Self.behaviors[3])
         XCTAssertEqual(try point(slide.fromValue), .zero, Self.behaviors[3])
         XCTAssertEqual(try point(slide.toValue), CGPoint(x: 200, y: 0), Self.behaviors[3])
         XCTAssertNil(layer.animation(forKey: "loom.retire"), Self.behaviors[3])
         let deadline = Date().addingTimeInterval(5)
-        while page.view.superview != nil && Date() < deadline {
+        while unsafe page.view.superview != nil && Date() < deadline {
             RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.01))
         }
-        XCTAssertNil(page.view.superview, Self.behaviors[3])
+        unsafe XCTAssertNil(page.view.superview, Self.behaviors[3])
         XCTAssertNil(layer.animation(forKey: "loom.retireSlide"), Self.behaviors[3])
     }
 
@@ -183,18 +183,18 @@ final class SlideTransitionTests: XCTestCase {
         open(view)
         let page = try XCTUnwrap(made["page"])
         let scene = try XCTUnwrap(made["scene"])
-        XCTAssertTrue(page.view.superview is LoomRaisedView, Self.behaviors[6])
-        XCTAssertTrue(view.subviews.firstIndex(of: scene.view)! < view.subviews.firstIndex(of: try XCTUnwrap(page.view.superview))!, Self.behaviors[6])
+        unsafe XCTAssertTrue(page.view.superview is LoomRaisedView, Self.behaviors[6])
+        unsafe XCTAssertTrue(view.subviews.firstIndex(of: scene.view)! < view.subviews.firstIndex(of: try XCTUnwrap(page.view.superview))!, Self.behaviors[6])
         XCTAssertEqual(page.view.frame.size, CGSize(width: 300, height: 300), Self.behaviors[6])
         let enter = try XCTUnwrap(page.view.layer?.animation(forKey: "loom.appear") as? CASpringAnimation, Self.behaviors[6])
         XCTAssertEqual(try point(enter.fromValue), CGPoint(x: 300, y: 0), Self.behaviors[6])
         close(view)
-        XCTAssertNotNil(page.view.superview, Self.behaviors[6])
+        unsafe XCTAssertNotNil(page.view.superview, Self.behaviors[6])
         XCTAssertNotNil(page.view.layer?.animation(forKey: "loom.retireSlide"), Self.behaviors[6])
         let deadline = Date().addingTimeInterval(5)
-        while page.view.superview != nil && Date() < deadline {
+        while unsafe page.view.superview != nil && Date() < deadline {
             RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.01))
         }
-        XCTAssertNil(page.view.superview, Self.behaviors[6])
+        unsafe XCTAssertNil(page.view.superview, Self.behaviors[6])
     }
 }

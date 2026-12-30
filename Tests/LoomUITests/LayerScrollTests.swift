@@ -197,7 +197,7 @@ final class LayerScrollTests: XCTestCase {
         func walk(_ v: NSView) { for s in v.subviews { if let f = s as? NSTextField { found = f } else { walk(s) } } }
         walk(view)
         let field = try XCTUnwrap(found)
-        let document = try XCTUnwrap(field.superview as? LoomMediaScrollContainer.Document, "the field lives in the scroll's container")
+        let document = try unsafe XCTUnwrap(field.superview as? LoomMediaScrollContainer.Document, "the field lives in the scroll's container")
         let p = CGPoint(x: 100, y: 100)
         func top() -> CGFloat { document.frame.minY + field.frame.minY }
         let rest = top()

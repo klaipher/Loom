@@ -147,10 +147,10 @@ final class MenuPanelChromeTests: XCTestCase {
         try XCTSkipUnless(LoomMenuPanel.supportsGlass)
         let hosted = panel(.glass)
         XCTAssertEqual(hosted.backdrop, .glass)
-        XCTAssertFalse(hosted.content.superview === hosted)
+        unsafe XCTAssertFalse(hosted.content.superview === hosted)
         let sibling = panel(.glass) { $0.glassHostsContent = false }
         XCTAssertEqual(sibling.backdrop, .glass)
-        XCTAssertTrue(sibling.content.superview === sibling)
+        unsafe XCTAssertTrue(sibling.content.superview === sibling)
         XCTAssertEqual(sibling.content.layer?.masksToBounds, true)
     }
 
@@ -184,7 +184,7 @@ final class MenuPanelChromeTests: XCTestCase {
         defer { presenter.close() }
 
         let host = try XCTUnwrap(presenter.topPanelWindow)
-        let topSuperview = try XCTUnwrap(topView.superview)
+        let topSuperview = try unsafe XCTUnwrap(topView.superview)
         let extraScreenPoint = host.convertPoint(toScreen: topSuperview.convert(NSPoint(x: 130, y: 10), to: nil))
         let extraPointInHost = host.convertPoint(fromScreen: extraScreenPoint)
         LoomMenuPresenter.keepOpenOnNextMouseUp(for: topView)

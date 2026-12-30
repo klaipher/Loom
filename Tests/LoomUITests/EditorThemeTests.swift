@@ -91,7 +91,7 @@ final class EditorThemeTests: XCTestCase {
         _ = NSApplication.shared
         LoomCompilation.useInProcessCompiler()
         func image(_ color: UInt32) throws -> CGImage {
-            let context = try XCTUnwrap(CGContext(data: nil, width: 16, height: 16, bitsPerComponent: 8, bytesPerRow: 0,
+            let context = try unsafe XCTUnwrap(CGContext(data: nil, width: 16, height: 16, bitsPerComponent: 8, bytesPerRow: 0,
                                                    space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
             context.setFillColor(LoomTheme.rgb(color))
             context.fill(CGRect(x: 0, y: 0, width: 16, height: 16))
@@ -131,7 +131,7 @@ final class EditorThemeTests: XCTestCase {
             code.cacheDisplay(in: capture, to: rep)
             let image = try XCTUnwrap(rep.cgImage)
             let width = image.width, height = image.height
-            let context = try XCTUnwrap(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            let context = try unsafe XCTUnwrap(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
                                                    space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
             context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
             let rgba = try XCTUnwrap(context.makeImage()?.dataProvider?.data) as Data

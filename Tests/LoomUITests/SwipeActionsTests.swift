@@ -256,8 +256,8 @@ final class SwipeActionsTests: XCTestCase {
         let settle = CACurrentMediaTime() - t1
         let t2 = CACurrentMediaTime()
         Self.waitForSimulation()
-        print("swipe: deferred simulation \(String(format: "%.3f", (CACurrentMediaTime() - t2) * 1000)) ms")
-        print("swipe: per drag event \(String(format: "%.3f", perEvent * 1000)) ms, settle \(String(format: "%.3f", settle * 1000)) ms")
+        print(unsafe "swipe: deferred simulation \(String(format: "%.3f", (CACurrentMediaTime() - t2) * 1000)) ms")
+        print(unsafe "swipe: per drag event \(String(format: "%.3f", perEvent * 1000)) ms, settle \(String(format: "%.3f", settle * 1000)) ms")
         XCTAssertLessThan(settle, 0.05)
     }
 

@@ -13,7 +13,7 @@ private final class EmojiSource: LoomImageSource {
         live += 1
         names.append(name)
         sizes.append(size)
-        let ctx = CGContext(data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)!
+        let ctx = unsafe CGContext(data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)!
         update(ctx.makeImage(), false)
         return LoomImageRequest(cancel: { [weak self] in self?.live -= 1 })
     }
@@ -119,7 +119,7 @@ final class InlineEmojiTests: XCTestCase {
     }
 
     func testImageSpanKernsThePlaceholderAndDrawsTheImageInTheTextBitmap() throws {
-        let ctx = CGContext(data: nil, width: 22, height: 26, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+        let ctx = unsafe CGContext(data: nil, width: 22, height: 26, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
         ctx.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))
         ctx.fill(CGRect(x: 0, y: 0, width: 8, height: 26))
         ctx.fill(CGRect(x: 0, y: 18, width: 22, height: 8))

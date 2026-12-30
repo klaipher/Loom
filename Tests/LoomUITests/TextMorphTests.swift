@@ -86,7 +86,7 @@ final class TextMorphTests: XCTestCase {
         display(layer)
         let scale = max(1, layer.contentsScale)
         let w = Int(ceil(layer.bounds.width * scale)) + 8, h = Int(ceil(layer.bounds.height * scale)) + 8
-        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+        guard let ctx = unsafe CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         ctx.translateBy(x: 4, y: CGFloat(h) - 4)
         ctx.scaleBy(x: scale, y: -scale)

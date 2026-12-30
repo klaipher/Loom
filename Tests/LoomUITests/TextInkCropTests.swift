@@ -40,7 +40,7 @@ final class TextInkCropTests: XCTestCase {
         let w = image.width, h = image.height
         var px = [UInt32](repeating: 0, count: w * h)
         px.withUnsafeMutableBytes { b in
-            let ctx = CGContext(data: b.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: LoomRasterSpace.sRGB, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+            let ctx = unsafe CGContext(data: b.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: LoomRasterSpace.sRGB, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
             ctx.setBlendMode(.copy)
             ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
         }

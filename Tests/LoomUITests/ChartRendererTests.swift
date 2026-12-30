@@ -270,12 +270,12 @@ final class ChartRendererTests: XCTestCase {
         let preview = try XCTUnwrap(view.element(id: "preview")?.renderObject as? ChartPreviewLayer)
         chart.data.x.withUnsafeBufferPointer { chartX in
             preview.data.x.withUnsafeBufferPointer { previewX in
-                XCTAssertEqual(chartX.baseAddress, previewX.baseAddress)
+                unsafe XCTAssertEqual(chartX.baseAddress, previewX.baseAddress)
             }
         }
         chart.data.series[0].values.withUnsafeBufferPointer { chartSamples in
             preview.data.series[0].values.withUnsafeBufferPointer { previewSamples in
-                XCTAssertEqual(chartSamples.baseAddress, previewSamples.baseAddress)
+                unsafe XCTAssertEqual(chartSamples.baseAddress, previewSamples.baseAddress)
             }
         }
         view.runtime.set("previewSeries", sampleData(count: 5).series)

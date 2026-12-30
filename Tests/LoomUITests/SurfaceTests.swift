@@ -92,7 +92,7 @@ final class SurfaceTests: XCTestCase {
         view.runtime.set("sprite", .bool(false))
         view.updateNow()
         XCTAssertTrue(view.spriteViews.isEmpty, "hidden emitters are released")
-        XCTAssertNil(sprite.superview)
+        unsafe XCTAssertNil(sprite.superview)
         _ = window
     }
 

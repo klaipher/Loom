@@ -12,16 +12,16 @@ final class PickerEmojiRasterTests: XCTestCase {
         guard dx >= 0, dy >= 0, dx.isMultiple(of: 2), dy.isMultiple(of: 2),
               full.bitsPerPixel == 32, raster.bitsPerPixel == 32,
               let original = full.dataProvider?.data, let cropped = raster.dataProvider?.data,
-              let src = CFDataGetBytePtr(cropped), let reference = CFDataGetBytePtr(original) else { return false }
+              let src = unsafe CFDataGetBytePtr(cropped), let reference = unsafe CFDataGetBytePtr(original) else { return false }
         let stride = full.width * 4
         var restored = Data(count: stride * full.height)
-        return restored.withUnsafeMutableBytes { buffer in
+        return unsafe restored.withUnsafeMutableBytes { buffer in
             guard let bytes = buffer.baseAddress else { return false }
             for row in 0 ..< raster.height {
-                memcpy(bytes + (row + dy / 2) * stride + dx / 2 * 4, src + row * raster.bytesPerRow, raster.width * 4)
+                unsafe memcpy(bytes + (row + dy / 2) * stride + dx / 2 * 4, src + row * raster.bytesPerRow, raster.width * 4)
             }
             return (0 ..< full.height).allSatisfy { row in
-                memcmp(reference + row * full.bytesPerRow, bytes + row * stride, stride) == 0
+                unsafe memcmp(reference + row * full.bytesPerRow, bytes + row * stride, stride) == 0
             }
         }
     }

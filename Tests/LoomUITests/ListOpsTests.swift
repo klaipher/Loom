@@ -745,7 +745,8 @@ final class ListOpsTests: XCTestCase {
             }
             var current = (0..<60).map { _ in makeItem() }
             let seedVal = Value.list(current.map(\.value))
-            deliverSymmetric(on: bgQueue, ops: { [opsEmit] in opsEmit?(seedVal) }, full: { fullEmit?(seedVal) })
+            nonisolated(unsafe) let emitter = opsEmit
+            deliverSymmetric(on: bgQueue, ops: { unsafe emitter?(seedVal) }, full: { fullEmit?(seedVal) })
             opsView.updateNow()
             fullView.updateNow()
 
@@ -807,7 +808,8 @@ final class ListOpsTests: XCTestCase {
                 }
 
                 let published = overrideValue ?? .list(next.map(\.value))
-                deliverSymmetric(on: bgQueue, ops: { [opsEmit] in opsEmit?(published) }, full: { fullEmit?(published) })
+                nonisolated(unsafe) let emitter = opsEmit
+                deliverSymmetric(on: bgQueue, ops: { unsafe emitter?(published) }, full: { fullEmit?(published) })
                 if rng.bool(20), let s1 = firstScroll(in: opsView.runtime.root), let s2 = firstScroll(in: fullView.runtime.root) {
                     let dy = CGFloat(rng.int(400) - 200)
                     opsView.scroll(s1, by: dy)
@@ -839,7 +841,8 @@ final class ListOpsTests: XCTestCase {
                     let reset = (0..<40).map { _ in makeItem() }
                     current = reset
                     let rv = Value.list(reset.map(\.value))
-                    deliverSymmetric(on: bgQueue, ops: { [opsEmit] in opsEmit?(rv) }, full: { fullEmit?(rv) })
+                    nonisolated(unsafe) let emitter = opsEmit
+                    deliverSymmetric(on: bgQueue, ops: { unsafe emitter?(rv) }, full: { fullEmit?(rv) })
                     opsView.updateNow()
                     fullView.updateNow()
                 }
@@ -1194,12 +1197,12 @@ final class ListOpsTests: XCTestCase {
             .list((0..<30).map { .record(["id": .string("r\($0)"), "title": .string("\(tag)\($0)")]) })
         }
         let bgQueue = DispatchQueue(label: "loom.listops.cancel")
-        let live = try XCTUnwrap(emit)
-        runOffMain(bgQueue) { live(rows("a")) }
+        nonisolated(unsafe) let live = try XCTUnwrap(emit)
+        runOffMain(bgQueue) { unsafe live(rows("a")) }
         drainMain(after: bgQueue)
         XCTAssertEqual(view.runtime.value(of: "items"), rows("a"))
 
-        runOffMain(bgQueue) { live(rows("b")) }
+        runOffMain(bgQueue) { unsafe live(rows("b")) }
         view.runtime.stopSources()
         drainMain(after: bgQueue)
         view.updateNow()

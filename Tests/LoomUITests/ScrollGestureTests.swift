@@ -169,7 +169,7 @@ final class ScrollGestureTests: XCTestCase {
         XCTAssertTrue(scroll(view, inside, .began))
         view.magnifyResolved = true
         view.rotateResolved = true
-        let window = try XCTUnwrap(view.window)
+        let window = try unsafe XCTUnwrap(view.window)
         window.contentView = nil
         XCTAssertEqual(text(view, "phases"), "began,cancelled,")
         XCTAssertFalse(view.scrollResolved)

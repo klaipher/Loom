@@ -79,7 +79,7 @@ final class PointerLockTests: XCTestCase {
     }
 
     private func mouse(_ type: NSEvent.EventType, _ view: LoomView, _ p: CGPoint, modifiers: NSEvent.ModifierFlags = []) throws -> NSEvent {
-        let window = try XCTUnwrap(view.window)
+        let window = try unsafe XCTUnwrap(view.window)
         return try XCTUnwrap(NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: modifiers, timestamp: 0,
                                                 windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
     }

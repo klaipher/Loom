@@ -46,7 +46,7 @@ final class FieldBaselineTests: XCTestCase {
             view.updateNow()
             let prefix = try XCTUnwrap(view.element(id: "prefix"))
             let field = try XCTUnwrap(view.textField(for: try XCTUnwrap(view.element(id: "field"))))
-            let placeholderFont = field.placeholderAttributedString?.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
+            let placeholderFont = unsafe field.placeholderAttributedString?.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
             XCTAssertEqual(placeholderFont?.pointSize, CGFloat(size), "the placeholder takes the new font")
             XCTAssertEqual(field.frame.height, ceil(field.intrinsicContentSize.height))
             let labelBaseline = view.absoluteFrame(prefix).minY + (view.textSystem.firstBaseline(prefix) ?? 0)

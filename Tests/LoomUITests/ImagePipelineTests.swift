@@ -6,7 +6,7 @@ import LoomCompiler
 
 final class ImagePipelineTests: XCTestCase {
     private func photo(_ w: Int = 40, _ h: Int = 20) -> CGImage {
-        let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+        let ctx = unsafe CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
         ctx.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))
         ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
         return ctx.makeImage()!
@@ -222,7 +222,7 @@ final class ImagePipelineTests: XCTestCase {
     func testCornersAreTransparentAndCentreIsOpaque() throws {
         let out = try XCTUnwrap(LoomImageTransform.apply(photo(), size: CGSize(width: 20, height: 20), scale: 2, options: LoomImageOptions(radius: 8)))
         var data = [UInt8](repeating: 0, count: out.width * out.height * 4)
-        let ctx = CGContext(data: &data, width: out.width, height: out.height, bitsPerComponent: 8, bytesPerRow: out.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let ctx = unsafe CGContext(data: &data, width: out.width, height: out.height, bitsPerComponent: 8, bytesPerRow: out.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         ctx.draw(out, in: CGRect(x: 0, y: 0, width: out.width, height: out.height))
         func alpha(_ x: Int, _ y: Int) -> UInt8 { data[(y * out.width + x) * 4 + 3] }
         XCTAssertEqual(alpha(0, 0), 0)

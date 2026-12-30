@@ -42,7 +42,7 @@ final class MediaContainerClipTests: XCTestCase {
     private func visibleRect(of id: String, in view: LoomView) throws -> CGRect {
         let element = try XCTUnwrap(view.element(id: id))
         let media = try XCTUnwrap(view.nativeView(for: element))
-        let container = try XCTUnwrap(media.superview?.superview as? LoomMediaScrollContainer)
+        let container = try unsafe XCTUnwrap(media.superview?.superview as? LoomMediaScrollContainer)
         let layer = try XCTUnwrap(container.layer)
         var visible = layer.bounds
         if let mask = layer.mask { visible = visible.intersection(mask.frame) }

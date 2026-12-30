@@ -37,7 +37,7 @@ final class WaveformTests: XCTestCase {
         let scale: CGFloat = 2
         let w = Int(layer.bounds.width * scale), h = Int(layer.bounds.height * scale)
         var data = [UInt8](repeating: 0, count: w * h * 4)
-        let ctx = CGContext(data: &data, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let ctx = unsafe CGContext(data: &data, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         ctx.scaleBy(x: scale, y: scale)
         layer.layoutIfNeeded()
         layer.render(in: ctx)

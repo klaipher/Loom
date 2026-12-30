@@ -7,7 +7,7 @@ final class BitmapTests: XCTestCase {
         let w = image.width, h = image.height
         var out = [UInt8](repeating: 0, count: w * h * 4)
         out.withUnsafeMutableBytes { buf in
-            let ctx = CGContext(data: buf.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: LoomRasterSpace.sRGB, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            let ctx = unsafe CGContext(data: buf.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: LoomRasterSpace.sRGB, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
             ctx.setBlendMode(.copy)
             ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
         }
@@ -15,9 +15,9 @@ final class BitmapTests: XCTestCase {
     }
 
     private static func paint(_ ctx: CGContext, _ w: Int, _ h: Int) {
-        ctx.setFillColor(CGColor(colorSpace: LoomRasterSpace.sRGB, components: [0.2, 0.5, 0.9, 0.8])!)
+        unsafe ctx.setFillColor(CGColor(colorSpace: LoomRasterSpace.sRGB, components: [0.2, 0.5, 0.9, 0.8])!)
         ctx.fillEllipse(in: CGRect(x: 1, y: 1, width: w - 2, height: h - 2))
-        ctx.setStrokeColor(CGColor(colorSpace: LoomRasterSpace.sRGB, components: [0.9, 0.1, 0.1, 1])!)
+        unsafe ctx.setStrokeColor(CGColor(colorSpace: LoomRasterSpace.sRGB, components: [0.9, 0.1, 0.1, 1])!)
         ctx.stroke(CGRect(x: 3.5, y: 2.5, width: Double(w) / 2, height: Double(h) / 3))
     }
 
@@ -52,7 +52,7 @@ final class BitmapTests: XCTestCase {
 
     func testSixteenBitMatches() {
         let info = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder16Little.rawValue
-        let reference = CGContext(data: nil, width: 90, height: 50, bitsPerComponent: 16, bytesPerRow: 0, space: LoomRasterSpace.sRGB, bitmapInfo: info)!
+        let reference = unsafe CGContext(data: nil, width: 90, height: 50, bitsPerComponent: 16, bytesPerRow: 0, space: LoomRasterSpace.sRGB, bitmapInfo: info)!
         BitmapTests.paint(reference, 90, 50)
         let bitmap = LoomBitmap(width: 90, height: 50, space: LoomRasterSpace.sRGB, bitsPerComponent: 16, bitmapInfo: info)!
         BitmapTests.paint(bitmap.context, 90, 50)
@@ -90,7 +90,7 @@ final class BitmapTests: XCTestCase {
         var image: CGImage?
         autoreleasepool {
             let bitmap = LoomBitmap(width: 60, height: 40, space: LoomRasterSpace.sRGB)!
-            bitmap.context.setFillColor(CGColor(colorSpace: LoomRasterSpace.sRGB, components: [1, 0, 0, 1])!)
+            unsafe bitmap.context.setFillColor(CGColor(colorSpace: LoomRasterSpace.sRGB, components: [1, 0, 0, 1])!)
             bitmap.context.fill(CGRect(x: 0, y: 0, width: 60, height: 40))
             image = bitmap.makeImage()
         }

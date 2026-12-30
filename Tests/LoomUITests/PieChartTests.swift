@@ -25,7 +25,7 @@ final class PieChartTests: XCTestCase {
     func view(_ text: String? = nil) throws -> LoomView {
         let doc = try Document(data: LoomCompiler.compile(text ?? source).encoded())
         var theme = LoomTheme.light
-        let particle = CGContext(data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)!.makeImage()!
+        let particle = unsafe CGContext(data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)!.makeImage()!
         theme.images = { $0 == "spark" ? particle : nil }
         let view = LoomView(document: doc, context: LoomUIContext(theme: theme, localize: { $0 }), frame: NSRect(x: 0, y: 0, width: 300, height: 200))
         view.updateNow()

@@ -383,17 +383,17 @@ final class LoomDeveloperToolsTests: XCTestCase {
             LoomHostProfile.current = previous
             LoomDocs.repositoryRoot = previousRoot
         }
-        var registryBuilds = 0
+        nonisolated(unsafe) var registryBuilds = 0
         LoomHostProfile.current = LoomHostProfile(name: "Example", prelude: { nil }, libraries: {
-            registryBuilds += 1
+            unsafe registryBuilds += 1
             return previous.libraries()
         })
         let command = LoomDeveloperCommand(currentDirectory: root)
         XCTAssertTrue(command.run(["docs", "--repo", root.path, "--json"]).ok)
         XCTAssertTrue(command.run(["new", "screen", "example", "--repo", root.path]).ok)
-        XCTAssertEqual(registryBuilds, 0)
+        unsafe XCTAssertEqual(registryBuilds, 0)
         XCTAssertTrue(command.run(["check", "example.loom", "--repo", root.path]).ok)
-        XCTAssertEqual(registryBuilds, 1)
+        unsafe XCTAssertEqual(registryBuilds, 1)
     }
 
     func testCheckAndTestUseTheRequestedTrustAndHostProfile() throws {
@@ -573,7 +573,7 @@ final class LoomDeveloperToolsTests: XCTestCase {
         XCTAssertTrue(matchedLibraries[0].hasSuffix("packages/Demo/Sources/Demo/CatalogLoomLibrary.swift"))
 
         let graySpace = CGColorSpaceCreateDeviceGray()
-        let grayColor = try XCTUnwrap(CGColor(colorSpace: graySpace, components: [0.5, 0.75]))
+        let grayColor = try unsafe XCTUnwrap(CGColor(colorSpace: graySpace, components: [0.5, 0.75]))
         let theme = LoomTheme(
             colors: ["accent": LoomTheme.rgb(0x112233, 1), "gray": grayColor],
             fontSizes: ["body": (14, "regular")],

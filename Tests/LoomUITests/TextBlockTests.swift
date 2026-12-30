@@ -25,7 +25,7 @@ final class TextBlockTests: XCTestCase {
         let width = 260, height = 60
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
         pixels.withUnsafeMutableBytes { buffer in
-            let ctx = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            let ctx = unsafe CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
             ctx.translateBy(x: 10, y: CGFloat(height) - 10)
             ctx.scaleBy(x: 1, y: -1)
             TextBox.fillBlock(rects, color: CGColor(gray: 0, alpha: 0.5), in: ctx)

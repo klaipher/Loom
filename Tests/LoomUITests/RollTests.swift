@@ -101,12 +101,12 @@ final class RollTests: XCTestCase {
 
     private func inkBounds(_ image: CGImage) -> CGRect? {
         let w = image.width, h = image.height
-        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        guard let ctx = unsafe CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
-        guard let data = ctx.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+        guard let data = unsafe ctx.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
         var minX = w, minY = h, maxX = -1, maxY = -1
         for y in 0..<h {
-            for x in 0..<w where data[(y * w + x) * 4 + 3] > 40 {
+            for x in 0..<w where unsafe data[(y * w + x) * 4 + 3] > 40 {
                 minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
             }
         }
@@ -194,7 +194,7 @@ final class RollTests: XCTestCase {
         let o = TextLayer.outset
         let pw = Int((size.width + o.width * 2) * scale), ph = Int((size.height + o.height * 2) * scale)
         let text = try XCTUnwrap(TextRasterizer.draw(box, color: layer.color, size: size, scale: scale, inset: layer.inset, align: layer.align, space: CGColorSpaceCreateDeviceRGB()))
-        let ctx = try XCTUnwrap(CGContext(data: nil, width: pw, height: ph, bitsPerComponent: 8, bytesPerRow: pw * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let ctx = try unsafe XCTUnwrap(CGContext(data: nil, width: pw, height: ph, bitsPerComponent: 8, bytesPerRow: pw * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         var columns: [[CALayer]] = []
         var current: [CALayer] = []
         var lastFrame: CGRect?

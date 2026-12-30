@@ -26,7 +26,7 @@ enum LegacyHostTextDrawing {
                 let end = min(begin + length, NSMaxRange(lineRange))
                 var descent: CGFloat = 0
                 var leading: CGFloat = 0
-                CTLineGetTypographicBounds(line, nil, &descent, &leading)
+                unsafe CTLineGetTypographicBounds(line, nil, &descent, &leading)
                 let startOffset = CTLineGetOffsetForStringIndex(line, begin, nil)
                 var endOffset = CTLineGetOffsetForStringIndex(line, end, nil)
                 if begin < end {
@@ -53,9 +53,9 @@ enum LegacyHostTextDrawing {
                 context.textPosition = origin
                 let range = CFRange(location: 0, length: CTRunGetGlyphCount(run))
                 let attributes = CTRunGetAttributes(run) as NSDictionary
-                if let filter, let font = attributes[kCTFontAttributeName], CFGetTypeID(font as CFTypeRef) == CTFontGetTypeID(),
+                if let filter = unsafe filter, let font = attributes[kCTFontAttributeName], CFGetTypeID(font as CFTypeRef) == CTFontGetTypeID(),
                    CTFontGetSymbolicTraits(font as! CTFont).contains(.traitColorGlyphs) {
-                    drawFilteredRun(run, in: context, range: range, filter: filter)
+                    unsafe drawFilteredRun(run, in: context, range: range, filter: filter)
                 } else {
                     CTRunDraw(run, context, range)
                 }
@@ -78,8 +78,8 @@ enum LegacyHostTextDrawing {
         let colorSpace = context.colorSpace.flatMap { $0.model == .rgb ? $0 : nil } ?? CGColorSpace(name: CGColorSpace.sRGB)!
         let bitmapInfo = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
         guard !bounds.isNull, width > 0, height > 0, width <= 4096, height <= 4096,
-              let offscreen = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: colorSpace, bitmapInfo: bitmapInfo),
-              let pixels = offscreen.data else {
+              let offscreen = unsafe CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: colorSpace, bitmapInfo: bitmapInfo),
+              let pixels = unsafe offscreen.data else {
             CTRunDraw(run, context, range)
             return
         }
@@ -92,7 +92,7 @@ enum LegacyHostTextDrawing {
         offscreen.textMatrix = text
         offscreen.textPosition = context.textPosition
         CTRunDraw(run, offscreen, range)
-        filter(pixels, width, height, offscreen.bytesPerRow)
+        unsafe filter(pixels, width, height, offscreen.bytesPerRow)
         guard let image = offscreen.makeImage() else {
             CTRunDraw(run, context, range)
             return
@@ -107,14 +107,14 @@ enum LegacyHostTextDrawing {
     }
 
     static func monochrome(_ data: UnsafeMutableRawPointer, width: Int, height: Int, bytesPerRow: Int) {
-        let bytes = data.assumingMemoryBound(to: UInt8.self)
+        let bytes = unsafe data.assumingMemoryBound(to: UInt8.self)
         for y in 0..<height {
             for x in 0..<width {
                 let i = y * bytesPerRow + x * 4
-                let gray = UInt8((306 * Int(bytes[i + 2]) + 601 * Int(bytes[i + 1]) + 117 * Int(bytes[i]) + 512) / 1024)
-                bytes[i] = gray
-                bytes[i + 1] = gray
-                bytes[i + 2] = gray
+                let gray = unsafe UInt8((306 * Int(bytes[i + 2]) + 601 * Int(bytes[i + 1]) + 117 * Int(bytes[i]) + 512) / 1024)
+                unsafe bytes[i] = gray
+                unsafe bytes[i + 1] = gray
+                unsafe bytes[i + 2] = gray
             }
         }
     }

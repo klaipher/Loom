@@ -206,13 +206,13 @@ final class NativeFollowTests: XCTestCase {
         view.runtime.set("rows", .list([1, 3].map { .int($0) }))
         view.updateNow()
         let leaving = try XCTUnwrap(before.last)
-        XCTAssertNotNil(leaving.superview)
+        unsafe XCTAssertNotNil(leaving.superview)
         XCTAssertNotNil(leaving.layer?.animation(forKey: "loom.retire"))
         let deadline = Date().addingTimeInterval(5)
-        while leaving.superview != nil && Date() < deadline {
+        while unsafe leaving.superview != nil && Date() < deadline {
             RunLoop.current.run(until: Date().addingTimeInterval(0.01))
         }
-        XCTAssertNil(leaving.superview)
+        unsafe XCTAssertNil(leaving.superview)
     }
 
     func testScaleKeyframesPivotOnTheAncestorCentre() throws {
@@ -572,7 +572,7 @@ final class NativeFollowTests: XCTestCase {
         let first = try XCTUnwrap(view.element(id: "row1"))
         let firstNative = try XCTUnwrap(view.nativeView(for: try XCTUnwrap(view.element(id: "m1"))))
         let secondNative = try XCTUnwrap(view.nativeView(for: try XCTUnwrap(view.element(id: "m2"))))
-        XCTAssertTrue(firstNative.superview is LoomMediaScrollContainer.Document)
+        unsafe XCTAssertTrue(firstNative.superview is LoomMediaScrollContainer.Document)
         XCTAssertTrue(view.pressScale(first, on: true))
         let down = try XCTUnwrap(pressMirror(firstNative))
         try assertScale(down.toValue, 0.97, pivot: try pivot(of: try XCTUnwrap(first.renderObject as? CALayer), for: firstNative))

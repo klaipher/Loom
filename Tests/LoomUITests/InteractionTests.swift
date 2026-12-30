@@ -28,7 +28,7 @@ final class InteractionTests: XCTestCase {
 
     private func rgba(_ image: CGImage, x: Int, y: Int) -> [UInt8] {
         var data = [UInt8](repeating: 0, count: 4)
-        let ctx = CGContext(data: &data, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let ctx = unsafe CGContext(data: &data, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         ctx.draw(image, in: CGRect(x: -x, y: -(image.height - 1 - y), width: image.width, height: image.height))
         return data
     }
@@ -47,7 +47,7 @@ final class InteractionTests: XCTestCase {
 
     private func pointerEvent(_ type: NSEvent.EventType, in view: LoomView, at point: CGPoint,
                               modifiers: NSEvent.ModifierFlags = []) throws -> NSEvent {
-        let window = try XCTUnwrap(view.window)
+        let window = try unsafe XCTUnwrap(view.window)
         return try XCTUnwrap(NSEvent.mouseEvent(with: type, location: view.convert(point, to: nil),
             modifierFlags: modifiers, timestamp: 0, windowNumber: window.windowNumber, context: nil,
             eventNumber: 0, clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1))
@@ -372,7 +372,7 @@ final class InteractionTests: XCTestCase {
                 let point = container.convert(window.cursor, from: nil)
                 button.setFrameOrigin(CGPoint(x: point.x - 6, y: point.y - 6))
                 container.addSubview(button)
-                XCTAssertTrue(container.hitTest(container.convert(point, to: container.superview)) === button)
+                unsafe XCTAssertTrue(container.hitTest(container.convert(point, to: container.superview)) === button)
             }
             if waitForDeadline, let item = pendingLongPress, !item.isCancelled {
                 item.perform()
@@ -472,7 +472,7 @@ final class InteractionTests: XCTestCase {
         let e = try XCTUnwrap(view.element(id: "thumb"))
         let proxy = try XCTUnwrap(view.interactionView(id: "thumb"))
         XCTAssertEqual(proxy.frame, view.rect(of: e))
-        XCTAssertTrue(proxy.superview === view)
+        unsafe XCTAssertTrue(proxy.superview === view)
         XCTAssertNil(proxy.hitTest(NSPoint(x: proxy.frame.midX, y: proxy.frame.midY)))
         view.runtime.set("shift", .int(15))
         view.updateNow()
@@ -534,7 +534,7 @@ final class InteractionTests: XCTestCase {
                 XCTAssertTrue((updatedRow.renderObject as? CALayer)?.isHidden == true)
             } else {
                 XCTAssertNil(source())
-                XCTAssertTrue(view.interactionProxies["row"]?.superview === view)
+                unsafe XCTAssertTrue(view.interactionProxies["row"]?.superview === view)
             }
 
             modal.close()
@@ -548,10 +548,10 @@ final class InteractionTests: XCTestCase {
                 ))
             }
             let deadline = Date().addingTimeInterval(5)
-            while modal.superview != nil, Date() < deadline {
+            while unsafe modal.superview != nil, Date() < deadline {
                 RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01))
             }
-            XCTAssertNil(modal.superview)
+            unsafe XCTAssertNil(modal.superview)
             XCTAssertFalse(view.interactionHidden.contains("row"))
 
             view.runtime.set("offset", .int(0))
@@ -607,7 +607,7 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(view.interactionView(id: "tile") === proxy)
         XCTAssertTrue(view.interactionView(id: "anchor") === other)
         XCTAssertEqual(view.interactionProxies.count, 2)
-        XCTAssertTrue(proxy.superview === view)
+        unsafe XCTAssertTrue(proxy.superview === view)
     }
 
     func testProxyIsRemovedWhenItsMissingElementIsAskedFor() throws {
@@ -620,9 +620,9 @@ final class InteractionTests: XCTestCase {
         XCTAssertNotNil(view.interactionProxies["tile"], "nothing is pruned during a render")
         XCTAssertNil(view.interactionView(id: "tile"))
         XCTAssertNil(view.interactionProxies["tile"])
-        XCTAssertNil(tile.superview)
+        unsafe XCTAssertNil(tile.superview)
         XCTAssertTrue(view.interactionProxies["anchor"] === anchor)
-        XCTAssertTrue(anchor.superview === view)
+        unsafe XCTAssertTrue(anchor.superview === view)
     }
 
     func testStaleProxiesArePrunedWhenANewOneIsCreated() throws {
@@ -636,7 +636,7 @@ final class InteractionTests: XCTestCase {
         _ = view.interactionView(id: "extra")
         XCTAssertEqual(Set(view.interactionProxies.keys), ["anchor", "extra"])
         XCTAssertTrue(view.interactionProxies["anchor"] === anchor)
-        XCTAssertNil(tile.superview)
+        unsafe XCTAssertNil(tile.superview)
         XCTAssertNil(tile.host)
     }
 
@@ -649,11 +649,11 @@ final class InteractionTests: XCTestCase {
         unmountTile(view)
         _ = view.interactionView(id: "anchor")
         XCTAssertTrue(view.interactionProxies["tile"] === tile)
-        XCTAssertTrue(tile.superview === view)
+        unsafe XCTAssertTrue(tile.superview === view)
         tile.isHidden = false
         _ = view.interactionView(id: "extra")
         XCTAssertNil(view.interactionProxies["tile"])
-        XCTAssertNil(tile.superview)
+        unsafe XCTAssertNil(tile.superview)
     }
 
     func testOpacityHeldProxySurvivesItsUnmount() throws {
@@ -666,7 +666,7 @@ final class InteractionTests: XCTestCase {
         _ = view.interactionView(id: "anchor")
         _ = view.interactionView(id: "extra")
         XCTAssertTrue(view.interactionProxies["tile"] === tile)
-        XCTAssertTrue(tile.superview === view)
+        unsafe XCTAssertTrue(tile.superview === view)
         tile.layer?.opacity = 1
         _ = view.interactionView(id: "tile")
         XCTAssertNil(view.interactionProxies["tile"])
@@ -691,7 +691,7 @@ final class InteractionTests: XCTestCase {
         view.updateNow()
         let fresh = try XCTUnwrap(view.interactionView(id: "tile"))
         XCTAssertFalse(fresh === proxy)
-        XCTAssertTrue(fresh.superview === view)
+        unsafe XCTAssertTrue(fresh.superview === view)
     }
 
     func testProxyOfAnElementHiddenForATransitionSurvivesItsUnmount() throws {
@@ -704,7 +704,7 @@ final class InteractionTests: XCTestCase {
         XCTAssertNil(view.interactionView(id: "tile"))
         _ = view.interactionView(id: "anchor")
         XCTAssertTrue(view.interactionProxies["tile"] === proxy)
-        XCTAssertTrue(proxy.superview === view)
+        unsafe XCTAssertTrue(proxy.superview === view)
         view.setInteractionHidden(false, id: "tile")
         XCTAssertNil(view.interactionProxies["tile"])
     }
@@ -733,7 +733,7 @@ final class InteractionTests: XCTestCase {
         view.scroll(scroll, toOffset: 0, animated: false)
         view.updateNow()
         XCTAssertTrue(view.interactionView(id: "r-1") === proxy)
-        XCTAssertTrue(proxy.superview === view)
+        unsafe XCTAssertTrue(proxy.superview === view)
     }
 
     func testCopyOfLayerlessStackKeepsSquareCorners() throws {

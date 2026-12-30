@@ -40,7 +40,7 @@ final class ShaderTests: XCTestCase {
     func pixels(_ image: CGImage) -> [UInt8] {
         let w = image.width, h = image.height
         var out = [UInt8](repeating: 0, count: w * h * 4)
-        let ctx = CGContext(data: &out, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let ctx = unsafe CGContext(data: &out, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
         return out
     }
@@ -83,7 +83,7 @@ final class ShaderTests: XCTestCase {
 
     func testIdentityShaderReproducesContentExactly() throws {
         let w = 64, h = 32
-        let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+        let ctx = unsafe CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
         for y in 0..<h {
             for x in 0..<w {
                 ctx.setFillColor(CGColor(srgbRed: CGFloat(x) / 63, green: CGFloat(y) / 31, blue: 0.5, alpha: x % 3 == 0 ? 0.5 : 1))
@@ -98,7 +98,7 @@ final class ShaderTests: XCTestCase {
     }
 
     func testGrayscaleAndFillRun() throws {
-        let ctx = CGContext(data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+        let ctx = unsafe CGContext(data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
         ctx.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))
         ctx.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
         let gray = pixels(try XCTUnwrap(LoomShaders.renderImage("grayscale", content: ctx.makeImage(), size: CGSize(width: 8, height: 8), scale: 1, args: [1])))
@@ -184,7 +184,7 @@ final class ShaderTests: XCTestCase {
         XCTAssertNotNil(l.shader)
         XCTAssertTrue(NSStringFromClass(object_getClass(l)!).hasPrefix("LoomShaded_"), "a shaded layer carries the setter redirects in its own subclass: \(NSStringFromClass(object_getClass(l)!)) type(of:) \(type(of: l))")
         XCTAssertTrue(LoomLayerRedirects.isClass(l, LoomLayer.self))
-        XCTAssertTrue((l.perform(NSSelectorFromString("class"))?.takeUnretainedValue() as? AnyClass) == LoomLayer.self, "-class answers the base, as under KVO")
+        unsafe XCTAssertTrue((l.perform(NSSelectorFromString("class"))?.takeUnretainedValue() as? AnyClass) == LoomLayer.self, "-class answers the base, as under KVO")
         view.runtime.set("on", .bool(true))
         view.updateNow()
         XCTAssertTrue(try layer(view, id: "v") === l, "an update keeps the shaded layer instead of rebuilding it")
@@ -210,10 +210,10 @@ final class ShaderTests: XCTestCase {
     func testAnimatedShadersOnlyTickWhileVisible() throws {
         let (view, window) = try render("Text(\"x\").shader(\"shimmer\", animated: true).id(\"v\")")
         XCTAssertNotNil(try layer(view, id: "v").shader)
-        XCTAssertFalse(LoomShaderTicker.shared.isRunning)
+        unsafe XCTAssertFalse(LoomShaderTicker.shared.isRunning)
         let (still, window2) = try render("Text(\"x\").shader(\"grayscale\", 1).id(\"v\")")
         XCTAssertNotNil(try layer(still, id: "v").shader)
-        XCTAssertFalse(LoomShaderTicker.shared.isRunning)
+        unsafe XCTAssertFalse(LoomShaderTicker.shared.isRunning)
         _ = (window, window2)
     }
 }

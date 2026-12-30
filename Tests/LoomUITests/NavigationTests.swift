@@ -19,7 +19,7 @@ final class NavigationTests: XCTestCase {
     }
 
     func positionSpring(_ view: NSView) -> CASpringAnimation? {
-        view.superview?.superview?.layer?.animation(forKey: "position") as? CASpringAnimation
+        unsafe view.superview?.superview?.layer?.animation(forKey: "position") as? CASpringAnimation
     }
 
     func testPushAndPopUseTheNavigationSpring() {
@@ -41,14 +41,14 @@ final class NavigationTests: XCTestCase {
         CATransaction.commit()
         waitUntil { !nav.isAnimating }
         XCTAssertFalse(nav.isAnimating)
-        XCTAssertNil(root.window, "the covered page leaves the window after the push")
+        unsafe XCTAssertNil(root.window, "the covered page leaves the window after the push")
         var popped: NSView?
         nav.onPopped = { popped = $0 }
         XCTAssertTrue(nav.pop() === next)
-        XCTAssertNotNil(root.window)
-        waitUntil { popped === next && next.window == nil }
+        unsafe XCTAssertNotNil(root.window)
+        waitUntil { unsafe popped === next && next.window == nil }
         XCTAssertTrue(popped === next)
-        XCTAssertNil(next.window)
+        unsafe XCTAssertNil(next.window)
         window.contentView = nil
         window.close()
     }
@@ -59,7 +59,7 @@ final class NavigationTests: XCTestCase {
         nav.push(top, animated: false)
         XCTAssertTrue(nav.beginInteractivePop())
         XCTAssertEqual(nav.updateInteractivePop(delta: 80), 80)
-        XCTAssertEqual(top.superview?.superview?.layer?.opacity ?? 0, 0.6, accuracy: 0.001)
+        unsafe XCTAssertEqual(top.superview?.superview?.layer?.opacity ?? 0, 0.6, accuracy: 0.001)
         nav.endInteractivePop()
         XCTAssertEqual(nav.pages.count, 2, "80 of 400 pt springs back")
         waitUntil { !nav.isAnimating }
@@ -136,12 +136,12 @@ final class NavigationTests: XCTestCase {
         XCTAssertEqual(pages[2].frame.minX, 0)
         XCTAssertEqual(selected, [2])
         CATransaction.commit()
-        waitUntil { pages[0].superview == nil }
-        XCTAssertNil(pages[0].superview)
-        XCTAssertTrue(pages[2].superview === sections)
+        waitUntil { unsafe pages[0].superview == nil }
+        unsafe XCTAssertNil(pages[0].superview)
+        unsafe XCTAssertTrue(pages[2].superview === sections)
     }
 
-    func pageFrame(_ view: NSView) -> NSRect { view.superview?.superview?.frame ?? .zero }
+    func pageFrame(_ view: NSView) -> NSRect { unsafe view.superview?.superview?.frame ?? .zero }
 
     func testHeadersStackCallHeaderAdditionalAboveThePagesAndPushTheTopPageDown() {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.borderless], backing: .buffered, defer: false)
@@ -164,7 +164,7 @@ final class NavigationTests: XCTestCase {
         let next = page()
         nav.push(next, animated: false)
         XCTAssertEqual(pageFrame(next), NSRect(x: 0, y: 146, width: 400, height: 154))
-        XCTAssertLessThan(nav.subviews.firstIndex(of: next.superview!.superview!)!, nav.subviews.firstIndex(of: additional)!)
+        unsafe XCTAssertLessThan(nav.subviews.firstIndex(of: next.superview!.superview!)!, nav.subviews.firstIndex(of: additional)!)
         window.close()
     }
 

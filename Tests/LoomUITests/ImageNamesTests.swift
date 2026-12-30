@@ -18,7 +18,7 @@ final class ImageNamesTests: XCTestCase {
     }
 
     private func image(_ gray: CGFloat) -> CGImage {
-        let ctx = CGContext(data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)!
+        let ctx = unsafe CGContext(data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)!
         ctx.setFillColor(CGColor(gray: gray, alpha: 1))
         ctx.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
         return ctx.makeImage()!
@@ -85,7 +85,7 @@ final class ImageNamesTests: XCTestCase {
         prepareImages()
         let name = "dyn.\(UUID().uuidString).plain"
         let view = try makeView("VStack { Image(\"\(name)\").frame(width: 40, height: 40).id(\"a\") }")
-        XCTAssertNil(LoomImageNames.layers[name])
+        unsafe XCTAssertNil(LoomImageNames.layers[name])
         let a = try imageLayer(view, "a")
         let shown = a.contents as AnyObject?
         let arrived = image(0.5)
@@ -101,9 +101,9 @@ final class ImageNamesTests: XCTestCase {
         watch(name)
         published[name] = image(0.4)
         _ = try makeView("VStack { Image(\"\(name)\").frame(width: 40, height: 40) }")
-        XCTAssertTrue(ImageLayer.cache.keys.contains { $0.hasPrefix(name + "|") })
+        unsafe XCTAssertTrue(ImageLayer.cache.keys.contains { $0.hasPrefix(name + "|") })
         LoomImageNames.forget([name])
-        XCTAssertFalse(ImageLayer.cache.keys.contains { $0.hasPrefix(name + "|") })
+        unsafe XCTAssertFalse(ImageLayer.cache.keys.contains { $0.hasPrefix(name + "|") })
     }
 
     func testWatchCountsAndUnwatchDropsTheLayers() throws {
@@ -112,12 +112,12 @@ final class ImageNamesTests: XCTestCase {
         LoomImageNames.watch(name)
         LoomImageNames.watch(name)
         _ = try makeView("VStack { Image(\"\(name)\").frame(width: 40, height: 40) }")
-        XCTAssertNotNil(LoomImageNames.layers[name])
+        unsafe XCTAssertNotNil(LoomImageNames.layers[name])
         LoomImageNames.unwatch(name)
         XCTAssertTrue(LoomImageNames.isWatched(name))
         LoomImageNames.unwatch(name)
         XCTAssertFalse(LoomImageNames.isWatched(name))
-        XCTAssertNil(LoomImageNames.layers[name])
+        unsafe XCTAssertNil(LoomImageNames.layers[name])
     }
 
     func testWatchedImagesKeepListRowsUnflattened() throws {

@@ -25,7 +25,7 @@ final class EditorMultilineHighlightTests: XCTestCase {
         config.layoutStore = LoomEditorLayoutStore(defaults: defaults)
         config.compilesSource = false
         let editor = LoomEditorView(config)
-        let storage = try XCTUnwrap(editor.codeView.textStorage)
+        let storage = try unsafe XCTUnwrap(editor.codeView.textStorage)
         let palette = EditorPalette.current(dark: editor.codeView.isDarkAppearance)
 
         for (old, new, color) in [
@@ -37,10 +37,10 @@ final class EditorMultilineHighlightTests: XCTestCase {
             let range = (editor.source as NSString).range(of: old)
             XCTAssertNotEqual(range.location, NSNotFound)
             editor.codeView.insertText(new, replacementRange: range)
-            XCTAssertEqual(storage.attribute(.foregroundColor, at: range.location, effectiveRange: nil) as? NSColor, color, old)
+            unsafe XCTAssertEqual(storage.attribute(.foregroundColor, at: range.location, effectiveRange: nil) as? NSColor, color, old)
             config.source = editor.source
             let fresh = LoomEditorView(config)
-            XCTAssertEqual(storage, fresh.codeView.textStorage)
+            unsafe XCTAssertEqual(storage, fresh.codeView.textStorage)
         }
     }
 }

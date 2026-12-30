@@ -24,7 +24,7 @@ final class VectorTests: XCTestCase {
 
     func pixel(_ image: CGImage, _ x: Int, _ y: Int) -> [UInt8] {
         var buf = [UInt8](repeating: 0, count: 4)
-        let ctx = CGContext(data: &buf, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let ctx = unsafe CGContext(data: &buf, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         ctx.draw(image, in: CGRect(x: -x, y: -(image.height - 1 - y), width: image.width, height: image.height))
         return buf
     }
@@ -117,14 +117,14 @@ final class VectorTests: XCTestCase {
     }
 
     func testRasterModeIsExactAndShared() throws {
-        LoomVectorRender.cache.removeAll()
+        unsafe LoomVectorRender.cache.removeAll()
         let svg = ##"<svg viewBox="0 0 10 10"><defs><linearGradient id="g"><stop stop-color="#ff0000"/><stop offset="1" stop-color="#0000ff"/></linearGradient></defs><rect width="10" height="10" fill="url(#g)"/></svg>"##
         let (view, window) = try render("VStack { Svg(\"\"\"\(svg)\"\"\").frame(width: 50, height: 50).id(\"a\"); Svg(\"\"\"\(svg)\"\"\").frame(width: 50, height: 50).id(\"b\") }")
         let a = try host(view, id: "a"), b = try host(view, id: "b")
         XCTAssertFalse(a.builtLayers)
         let image = try XCTUnwrap(a.contents as! CGImage?)
         XCTAssertTrue((b.contents as! CGImage?) === image)
-        XCTAssertEqual(LoomVectorRender.cache.count, 1)
+        unsafe XCTAssertEqual(LoomVectorRender.cache.count, 1)
         XCTAssertEqual(image.width, Int(50 * view.renderer.scale))
         let left = pixel(image, 1, image.height / 2), right = pixel(image, image.width - 2, image.height / 2)
         XCTAssertGreaterThan(left[0], 240)

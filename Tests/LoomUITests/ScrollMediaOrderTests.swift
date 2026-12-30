@@ -90,7 +90,7 @@ final class ScrollMediaOrderTests: XCTestCase {
             XCTAssertNil(view.raisedView, "scrolled content never uses the screen-wide raised view")
             for r in 1...3 {
                 let photo = try XCTUnwrap(media["photo:\(r)"]?.view)
-                XCTAssertTrue(photo.superview === document)
+                unsafe XCTAssertTrue(photo.superview === document)
                 let photoIndex = try XCTUnwrap(document.subviews.firstIndex(of: photo))
                 let raisedIndex = try XCTUnwrap(document.subviews.firstIndex(of: raised))
                 XCTAssertLessThan(photoIndex, raisedIndex)
@@ -186,7 +186,7 @@ final class ScrollMediaOrderTests: XCTestCase {
         let scroll = try XCTUnwrap(view.firstScroll())
         let raised = try XCTUnwrap(view.scrollRaisedViews[ObjectIdentifier(scroll)])
         XCTAssertNil(view.raisedView)
-        XCTAssertTrue(raised.superview === document)
+        unsafe XCTAssertTrue(raised.superview === document)
         XCTAssertTrue(isDescendant(try layer(view, "chip"), of: raised.content))
         XCTAssertTrue(view.renderer.scrollRaised.isEmpty)
         XCTAssertEqual(view.renderer.raised.count, 1)
@@ -419,7 +419,7 @@ final class ScrollMediaOrderTests: XCTestCase {
         let pill = view.rect(of: try XCTUnwrap(view.element(id: "pill3")))
         let photoView = try XCTUnwrap(media["photo:3"]?.view)
         let photo = photoView.convert(photoView.bounds, to: view)
-        func hit(_ p: CGPoint) -> NSView? { view.hitTest(view.convert(p, to: view.superview)) }
+        func hit(_ p: CGPoint) -> NSView? { unsafe view.hitTest(view.convert(p, to: view.superview)) }
         XCTAssertTrue(hit(CGPoint(x: pill.midX, y: pill.midY)) === view)
         XCTAssertTrue(hit(CGPoint(x: photo.minX + 10, y: photo.minY + 10)) === photoView)
     }

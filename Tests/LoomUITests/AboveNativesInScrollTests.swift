@@ -65,7 +65,7 @@ final class AboveNativesInScrollTests: XCTestCase {
     }
 
     private func hit(_ view: NSView, _ p: CGPoint) -> NSView? {
-        view.hitTest(view.convert(p, to: view.superview))
+        unsafe view.hitTest(view.convert(p, to: view.superview))
     }
 
     private func isDescendant(_ l: CALayer, of top: CALayer) -> Bool {
@@ -113,16 +113,16 @@ final class AboveNativesInScrollTests: XCTestCase {
         XCTAssertNil(view.raisedView, Self.behaviors[1])
         XCTAssertEqual(view.scrollRaisedViews.count, 1, Self.behaviors[1])
         let raised = try XCTUnwrap(view.scrollRaisedViews.values.first)
-        let document = try XCTUnwrap(raised.superview as? LoomMediaScrollContainer.Document, Self.behaviors[1])
+        let document = try unsafe XCTUnwrap(raised.superview as? LoomMediaScrollContainer.Document, Self.behaviors[1])
         XCTAssertTrue(document.subviews.last === raised, Self.behaviors[1])
         XCTAssertTrue(isDescendant(try layer(view, "edit"), of: raised.content), Self.behaviors[1])
         XCTAssertFalse(isDescendant(try layer(view, "edit"), of: view.content), Self.behaviors[1])
         let avatar = try XCTUnwrap(boxes["avatar"])
-        if let container = document.superview, avatar.superview === view {
+        if let container = unsafe document.superview, unsafe avatar.superview === view {
             let views = view.subviews
             XCTAssertLessThan(try XCTUnwrap(views.firstIndex(of: avatar)), try XCTUnwrap(views.firstIndex(of: container)), Self.behaviors[1])
         } else {
-            XCTAssertTrue(avatar.superview === document, Self.behaviors[1])
+            unsafe XCTAssertTrue(avatar.superview === document, Self.behaviors[1])
             XCTAssertLessThan(try XCTUnwrap(document.subviews.firstIndex(of: avatar)), try XCTUnwrap(document.subviews.firstIndex(of: raised)), Self.behaviors[1])
         }
         XCTAssertEqual(view.rect(of: try XCTUnwrap(view.element(id: "edit"))), CGRect(x: 50, y: 80, width: 40, height: 24), Self.behaviors[2])
@@ -134,7 +134,7 @@ final class AboveNativesInScrollTests: XCTestCase {
         XCTAssertTrue(hit(view, CGPoint(x: 70, y: 92)) === view, Self.behaviors[3])
         XCTAssertTrue(hit(view, CGPoint(x: 30, y: 20)) === avatar, Self.behaviors[3])
         func event(_ type: NSEvent.EventType, _ p: CGPoint) -> NSEvent {
-            NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+            unsafe NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
         }
         view.mouseDown(with: event(.leftMouseDown, CGPoint(x: 70, y: 92)))
         view.mouseUp(with: event(.leftMouseUp, CGPoint(x: 70, y: 92)))
@@ -162,11 +162,11 @@ final class AboveNativesInScrollTests: XCTestCase {
         view.updateNow()
         let raised = try XCTUnwrap(view.scrollRaisedViews.values.first)
         let late = try XCTUnwrap(boxes["late"])
-        if let document = late.superview as? LoomMediaScrollContainer.Document {
-            XCTAssertTrue(document === raised.superview, Self.behaviors[4])
+        if let document = unsafe late.superview as? LoomMediaScrollContainer.Document {
+            unsafe XCTAssertTrue(document === raised.superview, Self.behaviors[4])
             XCTAssertTrue(document.subviews.last === raised, Self.behaviors[4])
         } else {
-            let container = try XCTUnwrap(raised.superview?.superview)
+            let container = try unsafe XCTUnwrap(raised.superview?.superview)
             XCTAssertLessThan(try XCTUnwrap(view.subviews.firstIndex(of: late)), try XCTUnwrap(view.subviews.firstIndex(of: container)), Self.behaviors[4])
         }
     }

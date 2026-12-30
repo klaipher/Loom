@@ -71,10 +71,10 @@ final class TabGroupElasticSelectionTests: XCTestCase {
         let view = LoomView(document: try document(elastic: elastic, reorder: reorder, width: width, count: count, selected: selected), frame: CGRect(x: 0, y: 0, width: 560, height: 200))
         addTeardownBlock {
             view.plugin(LoomTabGroupPlugin.self)?.detach(view)
-            XCTAssertNil(view.window)
+            unsafe XCTAssertNil(view.window)
         }
         view.updateNow()
-        XCTAssertNil(view.window)
+        unsafe XCTAssertNil(view.window)
         XCTAssertTrue(NSApp === application)
         return view
     }
@@ -138,7 +138,7 @@ final class TabGroupElasticSelectionTests: XCTestCase {
     @MainActor
     func testNativeTwoAxisTrackingAndLensCompensationWithStableSlots() throws {
         prepareTabGroupElasticSelection()
-        guard LoomLensRuntime.shared != nil else {
+        guard unsafe LoomLensRuntime.shared != nil else {
             if ProcessInfo.processInfo.environment["LOOM_REQUIRE_NATIVE_LENS"] == "1" { XCTFail("Native lens runtime required") }
             throw XCTSkip("Native lens runtime unavailable")
         }

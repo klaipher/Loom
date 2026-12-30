@@ -22,7 +22,7 @@ final class RenderedTextFindTests: XCTestCase {
         let document = try LoomCompiler.compile(source, trust: .app)
         let view = LoomView(document: document, frame: CGRect(x: 0, y: 0, width: 360, height: height), trust: .app, startsSources: false)
         view.updateNow()
-        XCTAssertNil(view.window)
+        unsafe XCTAssertNil(view.window)
         XCTAssertTrue(NSApp === application)
         return view
     }

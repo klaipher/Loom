@@ -42,7 +42,7 @@ final class TimePickerTests: XCTestCase {
     }
 
     func key(_ code: UInt16, _ view: NSView) {
-        let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: view.window?.windowNumber ?? 0, context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: code)!
+        let event = unsafe NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: view.window?.windowNumber ?? 0, context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: code)!
         view.keyDown(with: event)
     }
 
@@ -59,7 +59,7 @@ final class TimePickerTests: XCTestCase {
         let (w, view) = try make()
         let p = try picker(view)
         XCTAssertEqual(view.element(id: "t")?.kind, .timePicker)
-        XCTAssertTrue(p.superview === view)
+        unsafe XCTAssertTrue(p.superview === view)
         XCTAssertEqual(p.frame.size, CGSize(width: 120, height: 30))
         let fields = p.layer?.sublayers?.compactMap { $0 as? LoomTimeTextLayer }.filter { $0.radius == 4 } ?? []
         XCTAssertEqual(fields.count, 2)
@@ -195,8 +195,8 @@ final class TimePickerTests: XCTestCase {
         let minutes = (p.layer?.sublayers?.compactMap { $0 as? LoomTimeTextLayer }.filter { $0.radius == 4 } ?? [])[1].frame
         let point = p.convert(CGPoint(x: minutes.midX, y: minutes.midY), to: nil)
         let event = NSEvent.mouseEvent(with: .leftMouseDown, location: point, modifierFlags: [], timestamp: 0, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
-        XCTAssertTrue(view.hitTest(try XCTUnwrap(view.superview).convert(point, from: nil)) === p)
-        XCTAssertFalse(view.hitTest(try XCTUnwrap(view.superview).convert(p.convert(CGPoint(x: 4, y: 15), to: nil), from: nil)) === p)
+        unsafe XCTAssertTrue(view.hitTest(try XCTUnwrap(view.superview).convert(point, from: nil)) === p)
+        unsafe XCTAssertFalse(view.hitTest(try XCTUnwrap(view.superview).convert(p.convert(CGPoint(x: 4, y: 15), to: nil), from: nil)) === p)
         p.mouseDown(with: event)
         XCTAssertTrue(w.firstResponder === p)
         XCTAssertEqual(p.focusedField, 1)

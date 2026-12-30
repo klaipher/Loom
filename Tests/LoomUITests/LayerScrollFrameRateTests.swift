@@ -64,7 +64,7 @@ final class LayerScrollFrameRateTests: XCTestCase {
         XCTAssertTrue(motion.wheel(try wheel(phase: 1), at: .zero, scrolling: e))
         XCTAssertTrue(motion.isMoving)
         XCTAssertEqual(view.frameClock?.subscriberCount, 1)
-        let screenRate = Float(view.window?.screen?.maximumFramesPerSecond ?? 60)
+        let screenRate = unsafe Float(view.window?.screen?.maximumFramesPerSecond ?? 60)
         let expected = LoomFrameClock.fastRange(screenRate: screenRate, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled) ?? .default
         XCTAssertEqual(view.frameClock?.frameRateRange, expected)
         XCTAssertTrue(motion.wheel(try wheel(phase: 4), at: .zero, scrolling: e))
@@ -83,7 +83,7 @@ final class LayerScrollFrameRateTests: XCTestCase {
         let (view, e) = try makeView(visible: true)
         let motion = view.layerScrollMotion
         let layer = try XCTUnwrap(e.renderObject as? ScrollLayer)
-        let fast = LoomFrameClock.fastRange(screenRate: Float(view.window?.screen?.maximumFramesPerSecond ?? 60), lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
+        let fast = unsafe LoomFrameClock.fastRange(screenRate: Float(view.window?.screen?.maximumFramesPerSecond ?? 60), lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
         XCTAssertTrue(motion.wheel(try wheel(phase: 128), at: .zero, scrolling: e))
         XCTAssertTrue(motion.isMoving, "touch-down starts the scroll frames before the fingers move")
         XCTAssertEqual(view.frameClock?.frameRateRange, fast ?? .default)

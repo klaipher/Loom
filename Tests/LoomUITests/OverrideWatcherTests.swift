@@ -29,9 +29,9 @@ final class OverrideWatcherTests: XCTestCase {
         super.setUp()
         directory = FileManager.default.temporaryDirectory.appendingPathComponent("loom-watch-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        savedCompile = LoomCompilation.compile
+        savedCompile = unsafe LoomCompilation.compile
         let counter = self.counter
-        LoomCompilation.compile = { source, prelude, libraries, trust in
+        unsafe LoomCompilation.compile = { source, prelude, libraries, trust in
             counter.record()
             return try LoomCompiler.compileWithSourceMap(source, prelude: prelude, libraries: libraries, trust: trust)
         }
@@ -39,7 +39,7 @@ final class OverrideWatcherTests: XCTestCase {
 
     override func tearDown() {
         LoomOverrideWatcher.shared(directory).stop()
-        LoomCompilation.compile = savedCompile
+        unsafe LoomCompilation.compile = savedCompile
         try? FileManager.default.removeItem(at: directory)
         super.tearDown()
     }
@@ -82,7 +82,8 @@ final class OverrideWatcherTests: XCTestCase {
         let watcher = LoomOverrideWatcher.shared(directory)
         watcher.coalescing = 10
         let resolver = self.resolver(watcher)
-        watcher.start { resolver.warm(id: $0) }
+        nonisolated(unsafe) let warmer = resolver
+        watcher.start { unsafe warmer.warm(id: $0) }
         _ = watcher.scans
         XCTAssertEqual(counter.counts.main, 0)
         XCTAssertEqual(counter.counts.background, 1, "the watcher compiles present overrides once, off the main thread")
@@ -98,15 +99,16 @@ final class OverrideWatcherTests: XCTestCase {
 
     func testACompilerInstalledAfterTheWatcherStartedStillAppliesTheOverride() throws {
         try write("demo.screen.loom", override("override"))
-        let installed = LoomCompilation.compile
-        LoomCompilation.compile = savedCompile
+        let installed = unsafe LoomCompilation.compile
+        unsafe LoomCompilation.compile = savedCompile
         let watcher = LoomOverrideWatcher.shared(directory)
         watcher.coalescing = 10
         let resolver = self.resolver(watcher)
-        watcher.start { resolver.warm(id: $0) }
+        nonisolated(unsafe) let warmer = resolver
+        watcher.start { unsafe warmer.warm(id: $0) }
         _ = watcher.scans
         XCTAssertEqual(watcher.cache.compiles, 1, "the launch warm-up ran before the compiler was installed")
-        LoomCompilation.compile = installed
+        unsafe LoomCompilation.compile = installed
         let bundled = try bundled()
         let (document, origin) = resolver.resolve(id: "demo.screen", bundled: bundled)
         XCTAssertEqual(origin, .override(directory.appendingPathComponent("demo.screen.loom")))
@@ -120,9 +122,9 @@ final class OverrideWatcherTests: XCTestCase {
 
     func testATransientCompileFailureIsNotRemembered() throws {
         try write("demo.screen.loom", override("override"))
-        let installed = LoomCompilation.compile
+        let installed = unsafe LoomCompilation.compile
         var down = true
-        LoomCompilation.compile = { source, prelude, libraries, trust in
+        unsafe LoomCompilation.compile = { source, prelude, libraries, trust in
             if down { throw LoomCompilation.Failure(message: "the Loom compiler service is restarting", transient: true) }
             return try installed(source, prelude, libraries, trust)
         }
@@ -152,7 +154,8 @@ final class OverrideWatcherTests: XCTestCase {
         let watcher = LoomOverrideWatcher.shared(directory)
         watcher.coalescing = 10
         let resolver = self.resolver(watcher)
-        watcher.start { resolver.warm(id: $0) }
+        nonisolated(unsafe) let warmer = resolver
+        watcher.start { unsafe warmer.warm(id: $0) }
         var calls = 0
         let subscription = watcher.subscribe(id: "demo.screen") { calls += 1 }
         try write("demo.screen.default.loom", bundledSource)
@@ -167,7 +170,8 @@ final class OverrideWatcherTests: XCTestCase {
         let watcher = LoomOverrideWatcher.shared(directory)
         watcher.coalescing = 10
         let resolver = self.resolver(watcher)
-        watcher.start { resolver.warm(id: $0) }
+        nonisolated(unsafe) let warmer = resolver
+        watcher.start { unsafe warmer.warm(id: $0) }
         var mine: [Bool] = []
         var others = 0
         let a = watcher.subscribe(id: "demo.screen") { mine.append(Thread.isMainThread) }
@@ -194,7 +198,8 @@ final class OverrideWatcherTests: XCTestCase {
         let watcher = LoomOverrideWatcher.shared(directory)
         watcher.coalescing = 0.15
         let resolver = self.resolver(watcher)
-        watcher.start { resolver.warm(id: $0) }
+        nonisolated(unsafe) let warmer = resolver
+        watcher.start { unsafe warmer.warm(id: $0) }
         _ = watcher.scans
         let lock = NSLock()
         var calls = 0
@@ -222,7 +227,8 @@ final class OverrideWatcherTests: XCTestCase {
         let watcher = LoomOverrideWatcher.shared(directory)
         watcher.coalescing = 0.05
         let resolver = self.resolver(watcher)
-        watcher.start { resolver.warm(id: $0) }
+        nonisolated(unsafe) let warmer = resolver
+        watcher.start { unsafe warmer.warm(id: $0) }
         _ = watcher.scans
         let lock = NSLock()
         var calls = 0

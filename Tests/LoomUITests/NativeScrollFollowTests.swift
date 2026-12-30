@@ -206,7 +206,7 @@ final class NativeScrollFollowTests: XCTestCase {
         var e = try XCTUnwrap(NSEvent(cgEvent: cg))
         if abs(e.timestamp - time) > 0.001 {
             var info = mach_timebase_info()
-            mach_timebase_info(&info)
+            unsafe mach_timebase_info(&info)
             cg.timestamp = CGEventTimestamp(time * 1e9 * Double(info.denom) / Double(info.numer))
             e = try XCTUnwrap(NSEvent(cgEvent: cg))
         }
@@ -250,7 +250,7 @@ final class NativeScrollFollowTests: XCTestCase {
     }
 
     private func check(_ name: String, _ m: Measure, file: StaticString = #filePath, line: UInt = #line) {
-        print("NATIVE-FOLLOW \(name): frames=\(m.frames) natives=\(m.natives) maxDrift=\(String(format: "%.2f", Double(m.drift))) restDrift=\(String(format: "%.2f", Double(m.restDrift))) clipError=\(String(format: "%.2f", Double(m.clip)))")
+        print(unsafe "NATIVE-FOLLOW \(name): frames=\(m.frames) natives=\(m.natives) maxDrift=\(String(format: "%.2f", Double(m.drift))) restDrift=\(String(format: "%.2f", Double(m.restDrift))) clipError=\(String(format: "%.2f", Double(m.clip)))")
         XCTAssertGreaterThan(m.natives, 0, "\(name): natives on screen", file: file, line: line)
         XCTAssertLessThanOrEqual(m.drift, 0.5, "\(name): every frame shows each native on its row", file: file, line: line)
         XCTAssertLessThanOrEqual(m.restDrift, 0.5, "\(name): at rest each native is on its row", file: file, line: line)
@@ -263,7 +263,7 @@ final class NativeScrollFollowTests: XCTestCase {
         XCTAssertTrue(s.view.hostedViewsFollowScroll)
         let container = try XCTUnwrap(s.view.mediaContainers[ObjectIdentifier(s.scroll)])
         XCTAssertFalse(s.view.natives.isEmpty)
-        XCTAssertTrue(s.view.natives.values.allSatisfy { $0.view.superview === container.document })
+        XCTAssertTrue(s.view.natives.values.allSatisfy { unsafe $0.view.superview === container.document })
         XCTAssertTrue(s.layer.mirror === container.document.layer)
         var m = Measure()
         m.add(sample(s, at: clock))
@@ -277,7 +277,7 @@ final class NativeScrollFollowTests: XCTestCase {
         s.view.hostedViewsFollowScroll = false
         s.view.updateNow()
         XCTAssertFalse(s.view.natives.isEmpty)
-        XCTAssertTrue(s.view.natives.values.allSatisfy { $0.view.superview === s.view })
+        XCTAssertTrue(s.view.natives.values.allSatisfy { unsafe $0.view.superview === s.view })
         var m = Measure()
         m.add(sample(s, at: clock))
         XCTAssertLessThanOrEqual(m.drift, 0.5)

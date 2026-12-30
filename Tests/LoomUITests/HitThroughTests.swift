@@ -37,7 +37,7 @@ final class HitThroughTests: XCTestCase {
     }
 
     private func hit(_ container: NSView, _ p: CGPoint) -> NSView? {
-        container.hitTest(container.convert(p, to: container.superview))
+        unsafe container.hitTest(container.convert(p, to: container.superview))
     }
 
     func testAHitThroughViewAndItsSubtreeLetClicksReachTheViewBelow() throws {

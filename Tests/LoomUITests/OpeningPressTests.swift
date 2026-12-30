@@ -141,7 +141,7 @@ final class OpeningPressTests: XCTestCase {
         popover.contentViewController = controller
         let anchor = NSView()
         let (window, view, point) = try opener(action: "popover") { view in
-            LoomView.protectOpeningPress(in: view.window)
+            unsafe LoomView.protectOpeningPress(in: view.window)
             guard let element = view.element(id: "opener") else { return }
             anchor.frame = view.rect(of: element)
             view.addSubview(anchor)

@@ -42,7 +42,7 @@ final class PressGestureTests: XCTestCase {
     }
 
     private func event(_ view: LoomView, _ type: NSEvent.EventType, _ p: CGPoint) -> NSEvent {
-        NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+        unsafe NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
     }
 
     private func value(_ view: LoomView, _ name: String) -> Double {
@@ -78,7 +78,7 @@ final class PressGestureTests: XCTestCase {
 
     func testAControlClickOpensNoPressAndDocumentsWithoutOnPressSkipTheHitTest() throws {
         let view = try makeView()
-        let down = try XCTUnwrap(NSEvent.mouseEvent(with: .leftMouseDown, location: view.convert(CGPoint(x: 130, y: 70), to: nil), modifierFlags: [.control], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        let down = try unsafe XCTUnwrap(NSEvent.mouseEvent(with: .leftMouseDown, location: view.convert(CGPoint(x: 130, y: 70), to: nil), modifierFlags: [.control], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
         view.mouseDown(with: down)
         XCTAssertEqual(value(view, "downs"), 0)
         let plain = LoomView(document: try Document(data: LoomCompiler.compile("Rect().frame(width: 10, height: 10).onTap { }").encoded()), frame: NSRect(x: 0, y: 0, width: 40, height: 40))
@@ -105,7 +105,7 @@ final class PressGestureTests: XCTestCase {
         view.mouseDown(with: event(view, .leftMouseDown, p))
         XCTAssertEqual(value(view, "downs"), 2)
         XCTAssertEqual(value(view, "ups"), 1)
-        let window = try XCTUnwrap(view.window)
+        let window = try unsafe XCTUnwrap(view.window)
         window.contentView = nil
         XCTAssertEqual(value(view, "ups"), 2)
         XCTAssertEqual(value(view, "lastX"), 30)

@@ -5,7 +5,7 @@ import XCTest
 
 final class CacheConcurrencyTests: XCTestCase {
     func testIndependentPickedImageStoresIssueDistinctTokensConcurrently() throws {
-        let bitmap = try XCTUnwrap(CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let bitmap = try unsafe XCTUnwrap(CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         let image = try XCTUnwrap(bitmap.makeImage())
         let tokens = loomLocked(Set<String>())
         DispatchQueue.concurrentPerform(iterations: 128) { _ in

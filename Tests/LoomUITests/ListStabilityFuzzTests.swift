@@ -27,7 +27,7 @@ final class ListStabilityFuzzTests: XCTestCase {
             checks += h.checks
             failures += h.failures.prefix(1)
         }
-        let line = "\(name): \(ListStabilityFuzzTests.seeds) seeds, \(frames) frames, \(checks) checks, \(failures.count) failing seeds, \(String(format: "%.1f", CACurrentMediaTime() - start)) s"
+        let line = unsafe "\(name): \(ListStabilityFuzzTests.seeds) seeds, \(frames) frames, \(checks) checks, \(failures.count) failing seeds, \(String(format: "%.1f", CACurrentMediaTime() - start)) s"
         print("LIST-FUZZ " + line)
         for f in failures { print("LIST-FUZZ FAIL " + f) }
         XCTAssertTrue(failures.isEmpty, line + "\n" + failures.prefix(12).joined(separator: "\n"))

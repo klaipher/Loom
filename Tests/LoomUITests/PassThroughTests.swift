@@ -54,7 +54,7 @@ final class PassThroughTests: XCTestCase {
     }
 
     private func hit(_ container: NSView, _ p: CGPoint) -> NSView? {
-        container.hitTest(container.convert(p, to: container.superview))
+        unsafe container.hitTest(container.convert(p, to: container.superview))
     }
 
     private static let shapes = """
@@ -145,7 +145,7 @@ final class PassThroughTests: XCTestCase {
         XCTAssertTrue(hit(container, CGPoint(x: 250, y: 180)) === below, Self.behaviors[6])
 
         func event(_ type: NSEvent.EventType, _ p: CGPoint) -> NSEvent {
-            NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+            unsafe NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
         }
         view.mouseDown(with: event(.leftMouseDown, CGPoint(x: 150, y: 132)))
         view.mouseUp(with: event(.leftMouseUp, CGPoint(x: 150, y: 132)))

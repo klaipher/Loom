@@ -41,7 +41,7 @@ final class BelowNativesTests: XCTestCase {
     func testABelowNativesViewDrawsInAPlaneUnderTheHostedNativeViews() throws {
         let view = try makeView(scene)
         let below = try XCTUnwrap(view.belowView)
-        XCTAssertTrue(below.superview === view)
+        unsafe XCTAssertTrue(below.superview === view)
         XCTAssertTrue(view.subviews.first === below)
         XCTAssertEqual(below.layer?.zPosition, LoomView.belowPlaneZ)
         XCTAssertLessThan(LoomView.belowPlaneZ, -2)
@@ -137,14 +137,14 @@ final class BelowNativesTests: XCTestCase {
         let view = try makeView(scene)
         let image = try XCTUnwrap(view.snapshotImage(scale: 1))
         let width = image.width
-        let ctx = try XCTUnwrap(CGContext(data: nil, width: width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let ctx = try unsafe XCTUnwrap(CGContext(data: nil, width: width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: image.height))
-        let data = try XCTUnwrap(ctx.data).assumingMemoryBound(to: UInt8.self)
+        let data = try unsafe XCTUnwrap(ctx.data).assumingMemoryBound(to: UInt8.self)
         let x = width * 5 / 6
         let y = image.height / 6
         let offset = y * ctx.bytesPerRow + x * 4
-        XCTAssertEqual(Int(data[offset]), 0x33, accuracy: 3)
-        XCTAssertEqual(Int(data[offset + 1]), 0x66, accuracy: 3)
-        XCTAssertEqual(Int(data[offset + 2]), 0x99, accuracy: 3)
+        unsafe XCTAssertEqual(Int(data[offset]), 0x33, accuracy: 3)
+        unsafe XCTAssertEqual(Int(data[offset + 1]), 0x66, accuracy: 3)
+        unsafe XCTAssertEqual(Int(data[offset + 2]), 0x99, accuracy: 3)
     }
 }

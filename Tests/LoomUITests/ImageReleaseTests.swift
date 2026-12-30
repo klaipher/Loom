@@ -36,7 +36,7 @@ final class ImageReleaseTests: XCTestCase {
         static func image(_ name: String, side: Int = 64) -> CGImage {
             let key = "\(name)|\(side)"
             if let image = images.read({ $0[key] }) { return image }
-            let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            let context = unsafe CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
                                     bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)!
             context.setFillColor(CGColor(srgbRed: CGFloat(name.count % 5) / 5, green: 0.4, blue: 0.7, alpha: 1))
             context.fill(CGRect(x: 0, y: 0, width: side, height: side))

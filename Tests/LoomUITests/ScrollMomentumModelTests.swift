@@ -36,9 +36,9 @@ private struct MomentumFixtureCase {
 
 private func decodeDoubles(_ text: String) -> [Double] {
     guard let data = Data(base64Encoded: text) else { return [] }
-    return data.withUnsafeBytes { raw in
+    return unsafe data.withUnsafeBytes { raw in
         (0..<(data.count / 8)).map { index in
-            Double(bitPattern: raw.loadUnaligned(fromByteOffset: index * 8, as: UInt64.self).littleEndian)
+            unsafe Double(bitPattern: raw.loadUnaligned(fromByteOffset: index * 8, as: UInt64.self).littleEndian)
         }
     }
 }

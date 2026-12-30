@@ -45,7 +45,7 @@ final class OffMainShapingTests: XCTestCase {
     func testSourceUpdateShapesOffMainAndRendersTheNewText() throws {
         let (view, window) = try make(source)
         defer { window.close() }
-        let before = TextRasterizer.shared.rendered
+        let before = unsafe TextRasterizer.shared.rendered
         view.runtime.set("info", .string("SMS sent. We will call you in 1:29"))
         XCTAssertTrue(view.hasPendingUpdate)
         settle(view)
@@ -53,7 +53,7 @@ final class OffMainShapingTests: XCTestCase {
         XCTAssertEqual((e.textLayout as? TextBox)?.string as String?, "SMS sent. We will call you in 1:29")
         XCTAssertTrue(layer.box === e.textLayout as? TextBox)
         XCTAssertTrue(layer.hasGlyphs)
-        XCTAssertEqual(TextRasterizer.shared.rendered, before, "the new text was rasterized off the main thread")
+        unsafe XCTAssertEqual(TextRasterizer.shared.rendered, before, "the new text was rasterized off the main thread")
     }
 
     func testOffMainResultMatchesSynchronousUpdate() throws {

@@ -6,11 +6,11 @@ import XCTest
 @MainActor
 final class EditorStateCompilationTests: XCTestCase {
     func testStateExpressionUsesInstalledCompilerAndPolicy() throws {
-        let previous = LoomCompilation.compile
-        defer { LoomCompilation.compile = previous }
+        let previous = unsafe LoomCompilation.compile
+        defer { unsafe LoomCompilation.compile = previous }
         let text = "[\"title\": \"東京\"]"
         var calls = 0
-        LoomCompilation.compile = { source, prelude, libraries, trust in
+        unsafe LoomCompilation.compile = { source, prelude, libraries, trust in
             calls += 1
             XCTAssertEqual(source, "state v = \(text)\nText(\"\")")
             XCTAssertNil(prelude)
@@ -20,7 +20,7 @@ final class EditorStateCompilationTests: XCTestCase {
         }
         XCTAssertEqual(try EditorCompilation.stateValue(text, trust: .untrusted), .int(17))
         XCTAssertEqual(calls, 1)
-        LoomCompilation.compile = { _, _, _, _ in throw LoomCompilation.Failure(message: "unavailable") }
+        unsafe LoomCompilation.compile = { _, _, _, _ in throw LoomCompilation.Failure(message: "unavailable") }
         XCTAssertThrowsError(try EditorCompilation.stateValue(text, trust: .user))
     }
 }

@@ -34,7 +34,7 @@ final class EditorMinimapTests: XCTestCase {
     private func snapshot(_ source: String, in code: LoomCodeTextView, minimap: CodeMinimapView) throws -> Data {
         code.string = source
         minimap.scheduleRender(immediate: true)
-        let image = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(minimap.bounds.width),
+        let image = try unsafe XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(minimap.bounds.width),
                                                     pixelsHigh: Int(minimap.bounds.height), bitsPerSample: 8, samplesPerPixel: 4,
                                                     hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
         NSGraphicsContext.saveGraphicsState()

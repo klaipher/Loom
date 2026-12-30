@@ -1,4 +1,4 @@
-// swift-tools-version:5.9
+// swift-tools-version:6.2
 import PackageDescription
 
 let package = Package(
@@ -36,7 +36,8 @@ let package = Package(
         .target(name: "LoomTiledImport", dependencies: ["LoomGame", "LoomWireBytes"], linkerSettings: [.linkedLibrary("z")]),
         .target(name: "LoomCore", dependencies: ["LoomAtomic", "LoomGame", "LoomWireBytes"]),
         .target(name: "LoomCompiler", dependencies: ["LoomCore", "LoomGame", "LoomTiledImport"], resources: [.copy("Docs")]),
-        .target(name: "LoomUI", dependencies: ["LoomCore", "LoomAtomic"]),
+        .target(name: "LoomUI", dependencies: ["LoomCore", "LoomAtomic"],
+                swiftSettings: [.swiftLanguageMode(.v6), .strictMemorySafety(), .treatWarning("StrictMemorySafety", as: .error), .unsafeFlags(["-Xfrontend", "-disable-dynamic-actor-isolation"])]),
         .target(name: "LoomNavigation"),
         .target(name: "Loom2DAtomics"),
         .target(name: "LoomDeformables"),
@@ -72,6 +73,9 @@ let package = Package(
         .testTarget(name: "LoomAssetTests", dependencies: ["LoomAssetServer", "LoomAssetClient", "LoomAssetWire", "LoomPayloadTransport", "LoomCMSVerifierServer"]),
         .testTarget(name: "LoomGameTests", dependencies: ["LoomGame", "LoomBenchSupport", "LoomTiledImport"]),
         .testTarget(name: "LoomTests", dependencies: ["LoomCore", "LoomCompiler", "LoomTools"]),
-        .testTarget(name: "LoomUITests", dependencies: ["LoomCore", "LoomCompiler", "LoomUI", "LoomTools", "LoomFuzz"]),
-    ]
+        .testTarget(name: "LoomUITests", dependencies: ["LoomCore", "LoomCompiler", "LoomUI", "LoomTools", "LoomFuzz"],
+                    swiftSettings: [.swiftLanguageMode(.v6), .strictMemorySafety(), .treatWarning("StrictMemorySafety", as: .error), .unsafeFlags(["-Xfrontend", "-disable-dynamic-actor-isolation"])]),
+    ],
+    // Targets move to the Swift 6 mode one at a time, each with its own `swiftLanguageMode`.
+    swiftLanguageModes: [.v5]
 )

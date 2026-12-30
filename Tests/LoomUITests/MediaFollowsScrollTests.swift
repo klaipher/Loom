@@ -201,7 +201,7 @@ final class MediaFollowsScrollTests: XCTestCase {
                 XCTAssertNil(e.renderObject)
                 XCTAssertEqual(view.renderer.contentFrame(e), v.frame)
                 XCTAssertNil(view.renderer.layerFrameInRoot(e))
-                XCTAssertTrue(v.superview is LoomMediaScrollContainer.Document)
+                unsafe XCTAssertTrue(v.superview is LoomMediaScrollContainer.Document)
                 XCTAssertEqual(v.convert(v.bounds, to: view), view.rect(of: e))
                 XCTAssertEqual(view.rect(of: e), before)
             }
@@ -216,7 +216,7 @@ final class MediaFollowsScrollTests: XCTestCase {
                 XCTAssertNotNil(e.renderObject)
                 XCTAssertNil(view.renderer.contentFrame(e))
                 if !native {
-                    XCTAssertTrue(v.superview === view)
+                    unsafe XCTAssertTrue(v.superview === view)
                     let rowIndex = try XCTUnwrap(view.subviews.firstIndex { $0 === v })
                     let siblingIndex = try XCTUnwrap(view.subviews.firstIndex { $0 === sibling })
                     XCTAssertGreaterThan(rowIndex, siblingIndex)
@@ -304,7 +304,7 @@ final class MediaFollowsScrollTests: XCTestCase {
         for (element, row) in hosted {
             let control = try XCTUnwrap(view.nativeControl(for: element) as? FollowRow)
             XCTAssertEqual(control.updateCount, 1)
-            XCTAssertTrue(row.superview === container.document)
+            unsafe XCTAssertTrue(row.superview === container.document)
             XCTAssertEqual(row.convert(row.bounds, to: view), view.rect(of: element))
         }
     }
@@ -366,7 +366,7 @@ final class MediaFollowsScrollTests: XCTestCase {
             XCTAssertEqual(control.updateCount, 1)
             XCTAssertNil(e.renderObject)
             XCTAssertEqual(view.renderer.contentFrame(e), row.frame)
-            XCTAssertTrue(row.superview === container.document)
+            unsafe XCTAssertTrue(row.superview === container.document)
             XCTAssertEqual(view.followFast[ObjectIdentifier(e)], scrollId)
             XCTAssertEqual(row.convert(row.bounds, to: view), view.rect(of: e))
         }
@@ -642,7 +642,7 @@ final class MediaFollowsScrollTests: XCTestCase {
         XCTAssertNil(view.followFast[id])
         XCTAssertNil(view.renderer.contentFrame(element))
         XCTAssertNil(view.renderer.controls[id])
-        XCTAssertNil(row.superview)
+        unsafe XCTAssertNil(row.superview)
     }
 
     func testRetiredFollowedNativeClearsBothMaps() throws {
@@ -661,7 +661,7 @@ final class MediaFollowsScrollTests: XCTestCase {
         XCTAssertNil(view.followFast[id])
         XCTAssertNil(view.nativeStamps[id])
         XCTAssertTrue(row.isHidden)
-        XCTAssertTrue(row.superview is LoomMediaScrollContainer.Document)
+        unsafe XCTAssertTrue(row.superview is LoomMediaScrollContainer.Document)
     }
 
     func testRetiredFollowedNativeIsDetachedWhenTheHostDoesNotPoolIt() throws {
@@ -678,7 +678,7 @@ final class MediaFollowsScrollTests: XCTestCase {
             retiredControl = try XCTUnwrap(view.nativeControl(for: element) as? FollowRow)
             view.scroll(scroll, by: -scroll.scrollOffset.y)
             CATransaction.flush()
-            XCTAssertNil(row.superview)
+            unsafe XCTAssertNil(row.superview)
             return (view, scroll, container, ObjectIdentifier(element))
         }
         let deadline = Date().addingTimeInterval(5)
@@ -752,7 +752,7 @@ final class MediaFollowsScrollTests: XCTestCase {
         XCTAssertFalse(element.rendered)
         XCTAssertNil(view.renderer.contentFrame(element))
         XCTAssertNil(view.nativeView(for: element))
-        XCTAssertNil(row.superview)
+        unsafe XCTAssertNil(row.superview)
     }
 
     func testAnimatedRetirementClearsLayerlessMediaEntries() throws {
@@ -772,7 +772,7 @@ final class MediaFollowsScrollTests: XCTestCase {
         XCTAssertNil(view.renderer.contentFrame(element))
         XCTAssertNil(view.followFast[id])
         XCTAssertNil(view.nativeView(for: element))
-        XCTAssertNil(row.superview)
+        unsafe XCTAssertNil(row.superview)
     }
 
     func testPressScaleChangesFlipLayerEligibilityInPlace() throws {
@@ -838,19 +838,19 @@ final class MediaFollowsScrollTests: XCTestCase {
             let view = try makeView(follow: true, native: native)
             let overlay = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 2000))
             view.mediaScrollOverlay = overlay
-            let document = try XCTUnwrap(overlay.superview as? LoomMediaScrollContainer.Document)
+            let document = try unsafe XCTUnwrap(overlay.superview as? LoomMediaScrollContainer.Document)
             XCTAssertTrue(document.subviews.last === overlay)
             let before = overlay.convert(NSPoint(x: 10, y: 10), to: view)
             let scroll = try XCTUnwrap(view.firstScroll())
             view.scroll(scroll, by: -600)
             CATransaction.flush()
             XCTAssertTrue(document.subviews.last === overlay)
-            XCTAssertTrue(rows(view).allSatisfy { $0.1.superview === document })
+            XCTAssertTrue(rows(view).allSatisfy { unsafe $0.1.superview === document })
             let after = overlay.convert(NSPoint(x: 10, y: 10), to: view)
             XCTAssertEqual(after.x, before.x)
             XCTAssertNotEqual(after.y, before.y)
             view.mediaScrollOverlay = nil
-            XCTAssertNil(overlay.superview)
+            unsafe XCTAssertNil(overlay.superview)
         }
     }
 
@@ -868,7 +868,7 @@ final class MediaFollowsScrollTests: XCTestCase {
     func testWithoutTheOptionMediaStayDirectSubviews() throws {
         let view = try makeView(follow: false, native: false)
         for (e, v) in rows(view) {
-            XCTAssertTrue(v.superview === view)
+            unsafe XCTAssertTrue(v.superview === view)
             XCTAssertEqual(v.frame, view.rect(of: e))
         }
     }

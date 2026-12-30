@@ -23,7 +23,7 @@ final class ChatBubbleSliceMaskTests: XCTestCase {
     private func bitmap(size: CGSize, scale: CGFloat) throws -> CGContext {
         let width = Int(size.width * scale), height = Int(size.height * scale)
         let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
-        let context = try XCTUnwrap(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+        let context = try unsafe XCTUnwrap(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
                                               bytesPerRow: width * 4, space: space,
                                               bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue))
         context.scaleBy(x: scale, y: scale)
@@ -34,7 +34,7 @@ final class ChatBubbleSliceMaskTests: XCTestCase {
     private func maskImage(scale: CGFloat) throws -> CGImage {
         let context = try bitmap(size: authoredSize, scale: scale)
         context.setFillColor(CGColor(gray: 0, alpha: 1))
-        context.addPath(CGPath(roundedRect: CGRect(x: 6, y: 1, width: 31, height: 30),
+        unsafe context.addPath(CGPath(roundedRect: CGRect(x: 6, y: 1, width: 31, height: 30),
                                cornerWidth: 9, cornerHeight: 9, transform: nil))
         context.fillPath()
         context.move(to: CGPoint(x: 1, y: 1))
@@ -115,7 +115,7 @@ final class ChatBubbleSliceMaskTests: XCTestCase {
     private func pixels(_ layer: CALayer, scale: CGFloat) throws -> Data {
         let context = try bitmap(size: size, scale: scale)
         layer.render(in: context)
-        return Data(bytes: try XCTUnwrap(context.data), count: context.bytesPerRow * context.height)
+        return unsafe Data(bytes: try XCTUnwrap(context.data), count: context.bytesPerRow * context.height)
     }
 
     func testUnmaskedSnapshotRenderPreservesTheLiveSliceMask() throws {

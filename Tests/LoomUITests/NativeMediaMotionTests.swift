@@ -51,7 +51,7 @@ final class NativeMediaMotionTests: XCTestCase {
         let a = try XCTUnwrap(made["m:a"])
         view.runtime.set("items", items(["b", "c"]))
         view.updateNow()
-        XCTAssertTrue(a.view.superview === view, "the leaving view stays until its exit finishes")
+        unsafe XCTAssertTrue(a.view.superview === view, "the leaving view stays until its exit finishes")
         let layer = try XCTUnwrap(a.view.layer)
         let shrink = try XCTUnwrap(layer.animation(forKey: "loom.retireScale") as? CASpringAnimation)
         XCTAssertEqual(shrink.keyPath, "transform")
@@ -63,10 +63,10 @@ final class NativeMediaMotionTests: XCTestCase {
         XCTAssertEqual(mapped.y, centre.y, accuracy: 0.0001)
         XCTAssertNotNil(layer.animation(forKey: "loom.retire"))
         let deadline = Date().addingTimeInterval(5)
-        while (a.view.superview != nil || layer.animation(forKey: "loom.retire") != nil) && Date() < deadline {
+        while unsafe (a.view.superview != nil || layer.animation(forKey: "loom.retire") != nil) && Date() < deadline {
             RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.01))
         }
-        XCTAssertNil(a.view.superview)
+        unsafe XCTAssertNil(a.view.superview)
         XCTAssertNil(layer.animation(forKey: "loom.retire"))
     }
 
@@ -96,6 +96,6 @@ final class NativeMediaMotionTests: XCTestCase {
         let a = try XCTUnwrap(made["m:a"])
         view.runtime.set("items", items(["b", "c"]))
         view.updateNow()
-        XCTAssertNil(a.view.superview)
+        unsafe XCTAssertNil(a.view.superview)
     }
 }

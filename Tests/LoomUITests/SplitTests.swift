@@ -274,7 +274,7 @@ extension SplitTests {
             XCTAssertEqual(delegate.trailing.view.frame.width, 1200)
             XCTAssertEqual(delegate.trailing.slot.0, 0)
             XCTAssertEqual(delegate.trailing.slot.1, 300 + 390)
-            XCTAssertEqual(topics.view.superview?.frame.maxX, 810)
+            unsafe XCTAssertEqual(topics.view.superview?.frame.maxX, 810)
         }
     }
 
@@ -318,7 +318,7 @@ extension SplitTests {
             XCTAssertNotNil(folders.view.layer?.animation(forKey: "loomSidebarSide"))
             XCTAssertNotNil(delegate.leading.view.layer?.animation(forKey: "loomSidebarSide"))
         }
-        XCTAssertTrue(folders.view.superview === split)
+        unsafe XCTAssertTrue(folders.view.superview === split)
         XCTAssertEqual(folders.events, ["willAppear", "didAppear"])
         XCTAssertEqual(delegate.leading.events, ["willAppear", "didAppear"])
         XCTAssertEqual(selected.state, .on)
@@ -512,12 +512,12 @@ extension SplitTests {
         fixture.split.setTrailing(pane: topics, width: 400, minimumLeadingWidth: 380, overlayWhenNarrow: true)
         fixture.split.layout()
         XCTAssertTrue(topics.overlay)
-        XCTAssertEqual(topics.view.superview?.frame.maxX, fixture.handle.midX)
+        unsafe XCTAssertEqual(topics.view.superview?.frame.maxX, fixture.handle.midX)
         fixture.split.sidebarSide = .leading
         fixture.split.layout()
         XCTAssertEqual(main.view.frame.width, 1000)
         XCTAssertEqual(main.slot.0, 370)
-        XCTAssertEqual(topics.view.superview?.frame.maxX, 1000)
+        unsafe XCTAssertEqual(topics.view.superview?.frame.maxX, 1000)
     }
 
     func testResizeWithNoTrailingPaneDoesNotScheduleAnotherLayout() throws {
@@ -589,15 +589,15 @@ extension SplitTests {
         split.setTrailing(pane: pane, width: 358, minimumLeadingWidth: 380, overlayWhenNarrow: true)
         split.layoutSubtreeIfNeeded()
         XCTAssertEqual(main.slot.1, 358)
-        XCTAssertEqual(pane.view.superview?.frame, NSRect(x: 742, y: 0, width: 358, height: 650))
-        XCTAssertEqual(pane.view.superview?.layer?.cornerRadius, 20)
+        unsafe XCTAssertEqual(pane.view.superview?.frame, NSRect(x: 742, y: 0, width: 358, height: 650))
+        unsafe XCTAssertEqual(pane.view.superview?.layer?.cornerRadius, 20)
         XCTAssertFalse(pane.overlay)
         XCTAssertTrue(split.canShowTrailing(width: 358, minimumLeadingWidth: 380))
         split.setFrameSize(NSSize(width: 500, height: 650))
         split.layoutSubtreeIfNeeded()
         XCTAssertTrue(pane.overlay)
         XCTAssertEqual(main.slot.1, 0)
-        XCTAssertEqual(pane.view.superview?.frame, NSRect(x: 142, y: 0, width: 358, height: 650))
+        unsafe XCTAssertEqual(pane.view.superview?.frame, NSRect(x: 142, y: 0, width: 358, height: 650))
         let backdrop = split.subviews.first { $0.layer?.backgroundColor == NSColor.black.withAlphaComponent(0.22).cgColor }
         XCTAssertNotNil(backdrop)
         XCTAssertEqual(split.additionalWidthForTrailing(width: 358, minimumLeadingWidth: 380), 238)
@@ -623,11 +623,11 @@ extension SplitTests {
         XCTAssertEqual(main.slot.1, 358)
         split.setTrailing(pane: nil, width: 0, minimumLeadingWidth: 0, animated: true)
         split.layoutSubtreeIfNeeded()
-        XCTAssertNotNil(pane.view.superview)
+        unsafe XCTAssertNotNil(pane.view.superview)
         time = 50.5
         split.stepAnimations()
         split.layoutSubtreeIfNeeded()
-        XCTAssertNil(pane.view.superview)
+        unsafe XCTAssertNil(pane.view.superview)
         XCTAssertEqual(main.slot.1, 0)
         XCTAssertEqual(pane.events, ["willAppear", "didAppear", "willDisappear", "didDisappear"])
     }
@@ -674,10 +674,10 @@ extension SplitTests {
         time = 10.4
         split.stepAnimations()
         split.layoutSubtreeIfNeeded()
-        XCTAssertNil(first.view.superview)
-        XCTAssertNil(second.view.superview)
+        unsafe XCTAssertNil(first.view.superview)
+        unsafe XCTAssertNil(second.view.superview)
         XCTAssertEqual(third.view.frame.minX, 0)
-        XCTAssertNotNil(third.view.superview)
+        unsafe XCTAssertNotNil(third.view.superview)
     }
 
     func testPaneIsReleasedAfterItsViewIsRemoved() {
@@ -694,7 +694,7 @@ extension SplitTests {
             split.setTrailing(pane: nil, width: 0, minimumLeadingWidth: 0, animated: true)
             split.layoutSubtreeIfNeeded()
             settle()
-            XCTAssertNil(paneView.superview)
+            unsafe XCTAssertNil(paneView.superview)
             XCTAssertNil(retained)
             window.close()
         }

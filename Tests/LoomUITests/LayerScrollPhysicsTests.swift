@@ -49,7 +49,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
         var e = try XCTUnwrap(NSEvent(cgEvent: cg))
         if abs(e.timestamp - time) > 0.001 {
             var info = mach_timebase_info()
-            mach_timebase_info(&info)
+            unsafe mach_timebase_info(&info)
             cg.timestamp = CGEventTimestamp(time * 1e9 * Double(info.denom) / Double(info.numer))
             e = try XCTUnwrap(NSEvent(cgEvent: cg))
         }

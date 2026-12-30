@@ -61,7 +61,7 @@ final class HostFramedMediaTests: XCTestCase {
         let framed = HostFramed()
         let plain = Plain()
         let view = try makeView(Self.source, media: { e, _ in e.style.image == "framed" ? framed as LoomNativeControl : plain })
-        XCTAssertTrue(framed.view.superview === view, Self.behaviors[4])
+        unsafe XCTAssertTrue(framed.view.superview === view, Self.behaviors[4])
         XCTAssertEqual(framed.slots, [NSRect(x: 0, y: 0, width: 50, height: 40)], Self.behaviors[1])
         XCTAssertEqual(framed.view.frame, .zero, Self.behaviors[0])
         XCTAssertNil(framed.view.layer?.animation(forKey: "loom.appear"), Self.behaviors[2])
@@ -88,8 +88,8 @@ final class HostFramedMediaTests: XCTestCase {
 
         view.runtime.set("shown", .bool(false))
         view.updateNow()
-        XCTAssertNil(framed.view.superview, Self.behaviors[2])
-        XCTAssertTrue(plain.view.superview === view, Self.behaviors[3])
+        unsafe XCTAssertNil(framed.view.superview, Self.behaviors[2])
+        unsafe XCTAssertTrue(plain.view.superview === view, Self.behaviors[3])
     }
 
     func testARecreatedControlGetsItsSlotAgain() throws {

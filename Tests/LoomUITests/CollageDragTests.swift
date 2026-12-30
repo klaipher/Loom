@@ -45,7 +45,7 @@ final class CollageDragTests: XCTestCase {
         ZStack(alignment: .topLeading) { VStack(spacing: 0) { Rect().frame(width: 80, height: 60).onDrag { moved = true }.onDoubleTap { doubles += 1; px = x; py = y }.id("tile") }.padding(leading: 100, top: 50) }
         """)
         func event(_ type: NSEvent.EventType, _ p: CGPoint, clicks: Int) -> NSEvent {
-            NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: clicks, pressure: 1)!
+            unsafe NSEvent.mouseEvent(with: type, location: view.convert(p, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: clicks, pressure: 1)!
         }
         func click(_ p: CGPoint, clicks: Int, dragTo: CGPoint? = nil) {
             view.mouseDown(with: event(.leftMouseDown, p, clicks: clicks))
