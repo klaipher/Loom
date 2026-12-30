@@ -67,7 +67,7 @@ The other `LoomCore` sites are outside the interpreter:
 
 ## Physics, 2D, game and 3D
 
-`Loom3DPhysics`, `Loom2D`, `LoomGame` and `Loom3D` keep raw-pointer inner loops: `P2Buffer`/`P3Buffer` storage addressed through `unsafeAddress`, SIMD gather and scatter in the contact solvers (the 2D solver gathers contact rows with `loadUnaligned` from its own buffer), polygon views into the shared geometry rows, fixed collision scratch, tree traversal stacks, tile collider and blocked-grid loops, the A* heap, and the Metal instance and bone buffers. Bounds-checked storage in these loops more than doubles the cost of the 2D solver and adds about 60% to the 3D solver, so the data is checked once where it enters.
+`Loom3DPhysics`, `Loom2D`, `LoomGame` and `Loom3D` keep raw-pointer inner loops: `P2Buffer`/`P3Buffer` storage addressed through `unsafeAddress` (plain subscripts are bounds-checked, `subscript(unchecked:)` and the base pointers of the solvers are not), SIMD gather and scatter in the contact solvers (the 2D solver gathers contact rows with `loadUnaligned` from its own buffer), polygon views into the shared geometry rows, fixed collision scratch, tree traversal stacks, tile collider and blocked-grid loops, the A* heap, and the Metal instance and bone buffers. Bounds checks in all of these loops more than double the cost of the 2D solver and add about 60% to the 3D solver, so the data is checked once where it enters.
 
 Untrusted values reach these loops only through admission points that check or clamp them, and the structures the loops read are built only by the engine:
 

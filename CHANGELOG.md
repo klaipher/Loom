@@ -6,6 +6,14 @@
   state (`Mutex`, `OSAllocatedUnfairLock`), worker pools use `Atomic`, the grid search walks spans, shared model, mesh and plugin
   tables sit behind locks. Instructions per step are unchanged in `loom2dbench` with one thread; 3D physics joint chains cost
   1.6% more with checked buffer subscripts, mixed scenes 0.4% less.
+- 2D particles: a second burst of a surface that grows its buffers keeps the particles already alive; 63 of 64 were lost (4ee471db).
+- `P2Buffer` subscripts are bounds-checked like `P3Buffer`; the joint loops, the tree build, body boxes and the particle step use
+  `subscript(unchecked:)` after their check (47c208ff). `loom2dbench` with one thread: up to 2.9% more instructions per step.
+- Typed throws in the glTF importer, `LoomTiled`, `LoomTilemap.ascii`, `LoomPixelArt`, the audio and archive payloads, `LoomAssetClient`
+  and the payload pages (74299b09). `ModelPreviewPayload.decode` and `LoomAssetValuePayload` stay untyped: 1.0-1.6% more
+  instructions when typed.
+- The document checks and limits of `LoomScenePlugin` are callable off the main actor (dd7f30a1), the editor's compile job is not
+  the main actor's (9edaa0bc), and `LoomLibraries.standard` refuses a `linkValue` too (e8f5171c).
 - Source changes for callers: `Loom2D.install()`, `Loom3D.install()` and their view plugins are main-actor, and so are
   `LoomNavigationController`, `LoomDeveloperTools` and `LoomDeveloperCommand`. Changing `LoomLibraries.standard` after it is built traps.
   `LoomHostProfile` and `LoomAssetClient` take `@Sendable` closures.

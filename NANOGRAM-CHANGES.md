@@ -4,6 +4,9 @@
 
 - `Package.swift` applies the settings to every Swift target in one loop. Keep new upstream code clean under them: state shared
   between threads sits inside its lock, hosts' hooks stay on the main actor, and `docs/unsafe-inventory.json` only goes down.
+- `P2Buffer` and `P3Buffer` subscripts are checked. New upstream loops use them as they are; `subscript(unchecked:)` is for a loop
+  that a benchmark shows to be slower and whose indices are checked before it.
+- Static members of the view plugins that only read a document stay `nonisolated`: hosts call them off the main thread.
 
 ## Invocation boundaries
 
