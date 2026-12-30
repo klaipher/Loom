@@ -31,9 +31,9 @@ final class NativeMediaMotionTests: XCTestCase {
             }
         }
         """), frame: NSRect(x: 0, y: 0, width: 300, height: 40))
-        view.media = { [unowned self] e, _ in
+        view.media = { [weak self] e, _ in
             let m = MotionMedia()
-            self.made[e.style.image] = m
+            self?.made[e.style.image] = m
             return m
         }
         view.updateNow()

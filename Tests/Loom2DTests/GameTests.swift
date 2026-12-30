@@ -1,3 +1,4 @@
+import LoomSupport
 import XCTest
 import AppKit
 @testable import Loom2D
@@ -429,7 +430,7 @@ final class GameTests: XCTestCase {
             run(p, seconds: 0.2)
             for b in p.bodies {
                 let t = p.world.transform(b.id)
-                if !(t.p.x.isFinite && t.p.y.isFinite) { try? src.write(toFile: NSTemporaryDirectory() + "loom-physics-fuzz.loom", atomically: true, encoding: .utf8) }
+                if !(t.p.x.isFinite && t.p.y.isFinite) { loomAttempt("write the failing document") { try src.write(toFile: NSTemporaryDirectory() + "loom-physics-fuzz.loom", atomically: true, encoding: .utf8) } }
                 XCTAssertTrue(t.p.x.isFinite && t.p.y.isFinite)
             }
         }

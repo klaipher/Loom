@@ -1,18 +1,18 @@
+import LoomSupport
 import XCTest
 import LoomCore
 @testable import LoomTools
 
 final class LoomDemoCatalogTests: XCTestCase {
-    private var folder: URL!
+    private lazy var folder = FileManager.default.temporaryDirectory.appendingPathComponent("LoomDemoCatalogTests-\(UUID().uuidString)", isDirectory: true)
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("LoomDemoCatalogTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("engine/hello"), withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("telegram/Pages"), withIntermediateDirectories: true)
     }
 
     override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
+        FileManager.default.loomRemoveIfPresent(at: folder)
     }
 
     private func write(_ text: String, _ path: String) throws {
@@ -37,12 +37,12 @@ final class LoomDemoCatalogTests: XCTestCase {
     private func prepareRemote(revision: String, source: String, status: Int = 200, beforeResponse: (@Sendable (URLRequest) -> Void)? = nil) {
         CatalogURLProtocol.configure { request in
             beforeResponse?(request)
-            let path = request.url!.path
+            let path = request.url?.path ?? ""
             if path == "/revision" {
                 XCTAssertEqual(request.value(forHTTPHeaderField: "Accept"), "application/vnd.github.sha")
                 return (200, Data(revision.utf8))
             }
-            switch request.url!.lastPathComponent {
+            switch request.url?.lastPathComponent ?? "" {
             case "engine-manifest.json":
                 return (200, Data(Self.engineManifest.utf8))
             case "telegram-manifest.json":

@@ -984,7 +984,7 @@ final class HostTextTests: XCTestCase {
         ))
     }
 
-    private let drawingSpace = CGColorSpace(name: CGColorSpace.sRGB)!
+    private let drawingSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
     private let drawingColor = LoomTheme.rgb(0)
 
     private func bitmap(width: Int, height: Int, draw: (CGContext) -> Void) throws -> CGImage {

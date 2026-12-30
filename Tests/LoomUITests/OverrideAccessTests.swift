@@ -1,3 +1,4 @@
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -56,7 +57,7 @@ final class OverrideAccessTests: XCTestCase {
 
     func tempDir() -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("loom-access-\(UUID().uuidString)")
-        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        FileManager.default.loomCreateFolder(at: url)
         return url
     }
 
@@ -169,8 +170,8 @@ final class OverrideAccessTests: XCTestCase {
     func testMergeUsesTheSameRules() throws {
         let dir = tempDir()
         let resolver = resolver(dir)
-        let reconciler = LoomOverrideReconciler(resolver: resolver, baseSource: { [unowned self] in self.bases[$0] }, bundledDocument: { [unowned self] id in
-            try? self.bundled(id)
+        let reconciler = LoomOverrideReconciler(resolver: resolver, baseSource: { [weak self] in self?.bases[$0] }, bundledDocument: { [weak self] id in
+            return try? self?.bundled(id)
         })
         let mine = withSnow(base).replacingOccurrences(of: "Text(\"snow\")", with: "Text(\"snow\").onTap { host.share(\"snow\") }")
         try resolver.writeOverride(id: "player", source: mine, request: "falling snow", baseSource: base)

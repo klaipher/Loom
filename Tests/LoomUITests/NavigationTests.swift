@@ -164,7 +164,7 @@ final class NavigationTests: XCTestCase {
         let next = page()
         nav.push(next, animated: false)
         XCTAssertEqual(pageFrame(next), NSRect(x: 0, y: 146, width: 400, height: 154))
-        unsafe XCTAssertLessThan(try XCTUnwrap(nav.subviews.firstIndex(of: try XCTUnwrap(next.superview).superview!)), try XCTUnwrap(nav.subviews.firstIndex(of: additional)))
+        unsafe XCTAssertLessThan(try XCTUnwrap(nav.subviews.firstIndex(of: try XCTUnwrap(try XCTUnwrap(next.superview).superview))), try XCTUnwrap(nav.subviews.firstIndex(of: additional)))
         window.close()
     }
 

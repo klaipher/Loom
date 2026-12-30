@@ -1,5 +1,6 @@
 public import Foundation
 public import LoomCore
+import LoomSupport
 
 public final class LoomOverrideCompileCache {
     private struct Entry {
@@ -123,7 +124,7 @@ public final class LoomOverrideWatcher: @unchecked Sendable {
         guard first else { return }
         queue.async { [self] in
             self.warm = warm
-            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            FileManager.default.loomCreateFolder(at: directory)
             let fd = unsafe open(directory.path, O_EVTONLY)
             guard fd >= 0 else { return }
             let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write, .rename, .delete, .extend, .attrib], queue: queue)

@@ -35,9 +35,9 @@ final class NativeSoftTransitionTests: XCTestCase {
             }
         }.frame(width: 300, height: 300)
         """), frame: NSRect(x: 0, y: 0, width: 300, height: 300))
-        view.media = { [unowned self] e, _ in
+        view.media = { [weak self] e, _ in
             let m = SoftMedia()
-            self.made[e.style.image] = m
+            self?.made[e.style.image] = m
             return m
         }
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: true)

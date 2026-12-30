@@ -23,6 +23,7 @@ final class LazyRowResourceTests: XCTestCase {
         }
     }
 
+    // Sendable: one background block calls publishAndRelease once, and publish is nonisolated.
     private final class ViewPublisher: @unchecked Sendable {
         var view: LoomView?
 

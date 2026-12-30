@@ -1,5 +1,6 @@
 public import AppKit
 import LoomCompiler
+import LoomSupport
 @_spi(LoomTools) public import LoomUI
 public import LoomCore
 
@@ -505,7 +506,7 @@ public final class LoomAgentTools {
         }
         if !skippedActions.isEmpty { notes.append("previews don't run app actions; skipped: \(skippedActions.joined(separator: ", "))") }
         let url = host.renderDirectory.appendingPathComponent("loom-\(UUID().uuidString.prefix(8)).png")
-        try? FileManager.default.createDirectory(at: host.renderDirectory, withIntermediateDirectories: true)
+        FileManager.default.loomCreateFolder(at: host.renderDirectory)
         guard let png = view.snapshotPNG(scale: 2) else { throw LoomToolError("render failed") }
         try png.write(to: url)
         let redactor = view.runtime.redactor()

@@ -1,5 +1,6 @@
 import AppKit
 @testable import LoomTools
+import LoomSupport
 import XCTest
 
 final class SegmentsWidthTests: XCTestCase {
@@ -7,7 +8,7 @@ final class SegmentsWidthTests: XCTestCase {
     func testDefaultWidthFitsLongTitlesAndKeepsExplicitWidths() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("loom-segments-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        addTeardownBlock { FileManager.default.loomRemoveIfPresent(at: url) }
         try """
         state t = 0
         VStack(alignment: .leading, spacing: 8) {

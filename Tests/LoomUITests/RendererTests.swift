@@ -1,4 +1,5 @@
 import AppKit
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -233,7 +234,7 @@ final class ResolverTests: XCTestCase {
 
     func tempDir() -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("loom-resolver-\(UUID().uuidString)")
-        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        FileManager.default.loomCreateFolder(at: url)
         return url
     }
 

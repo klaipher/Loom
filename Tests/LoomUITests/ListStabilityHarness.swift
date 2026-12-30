@@ -171,7 +171,13 @@ final class ListStabilityHarness {
         view.updateNow()
     }
 
-    var scroll: Element { view.firstScroll()! }
+    var scroll: Element {
+        guard let scroll = view.firstScroll() else {
+            XCTFail("the harness view has no scroll view")
+            return view.runtime.root
+        }
+        return scroll
+    }
     var list: Element? { view.runtime.lazyForEaches.first }
     var viewport: CGRect { view.absoluteFrame(scroll) }
     var maxOffset: CGFloat { max(0, scroll.contentSize.height - scroll.frame.height) }
@@ -397,7 +403,7 @@ final class ListStabilityHarness {
                 if abs(a.y - b.y) > ListStabilityHarness.tolerance {
                     let index = items.firstIndex { $0.id == id } ?? -1
                     if ProcessInfo.processInfo.environment["LIST_DEBUG"] != nil, let l = anchorLayer(id) {
-                        print("DEBUG jump row", id, "layer", l.frame, l.superlayer.map { String(describing: type(of: $0)) } ?? "nil", "anims", (l.animationKeys() ?? []).map { k in "\(k) \((l.animation(forKey: k) as? CABasicAnimation)?.keyPath ?? "") from \((l.animation(forKey: k) as? CABasicAnimation)?.fromValue ?? "") begin \(l.animation(forKey: k)!.beginTime)" }, "t", t, "model", modelFrame(id) ?? .zero, "element", try list?.children.first { self.id(of: $0) == id }.map { try XCTUnwrap(topElement($0)).frame } ?? .zero)
+                        print("DEBUG jump row", id, "layer", l.frame, l.superlayer.map { String(describing: type(of: $0)) } ?? "nil", "anims", (l.animationKeys() ?? []).map { k in "\(k) \((l.animation(forKey: k) as? CABasicAnimation)?.keyPath ?? "") from \((l.animation(forKey: k) as? CABasicAnimation)?.fromValue ?? "") begin \(l.animation(forKey: k)?.beginTime ?? 0)" }, "t", t, "model", modelFrame(id) ?? .zero, "element", try list?.children.first { self.id(of: $0) == id }.map { try XCTUnwrap(topElement($0)).frame } ?? .zero)
                     }
                     fail("\(what): row \(id) (index \(index)) jumped \(a.y - b.y) at the update instant (\(b.y) -> \(a.y), anchor \(anchorID ?? -1) at \(anchorY), pinned \(pinnedTop)/\(pinnedBottom), offset \(scroll.scrollOffset.y), presented \(presentedOffset))")
                     return
@@ -889,7 +895,7 @@ final class ListStabilityHarness {
             return try XCTUnwrap(keys[k])
         }
         var expected: [[ListTrace.Row]] = []
-        try? trace.replay { _, rows, _ in expected.append(rows) }
+        do { try trace.replay { _, rows, _ in expected.append(rows) } } catch { XCTFail("\(error)") }
         var gestures: [[CGFloat]] = []
         var clock: Double = 0
         var reading: [Int: (id: Int, y: CGFloat)] = [:]

@@ -27,7 +27,7 @@ final class HapticTests: XCTestCase {
         savedPerformer = LoomHaptics.performer
         savedSchedule = LoomHaptics.schedule
         LoomHaptics.performer = performer
-        LoomHaptics.schedule = { [unowned self] delay, work in self.scheduled.append((delay, work)) }
+        LoomHaptics.schedule = { [weak self] delay, work in self?.scheduled.append((delay, work)) }
         LoomHaptics.presentedOverride = true
         addTeardownBlock { [self] in
             if let savedPerformer { LoomHaptics.performer = savedPerformer }

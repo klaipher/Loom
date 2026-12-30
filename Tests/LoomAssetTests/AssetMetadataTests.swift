@@ -44,9 +44,11 @@ final class AssetMetadataTests: XCTestCase {
 
         let nested = try PropertyListSerialization.data(fromPropertyList: ["title": ["Café"]], format: .binary, options: 0)
         XCTAssertThrowsError(try LoomAssetService.localization(nested))
+        var rejected = 0
         for size in 0..<input.count {
-            _ = try? LoomAssetService.localization(input.prefix(size))
+            do { _ = try LoomAssetService.localization(input.prefix(size)) } catch { rejected += 1 }
         }
+        XCTAssertGreaterThan(rejected, 0)
     }
 
     func testMutatedInputAndReplyStayWithinMetadataLimits() throws {
@@ -54,18 +56,24 @@ final class AssetMetadataTests: XCTestCase {
         let input = Data(#"{"format":1,"entries":[{"id":"test.entry","payload":"AAEC"}]}"#.utf8)
         let value = try LoomAssetJSONParser.parse(input, limits: limits, requiresRecord: false)
         let reply = try LoomAssetValuePayload.encode(value, limits: limits)
+        var rejected = 0
         for data in [input, reply] {
             for index in data.indices {
                 for byte: UInt8 in [0, 0x22, 0x7f, 0xff] {
                     var mutation = data
                     mutation[index] = byte
-                    if data == input {
-                        _ = try? LoomAssetJSONParser.parse(mutation, limits: limits, requiresRecord: false)
-                    } else {
-                        _ = try? LoomAssetValuePayload.decode(mutation, limits: limits)
+                    do {
+                        if data == input {
+                            _ = try LoomAssetJSONParser.parse(mutation, limits: limits, requiresRecord: false)
+                        } else {
+                            _ = try LoomAssetValuePayload.decode(mutation, limits: limits)
+                        }
+                    } catch {
+                        rejected += 1
                     }
                 }
             }
         }
+        XCTAssertGreaterThan(rejected, 0)
     }
 }

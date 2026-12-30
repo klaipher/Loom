@@ -1,5 +1,6 @@
 public import Foundation
 public import LoomCore
+import LoomSupport
 
 public enum LoomScreenOrigin: Equatable {
     case bundled
@@ -282,8 +283,8 @@ public struct LoomScreenResolver {
     }
 
     private func remove(_ url: URL) {
-        try? FileManager.default.removeItem(at: url)
-        try? FileManager.default.removeItem(at: LoomScreenResolver.signatureURL(url))
+        FileManager.default.loomRemoveIfPresent(at: url)
+        FileManager.default.loomRemoveIfPresent(at: LoomScreenResolver.signatureURL(url))
     }
 
     private func write(_ data: Data, to url: URL) throws {
@@ -294,7 +295,7 @@ public struct LoomScreenResolver {
         if let signature = signature {
             try LoomOverrideSigner.encode(signature).write(to: sidecar, options: .atomic)
         } else {
-            try? FileManager.default.removeItem(at: sidecar)
+            FileManager.default.loomRemoveIfPresent(at: sidecar)
         }
     }
 
@@ -413,7 +414,7 @@ public struct LoomScreenResolver {
         let url = dir.appendingPathComponent("\(id).default.loom")
         let data = Data(source.utf8)
         guard FileManager.default.contents(atPath: url.path) != data else { return }
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        FileManager.default.loomCreateFolder(at: dir)
         try? data.write(to: url, options: .atomic)
     }
 }

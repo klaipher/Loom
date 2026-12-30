@@ -250,7 +250,7 @@ final class ListScrollTests: XCTestCase {
         for _ in 0..<200 { view.scroll(s, by: 37) }
         drainPrefetch(view)
         let indices = fe.children.compactMap { $0.locals.last?.asInt }
-        XCTAssertEqual(fe.realizedSpan, try XCTUnwrap(indices.min())...indices.max()!)
+        XCTAssertEqual(fe.realizedSpan, try XCTUnwrap(indices.min())...XCTUnwrap(indices.max()))
         let keep = 600 * (1 + 2 * view.lazyKeep) / 44 + 8
         XCTAssertLessThanOrEqual(CGFloat(fe.children.count), keep, "stale rows are released while idle")
     }

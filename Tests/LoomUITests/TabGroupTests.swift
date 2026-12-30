@@ -14,8 +14,8 @@ final class TabGroupTests: XCTestCase {
         LoomTabGroup.reduceMotion = { false }
         LoomTabGroup.lensEnabled = { false }
         clock = 100
-        LoomTabGroup.now = { [unowned self] in self.clock }
-        LoomTabGroup.eventTime = { [unowned self] in self.clock }
+        LoomTabGroup.now = { [weak self] in self?.clock ?? 0 }
+        LoomTabGroup.eventTime = { [weak self] in self?.clock ?? 0 }
         addTeardownBlock { [self] in
             windows.forEach { $0.contentView = nil; $0.close() }
             windows = []

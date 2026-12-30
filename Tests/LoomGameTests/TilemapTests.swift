@@ -706,6 +706,7 @@ final class TilemapTests: XCTestCase {
         let base = [UInt8](Self.sampleJSON.utf8)
         let alphabet = [UInt8]("{}[]\",:0123456789-.eE truefalsn".utf8)
         let inserts = ["-1", "1e309", "99999999999", "4096", "null", "true", "\"\"", "[]", "{}", "0.5", "\"base64\"", "\"zlib\"", "4294967295", "\"group\""].map { [UInt8]($0.utf8) }
+        var rejected = 0
         var parsed = 0
         for _ in 0..<2000 {
             var bytes = base
@@ -741,7 +742,7 @@ final class TilemapTests: XCTestCase {
                     XCTAssertEqual(LoomTilemap.decodeGids(encoded, count: map.layers[index].gids.count), map.layers[index].gids)
                 }
             } catch {
-                // Typed: only a LoomTilemapError can get here.
+                rejected += 1 // Typed: only a LoomTilemapError can get here.
             }
         }
         print("tiled fuzz: \(parsed) of 2000 byte mutations parsed")
@@ -763,11 +764,12 @@ final class TilemapTests: XCTestCase {
                 _ = map.colliders(region: LoomTileRect(x: 1, y: 1, width: 3, height: 2))
                 _ = map.blockedGrid()
             } catch {
-                // Typed: only a LoomTilemapError can get here.
+                rejected += 1 // Typed: only a LoomTilemapError can get here.
             }
         }
         print("tiled fuzz: \(structuralParsed) of 2000 structural mutations parsed")
         XCTAssertGreaterThan(structuralParsed, 0)
+        XCTAssertGreaterThan(rejected, 0)
     }
 
     func mutate(_ value: Any, rng: inout SplitMix64, replacements: [Any], depth: Int) throws -> Any {

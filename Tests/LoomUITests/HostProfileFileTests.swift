@@ -1,3 +1,4 @@
+import LoomSupport
 import XCTest
 import LoomCompiler
 @testable import LoomCore
@@ -7,7 +8,7 @@ final class HostProfileFileTests: XCTestCase {
     private func directory() throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("loom-profile-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        addTeardownBlock { FileManager.default.loomRemoveIfPresent(at: url) }
         return url
     }
 

@@ -8,7 +8,7 @@ final class TokenizedInputTests: XCTestCase {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 200), styleMask: [.borderless], backing: .buffered, defer: false)
         window.prepareLoomTestWindow()
         window.contentView = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 200))
-        let clear = try unsafe XCTUnwrap(CGContext(data: nil, width: 26, height: 26, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)).makeImage()!
+        let clear = try XCTUnwrap(unsafe XCTUnwrap(CGContext(data: nil, width: 26, height: 26, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)).makeImage())
         let style = LoomTokenizedView.Style(background: .white, grayBackground: .lightGray, textColor: .black, grayTextColor: .gray, underSelectColor: .white, accentColor: .blue, accentSelectColor: .systemBlue, redColor: .red, clearImage: clear, placeholder: "Search")
         let view = LoomTokenizedView(frame: NSRect(x: 10, y: 10, width: width, height: 30), style: style)
         try XCTUnwrap(window.contentView).addSubview(view)

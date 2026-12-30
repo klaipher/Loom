@@ -12,7 +12,7 @@ struct BoxWorld: LoomPlatformerWorld {
 
     var boxes: [Box]
 
-    func cast(halfSize: SIMD2<Float>, from: SIMD2<Float>, by d: SIMD2<Float>, oneWay: Bool) throws -> LoomCastHit? {
+    func cast(halfSize: SIMD2<Float>, from: SIMD2<Float>, by d: SIMD2<Float>, oneWay: Bool) -> LoomCastHit? {
         var best: LoomCastHit?
         for (i, b) in boxes.enumerated() {
             if b.oneWay && !oneWay { continue }
@@ -36,7 +36,7 @@ struct BoxWorld: LoomPlatformerWorld {
             }
             if miss || tEnter > tExit || tEnter < 0 || tEnter > 1 { continue }
             if b.oneWay && normal.y > -0.5 { continue }
-            if try best == nil || tEnter < XCTUnwrap(best).fraction {
+            if best.map({ tEnter < $0.fraction }) ?? true {
                 best = LoomCastHit(fraction: tEnter, normal: normal, body: Int32(clamping: i), velocity: b.velocity, oneWay: b.oneWay)
             }
         }

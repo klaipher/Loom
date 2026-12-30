@@ -1,3 +1,4 @@
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -113,7 +114,7 @@ final class ModuleOverrideTests: XCTestCase {
     func testUpdatedCatalogDoesNotCacheImportsFromAnEarlierGeneration() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
+        defer { FileManager.default.loomRemoveIfPresent(at: folder) }
         let first = folder.appendingPathComponent("first.loom")
         let second = folder.appendingPathComponent("second.loom")
         try "import \"./list.loom\"".write(to: first, atomically: true, encoding: .utf8)

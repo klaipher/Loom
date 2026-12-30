@@ -2,6 +2,7 @@ import AppKit
 @testable import LoomCore
 @testable import LoomCompiler
 @testable import LoomTools
+import LoomSupport
 import LoomUI
 import XCTest
 
@@ -10,7 +11,7 @@ final class PointerAnchorTests: XCTestCase {
     private func run(_ screen: String, _ tests: String, trust: LoomTrust = .app) throws -> LoomTestReport {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("loom-anchor-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        addTeardownBlock { FileManager.default.loomRemoveIfPresent(at: url) }
         try screen.write(to: url.appendingPathComponent("s.loom"), atomically: true, encoding: .utf8)
         try tests.write(to: url.appendingPathComponent("s.test.loom"), atomically: true, encoding: .utf8)
         return try LoomDeveloperTools(trust: trust).test(url.appendingPathComponent("s.loom"))

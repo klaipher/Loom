@@ -102,7 +102,7 @@ final class AppKitTrackpadPipelineTests: XCTestCase {
         window.contentView = view
         view.updateNow()
         clock = 1000
-        view.layerScrollMotion.glide.now = { [unowned self] in self.clock }
+        view.layerScrollMotion.glide.now = { [weak self] in self?.clock ?? 0 }
         let scroll = try XCTUnwrap(view.firstScroll())
         let layer = try XCTUnwrap(scroll.renderObject as? ScrollLayer)
         layer.contentsScale = 2

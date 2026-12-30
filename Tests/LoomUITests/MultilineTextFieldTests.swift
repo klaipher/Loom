@@ -1,4 +1,5 @@
 import AppKit
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -95,7 +96,7 @@ final class MultilineTextFieldTests: XCTestCase {
     func testTestRunnerSeesTheHeight() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("multiline-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: dir) }
+        defer { FileManager.default.loomRemoveIfPresent(at: dir) }
         try ("state lines = 3\n" + source).write(to: dir.appendingPathComponent("composer.loom"), atomically: true, encoding: .utf8)
         try """
         test "grows to three lines" {

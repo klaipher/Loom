@@ -2,6 +2,7 @@ import AppKit
 @testable import LoomCore
 import LoomCompiler
 @testable import LoomTools
+import LoomSupport
 import LoomUI
 import XCTest
 
@@ -10,7 +11,7 @@ final class EngineGapsFlowTests: XCTestCase {
     private func run(_ name: String, _ screen: String, _ tests: String, mock: String? = nil) throws -> LoomTestReport {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("loom-gaps-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        addTeardownBlock { FileManager.default.loomRemoveIfPresent(at: folder) }
         try screen.write(to: folder.appendingPathComponent("\(name).loom"), atomically: true, encoding: .utf8)
         if let mock { try mock.write(to: folder.appendingPathComponent("\(name).mock.json"), atomically: true, encoding: .utf8) }
         let fixture = folder.appendingPathComponent("\(name).test.loom")

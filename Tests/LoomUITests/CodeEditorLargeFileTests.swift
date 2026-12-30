@@ -49,7 +49,7 @@ final class CodeEditorLargeFileTests: XCTestCase {
     func testLargeFileEditStaysIncremental() throws {
         let source = Self.largeSource(bytes: 130_000)
         let editor = LoomCodeEditorView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
-        let clock = { CFAbsoluteTimeGetCurrent() }
+        let clock = { CACurrentMediaTime() }
         var start = clock()
         editor.setText(source, language: .loom)
         let set = clock() - start

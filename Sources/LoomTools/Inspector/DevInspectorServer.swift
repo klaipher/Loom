@@ -1,5 +1,6 @@
 #if DEBUG
 public import Foundation
+import LoomSupport
 import Darwin
 import LoomCore
 
@@ -80,7 +81,7 @@ public final class DevInspectorServer {
         source = nil
         listener = -1
         unsafe unlink(socketPath)
-        try? FileManager.default.removeItem(at: infoURL)
+        FileManager.default.loomRemoveIfPresent(at: infoURL)
     }
 
     deinit {

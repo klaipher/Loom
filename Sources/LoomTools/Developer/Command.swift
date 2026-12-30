@@ -1,6 +1,7 @@
 public import AppKit
 import LoomCompiler
 import LoomCore
+import LoomSupport
 import LoomUI
 
 @MainActor
@@ -282,7 +283,7 @@ public struct LoomDeveloperCommand {
                 created.append(path)
             }
         } catch {
-            for path in created { try? FileManager.default.removeItem(at: path) }
+            for path in created { FileManager.default.loomRemoveIfPresent(at: path) }
             throw error
         }
         return paths

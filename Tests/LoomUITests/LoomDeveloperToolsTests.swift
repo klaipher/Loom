@@ -383,6 +383,7 @@ final class LoomDeveloperToolsTests: XCTestCase {
             LoomHostProfile.current = previous
             LoomDocs.repositoryRoot = previousRoot
         }
+        // Sendable: command.run is synchronous, so the closure has finished writing when the count is read.
         nonisolated(unsafe) var registryBuilds = 0
         LoomHostProfile.current = LoomHostProfile(name: "Example", prelude: { nil }, libraries: {
             unsafe registryBuilds += 1
@@ -419,9 +420,10 @@ final class LoomDeveloperToolsTests: XCTestCase {
         XCTAssertFalse(cli.run(["check", "closed.loom", "--trust", "root", "--json"]).ok)
 
         let profile = folder.appendingPathComponent("profile")
+        let manifest = try LoomLibraryManifest.load(folder.appendingPathComponent("host.json"))
         try LoomHostProfileFile.write(LoomHostProfile(name: "Sample", prelude: { "component Badge(label) { Text(label).id(\"badge\") }\n" }, libraries: {
             let libraries = LoomLibraries.standard.merged(with: LoomLibraries())
-            libraries.declare(try! LoomLibraryManifest.load(folder.appendingPathComponent("host.json")))
+            libraries.declare(manifest)
             return libraries
         }), to: profile)
         _ = try write("badge.loom", "import host\nVStack { Badge(label: \"New\"); Button(\"Ping\") { host.ping() } }\n", to: folder)

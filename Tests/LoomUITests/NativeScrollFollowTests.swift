@@ -76,7 +76,7 @@ final class NativeScrollFollowTests: XCTestCase {
         window.contentView = view
         view.setScrollInsets(top: inset, bottom: 0)
         view.updateNow()
-        view.layerScrollMotion.glide.now = { [unowned self] in self.clock }
+        view.layerScrollMotion.glide.now = { [weak self] in self?.clock ?? 0 }
         let scroll = try XCTUnwrap(view.element(id: "list"))
         let layer = try XCTUnwrap(scroll.renderObject as? ScrollLayer)
         return Scene(view: view, window: window, scroll: scroll, layer: layer)

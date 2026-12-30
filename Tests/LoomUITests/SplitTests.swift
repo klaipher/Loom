@@ -155,7 +155,7 @@ private final class DragFixture {
 }
 
 final class SplitTests: XCTestCase {
-    private var previousCursor: NSCursor!
+    private var previousCursor: NSCursor?
 
     override func setUp() {
         super.setUp()
@@ -163,7 +163,7 @@ final class SplitTests: XCTestCase {
     }
 
     override func tearDown() {
-        previousCursor.set()
+        previousCursor?.set()
         super.tearDown()
     }
 }

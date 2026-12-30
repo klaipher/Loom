@@ -1,13 +1,14 @@
 import Foundation
 import LoomAssetWire
 import LoomCMSVerifierServer
+import LoomSupport
 import XCTest
 
 final class CMSSignerRecordTests: XCTestCase {
     private func signatures() throws -> [Data] {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        addTeardownBlock { FileManager.default.loomRemoveIfPresent(at: folder) }
         try Data((0..<32).map { UInt8(clamping: $0) }).write(to: folder.appendingPathComponent("digest"))
         func openssl(_ args: [String]) throws {
             let process = Process()

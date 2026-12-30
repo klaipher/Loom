@@ -1,6 +1,7 @@
 public import Foundation
 import LoomCore
 import LoomCompiler
+import LoomSupport
 
 public enum LoomFuzzDriver {
     public struct Failure {
@@ -23,7 +24,7 @@ public enum LoomFuzzDriver {
     }
 
     public static func run(executable: URL, extraArguments: [String] = [], targets: [LoomFuzz.Target], seconds: Double, seed: UInt64, out: URL, caseTimeout: Double = 10, batch: Int = 400, log: (String) -> Void) -> [Failure] {
-        try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        FileManager.default.loomCreateFolder(at: out)
         var failures: [Failure] = []
         let share = seconds / Double(max(1, targets.count))
         for target in targets {

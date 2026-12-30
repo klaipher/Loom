@@ -43,7 +43,7 @@ final class ListStabilityDebugTests: XCTestCase {
         if let fe = h.list {
             for row in fe.children {
                 guard let id = h.id(of: row), id < 3 || row.locals.last?.asInt ?? 99 < 3, let l = h.topLayer(row) else { continue }
-                print("DEBUG row", id, "index", row.locals.last?.asInt ?? -1, "model", h.modelFrame(id) ?? .zero, "layer", l.frame, "pres", h.screenFrame(l), "anims", (l.animationKeys() ?? []).map { k in "\(k) \((l.animation(forKey: k) as? CABasicAnimation)?.keyPath ?? "") from \((l.animation(forKey: k) as? CABasicAnimation)?.fromValue ?? "") begin \(l.animation(forKey: k)!.beginTime)" })
+                print("DEBUG row", id, "index", row.locals.last?.asInt ?? -1, "model", h.modelFrame(id) ?? .zero, "layer", l.frame, "pres", h.screenFrame(l), "anims", (l.animationKeys() ?? []).map { k in "\(k) \((l.animation(forKey: k) as? CABasicAnimation)?.keyPath ?? "") from \((l.animation(forKey: k) as? CABasicAnimation)?.fromValue ?? "") begin \(l.animation(forKey: k)?.beginTime ?? 0)" })
             }
             print("DEBUG list offsets", fe.rowOffsets.prefix(62).suffix(5), "t", h.t)
         }

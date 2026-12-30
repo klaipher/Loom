@@ -524,7 +524,7 @@ final class LanguageFeaturesTests: XCTestCase {
     func testLocalizedFormattingUsesTheRuntimeEnvironment() throws {
         final class Environment: LoomEnvironment {
             let loomLocale = Locale(identifier: "de_DE")
-            let loomTimeZone = TimeZone(secondsFromGMT: 0)!
+            let loomTimeZone = TimeZone.gmt
             var calls: [[Value]] = []
             func localized(_ key: String) -> String { key }
             func formatted(_ key: String, _ args: [Value]) -> String? {

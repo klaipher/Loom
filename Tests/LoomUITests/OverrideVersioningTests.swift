@@ -1,3 +1,4 @@
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -49,7 +50,7 @@ final class OverrideVersioningTests: XCTestCase {
 
     func tempDir() -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("loom-versions-\(UUID().uuidString)")
-        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        FileManager.default.loomCreateFolder(at: url)
         return url
     }
 
@@ -59,8 +60,8 @@ final class OverrideVersioningTests: XCTestCase {
     }
 
     func reconciler(_ resolver: LoomScreenResolver) -> LoomOverrideReconciler {
-        LoomOverrideReconciler(resolver: resolver, baseSource: { [unowned self] in self.bases[$0] }, bundledDocument: { [unowned self] id in
-            self.bases[id].flatMap { try? LoomCompiler.compile($0) }
+        LoomOverrideReconciler(resolver: resolver, baseSource: { [weak self] in self?.bases[$0] }, bundledDocument: { [weak self] id in
+            self?.bases[id].flatMap { try? LoomCompiler.compile($0) }
         })
     }
 
@@ -296,8 +297,8 @@ final class OverrideVersioningTests: XCTestCase {
         let dir = tempDir()
         let screens = tempDir()
         defer {
-            try? FileManager.default.removeItem(at: dir)
-            try? FileManager.default.removeItem(at: screens)
+            FileManager.default.loomRemoveIfPresent(at: dir)
+            FileManager.default.loomRemoveIfPresent(at: screens)
         }
         let base = screens.appendingPathComponent("s.loom")
         let part = "import \"./label.loom\"\ncomponent Row { Text(label) }"
@@ -329,12 +330,12 @@ final class OverrideVersioningTests: XCTestCase {
         try LoomOverrideSigner.encode(signature).write(to: LoomScreenResolver.signatureURL(sibling))
         let result = fresh.resolver.resolve(id: "s", bundled: bundled)
         XCTAssertEqual(result.1, origin)
-        XCTAssertTrue(result.0.encoded().range(of: Data("Custom".utf8)) != nil)
+        XCTAssertNotNil(result.0.encoded().range(of: Data("Custom".utf8)))
     }
 
     func testLargeOverrideRecordsAndMergesAcrossBuildAndRevision() throws {
         let dir = tempDir()
-        defer { try? FileManager.default.removeItem(at: dir) }
+        defer { FileManager.default.loomRemoveIfPresent(at: dir) }
         let resolver = resolver(dir)
         let padding = (0 ..< 2200).map { "// original line \($0)" }.joined(separator: "\n")
         let base = v1 + "\n" + padding
@@ -354,7 +355,7 @@ final class OverrideVersioningTests: XCTestCase {
 
     func testLargeEscapedDiffRoundTripsWithinTheSignedRecordLimit() throws {
         let dir = tempDir()
-        defer { try? FileManager.default.removeItem(at: dir) }
+        defer { FileManager.default.loomRemoveIfPresent(at: dir) }
         let resolver = resolver(dir)
         let base = "//" + String(repeating: "\"", count: 850_000) + "\nText(\"old\")"
         let ours = "//" + String(repeating: "\\", count: 850_000) + "\nText(\"old\")"
@@ -365,7 +366,7 @@ final class OverrideVersioningTests: XCTestCase {
 
     func testLegacyPendingRecordRecoversWhenNewBuildHasTheSameBaseSource() throws {
         let dir = tempDir()
-        defer { try? FileManager.default.removeItem(at: dir) }
+        defer { FileManager.default.loomRemoveIfPresent(at: dir) }
         let resolver = resolver(dir)
         try resolver.writeOverride(id: "s", source: mine(v1), baseSource: v1)
         var record = try XCTUnwrap(resolver.record(id: "s"))

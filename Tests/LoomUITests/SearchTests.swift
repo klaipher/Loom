@@ -12,8 +12,8 @@ final class SearchTests: XCTestCase {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 100), styleMask: [.borderless], backing: .buffered, defer: false)
         window.prepareLoomTestWindow()
         window.contentView = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 100))
-        let image = try unsafe XCTUnwrap(CGContext(data: nil, width: 24, height: 24, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)).makeImage()!
-        let clear = try unsafe XCTUnwrap(CGContext(data: nil, width: 26, height: 26, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)).makeImage()!
+        let image = try XCTUnwrap(unsafe XCTUnwrap(CGContext(data: nil, width: 24, height: 24, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)).makeImage())
+        let clear = try XCTUnwrap(unsafe XCTUnwrap(CGContext(data: nil, width: 26, height: 26, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)).makeImage())
         let style = LoomSearchView.Style(background: CGColor(gray: 0.9, alpha: 1), searchImage: image, clearImage: clear, placeholder: "Search", textColor: .black, placeholderColor: .gray)
         let view = LoomSearchView(frame: NSRect(x: 10, y: 10, width: 300, height: 30), style: style)
         try XCTUnwrap(window.contentView).addSubview(view)

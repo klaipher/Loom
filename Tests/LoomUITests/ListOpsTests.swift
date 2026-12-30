@@ -745,7 +745,7 @@ final class ListOpsTests: XCTestCase {
             }
             var current = (0..<60).map { _ in makeItem() }
             let seedVal = Value.list(current.map(\.value))
-            nonisolated(unsafe) let emitter = opsEmit
+            nonisolated(unsafe) let emitter = opsEmit // Sendable: a source emit closure, made to be called from any queue
             deliverSymmetric(on: bgQueue, ops: { unsafe emitter?(seedVal) }, full: { fullEmit?(seedVal) })
             opsView.updateNow()
             fullView.updateNow()
@@ -808,7 +808,7 @@ final class ListOpsTests: XCTestCase {
                 }
 
                 let published = overrideValue ?? .list(next.map(\.value))
-                nonisolated(unsafe) let emitter = opsEmit
+                nonisolated(unsafe) let emitter = opsEmit // Sendable: a source emit closure, made to be called from any queue
                 deliverSymmetric(on: bgQueue, ops: { unsafe emitter?(published) }, full: { fullEmit?(published) })
                 if rng.bool(20), let s1 = firstScroll(in: opsView.runtime.root), let s2 = firstScroll(in: fullView.runtime.root) {
                     let dy = CGFloat(rng.int(400) - 200)
@@ -841,7 +841,7 @@ final class ListOpsTests: XCTestCase {
                     let reset = (0..<40).map { _ in makeItem() }
                     current = reset
                     let rv = Value.list(reset.map(\.value))
-                    nonisolated(unsafe) let emitter = opsEmit
+                    nonisolated(unsafe) let emitter = opsEmit // Sendable: a source emit closure, made to be called from any queue
                     deliverSymmetric(on: bgQueue, ops: { unsafe emitter?(rv) }, full: { fullEmit?(rv) })
                     opsView.updateNow()
                     fullView.updateNow()
@@ -1197,7 +1197,7 @@ final class ListOpsTests: XCTestCase {
             .list((0..<30).map { .record(["id": .string("r\($0)"), "title": .string("\(tag)\($0)")]) })
         }
         let bgQueue = DispatchQueue(label: "loom.listops.cancel")
-        nonisolated(unsafe) let live = try XCTUnwrap(emit)
+        nonisolated(unsafe) let live = try XCTUnwrap(emit) // Sendable: a source emit closure, made to be called from any queue
         runOffMain(bgQueue) { unsafe live(rows("a")) }
         drainMain(after: bgQueue)
         XCTAssertEqual(view.runtime.value(of: "items"), rows("a"))

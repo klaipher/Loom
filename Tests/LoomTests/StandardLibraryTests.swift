@@ -44,14 +44,14 @@ final class StandardLibraryTests: XCTestCase {
             f.locale = en.loomLocale
             f.numberStyle = .currency
             f.currencyCode = "USD"
-            return f.string(from: NSNumber(value: 19.5))!
+            return f.string(from: NSNumber(value: 19.5)) ?? ""
         }()
         let expectedEUR = {
             let f = NumberFormatter()
             f.locale = de.loomLocale
             f.numberStyle = .currency
             f.currencyCode = "EUR"
-            return f.string(from: NSNumber(value: 1000))!
+            return f.string(from: NSNumber(value: 1000)) ?? ""
         }()
         XCTAssertEqual(try eval("formatCurrency(19.5, \"USD\")", env: en), .string(expectedUSD))
         XCTAssertEqual(try eval("formatCurrency(1000, \"EUR\")", env: de), .string(expectedEUR))

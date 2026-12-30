@@ -1,5 +1,6 @@
 public import Foundation
 public import LoomCore
+import LoomSupport
 
 public enum LoomScreenBuild {
     public struct Failure: Error, CustomStringConvertible {
@@ -158,10 +159,10 @@ public enum LoomScreenBuild {
         }
         let identityURL = cache.appendingPathComponent("identity")
         if (try? String(contentsOf: identityURL, encoding: .utf8)) != identity {
-            try? manager.removeItem(at: cache)
+            manager.loomRemoveIfPresent(at: cache)
         }
         do {
-            try? manager.removeItem(at: output)
+            manager.loomRemoveIfPresent(at: output)
             try manager.createDirectory(at: output, withIntermediateDirectories: true)
             try manager.createDirectory(at: cache, withIntermediateDirectories: true)
             try identity.write(to: identityURL, atomically: true, encoding: .utf8)
@@ -199,11 +200,11 @@ public enum LoomScreenBuild {
                     try binary.write(to: binaryURL)
                     try binary.write(to: output.appendingPathComponent(id + ".loomb"))
                 } else {
-                    try? manager.removeItem(at: binaryURL)
+                    manager.loomRemoveIfPresent(at: binaryURL)
                 }
                 try JSONEncoder().encode(Record(inputs: compiled.inputs, module: compiled.binary == nil)).write(to: recordURL)
             } catch {
-                try? manager.removeItem(at: recordURL)
+                manager.loomRemoveIfPresent(at: recordURL)
                 log(String(describing: error))
                 result.ok = false
             }

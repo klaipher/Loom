@@ -247,23 +247,23 @@ final class NavGridTests: XCTestCase {
         shapes.append(try box(8, -10, 6, 8))
         var pairs: [(SIMD2<Float>, SIMD2<Float>)] = []
         for _ in 0..<200 { pairs.append(([random.range(-29, 29), random.range(-29, 29)], [random.range(-29, 29), random.range(-29, 29)])) }
-        func ms(_ block: () -> Void) -> Double {
+        func ms(_ block: () throws -> Void) rethrows -> Double {
             let start = DispatchTime.now().uptimeNanoseconds
-            block()
+            try block()
             return Double(DispatchTime.now().uptimeNanoseconds - start) / 1e6
         }
         func text(_ v: Double) -> String { unsafe String(format: "%.3f ms", v) }
         for cell: Float in [1, 0.5] {
             var g = try XCTUnwrap(LoomNavGrid(originX: -30, originZ: -30, sizeX: 60, sizeZ: 60, cell: cell))
-            let build = ms {
-                g = LoomNavGrid(originX: -30, originZ: -30, sizeX: 60, sizeZ: 60, cell: cell)!
+            let build = try ms {
+                g = try XCTUnwrap(LoomNavGrid(originX: -30, originZ: -30, sizeX: 60, sizeZ: 60, cell: cell))
                 g.update(blocked: shapes, open: [])
             }
             var moved = shapes
             var updated = 0
-            let move = ms {
+            let move = try ms {
                 for k in 0..<20 {
-                    moved[k] = box(moved[k].x + 1, moved[k].z, 1, 1)
+                    moved[k] = try box(moved[k].x + 1, moved[k].z, 1, 1)
                     updated += g.update(blocked: moved, open: [])
                 }
             }

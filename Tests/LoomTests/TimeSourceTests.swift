@@ -66,10 +66,10 @@ final class SourceRestartTests: XCTestCase {
         let l = LoomLibraries([LoomLibrary(name: "probe", summary: "test", functions: [
             LoomFunction("watch", ["a", "b"], optional: 1, kind: .source, summary: "test source"),
         ])])
-        l.implementSource("probe.watch") { [unowned probe] args, call, emit in
-            probe.subscribed.append(args)
-            probe.calls.append(call)
-            probe.emitters.append(emit)
+        l.implementSource("probe.watch") { [weak probe] args, call, emit in
+            probe?.subscribed.append(args)
+            probe?.calls.append(call)
+            probe?.emitters.append(emit)
             emit(.int(args.first?.asInt ?? -1))
             return { [weak probe] in probe?.cancelled += 1 }
         }

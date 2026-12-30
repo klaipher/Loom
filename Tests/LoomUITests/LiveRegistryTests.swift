@@ -1,15 +1,16 @@
 #if DEBUG
 import Foundation
+import LoomSupport
 import XCTest
 import LoomCore
 import LoomTools
 import LoomUI
 
 final class LiveRegistryTests: XCTestCase {
-    private var root: URL!
-    private var directory: URL!
-    private var bundled: URL!
-    private var savedCompile: ((String, String?, LoomLibraries?, LoomTrust) throws -> (document: Document, sourceMap: [Int32: Range<Int>]))!
+    private lazy var root = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("loom-live-registry-tests/\(UUID().uuidString)")
+    private lazy var directory = root.appendingPathComponent("packages/Demo/Sources/Demo/Loom")
+    private lazy var bundled = root.appendingPathComponent("bundle/Loom")
+    private lazy var savedCompile = unsafe LoomCompilation.compile
     private var savedCompileWithModules: ((String, String?, LoomLibraries?, LoomTrust, LoomModuleResolver?, String?) throws -> (document: Document, sourceMap: [Int32: Range<Int>]))?
     private var registry: LoomLiveRegistry?
     private var subscriptions: [LoomLiveRevisions.Subscription] = []
@@ -35,13 +36,8 @@ final class LiveRegistryTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        let base = caches.appendingPathComponent("loom-live-registry-tests/\(UUID().uuidString)")
-        root = base
-        directory = base.appendingPathComponent("packages/Demo/Sources/Demo/Loom")
-        bundled = base.appendingPathComponent("bundle/Loom")
-        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        try? FileManager.default.createDirectory(at: bundled, withIntermediateDirectories: true)
+        FileManager.default.loomCreateFolder(at: directory)
+        FileManager.default.loomCreateFolder(at: bundled)
         savedCompile = unsafe LoomCompilation.compile
         savedCompileWithModules = unsafe LoomCompilation.compileWithModules
         unsafe LoomCompilation.compile = { source, prelude, libraries, trust in
@@ -57,7 +53,7 @@ final class LiveRegistryTests: XCTestCase {
         registry = nil
         unsafe LoomCompilation.compile = savedCompile
         unsafe LoomCompilation.compileWithModules = savedCompileWithModules
-        try? FileManager.default.removeItem(at: root)
+        FileManager.default.loomRemoveIfPresent(at: root)
         super.tearDown()
     }
 

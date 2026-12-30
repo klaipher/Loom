@@ -1,5 +1,6 @@
 import Foundation
 public import LoomCore
+import LoomSupport
 
 public enum LoomShaderBuild {
     public struct Failure: Error, CustomStringConvertible {
@@ -11,7 +12,7 @@ public enum LoomShaderBuild {
         guard !shaders.isEmpty else { return }
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("loomc-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: dir) }
+        defer { FileManager.default.loomRemoveIfPresent(at: dir) }
         let source = dir.appendingPathComponent("shaders.metal")
         let air = dir.appendingPathComponent("shaders.air")
         let lib = dir.appendingPathComponent("shaders.metallib")

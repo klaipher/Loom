@@ -10,9 +10,9 @@ final class ElementLifetimeTests: XCTestCase {
         ScrollView { List { for i in range(rows) { HStack { Text("Row \\(i)"); if selected == i { Text("✓") } }.padding(8) } } }
         """)
         let rt = LoomRuntime(document: doc)
-        var fe: Element!
+        var fe: Element?
         rt.root.forEachDescendant { if $0.isLazy { fe = $0 } }
-        return (rt, fe)
+        return (rt, try XCTUnwrap(fe))
     }
 
     private func checkParents(_ e: Element) {

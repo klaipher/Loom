@@ -182,7 +182,7 @@ final class ShaderTests: XCTestCase {
         """)
         let l = try layer(view, id: "v")
         XCTAssertNotNil(l.shader)
-        XCTAssertTrue(NSStringFromClass(try XCTUnwrap(object_getClass(l))).hasPrefix("LoomShaded_"), "a shaded layer carries the setter redirects in its own subclass: \(NSStringFromClass(object_getClass(l)!)) type(of:) \(type(of: l))")
+        XCTAssertTrue(NSStringFromClass(try XCTUnwrap(object_getClass(l))).hasPrefix("LoomShaded_"), "a shaded layer carries the setter redirects in its own subclass: \(object_getClass(l).map { NSStringFromClass($0) } ?? "nil") type(of:) \(type(of: l))")
         XCTAssertTrue(LoomLayerRedirects.isClass(l, LoomLayer.self))
         unsafe XCTAssertTrue((l.perform(NSSelectorFromString("class"))?.takeUnretainedValue() as? AnyClass) == LoomLayer.self, "-class answers the base, as under KVO")
         view.runtime.set("on", .bool(true))

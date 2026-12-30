@@ -1,4 +1,5 @@
 import AppKit
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -65,7 +66,7 @@ final class ViewThatFitsTests: XCTestCase {
     func testDeveloperLookupSkipsUnchosenAlternatives() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("fits-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: dir) }
+        defer { FileManager.default.loomRemoveIfPresent(at: dir) }
         try buttons.write(to: dir.appendingPathComponent("fits.loom"), atomically: true, encoding: .utf8)
         try """
         test "the narrow alternative is the only one" {

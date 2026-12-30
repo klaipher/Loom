@@ -23,7 +23,7 @@ final class ChatHistoryScrollOwnerTests: XCTestCase {
         .list(keys.map { .record(["k": .int($0), "h": .double(ChatHistoryScrollOwnerTests.height($0))]) })
     }
 
-    private func make(keys: ClosedRange<Int>, show: Bool = true, before: ((LoomView) -> Void)? = nil) throws -> (LoomView, NSWindow) {
+    private func make(keys: ClosedRange<Int>, show: Bool = true, before: ((LoomView) throws -> Void)? = nil) throws -> (LoomView, NSWindow) {
         let doc = try LoomCompiler.compile("""
         state rows = []
         ScrollView(anchor: .bottom) {
@@ -44,7 +44,7 @@ final class ChatHistoryScrollOwnerTests: XCTestCase {
         addTeardownBlock { window.close() }
         view.runtime.set("rows", rows(keys))
         view.updateNow()
-        before?(view)
+        try before?(view)
         if show { window.orderFrontRegardless() }
         CATransaction.flush()
         return (view, window)
@@ -180,7 +180,7 @@ final class ChatHistoryScrollOwnerTests: XCTestCase {
     func testAPositionSetBeforeTheFirstDisplayStays() throws {
         var set: CGFloat = 0
         let (view, _) = try make(keys: 1...200, show: false) { view in
-            let scroll = view.firstScroll()!
+            let scroll = try XCTUnwrap(view.firstScroll())
             set = scroll.maxScrollOffset - 1234
             view.scroll(scroll, toOffset: set, animated: false)
         }

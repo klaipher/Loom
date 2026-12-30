@@ -5,6 +5,7 @@ import ImageIO
 import LoomAssetClient
 import LoomAssetWire
 import LoomCore
+import LoomSupport
 
 public final class LoomDemoCatalog: Sendable {
     public struct Snapshot: Sendable {
@@ -153,7 +154,7 @@ public final class LoomDemoCatalog: Sendable {
         guard !isCancelled else { return false }
         let source = revision.map { base.deletingLastPathComponent().appendingPathComponent($0, isDirectory: true) } ?? base
         let staging = root.appendingPathComponent("staging-\(UUID().uuidString)", isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: staging) }
+        defer { FileManager.default.loomRemoveIfPresent(at: staging) }
         var inventory = Data(revision?.utf8 ?? "".utf8)
         let complete = transferFiles(progress: report, fetch: { fetch($0, from: source, limit: $1) }) { path, data in
             if #available(macOS 10.15, *), revision != nil {
@@ -239,7 +240,7 @@ public final class LoomDemoCatalog: Sendable {
             try? manager.moveItem(at: previous, to: target)
             return false
         }
-        try? manager.removeItem(at: previous)
+        manager.loomRemoveIfPresent(at: previous)
         return true
     }
 

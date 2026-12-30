@@ -1,4 +1,5 @@
 import AVFoundation
+import LoomSupport
 import XCTest
 @testable import LoomAudio
 import LoomAudioPayload
@@ -115,7 +116,7 @@ final class AudioPayloadTests: XCTestCase {
     func testBuiltinMusicKeepsItsSamplesAtNoteBoundaries() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
-        defer { try? FileManager.default.removeItem(at: directory) }
+        defer { FileManager.default.loomRemoveIfPresent(at: directory) }
 
         let frames: [AVAudioFramePosition] = [11_999, 12_000, 12_001, 24_000, 24_001, 96_000, 96_001]
         let tracks: [(String, [Float])] = [

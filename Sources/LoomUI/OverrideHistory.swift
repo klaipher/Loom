@@ -1,5 +1,6 @@
 public import Foundation
 import LoomCore
+import LoomSupport
 
 public struct LoomOverrideHistory: Equatable {
     public struct Version: Equatable {
@@ -271,7 +272,7 @@ public struct LoomOverrideHistoryStore {
         if let signature {
             try LoomOverrideSigner.encode(signature).write(to: sidecar, options: .atomic)
         } else {
-            try? FileManager.default.removeItem(at: sidecar)
+            FileManager.default.loomRemoveIfPresent(at: sidecar)
         }
     }
 

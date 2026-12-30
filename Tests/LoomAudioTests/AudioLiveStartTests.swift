@@ -4,8 +4,8 @@ import QuartzCore
 @testable import LoomAudio
 
 final class AudioLiveStartTests: XCTestCase {
-    var engine: LoomAudioEngine!
-    var session: LoomAudioSession!
+    lazy var engine = LoomAudioEngine(offline: false)
+    lazy var session = LoomAudioSession(engine: engine)
 
     override func setUpWithError() throws {
         engine = LoomAudioEngine(offline: false)
@@ -18,8 +18,8 @@ final class AudioLiveStartTests: XCTestCase {
     }
 
     override func tearDown() {
-        session?.close()
-        engine?.engine.stop()
+        session.close()
+        engine.engine.stop()
     }
 
     func tone() -> LoomAudioClip {

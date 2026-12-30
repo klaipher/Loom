@@ -1,3 +1,4 @@
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -32,9 +33,10 @@ final class UserPreludeTests: XCTestCase {
     var served: [String: String] = [:]
     var unavailable = false
     var providerCalls = 0
-    var directory: URL!
-    var cacheDirectory: URL!
-    var savedCompile: ((String, String?, LoomLibraries?, LoomTrust) throws -> (document: Document, sourceMap: [Int32: Range<Int>]))!
+    private lazy var root = FileManager.default.temporaryDirectory.appendingPathComponent("loom-user-prelude-\(UUID().uuidString)")
+    lazy var directory = root.appendingPathComponent("overrides")
+    lazy var cacheDirectory = root.appendingPathComponent("cache")
+    lazy var savedCompile = unsafe LoomCompilation.compile
     var savedCompileWithModules: ((String, String?, LoomLibraries?, LoomTrust, LoomModuleResolver?, String?) throws -> (document: Document, sourceMap: [Int32: Range<Int>]))?
     let counter = Counter()
 
@@ -51,10 +53,7 @@ final class UserPreludeTests: XCTestCase {
         served = [:]
         unavailable = false
         providerCalls = 0
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("loom-user-prelude-\(UUID().uuidString)")
-        directory = root.appendingPathComponent("overrides")
-        cacheDirectory = root.appendingPathComponent("cache")
-        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        FileManager.default.loomCreateFolder(at: directory)
         savedCompile = unsafe LoomCompilation.compile
         savedCompileWithModules = unsafe LoomCompilation.compileWithModules
         let counter = self.counter
@@ -74,7 +73,7 @@ final class UserPreludeTests: XCTestCase {
         unsafe LoomCompilation.compile = savedCompile
         unsafe LoomCompilation.compileWithModules = savedCompileWithModules
         LoomScreenResolver.lockedScreen = nil
-        try? FileManager.default.removeItem(at: directory.deletingLastPathComponent())
+        FileManager.default.loomRemoveIfPresent(at: directory.deletingLastPathComponent())
         super.tearDown()
     }
 
@@ -373,6 +372,7 @@ final class UserPreludeTests: XCTestCase {
         let folder = cacheDirectory
         store.install(resolver: resolver, abi: "abi-1", cacheDirectory: folder, servedKey: { [weak self] in self?.served[$0] ?? "" }, screens: { [weak self] completion in
             let list = self?.screens()
+            // Sendable: the block below calls the completion once, and the prelude takes it on any queue.
             nonisolated(unsafe) let done = completion
             DispatchQueue.global().async {
                 gate.wait()
@@ -414,6 +414,7 @@ final class UserPreludeTests: XCTestCase {
         let watcher = LoomOverrideWatcher.shared(directory)
         watcher.coalescing = 10
         let resolver = install(watcher.userPrelude)
+        // Sendable: an immutable copy of the resolver; the cache it shares with this test locks itself.
         nonisolated(unsafe) let warmer = resolver
         watcher.start { unsafe warmer.warm(id: $0) }
         _ = watcher.scans
@@ -443,7 +444,7 @@ final class UserPreludeTests: XCTestCase {
         XCTAssertEqual(watcher.userPrelude.retainedScreens, 5, "three compiled screens and two ineligible ones")
 
         try FileManager.default.removeItem(at: components)
-        try? FileManager.default.removeItem(at: LoomScreenResolver.signatureURL(components))
+        FileManager.default.loomRemoveIfPresent(at: LoomScreenResolver.signatureURL(components))
         let afterRemove = settle()
         XCTAssertEqual(afterRemove.last, .bundled, "removing the file brings the served screen back")
         XCTAssertFalse(watcher.userPrelude.isActive)

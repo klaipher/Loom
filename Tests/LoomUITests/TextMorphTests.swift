@@ -57,9 +57,9 @@ final class TextMorphTests: XCTestCase {
         let words = (0..<3000).map { "w\($0 % 97)" }
         let a = words.joined(separator: " ") as NSString
         let b = words.reversed().joined(separator: " ") as NSString
-        let start = CFAbsoluteTimeGetCurrent()
+        let start = CACurrentMediaTime()
         _ = TextMorphDiff.pairs(a, b)
-        XCTAssertLessThan(CFAbsoluteTimeGetCurrent() - start, 0.5)
+        XCTAssertLessThan(CACurrentMediaTime() - start, 0.5)
     }
 
     private func view(_ text: String, width: Int = 220, modifiers: String = ".contentTransition(\"textMorph\")") throws -> LoomView {

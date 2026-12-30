@@ -34,7 +34,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
         view.hostedViewsFollowScroll = true
         window.contentView = view
         view.updateNow()
-        view.layerScrollMotion.glide.now = { [unowned self] in self.clock }
+        view.layerScrollMotion.glide.now = { [weak self] in self?.clock ?? 0 }
         let scroll = try XCTUnwrap(view.firstScroll())
         let layer = try XCTUnwrap(scroll.renderObject as? ScrollLayer)
         return (view, window, scroll, layer)

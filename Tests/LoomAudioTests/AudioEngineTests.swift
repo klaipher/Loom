@@ -8,8 +8,8 @@ import LoomAudioPayload
 import LoomUI
 
 final class AudioEngineTests: XCTestCase {
-    var engine: LoomAudioEngine!
-    var session: LoomAudioSession!
+    lazy var engine = LoomAudioEngine(offline: true)
+    lazy var session = LoomAudioSession(engine: engine)
 
     override func setUp() {
         engine = LoomAudioEngine(offline: true)

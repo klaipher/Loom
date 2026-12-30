@@ -1,12 +1,13 @@
 import Foundation
+import LoomSupport
 import XCTest
 import LoomCompiler
 import LoomCore
 @testable import LoomUI
 
 final class OverrideWatcherTests: XCTestCase {
-    private var directory: URL!
-    private var savedCompile: ((String, String?, LoomLibraries?, LoomTrust) throws -> (document: Document, sourceMap: [Int32: Range<Int>]))!
+    private lazy var directory = FileManager.default.temporaryDirectory.appendingPathComponent("loom-watch-\(UUID().uuidString)")
+    private lazy var savedCompile = unsafe LoomCompilation.compile
     private let counter = Counter()
 
     final class Counter {
@@ -27,8 +28,7 @@ final class OverrideWatcherTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        directory = FileManager.default.temporaryDirectory.appendingPathComponent("loom-watch-\(UUID().uuidString)")
-        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        FileManager.default.loomCreateFolder(at: directory)
         savedCompile = unsafe LoomCompilation.compile
         let counter = self.counter
         unsafe LoomCompilation.compile = { source, prelude, libraries, trust in
@@ -40,7 +40,7 @@ final class OverrideWatcherTests: XCTestCase {
     override func tearDown() {
         LoomOverrideWatcher.shared(directory).stop()
         unsafe LoomCompilation.compile = savedCompile
-        try? FileManager.default.removeItem(at: directory)
+        FileManager.default.loomRemoveIfPresent(at: directory)
         super.tearDown()
     }
 
@@ -82,6 +82,7 @@ final class OverrideWatcherTests: XCTestCase {
         let watcher = LoomOverrideWatcher.shared(directory)
         watcher.coalescing = 10
         let resolver = self.resolver(watcher)
+        // Sendable: an immutable copy of the resolver; the cache it shares with this test locks itself.
         nonisolated(unsafe) let warmer = resolver
         watcher.start { unsafe warmer.warm(id: $0) }
         _ = watcher.scans
@@ -104,6 +105,7 @@ final class OverrideWatcherTests: XCTestCase {
         let watcher = LoomOverrideWatcher.shared(directory)
         watcher.coalescing = 10
         let resolver = self.resolver(watcher)
+        // Sendable: an immutable copy of the resolver; the cache it shares with this test locks itself.
         nonisolated(unsafe) let warmer = resolver
         watcher.start { unsafe warmer.warm(id: $0) }
         _ = watcher.scans
@@ -154,6 +156,7 @@ final class OverrideWatcherTests: XCTestCase {
         let watcher = LoomOverrideWatcher.shared(directory)
         watcher.coalescing = 10
         let resolver = self.resolver(watcher)
+        // Sendable: an immutable copy of the resolver; the cache it shares with this test locks itself.
         nonisolated(unsafe) let warmer = resolver
         watcher.start { unsafe warmer.warm(id: $0) }
         var calls = 0
@@ -170,6 +173,7 @@ final class OverrideWatcherTests: XCTestCase {
         let watcher = LoomOverrideWatcher.shared(directory)
         watcher.coalescing = 10
         let resolver = self.resolver(watcher)
+        // Sendable: an immutable copy of the resolver; the cache it shares with this test locks itself.
         nonisolated(unsafe) let warmer = resolver
         watcher.start { unsafe warmer.warm(id: $0) }
         var mine: [Bool] = []
@@ -198,6 +202,7 @@ final class OverrideWatcherTests: XCTestCase {
         let watcher = LoomOverrideWatcher.shared(directory)
         watcher.coalescing = 0.15
         let resolver = self.resolver(watcher)
+        // Sendable: an immutable copy of the resolver; the cache it shares with this test locks itself.
         nonisolated(unsafe) let warmer = resolver
         watcher.start { unsafe warmer.warm(id: $0) }
         _ = watcher.scans
@@ -227,6 +232,7 @@ final class OverrideWatcherTests: XCTestCase {
         let watcher = LoomOverrideWatcher.shared(directory)
         watcher.coalescing = 0.05
         let resolver = self.resolver(watcher)
+        // Sendable: an immutable copy of the resolver; the cache it shares with this test locks itself.
         nonisolated(unsafe) let warmer = resolver
         watcher.start { unsafe warmer.warm(id: $0) }
         _ = watcher.scans

@@ -37,7 +37,7 @@ final class LayerScrollTests: XCTestCase {
         view.hostedViewsFollowScroll = true
         window.contentView = view
         view.updateNow()
-        view.layerScrollMotion.glide.now = { [unowned self] in self.clock }
+        view.layerScrollMotion.glide.now = { [weak self] in self?.clock ?? 0 }
         return (view, window)
     }
 

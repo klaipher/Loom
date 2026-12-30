@@ -1,5 +1,6 @@
 public import Foundation
 public import LoomCore
+import LoomSupport
 
 // Mutable state is behind `lock`; the public settings are set by the owner before use.
 public final class LoomUserPrelude: @unchecked Sendable {
@@ -395,7 +396,7 @@ public final class LoomUserPrelude: @unchecked Sendable {
         let open = subscribedIDs?() ?? []
         let wanted = list.filter { ids?.contains($0.id) ?? true }
         let ordered = wanted.filter { open.contains($0.id) } + wanted.filter { !open.contains($0.id) }
-        if let directory = resolved(host).cacheDirectory { try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true) }
+        if let directory = resolved(host).cacheDirectory { FileManager.default.loomCreateFolder(at: directory) }
         let work = WorkList(ordered)
         let tally = Tally()
         let workers = DispatchGroup()
@@ -580,8 +581,8 @@ public final class LoomUserPrelude: @unchecked Sendable {
         }
         guard let document = try? Document(data: data, limits: .bundled) else {
             if case let .file(url) = entry.compiled {
-                try? FileManager.default.removeItem(at: url)
-                try? FileManager.default.removeItem(at: LoomScreenResolver.signatureURL(url))
+                FileManager.default.loomRemoveIfPresent(at: url)
+                FileManager.default.loomRemoveIfPresent(at: LoomScreenResolver.signatureURL(url))
             }
             return nil
         }
@@ -598,7 +599,7 @@ public final class LoomUserPrelude: @unchecked Sendable {
             let base = name.hasSuffix(".sig") ? String(name.dropLast(4)) : name
             guard base.hasSuffix(suffix) else { continue }
             if !keep.contains(String(base.dropLast(suffix.count))) {
-                try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
+                FileManager.default.loomRemoveIfPresent(at: directory.appendingPathComponent(name))
             }
         }
     }

@@ -1,3 +1,4 @@
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -37,7 +38,7 @@ final class OverrideHistoryTests: XCTestCase {
 
     func tempDir() -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("loom-history-\(UUID().uuidString)")
-        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        FileManager.default.loomCreateFolder(at: url)
         return url
     }
 

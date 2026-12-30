@@ -1,4 +1,5 @@
 public import AppKit
+import LoomSupport
 @_spi(LoomTools) public import LoomUI
 
 extension LoomTheme {
@@ -46,7 +47,7 @@ extension LoomTheme {
         if (try? Data(contentsOf: themesFile)) == data, let existing = try? FileManager.default.contentsOfDirectory(atPath: images.path), Set(existing).isSuperset(of: imageNames.map { $0 + ".png" }) {
             return
         }
-        try? FileManager.default.createDirectory(at: images, withIntermediateDirectories: true)
+        FileManager.default.loomCreateFolder(at: images)
         try? data.write(to: themesFile, options: .atomic)
         guard let lookup = themes.first?.theme.images else { return }
         for name in imageNames {
