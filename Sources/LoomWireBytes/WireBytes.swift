@@ -131,7 +131,7 @@ public enum LoomWireBytes {
     @inlinable
     @safe public static func append(_ value: UInt32, to data: inout Data) {
         #if compiler(>=6.4)
-        withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) }
+        withUnsafeBytes(of: value.littleEndian) { unsafe data.append(contentsOf: $0) }
         #else
         unsafe withUnsafeBytes(of: value.littleEndian) { unsafe data.append(contentsOf: $0) }
         #endif
@@ -168,7 +168,7 @@ public enum LoomWireBytes {
     @safe static func appendNativeWords<Word: BitwiseCopyable>(_ values: [Word], to data: inout Data) {
         guard !values.isEmpty else { return }
         #if compiler(>=6.4)
-        values.withUnsafeBufferPointer { data.append($0) }
+        values.withUnsafeBufferPointer { unsafe data.append($0) }
         #else
         unsafe values.withUnsafeBufferPointer { unsafe data.append($0) }
         #endif

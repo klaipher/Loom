@@ -87,22 +87,22 @@ extension LoomTilemap {
                                     y += 1
                                     var x = left
                                     while x < columnEnd {
-                                        let gid = gids[source + x]
+                                        let gid = unsafe gids[source + x]
                                         x += 1
                                         if gid == 0 { continue }
                                         let masked = gid & LoomTilemap.gidMask
-                                        let code = masked < denseCount ? dense[Int(masked)] : hasSparse ? table.sparseCode(masked) : 0
+                                        let code = unsafe masked < denseCount ? dense[Int(masked)] : hasSparse ? table.sparseCode(masked) : 0
                                         if code == 0 { continue }
                                         let cell = target + x - 1
                                         let trigger = code >> 8
-                                        if trigger != 0 && cellTriggers[cell] == 0 {
-                                            cellTriggers[cell] = trigger
+                                        if unsafe trigger != 0 && cellTriggers[cell] == 0 {
+                                            unsafe cellTriggers[cell] = trigger
                                             anyTrigger = true
                                         }
                                         let collision = code & collisionMask
-                                        if collision & LoomTileCodeTable.strengthBits > cellCollisions[cell] & LoomTileCodeTable.strengthBits {
-                                            cellCollisions[cell] = collision
-                                            cellWinners[cell] = gid
+                                        if unsafe collision & LoomTileCodeTable.strengthBits > cellCollisions[cell] & LoomTileCodeTable.strengthBits {
+                                            unsafe cellCollisions[cell] = collision
+                                            unsafe cellWinners[cell] = gid
                                         }
                                     }
                                 }
@@ -132,14 +132,14 @@ extension LoomTilemap {
                 let row = y * regionWidth
                 var x = 0
                 while x < regionWidth {
-                    let value = cells[row + x]
+                    let value = unsafe cells[row + x]
                     if value == 0 {
                         x += 1
                         continue
                     }
                     if value == oneWay {
                         var end = x + 1
-                        while end < regionWidth && cells[row + end] == oneWay { end += 1 }
+                        while unsafe end < regionWidth && cells[row + end] == oneWay { end += 1 }
                         result.oneWays.append(LoomTileRect(x: left + x, y: top + y, width: end - x, height: 1))
                         tileCount += end - x
                         x = end
@@ -164,7 +164,7 @@ extension LoomTilemap {
         }
 
         if anyTrigger {
-            visited.withUnsafeMutableBufferPointer { $0.update(repeating: false) }
+            visited.withUnsafeMutableBufferPointer { unsafe $0.update(repeating: false) }
             labeled.removeAll(keepingCapacity: true)
             Self.greedyRects(triggers, only: 0, width: regionWidth, height: regionHeight, origin: SIMD2(left, top), visited: &visited, into: &labeled)
             result.triggers.reserveCapacity(labeled.count)
@@ -208,23 +208,23 @@ extension LoomTilemap {
                     y += 1
                     var x = 0
                     while x < width {
-                        let label = cells[row + x]
-                        if label == 0 || (only != 0 && label != only) || seen[row + x] {
+                        let label = unsafe cells[row + x]
+                        if unsafe label == 0 || (only != 0 && label != only) || seen[row + x] {
                             x += 1
                             continue
                         }
                         var end = x + 1
-                        while end < width && cells[row + end] == label && !seen[row + end] { end += 1 }
-                        (seen + row + x).update(repeating: true, count: end - x)
+                        while unsafe end < width && cells[row + end] == label && !seen[row + end] { end += 1 }
+                        unsafe (seen + row + x).update(repeating: true, count: end - x)
                         var bottom = y
                         extend: while bottom < height {
                             let below = bottom * width
                             var cell = below + x
                             while cell < below + end {
-                                if cells[cell] != label || seen[cell] { break extend }
+                                if unsafe cells[cell] != label || seen[cell] { break extend }
                                 cell += 1
                             }
-                            (seen + below + x).update(repeating: true, count: end - x)
+                            unsafe (seen + below + x).update(repeating: true, count: end - x)
                             bottom += 1
                         }
                         output.append((label, LoomTileRect(x: origin.x + x, y: origin.y + y - 1, width: end - x, height: bottom - y + 1)))

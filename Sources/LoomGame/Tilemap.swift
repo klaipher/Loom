@@ -220,29 +220,25 @@ public struct LoomTilemap: Equatable {
             let rows = min(layer.height, height)
             let layerWidth = layer.width
             let mapWidth = width
-            layer.gids.withUnsafeBufferPointer { gidBuffer in
-                table.dense.withUnsafeBufferPointer { denseBuffer in
-                    grid.withUnsafeMutableBufferPointer { gridBuffer in
-                        guard let gids = gidBuffer.baseAddress, let dense = denseBuffer.baseAddress, let cells = gridBuffer.baseAddress else { return }
-                        let denseCount = UInt32(denseBuffer.count)
-                        let hasSparse = !table.sparse.isEmpty
-                        var y = 0
-                        while y < rows {
-                            let source = y * layerWidth
-                            let target = y * mapWidth
-                            y += 1
-                            var x = 0
-                            while x < columns {
-                                let gid = gids[source + x]
-                                let cell = target + x
-                                x += 1
-                                if gid == 0 || cells[cell] != 0 { continue }
-                                let masked = gid & LoomTilemap.gidMask
-                                let code = masked < denseCount ? dense[Int(masked)] : hasSparse ? table.sparseCode(masked) : 0
-                                if code & LoomTileCodeTable.strengthBits >= threshold { cells[cell] = 1 }
-                            }
-                        }
-                    }
+            let gids = layer.gids.span, dense = table.dense.span
+            var cells = grid.mutableSpan
+            let denseCount = UInt32(dense.count)
+            let hasSparse = !table.sparse.isEmpty
+            var y = 0
+            while y < rows {
+                let source = y * layerWidth
+                let target = y * mapWidth
+                y += 1
+                var x = 0
+                let line = gids.extracting(source ..< source + columns)
+                while x < line.count {
+                    let gid = line[x]
+                    let cell = target + x
+                    x += 1
+                    if gid == 0 || cells[cell] != 0 { continue }
+                    let masked = gid & LoomTilemap.gidMask
+                    let code = masked < denseCount ? dense[Int(masked)] : hasSparse ? table.sparseCode(masked) : 0
+                    if code & LoomTileCodeTable.strengthBits >= threshold { cells[cell] = 1 }
                 }
             }
         }
