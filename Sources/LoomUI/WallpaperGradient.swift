@@ -146,26 +146,33 @@ enum LoomWallpaperGradient {
     static func image(size: CGSize, colors: [[Float]], positions: [CGPoint]) -> CGImage? {
         let width = Int(max(1, size.width)), height = Int(max(1, size.height))
         guard let ctx = LoomRasterSpace.context(width: width, height: height), let data = unsafe ctx.data else { return nil }
-        let count = min(colors.count, positions.count)
-        var points = [Float](repeating: 0, count: count * 5)
-        for i in 0 ..< count {
-            points[i * 5] = Float(positions[i].x)
-            points[i * 5 + 1] = Float(1.0 - positions[i].y)
-            points[i * 5 + 2] = colors[i].count > 0 ? colors[i][0] : 0
-            points[i * 5 + 3] = colors[i].count > 1 ? colors[i][1] : 0
-            points[i * 5 + 4] = colors[i].count > 2 ? colors[i][2] : 0
+        var points = InlineArray<4, Point>(repeating: Point())
+        for i in 0 ..< min(colors.count, positions.count, 4) {
+            let color = colors[i]
+            points[i] = Point(x: Float(positions[i].x), y: Float(1.0 - positions[i].y), r: color.count > 0 ? color[0] : 0, g: color.count > 1 ? color[1] : 0, b: color.count > 2 ? color[2] : 0)
         }
-        points.withUnsafeBufferPointer { unsafe fill(data.assumingMemoryBound(to: UInt8.self), rowBytes: ctx.bytesPerRow, width: width, height: height, points: $0.baseAddress!, count: count) }
+        let stride = ctx.bytesPerRow / 4
+        var pixels = unsafe MutableSpan<UInt32>(_unsafeStart: data.assumingMemoryBound(to: UInt32.self), count: stride * height)
+        fill(&pixels, stride: stride, width: width, height: height, points: points)
         return ctx.makeImage()
     }
 
-    private static func fill(_ bytes: UnsafeMutablePointer<UInt8>, rowBytes: Int, width: Int, height: Int, points: UnsafePointer<Float>, count: Int) {
+    // An unused point lies out of reach of every pixel, so it adds nothing.
+    private struct Point {
+        var x: Float = 9
+        var y: Float = 9
+        var r: Float = 0
+        var g: Float = 0
+        var b: Float = 0
+    }
+
+    private static func fill(_ pixels: inout MutableSpan<UInt32>, stride: Int, width: Int, height: Int, points: InlineArray<4, Point>) {
         var y = 0
         while y < height {
             let directPixelY = Float(y) / Float(height)
             let centerDistanceY = directPixelY - 0.5
             let centerDistanceY2 = centerDistanceY * centerDistanceY
-            let line = unsafe bytes.advanced(by: rowBytes * y)
+            var line = pixels._mutatingExtracting(y * stride ..< y * stride + width)
             var x = 0
             while x < width {
                 let directPixelX = Float(x) / Float(width)
@@ -177,23 +184,20 @@ enum LoomWallpaperGradient {
                 let pixelX = max(0.0, min(1.0, 0.5 + centerDistanceX * cosTheta - centerDistanceY * sinTheta))
                 let pixelY = max(0.0, min(1.0, 0.5 + centerDistanceX * sinTheta + centerDistanceY * cosTheta))
                 var distanceSum: Float = 0, r: Float = 0, g: Float = 0, b: Float = 0
-                var i = 0
-                while i < count {
-                    let c = unsafe points + i * 5
-                    let dx = unsafe pixelX - c[0], dy = unsafe pixelY - c[1]
+                for i in 0 ..< 4 {
+                    let c = points[i]
+                    let dx = pixelX - c.x, dy = pixelY - c.y
                     var distance = max(0.0, 0.92 - sqrt(dx * dx + dy * dy))
                     distance = distance * distance * distance
                     distanceSum += distance
-                    unsafe r += distance * c[2]
-                    unsafe g += distance * c[3]
-                    unsafe b += distance * c[4]
-                    i += 1
+                    r += distance * c.r
+                    g += distance * c.g
+                    b += distance * c.b
                 }
-                let p = unsafe line + x * 4
-                unsafe p[0] = UInt8(min(b / distanceSum * 255.0, 255))
-                unsafe p[1] = UInt8(min(g / distanceSum * 255.0, 255))
-                unsafe p[2] = UInt8(min(r / distanceSum * 255.0, 255))
-                unsafe p[3] = 0xff
+                let blue = UInt32(UInt8(min(b / distanceSum * 255.0, 255)))
+                let green = UInt32(UInt8(min(g / distanceSum * 255.0, 255)))
+                let red = UInt32(UInt8(min(r / distanceSum * 255.0, 255)))
+                line[x] = 0xff000000 | red << 16 | green << 8 | blue
                 x += 1
             }
             y += 1
@@ -219,7 +223,8 @@ enum LoomWallpaperGradient {
 
     static func frames(size: CGSize, colors: [[Float]], from: Int, to: Int, duration: Double) -> [CGImage] {
         let start = positions(from), end = positions(to)
-        let maxFrame = Int(duration * 30)
+        // The duration comes from a document: a huge one must neither trap nor fill the memory.
+        let maxFrame = Int(max(0, min(duration * 30, 3600)))
         guard maxFrame > 1 else { return [] }
         var images: [CGImage] = []
         images.reserveCapacity(maxFrame)

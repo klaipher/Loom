@@ -254,6 +254,57 @@ final class ImagePipelineTests: XCTestCase {
         XCTAssertTrue(morph.first === LoomWallpaperGradient.morph(size: size, colors: colors, from: 0, to: 7, duration: 0.5).first)
     }
 
+    // The fill as it was written with raw pointers. The span form must give the same bytes.
+    private func referenceGradient(width: Int, height: Int, colors: [[Float]], positions: [CGPoint]) -> [UInt8] {
+        var out: [UInt8] = []
+        for y in 0 ..< height {
+            for x in 0 ..< width {
+                let cx = Float(x) / Float(width) - 0.5, cy = Float(y) / Float(height) - 0.5
+                let swirl = 0.35 * sqrt(cx * cx + cy * cy)
+                let theta = swirl * swirl * 0.8 * 8.0
+                let px = max(0.0, min(1.0, 0.5 + cx * cos(theta) - cy * sin(theta)))
+                let py = max(0.0, min(1.0, 0.5 + cx * sin(theta) + cy * cos(theta)))
+                var sum: Float = 0, r: Float = 0, g: Float = 0, b: Float = 0
+                for i in 0 ..< min(colors.count, positions.count, 4) {
+                    let dx = px - Float(positions[i].x), dy = py - Float(1.0 - positions[i].y)
+                    var distance = max(0.0, 0.92 - sqrt(dx * dx + dy * dy))
+                    distance = distance * distance * distance
+                    sum += distance
+                    r += distance * colors[i][0]
+                    g += distance * colors[i][1]
+                    b += distance * colors[i][2]
+                }
+                out += [b, g, r].map { UInt8(min($0 / sum * 255.0, 255)) } + [255]
+            }
+        }
+        return out
+    }
+
+    func testWallpaperFillKeepsItsBytes() throws {
+        let four: [[Float]] = [[0.5, 0.6, 0.5], [1, 0.96, 0.77], [0.2, 0.43, 0.33], [0.98, 0.89, 0.49]]
+        for (width, height) in [(16, 16), (16, 9), (7, 16), (1, 1), (33, 5)] {
+            for colors in [four, Array(four.prefix(3)), four + [[0, 0, 0]]] {
+                for phase in 0 ..< 8 {
+                    let positions = LoomWallpaperGradient.positions(phase)
+                    let image = try XCTUnwrap(LoomWallpaperGradient.image(size: CGSize(width: width, height: height), colors: colors, positions: positions))
+                    let data = try XCTUnwrap(image.dataProvider?.data as Data?)
+                    let rows = (0 ..< height).flatMap { data[$0 * image.bytesPerRow ..< $0 * image.bytesPerRow + width * 4] }
+                    XCTAssertEqual(rows, referenceGradient(width: width, height: height, colors: colors, positions: positions), "\(width)x\(height), \(colors.count) colours, phase \(phase)")
+                }
+            }
+        }
+    }
+
+    func testAHugeWallpaperDurationIsBounded() {
+        let colors: [[Float]] = [[0.5, 0.6, 0.5], [1, 0.96, 0.77], [0.2, 0.43, 0.33]]
+        for duration in [1e300, .infinity] {
+            XCTAssertEqual(LoomWallpaperGradient.frames(size: CGSize(width: 1, height: 1), colors: colors, from: 0, to: 1, duration: duration).count, 3600)
+        }
+        for duration in [-Double.infinity, -1, .nan] {
+            XCTAssertEqual(LoomWallpaperGradient.frames(size: CGSize(width: 1, height: 1), colors: colors, from: 0, to: 1, duration: duration).count, 0)
+        }
+    }
+
     func testPipelineIsReleasedWithPendingLoads() {
         weak var weakPipeline: LoomImagePipeline?
         var request: LoomImageRequest?
