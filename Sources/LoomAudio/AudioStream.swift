@@ -113,7 +113,7 @@ final class LoomAudioStream {
             converter.reset()
             return
         }
-        guard let source = AVAudioFormat(standardFormatWithSampleRate: Double(clip.sourceRate), channels: AVAudioChannelCount(clip.channels)),
+        guard let source = AVAudioFormat(standardFormatWithSampleRate: Double(clip.sourceRate), channels: AVAudioChannelCount(clamping: clip.channels)),
               let made = AVAudioConverter(from: source, to: format),
               let buffer = AVAudioPCMBuffer(pcmFormat: source, frameCapacity: Self.chunkFrames) else {
             converter = nil
@@ -186,7 +186,7 @@ final class LoomAudioStream {
             position += n
         }
         cursor = position
-        buffer.frameLength = AVAudioFrameCount(filled)
+        buffer.frameLength = AVAudioFrameCount(clamping: filled)
         return filled
     }
 }

@@ -210,7 +210,7 @@ public final class LoomAudioEngine {
         var done = 0
         while done < frames {
             let n = min(Int(engine.manualRenderingMaximumFrameCount), Self.offlineChunk, frames - done)
-            guard (try? engine.renderOffline(AVAudioFrameCount(n), to: chunk)) == .success, chunk.frameLength > 0 else { return false }
+            guard (try? engine.renderOffline(AVAudioFrameCount(clamping: n), to: chunk)) == .success, chunk.frameLength > 0 else { return false }
             done += Int(chunk.frameLength)
             renderedFrames += Int(chunk.frameLength)
             serviceStreams()
@@ -225,13 +225,14 @@ public final class LoomAudioEngine {
             guard (try? engine.start()) != nil else { return nil }
         }
         let capacity = engine.manualRenderingMaximumFrameCount
-        guard let out = AVAudioPCMBuffer(pcmFormat: engine.manualRenderingFormat, frameCapacity: AVAudioFrameCount(frames)),
+        guard let length = AVAudioFrameCount(exactly: frames),
+              let out = AVAudioPCMBuffer(pcmFormat: engine.manualRenderingFormat, frameCapacity: length),
               let chunk = renderBuffer ?? AVAudioPCMBuffer(pcmFormat: engine.manualRenderingFormat, frameCapacity: capacity) else { return nil }
         renderBuffer = chunk
         var done = 0
         while done < frames {
             let n = min(Int(capacity), Self.offlineChunk, frames - done)
-            guard (try? engine.renderOffline(AVAudioFrameCount(n), to: chunk)) == .success else { return nil }
+            guard (try? engine.renderOffline(AVAudioFrameCount(clamping: n), to: chunk)) == .success else { return nil }
             let got = Int(chunk.frameLength)
             for c in 0..<Int(out.format.channelCount) {
                 guard let from = unsafe chunk.floatChannelData, let to = unsafe out.floatChannelData else { return nil }
@@ -243,7 +244,7 @@ public final class LoomAudioEngine {
             serviceStreams()
             if got == 0 { break }
         }
-        out.frameLength = AVAudioFrameCount(done)
+        out.frameLength = AVAudioFrameCount(clamping: done)
         return out
     }
 }

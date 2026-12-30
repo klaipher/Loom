@@ -208,7 +208,7 @@ public import LoomUI
             .filter { FileManager.default.fileExists(atPath: $0) }
         let flags = kFSEventStreamCreateFlagUseCFTypes | kFSEventStreamCreateFlagFileEvents | kFSEventStreamCreateFlagNoDefer
         if !directories.isEmpty,
-           let stream = unsafe FSEventStreamCreate(nil, callback, &context, directories as CFArray, UInt64(truncatingIfNeeded: kFSEventStreamEventIdSinceNow), 0.04, FSEventStreamCreateFlags(flags)) {
+           let stream = unsafe FSEventStreamCreate(nil, callback, &context, directories as CFArray, UInt64(truncatingIfNeeded: kFSEventStreamEventIdSinceNow), 0.04, FSEventStreamCreateFlags(clamping: flags)) {
             unsafe FSEventStreamSetDispatchQueue(stream, queue)
             if unsafe FSEventStreamStart(stream) {
                 unsafe self.stream = unsafe stream

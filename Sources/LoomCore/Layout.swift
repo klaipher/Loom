@@ -1241,13 +1241,13 @@ public final class LayoutEngine {
                 ext.withUnsafeMutableBufferPointer { e in
                     guard let x = unsafe e.baseAddress.map({ unsafe $0 + 1 }) else { return LoomFailureLog.missing("the row extents") }
                     var threshold = 0.25, one = 1.0
-                    unsafe vDSP_vthrscD(h, 1, &threshold, &one, x, 1, vDSP_Length(n))
+                    unsafe vDSP_vthrscD(h, 1, &threshold, &one, x, 1, vDSP_Length(clamping: n))
                     var scale = -0.5 * estimate, bias = 0.5 * estimate + Double(spacing)
-                    unsafe vDSP_vsmsaD(x, 1, &scale, &bias, x, 1, vDSP_Length(n))
-                    unsafe vDSP_vaddD(x, 1, h, 1, x, 1, vDSP_Length(n))
+                    unsafe vDSP_vsmsaD(x, 1, &scale, &bias, x, 1, vDSP_Length(clamping: n))
+                    unsafe vDSP_vaddD(x, 1, h, 1, x, 1, vDSP_Length(clamping: n))
                     offsets.withUnsafeMutableBufferPointer { o in
                         unsafe o.baseAddress?.withMemoryRebound(to: Double.self, capacity: n) { out in
-                            unsafe vDSP_vrsumD(x - 1, 1, &one, out, 1, vDSP_Length(n))
+                            unsafe vDSP_vrsumD(x - 1, 1, &one, out, 1, vDSP_Length(clamping: n))
                         }
                     }
                 }
@@ -1257,7 +1257,7 @@ public final class LayoutEngine {
         if base != 0 {
             var b = Double(base)
             offsets.withUnsafeMutableBufferPointer { o in
-                unsafe o.baseAddress?.withMemoryRebound(to: Double.self, capacity: n) { p in unsafe vDSP_vsaddD(p, 1, &b, p, 1, vDSP_Length(n)) }
+                unsafe o.baseAddress?.withMemoryRebound(to: Double.self, capacity: n) { p in unsafe vDSP_vsaddD(p, 1, &b, p, 1, vDSP_Length(clamping: n)) }
             }
         }
         c.rowOffsets = offsets
@@ -1315,7 +1315,7 @@ public final class LayoutEngine {
                 shifted = true
                 total += CGFloat(shift)
                 unsafe os.baseAddress?.withMemoryRebound(to: Double.self, capacity: count) { p in
-                    unsafe vDSP_vsaddD(p + end, 1, &shift, p + end, 1, vDSP_Length(count - end))
+                    unsafe vDSP_vsaddD(p + end, 1, &shift, p + end, 1, vDSP_Length(clamping: count - end))
                 }
             }
         }

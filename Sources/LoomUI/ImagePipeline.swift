@@ -453,7 +453,7 @@ public enum LoomImageTransform {
 
     private static func blur(_ ctx: CGContext, radius: CGFloat) {
         guard let data = unsafe ctx.data else { return }
-        var src = unsafe vImage_Buffer(data: data, height: vImagePixelCount(ctx.height), width: vImagePixelCount(ctx.width), rowBytes: ctx.bytesPerRow)
+        var src = unsafe vImage_Buffer(data: data, height: vImagePixelCount(clamping: ctx.height), width: vImagePixelCount(clamping: ctx.width), rowBytes: ctx.bytesPerRow)
         guard let tmpData = unsafe malloc(ctx.bytesPerRow * ctx.height) else { return }
         defer { unsafe free(tmpData) }
         var tmp = unsafe vImage_Buffer(data: tmpData, height: src.height, width: src.width, rowBytes: ctx.bytesPerRow)

@@ -427,8 +427,8 @@ final class PlaneBitmap {
         guard let ctx = LoomRasterSpace.context(width: width, height: height, space: space), let out = unsafe ctx.data else { return nil }
         let ok: Bool = unsafe bytes.withUnsafeBytes { src in
             guard let pixels = src.baseAddress else { return false }
-            var s = unsafe vImage_Buffer(data: UnsafeMutableRawPointer(mutating: pixels), height: vImagePixelCount(height), width: vImagePixelCount(width), rowBytes: rowBytes)
-            var d = unsafe vImage_Buffer(data: out, height: vImagePixelCount(height), width: vImagePixelCount(width), rowBytes: ctx.bytesPerRow)
+            var s = unsafe vImage_Buffer(data: UnsafeMutableRawPointer(mutating: pixels), height: vImagePixelCount(clamping: height), width: vImagePixelCount(clamping: width), rowBytes: rowBytes)
+            var d = unsafe vImage_Buffer(data: out, height: vImagePixelCount(clamping: height), width: vImagePixelCount(clamping: width), rowBytes: ctx.bytesPerRow)
             let matrix: [Int16] = [k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, 0, 0, 0, 255]
             let bias: [Int32] = [127, 127, 127, 127]
             return unsafe vImageMatrixMultiply_ARGB8888(&s, &d, matrix, 255, nil, bias, vImage_Flags(kvImageNoFlags)) == kvImageNoError

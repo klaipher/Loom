@@ -1,7 +1,7 @@
 public import AppKit
 public import LoomCore
 
-// Sendable: mutable state is behind `state`; the provider runs under `providerLock`.
+// Sendable: mutable state is behind `state`, `visibleWaiters` behind `visibleGate`; the provider runs under `providerLock`.
 public final class LoomThemeImages: @unchecked Sendable {
     private static let queue = DispatchQueue(label: "loom.themeImages", qos: .userInitiated)
     private static let imageKeys: Set<PropKey> = [.image, .checkmark, .cancelIcon]
