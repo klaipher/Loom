@@ -62,6 +62,7 @@ public final class LoomUserPrelude: @unchecked Sendable {
         let compiled: Compiled
     }
 
+    // Sendable: the closures are the host's, called from the prelude queue and the compile workers.
     private struct Host: @unchecked Sendable {
         let resolver: LoomScreenResolver
         let abi: () -> String

@@ -17,7 +17,7 @@ public struct LoomScenario {
 
     func validate(document: Document, registry: LoomLibraries) throws {
         let unknown = Set(state.keys).union(update.keys).subtracting(document.state.map(\.name))
-        if let slot = unknown.sorted().first { throw LoomToolError("unknown scenario state slot \(slot)") }
+        if let slot = unknown.min() { throw LoomToolError("unknown scenario state slot \(slot)") }
         for action in actions { try Self.validateAction(action) }
         for (name, response) in libraries.sorted(by: { $0.key < $1.key }) {
             guard registry.function(name) != nil else { throw LoomToolError("unknown mocked library function \(name)") }
@@ -100,7 +100,7 @@ public struct LoomScenario {
             guard case let .record(record) = value else { throw LoomToolError("\(key) must be a record") }
             return Dictionary(uniqueKeysWithValues: record.map { ($0.key, $0.value) })
         }
-        if let unknown = Set(values.keys).subtracting(["state", "update", "libraries", "strings", "actions", "theme", "direction", "width", "height"]).sorted().first {
+        if let unknown = Set(values.keys).subtracting(["state", "update", "libraries", "strings", "actions", "theme", "direction", "width", "height"]).min() {
             throw LoomToolError("unknown scenario field \(unknown)")
         }
         func merge(_ old: Value, _ new: Value) -> Value {

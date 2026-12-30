@@ -188,7 +188,9 @@ public enum LoomScreenBuild {
                     do {
                         try binary.write(to: output.appendingPathComponent(id + ".loomb"))
                         continue
-                    } catch {}
+                    } catch {
+                        LoomFailureLog.failed("copy a compiled screen", error)
+                    }
                 }
             }
             do {

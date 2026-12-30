@@ -47,7 +47,12 @@ enum EditorChromeDocuments {
 
     static func document(_ source: String) -> Document {
         if let cached = cache[source] { return cached }
-        let doc = try! LoomCompiler.compile(source, trust: .app)
+        let doc: Document
+        do {
+            doc = try LoomCompiler.compile(source, trust: .app)
+        } catch {
+            fatalError("an editor chrome source does not compile: \(error)")
+        }
         cache[source] = doc
         return doc
     }

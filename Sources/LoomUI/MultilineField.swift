@@ -53,6 +53,6 @@ enum LoomMultilineField {
 
     static func insertsNewline(_ selector: Selector, modifiers: NSEvent.ModifierFlags) -> Bool {
         if selector == #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)) || selector == #selector(NSResponder.insertLineBreak(_:)) { return true }
-        return selector == #selector(NSResponder.insertNewline(_:)) && !modifiers.intersection([.shift, .option]).isEmpty
+        return selector == #selector(NSResponder.insertNewline(_:)) && !modifiers.isDisjoint(with: [.shift, .option])
     }
 }

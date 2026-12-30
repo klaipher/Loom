@@ -360,7 +360,7 @@ public struct LoomScreenResolver {
         }
         if #available(macOS 10.15.4, *) {
             let file = try FileHandle(forReadingFrom: url)
-            defer { try? file.close() }
+            defer { loomAttempt("close a source file") { try file.close() } }
             return try file.read(upToCount: LoomRuntimeLimits.sourceBytes + 1) ?? Data()
         }
         return try Data(contentsOf: url)
@@ -415,6 +415,6 @@ public struct LoomScreenResolver {
         let data = Data(source.utf8)
         guard FileManager.default.contents(atPath: url.path) != data else { return }
         FileManager.default.loomCreateFolder(at: dir)
-        try? data.write(to: url, options: .atomic)
+        loomAttempt("export a default source") { try data.write(to: url, options: .atomic) }
     }
 }

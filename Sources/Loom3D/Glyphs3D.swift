@@ -74,7 +74,7 @@ struct GlyphMaterial3D: Hashable {
         let name = record?["alphabet"]?.asString ?? "stone"
         let preset = Self.alphabets[name]
         var glyphs = preset.map { Self.printable($0.glyphs) } ?? codes.codes(name)
-        if glyphs.isEmpty || !glyphs.contains(where: { $0 != 32 }) { glyphs = Self.printable(Self.alphabets["stone"]!.glyphs) }
+        if glyphs.isEmpty || !glyphs.contains(where: { $0 != 32 }) { glyphs = Self.printable(Self.alphabets["stone"]?.glyphs ?? "") }
         self.glyphs = glyphs
         let scale = Scene3DModel.float(record?["scale"], 1).clamped(0.05...20)
         cell = Self.baseCell * (preset?.scale ?? 1) * scale

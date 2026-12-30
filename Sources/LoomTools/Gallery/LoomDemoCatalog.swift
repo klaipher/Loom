@@ -164,7 +164,7 @@ public final class LoomDemoCatalog: Sendable {
         }
         guard complete, !isCancelled else { return false }
         if revision != nil {
-            try? inventory.write(to: staging.appendingPathComponent(Self.revisionFile), options: .atomic)
+            loomAttempt("write the demo revision") { try inventory.write(to: staging.appendingPathComponent(Self.revisionFile), options: .atomic) }
         }
         return install(staging, at: target)
     }
@@ -237,7 +237,7 @@ public final class LoomDemoCatalog: Sendable {
             guard (try? manager.moveItem(at: target, to: previous)) != nil else { return false }
         }
         guard (try? manager.moveItem(at: staging, to: target)) != nil else {
-            try? manager.moveItem(at: previous, to: target)
+            loomAttempt("put the previous demos back") { try manager.moveItem(at: previous, to: target) }
             return false
         }
         manager.loomRemoveIfPresent(at: previous)

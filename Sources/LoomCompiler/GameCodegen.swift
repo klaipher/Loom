@@ -168,7 +168,7 @@ extension Codegen {
                 } else if let l = clip["frames"]?.asList, !l.isEmpty, l.count <= LoomSpriteSheet.maxFramesPerClip {
                     frames = try l.map { v in
                         guard let n = v.asInt, n >= 0, n < 65_536 else { throw error("clip \(name) frames are frame indexes 0…65535", loc) }
-                        return Int32(n)
+                        return Int32(truncatingIfNeeded: n)
                     }
                 } else {
                     throw error("clip \(name) needs frames: [index, …] (1…\(LoomSpriteSheet.maxFramesPerClip))", loc)

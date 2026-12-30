@@ -48,14 +48,14 @@ final class LoomSlicedImageMask: CALayer {
         if let group = animation as? CAAnimationGroup {
             let bounds = group.animations?.compactMap(boundsAnimation) ?? []
             guard !bounds.isEmpty else { return nil }
-            let copy = group.copy() as! CAAnimationGroup
+            guard let copy = group.copy() as? CAAnimationGroup else { return nil }
             copy.animations = bounds
             copy.delegate = nil
             return copy
         }
         guard let path = (animation as? CAPropertyAnimation)?.keyPath,
               path == "bounds" || path == "bounds.size" || path.hasPrefix("bounds.size.") else { return nil }
-        let copy = animation.copy() as! CAAnimation
+        guard let copy = animation.copy() as? CAAnimation else { return nil }
         copy.delegate = nil
         return copy
     }

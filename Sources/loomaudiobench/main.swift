@@ -49,13 +49,13 @@ func scenario(_ name: String, voices: Int, is3D: Bool, music: Bool) {
         return e.p
     }
     session.is3D = { _ in is3D }
-    let clips = (0..<voices).map { i in try! LoomAudioClip(name: "t\(i)", payload: tone(1, freq: 180 + Double(i) * 15)) }
+    let clips = (0..<voices).map { i in must { try LoomAudioClip(name: "t\(i)", payload: tone(1, freq: 180 + Double(i) * 15)) } }
     for (i, e) in emitters.enumerated() {
         session.play(clips[i], key: "k\(i)", volume: 0.5, pitch: 1 + Float(i % 5) * 0.05, loop: true, limit: 32, element: e, spatial3D: is3D, pitched: true)
     }
     if music {
-        let m = try! LoomAudioClip(name: "m", payload: tone(2, freq: 110, channels: 2))
-        let n = try! LoomAudioClip(name: "n", payload: tone(2, freq: 130, channels: 2))
+        let m = must { try LoomAudioClip(name: "m", payload: tone(2, freq: 110, channels: 2)) }
+        let n = must { try LoomAudioClip(name: "n", payload: tone(2, freq: 130, channels: 2)) }
         session.playMusic(m, fade: 0)
         session.playMusic(n, fade: 1000)
     }
@@ -108,7 +108,7 @@ func playCost() {
     var s = session.settings
     s.maxVoices = 16
     session.update(settings: s)
-    let clip = try! LoomAudioClip(name: "blip", payload: tone(0.1, freq: 880))
+    let clip = must { try LoomAudioClip(name: "blip", payload: tone(0.1, freq: 880)) }
     for _ in 0..<200 {
         session.play(clip, volume: 0.5, limit: 16)
         _ = engine.pump(frames: frameSize)
@@ -124,6 +124,14 @@ func playCost() {
     session.close()
 }
 
+func must<T>(_ work: () throws -> T) -> T {
+    do {
+        return try work()
+    } catch {
+        fatalError("bench setup: \(error)")
+    }
+}
+
 func loadCost() {
     for (label, payload) in [("1 s mono 48k", tone(1, freq: 440)), ("1 s stereo 44.1k", tone(1, freq: 440, channels: 2, rate: 44100)), ("8 s stereo 22.05k", tone(8, freq: 220, channels: 2, rate: 22050))] {
         let data = payload.encoded()
@@ -131,9 +139,9 @@ func loadCost() {
         var build: [Double] = []
         for _ in 0..<20 {
             let a = micros()
-            let p = try! LoomAudioPayload.decode(data, limits: .plugin)
+            let p = must { try LoomAudioPayload.decode(data, limits: .plugin) }
             let b = micros()
-            _ = try! LoomAudioClip(name: "x", payload: p)
+            _ = must { try LoomAudioClip(name: "x", payload: p) }
             build.append(micros() - b)
             decode.append(b - a)
         }

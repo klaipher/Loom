@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import LoomSupport
 import SwiftUI
 import LoomCore
 import LoomCompiler
@@ -86,7 +87,7 @@ func measure(engine: String, animated: Bool, count: Int) {
     let before = Sample.now()
     if engine == "loom" {
         let body = (0..<count).map { _ in loomSource.replacingOccurrences(of: "ANIMATED", with: animated ? "true" : "false") }.joined(separator: "\n")
-        let doc = try! LoomCompiler.compile("VStack(spacing: 10) {\n\(body)\n}.padding(10)")
+        let doc = must { try LoomCompiler.compile("VStack(spacing: 10) {\n\(body)\n}.padding(10)") }
         let view = LoomView(document: doc, theme: .light, frame: NSRect(origin: .zero, size: size))
         window.contentView = view
         view.updateNow()
@@ -124,6 +125,14 @@ func capture(_ window: NSWindow) -> CGImage? {
     return unsafe unsafeBitCast(symbol, to: CaptureFunction.self)(.null, 1 << 3, UInt32(clamping: window.windowNumber), 1)?.takeRetainedValue()
 }
 
+func must<T>(_ work: () throws -> T) -> T {
+    do {
+        return try work()
+    } catch {
+        fatalError("bench setup: \(error)")
+    }
+}
+
 func pixels(_ image: CGImage) -> [UInt8] {
     var data = [UInt8](repeating: 0, count: image.width * image.height * 4)
     guard let space = CGColorSpace(name: CGColorSpace.sRGB),
@@ -152,7 +161,7 @@ func parity(output: String?) {
     for (i, shade) in ["", ".shader(\"identity\")"].enumerated() {
         let window = NSWindow(contentRect: NSRect(x: -12000 + CGFloat(i) * 1000, y: -12000, width: size.width, height: size.height), styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        let doc = try! LoomCompiler.compile(paritySource.replacingOccurrences(of: "SHADE", with: shade))
+        let doc = must { try LoomCompiler.compile(paritySource.replacingOccurrences(of: "SHADE", with: shade)) }
         let view = LoomView(document: doc, theme: .light, frame: NSRect(origin: .zero, size: size))
         window.contentView = view
         view.updateNow()
@@ -163,7 +172,7 @@ func parity(output: String?) {
         guard let a = capture(windows[0]), let b = capture(windows[1]) else { print("capture failed"); exit(1) }
         if let dir = output {
             for (img, name) in [(a, "plain"), (b, "shaded")] {
-                try? NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir + "/" + name + ".png"))
+                loomAttempt("write the comparison picture") { try NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir + "/" + name + ".png")) }
             }
         }
         let pa = pixels(a), pb = pixels(b)
@@ -254,7 +263,7 @@ func hitBench() {
     for (name, source) in documents {
         let window = NSWindow(contentRect: NSRect(x: -12000, y: -12000, width: size.width, height: size.height), styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        let view = LoomView(document: try! LoomCompiler.compile(source), theme: .light, frame: NSRect(origin: .zero, size: size))
+        let view = LoomView(document: must { try LoomCompiler.compile(source) }, theme: .light, frame: NSRect(origin: .zero, size: size))
         window.contentView = view
         view.updateNow()
         var moves: [NSEvent] = []
@@ -304,8 +313,12 @@ MainActor.assumeIsolated {
                     let p = Process()
                     p.executableURL = URL(fileURLWithPath: args[0])
                     p.arguments = [engine, animated ? "animated" : "static", String(count)]
-                    try? p.run()
-                    p.waitUntilExit()
+                    do {
+                        try p.run()
+                        p.waitUntilExit()
+                    } catch {
+                        print("could not start the \(engine) run: \(error)")
+                    }
                 }
             }
         }

@@ -1,5 +1,6 @@
 import AppKit
 import LoomCore
+import LoomSupport
 
 enum LoomRasterSpace {
     static let sRGB = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
@@ -88,8 +89,8 @@ extension LoomRasterSpace {
     }
 
     static func isDeep(_ contents: Any?) -> Bool {
-        guard let c = contents, CFGetTypeID(c as CFTypeRef) == CGImage.typeID else { return false }
-        return (c as! CGImage).bitsPerComponent > 8
+        guard let image = cfCast(contents, to: CGImage.self) else { return false }
+        return image.bitsPerComponent > 8
     }
 
     static func holdsDeepRaster(_ layer: CALayer, depth: Int = 0) -> Bool {

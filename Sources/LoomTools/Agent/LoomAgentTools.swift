@@ -483,7 +483,8 @@ public final class LoomAgentTools {
         let view = LoomView(document: doc, context: context, initialState: state, frame: NSRect(origin: .zero, size: size))
         view.trust = .user
         var events: [[String: Any]] = []
-        view.onEmit = { [unowned view] name, values in
+        view.onEmit = { [weak view] name, values in
+            guard let view else { return }
             let redactor = view.runtime.redactor()
             events.append(["event": name, "args": values.map { redactor.value($0).json }])
         }

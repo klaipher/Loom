@@ -1475,9 +1475,7 @@ final class ImageLayer: LoomLayer {
 
     var releasableImage: CGImage? {
         guard isSourceBacked, !released, source != nil, let shown = contents else { return nil }
-        let object = shown as AnyObject
-        guard CFGetTypeID(object) == CGImage.typeID else { return nil }
-        return (object as! CGImage)
+        return cfCast(shown, to: CGImage.self)
     }
 
     func releaseContents(showing image: CGImage, thumbnail: CGImage?) -> Bool {

@@ -1,5 +1,6 @@
 public import AppKit
 import LoomCore
+import LoomSupport
 
 public final class LoomInteractionView: NSView {
     weak var host: LoomView?
@@ -146,8 +147,8 @@ public extension LoomView {
 
     func snapshot(id: String) -> CGImage? {
         guard let e = element(id: id) else { return nil }
-        if let layer = e.renderObject as? CALayer, layer.sublayers?.isEmpty ?? true, let contents = layer.contents, CFGetTypeID(contents as CFTypeRef) == CGImage.typeID {
-            return (contents as! CGImage)
+        if let layer = e.renderObject as? CALayer, layer.sublayers?.isEmpty ?? true, let contents = layer.contents, let image = cfCast(contents, to: CGImage.self) {
+            return image
         }
         let frame = rect(of: e)
         guard frame.width > 0, frame.height > 0, let root = layer else { return nil }

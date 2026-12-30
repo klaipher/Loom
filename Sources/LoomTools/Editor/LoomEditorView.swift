@@ -96,7 +96,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
     private let minimap = CodeMinimapView()
     private var minimapWidthConstraint: NSLayoutConstraint?
     let codeUndoManager = UndoManager()
-    private var ruler: LineNumberRuler!
+    private lazy var ruler = LineNumberRuler(textView: codeView, scrollView: codeScroll)
     let canvas = PreviewCanvas()
     let overlay = InspectOverlay()
 
@@ -370,7 +370,6 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         codeScroll.hasVerticalScroller = true
         codeScroll.autohidesScrollers = true
         codeScroll.borderType = .noBorder
-        ruler = LineNumberRuler(textView: codeView, scrollView: codeScroll)
         ruler.onClickDiagnosticLine = { [weak self] line in self?.selectDiagnostic(onLine: line) }
         codeScroll.verticalRulerView = ruler
         codeScroll.hasVerticalRuler = true

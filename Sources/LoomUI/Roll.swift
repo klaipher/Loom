@@ -1,6 +1,7 @@
 import AppKit
 import CoreText
 import LoomCore
+import LoomSupport
 
 struct TextRollSpec: Equatable {
     var pending = false
@@ -136,7 +137,7 @@ final class TextRoll {
             let steps = d.value + 10 * min(turns, prefix / 10)
             var run = NSRange()
             let glyphAttributes = unsafe attributed.attributes(at: d.index, effectiveRange: &run)
-            let font: CTFont? = glyphAttributes[.font].flatMap { CFGetTypeID($0 as CFTypeRef) == CTFontGetTypeID() ? ($0 as! CTFont) : nil }
+            let font: CTFont? = cfCast(glyphAttributes[.font], to: CTFont.self)
             let finalAdvance = CTLineGetOffsetForStringIndex(line, d.index + 1, nil) - CTLineGetOffsetForStringIndex(line, d.index, nil)
             let variants = (0...min(steps, 9)).map { value -> CTLine in
                 guard let contextualDigits else {

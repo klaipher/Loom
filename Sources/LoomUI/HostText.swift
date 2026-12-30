@@ -1,6 +1,7 @@
 public import AppKit
 public import CoreText
 public import LoomCore
+import LoomSupport
 import Synchronization
 
 public final class LoomHostGlyphInk {
@@ -61,7 +62,7 @@ public struct LoomHostTextLayout: @unchecked Sendable {
 
         var glyphCount = 0
         for line in lines {
-            for run in CTLineGetGlyphRuns(line) as! [CTRun] {
+            for run in line.loomGlyphRuns {
                 let attributes = CTRunGetAttributes(run) as NSDictionary
                 for (key, value) in attributes {
                     if let name = key as? String, vouchedKeys.contains(name) { continue }
@@ -584,8 +585,8 @@ final class HostTextBoxCache: NSObject, @unchecked Sendable {
 
     public func draw(_ run: CTRun, in ctx: CGContext, range: CFRange) {
         let attributes = CTRunGetAttributes(run) as NSDictionary
-        if let value = attributes[kCTFontAttributeName], CFGetTypeID(value as CFTypeRef) == CTFontGetTypeID(),
-           CTFontGetSymbolicTraits(value as! CTFont).contains(.traitColorGlyphs), drawColorGlyphs(run, in: ctx, range: range) {
+        if let font = cfCast(attributes[kCTFontAttributeName], to: CTFont.self),
+           CTFontGetSymbolicTraits(font).contains(.traitColorGlyphs), drawColorGlyphs(run, in: ctx, range: range) {
             return
         }
         CTRunDraw(run, ctx, range)

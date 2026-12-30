@@ -492,7 +492,7 @@ public enum LoomMenuNavigation {
     static func returnKeySelection(_ entries: [LoomMenuEntry], selected: Int?, event: NSEvent) -> Int? {
         guard event.type == .keyDown, event.keyCode == 36 || event.keyCode == 76 else { return nil }
         if let row = returnKeyEquivalent(entries, for: event) { return event.isARepeat ? nil : row }
-        guard event.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty,
+        guard event.modifierFlags.isDisjoint(with: [.command, .shift, .option, .control]),
               let selected, entries.indices.contains(selected), entries[selected].selectable, entries[selected].enabled else { return nil }
         return selected
     }

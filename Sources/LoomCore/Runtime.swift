@@ -5157,7 +5157,7 @@ public final class LoomRuntime {
     private func rowTemplate(_ id: Int32, _ node: Node) -> RowTemplate {
         if let template = rowTemplates[id] { return template }
         var template = RowTemplate()
-        let limit = Int32(truncatingIfNeeded: node.locals) + 2
+        let limit = Int32(truncatingIfNeeded: Int(node.locals) + 2)
         func scan(_ x: Int32, depth: Int) {
             guard x >= 0, Int(x) < exprs.count, depth < 16 else {
                 for local in 0..<Int(limit) { template.reads.insert(local) }
@@ -5925,7 +5925,7 @@ public final class LoomRuntime {
             guard case let .expr(x)? = prop else { return }
             template.deps.formUnion(exprs[Int(x)].deps)
             template.expressions.append(x)
-            template.readsIndex = template.readsIndex || expressionReadsRowIndex(x, index: Int32(truncatingIfNeeded: node.locals) + 1)
+            template.readsIndex = template.readsIndex || expressionReadsRowIndex(x, index: Int32(truncatingIfNeeded: Int(node.locals) + 1))
         }
         func visit(_ id: Int32) -> Bool {
             let child = nodes[Int(id)]
@@ -6471,7 +6471,7 @@ public final class LoomRuntime {
 
     private func rowsReadIndex(_ id: Int32, _ node: Node) -> Bool {
         if let r = indexReaders[id] { return r }
-        let index = Int32(truncatingIfNeeded: node.locals) + 1
+        let index = Int32(truncatingIfNeeded: Int(node.locals) + 1)
         func visit(_ i: Int32) -> Bool {
             let nd = nodes[Int(i)]
             for p in nd.props { if case let .expr(x) = p.value, expressionReadsRowIndex(x, index: index) { return true } }

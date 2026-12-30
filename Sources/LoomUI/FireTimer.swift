@@ -337,8 +337,7 @@ final class FireTimerLayer: LoomLayer {
         em.isHidden = false
         if em.frame != box { em.frame = box }
         if em.contentsScale != k.scale { em.contentsScale = k.scale }
-        if cellWidth != k.lineWidth {
-            let cell = FireTimerLayer.cell.copy() as! CAEmitterCell
+        if cellWidth != k.lineWidth, let cell = FireTimerLayer.cell.copy() as? CAEmitterCell {
             cell.color = color
             cell.scale = (k.lineWidth / 2 + 0.15) / FireTimerLayer.sparkSide
             em.emitterCells = [cell]

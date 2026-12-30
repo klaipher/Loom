@@ -48,11 +48,11 @@ extension LoomTheme {
             return
         }
         FileManager.default.loomCreateFolder(at: images)
-        try? data.write(to: themesFile, options: .atomic)
+        loomAttempt("write the themes") { try data.write(to: themesFile, options: .atomic) }
         guard let lookup = themes.first?.theme.images else { return }
         for name in imageNames {
             guard let image = lookup(name), let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { continue }
-            try? png.write(to: images.appendingPathComponent(name + ".png"), options: .atomic)
+            loomAttempt("write a theme image") { try png.write(to: images.appendingPathComponent(name + ".png"), options: .atomic) }
         }
     }
 

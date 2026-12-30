@@ -7,6 +7,7 @@ final class P3WorkerPool: Sendable {
 
     /// The running step's closure: written by the caller of `run` (under `gate`) before it wakes the workers, read by them after
     /// the wake, and cleared after all of them have counted themselves out. The semaphores and `exited` order every access.
+    // Sendable: the wake semaphores and `exited` order every write and read of `body`.
     private final class Job: @unchecked Sendable { var body: ((Int) -> Void)? }
 
     let maxWorkers: Int

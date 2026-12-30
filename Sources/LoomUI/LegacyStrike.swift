@@ -1,4 +1,5 @@
 import AppKit
+import LoomSupport
 
 struct LoomLegacyStrike: Equatable {
     static let key = NSAttributedString.Key("LoomLegacyStrike")
@@ -22,7 +23,7 @@ struct LoomLegacyStrike: Equatable {
             }
         }
         guard found else { return (string, []) }
-        let out = string.mutableCopy() as! NSMutableAttributedString
+        let out = NSMutableAttributedString(attributedString: string)
         unsafe out.enumerateAttributes(in: all, options: []) { attributes, range, _ in
             guard attributes[.strikethroughStyle] != nil || attributes[key] != nil else { return }
             out.removeAttribute(.strikethroughStyle, range: range)
@@ -39,8 +40,7 @@ struct LoomLegacyStrike: Equatable {
     private static func color(_ value: Any?) -> CGColor? {
         guard let value else { return nil }
         if let value = value as? NSColor { return value.cgColor }
-        if CFGetTypeID(value as CFTypeRef) == CGColor.typeID { return (value as! CGColor) }
-        return nil
+        return cfCast(value, to: CGColor.self)
     }
 }
 

@@ -1,5 +1,6 @@
 #if DEBUG
 import CoreGraphics
+import LoomSupport
 import CoreServices
 public import Foundation
 import os
@@ -342,7 +343,10 @@ public import LoomUI
 
     private func startPolling() {
         let directory = tooling.localizationDirectory.map { root.appendingPathComponent($0) }
-        let localizations = directory.flatMap { try? FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil) } ?? []
+        let localizations = directory.flatMap { folder -> [URL]? in
+            guard FileManager.default.fileExists(atPath: folder.path) else { return nil }
+            return loomValue("list the localizations") { try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) }
+        } ?? []
         let sharedPaths = (themeURL.map { [$0.path] } ?? []) + (preludeURL.map { [$0.path] } ?? []) + localizations.filter { $0.pathExtension == "lproj" }
             .map { $0.appendingPathComponent("Localizable.strings").path }
         let timer = DispatchSource.makeTimerSource(queue: queue)

@@ -1,5 +1,6 @@
 public import AppKit
 public import CoreText
+import LoomSupport
 
 extension TextSystem {
     public struct AttributedParagraphBlock {
@@ -134,7 +135,7 @@ extension TextSystem {
                 range = NSRange(location: cursor, length: count)
             }
 
-            let runs = CTLineGetGlyphRuns(line) as! [CTRun]
+            let runs = line.loomGlyphRuns
             let isRTL: (CTRun) -> Bool = { CTRunGetStatus($0).contains(.rightToLeft) }
             let rightAligned = lastAllowed ? runs.contains(where: isRTL) : (runs.first.map(isRTL) ?? false)
             if lastAllowed && rightAligned { additionalWidth = 0 }

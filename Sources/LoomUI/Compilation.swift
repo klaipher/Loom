@@ -23,8 +23,10 @@ public enum LoomCompilation {
         throw Failure(message: "no Loom compiler is installed in this process", transient: true)
     }
 
+    // Sendable: installed at launch before any source is compiled, and only read after that.
     nonisolated(unsafe) public static var compileWithModules: ((String, String?, LoomLibraries?, LoomTrust, LoomModuleResolver?, String?) throws -> (document: Document, sourceMap: [Int32: Range<Int>]))?
 
+    // Sendable: installed at launch before any source is compiled, and only read after that.
     nonisolated(unsafe) public static var compileEncoded: ((String, String?, LoomLibraries?, LoomTrust, LoomModuleResolver?, String?) throws -> Data)?
 
     public static func encoded(_ source: String, prelude: String?, libraries: LoomLibraries?, trust: LoomTrust, modules: LoomModuleResolver? = nil, sourceID: String? = nil) throws -> Data {

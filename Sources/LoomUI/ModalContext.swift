@@ -34,7 +34,7 @@ public enum LoomModalMorphContext {
 
     public static func register(image: CGImage, screenRect: CGRect) {
         pending = Snapshot(image: image, screenRect: screenRect)
-        pendingTime = CFAbsoluteTimeGetCurrent()
+        pendingTime = CACurrentMediaTime()
         generation += 1
         let registered = generation
         DispatchQueue.main.asyncAfter(deadline: .now() + snapshotMaxAge + 0.05) {
@@ -50,7 +50,7 @@ public enum LoomModalMorphContext {
 
     public static func consumeSnapshot() -> Snapshot? {
         defer { pending = nil }
-        guard let pending, CFAbsoluteTimeGetCurrent() - pendingTime < snapshotMaxAge, pending.screenRect.width >= 1, pending.screenRect.height >= 1 else { return nil }
+        guard let pending, CACurrentMediaTime() - pendingTime < snapshotMaxAge, pending.screenRect.width >= 1, pending.screenRect.height >= 1 else { return nil }
         return pending
     }
 
@@ -60,7 +60,7 @@ public enum LoomModalMorphContext {
             return
         }
         owner = view
-        ownerTime = CFAbsoluteTimeGetCurrent()
+        ownerTime = CACurrentMediaTime()
     }
 
     public static func clearOwner(_ view: NSView) {
@@ -69,7 +69,7 @@ public enum LoomModalMorphContext {
 
     public static func consumeOwner() -> NSView? {
         defer { owner = nil }
-        guard let view = owner, CFAbsoluteTimeGetCurrent() - ownerTime < ownerMaxAge, unsafe view.window != nil, view.bounds.width >= 1, view.bounds.height >= 1 else { return nil }
+        guard let view = owner, CACurrentMediaTime() - ownerTime < ownerMaxAge, unsafe view.window != nil, view.bounds.width >= 1, view.bounds.height >= 1 else { return nil }
         return view
     }
 }

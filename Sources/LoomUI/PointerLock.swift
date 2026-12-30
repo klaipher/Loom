@@ -181,7 +181,7 @@ extension LoomView {
 
     func pointerLockMouseDown(_ event: NSEvent, at p: CGPoint) {
         guard runtime.lookHandlers, pointerLockState == nil, event.type == .leftMouseDown, inputCaptureHint?.isEmpty == false,
-              event.modifierFlags.intersection([.control, .command, .option]).isEmpty,
+              event.modifierFlags.isDisjoint(with: [.control, .command, .option]),
               let window = unsafe window, event.window === window, window.isKeyWindow, LoomView.appIsActive(),
               window.attachedSheet == nil, NSApp?.modalWindow == nil, playbackActive,
               !isHiddenOrHasHiddenAncestor, visibleRect.contains(p), let e = lookTarget(at: p) else { return }

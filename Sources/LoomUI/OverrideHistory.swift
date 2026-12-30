@@ -96,7 +96,7 @@ public struct LoomOverrideHistory: Equatable {
     }
 
     public func requests(upTo number: Int) -> String {
-        versions.filter { $0.version <= number }.reduce("") { LoomOverrideRecord.joinRequests($0, $1.request) }
+        versions.filter { $0.version <= number }.reduce(into: "") { $0 = LoomOverrideRecord.joinRequests($0, $1.request) }
     }
 
     private static func stamp(_ date: Date) -> NSNumber {

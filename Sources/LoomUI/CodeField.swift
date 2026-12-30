@@ -353,7 +353,7 @@ public final class LoomCodeFieldView: NSView {
 
     public override func keyDown(with event: NSEvent) {
         guard !locked else { return }
-        if !event.modifierFlags.intersection([.command, .control]).isEmpty {
+        if !event.modifierFlags.isDisjoint(with: [.command, .control]) {
             super.keyDown(with: event)
             return
         }

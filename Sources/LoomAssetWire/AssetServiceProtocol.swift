@@ -1,4 +1,5 @@
 public import Foundation
+import LoomSupport
 
 @objc public protocol LoomAssetServiceProtocol {
     func prepare(_ input: Data, operation: Int32, reply: @escaping (Int32, Data?, NSDictionary?) -> Void)
@@ -62,8 +63,11 @@ public enum LoomAssetServiceInterface {
 
     public static func make() -> NSXPCInterface {
         let interface = NSXPCInterface(with: (any LoomAssetServiceProtocol).self)
-        let classes = NSSet(objects: NSDictionary.self, NSString.self, NSData.self) as! Set<AnyHashable>
-        interface.setClasses(classes, for: #selector((any LoomAssetServiceProtocol).prepare(_:operation:reply:)), argumentIndex: 2, ofReply: true)
+        if let classes = NSSet(objects: NSDictionary.self, NSString.self, NSData.self) as? Set<AnyHashable> {
+            interface.setClasses(classes, for: #selector((any LoomAssetServiceProtocol).prepare(_:operation:reply:)), argumentIndex: 2, ofReply: true)
+        } else {
+            LoomFailureLog.missing("the reply classes of the asset service")
+        }
         return interface
     }
 }

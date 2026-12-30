@@ -1,5 +1,6 @@
 #if DEBUG
 public import Foundation
+import LoomSupport
 public import LoomCore
 
 // Every mutable property is behind `lock`.
@@ -10,7 +11,7 @@ public final class LoomLiveRevisions: @unchecked Sendable {
         public let revision: UInt64
 
         public var document: Document? {
-            retained ?? compiled.flatMap { try? Document(data: $0, limits: .bundled) }
+            retained ?? compiled.flatMap { data in loomValue("decode a live revision") { try Document(data: data, limits: .bundled) } }
         }
 
         public var encodedByteCount: Int? { compiled?.count }

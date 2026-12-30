@@ -38,6 +38,16 @@ public func loomAttempt(_ what: StaticString, file: StaticString = #fileID, line
     }
 }
 
+/// `loomValue("read the file") { try Data(contentsOf: url) }`: the value, or nil with the failure written to the log.
+public func loomValue<T>(_ what: StaticString, file: StaticString = #fileID, line: UInt = #line, _ work: () throws -> T) -> T? {
+    do {
+        return try work()
+    } catch {
+        LoomFailureLog.failed(what, error, file: file, line: line)
+        return nil
+    }
+}
+
 extension FileManager {
     /// Removes the file or folder. One that is not there is not a failure.
     public func loomRemoveIfPresent(at url: URL, file: StaticString = #fileID, line: UInt = #line) {

@@ -1,6 +1,7 @@
 public import AppKit
 public import CoreText
 public import LoomCore
+import LoomSupport
 import Synchronization
 
 class HostTextIdentity: NSObject {
@@ -282,8 +283,7 @@ final class TextBox: @unchecked Sendable {
         if let colors, let i = attributes[TextBox.inkKey.rawValue as NSString] as? Int, i < colors.count { return colors[i] }
         guard let value = attributes[NSAttributedString.Key.foregroundColor.rawValue as NSString] ?? attributes[kCTForegroundColorAttributeName as NSString] else { return nil }
         if let value = value as? NSColor { return value.cgColor }
-        if CFGetTypeID(value as CFTypeRef) == CGColor.typeID { return (value as! CGColor) }
-        return nil
+        return cfCast(value, to: CGColor.self)
     }
 
     enum SpoilerMode {
@@ -302,7 +302,7 @@ final class TextBox: @unchecked Sendable {
     static func inkBounds(lines: [CTLine], origins: [CGPoint]) -> CGRect {
         var out = CGRect.null
         for (line, origin) in zip(lines, origins) {
-            for run in CTLineGetGlyphRuns(line) as! [CTRun] {
+            for run in line.loomGlyphRuns {
                 let bounds = CTRunGetImageBounds(run, nil, CFRange(location: 0, length: 0))
                 if !bounds.isEmpty {
                     out = out.union(CGRect(x: origin.x + bounds.minX, y: origin.y - bounds.maxY, width: bounds.width, height: bounds.height))
@@ -365,7 +365,7 @@ final class TextBox: @unchecked Sendable {
                 let attributes = CTRunGetAttributes(run) as NSDictionary
                 let color = runInk(attributes, colors)
                 if let color, color.alpha == 0 { continue }
-                if let font = attributes[fontKey], CFGetTypeID(font as CFTypeRef) == CTFontGetTypeID(), CTFontGetSymbolicTraits(font as! CTFont).contains(.traitColorGlyphs) { return .none }
+                if let font = cfCast(attributes[fontKey], to: CTFont.self), CTFontGetSymbolicTraits(font).contains(.traitColorGlyphs) { return .none }
                 if !seen {
                     first = color
                     seen = true
@@ -475,7 +475,7 @@ final class TextBox: @unchecked Sendable {
             if let colors {
                 drawRuns(line, at: o, color: color, colors, in: ctx)
             } else if usesNativeFont, !inks.isEmpty {
-                for run in CTLineGetGlyphRuns(line) as! [CTRun] {
+                for run in line.loomGlyphRuns {
                     ctx.textPosition = o
                     CTRunDraw(run, ctx, CFRange(location: 0, length: 0))
                 }
@@ -531,7 +531,7 @@ final class TextBox: @unchecked Sendable {
         ctx.setFillColor(color)
         ctx.setStrokeColor(color)
         for (index, (line, origin)) in zip(lines, origins).enumerated() {
-            for run in CTLineGetGlyphRuns(line) as! [CTRun] {
+            for run in line.loomGlyphRuns {
                 drawHostRun(run, at: origin, range: CFRange(location: 0, length: CTRunGetGlyphCount(run)), in: ctx)
             }
             if hostLineFills.indices.contains(index), !hostLineFills[index].isEmpty {
@@ -592,8 +592,8 @@ final class TextBox: @unchecked Sendable {
                 guard lo < hi else { continue }
                 let target = NSRange(location: lo - range.location, length: hi - lo)
                 let attributes = CTRunGetAttributes(run) as NSDictionary
-                if let font = attributes[fontKey], CFGetTypeID(font as CFTypeRef) == CTFontGetTypeID() {
-                    out.addAttribute(.font, value: font as! NSFont, range: target)
+                if let font = attributes[fontKey] as? NSFont {
+                    out.addAttribute(.font, value: font, range: target)
                 }
                 if let strike = attributes[strikeKey] { out.addAttribute(.strikethroughStyle, value: strike, range: target) }
                 if attributes[LoomLegacyStrike.key.rawValue as NSString] != nil { out.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: target) }
@@ -616,7 +616,7 @@ final class TextBox: @unchecked Sendable {
             let count = CTRunGetGlyphCount(run)
             guard count > 0 else { continue }
             let attributes = CTRunGetAttributes(run) as NSDictionary
-            guard let font = attributes[fontKey], CFGetTypeID(font as CFTypeRef) == CTFontGetTypeID() else {
+            guard let font = cfCast(attributes[fontKey], to: CTFont.self) else {
                 CTRunDraw(run, ctx, CFRange(location: 0, length: 0))
                 continue
             }
@@ -630,7 +630,7 @@ final class TextBox: @unchecked Sendable {
             unsafe CTRunGetPositions(run, CFRange(location: 0, length: count), &positions)
             ctx.textPosition = origin
             ctx.setFillColor(fill)
-            unsafe CTFontDrawGlyphs(font as! CTFont, glyphs, positions, count, ctx)
+            unsafe CTFontDrawGlyphs(font, glyphs, positions, count, ctx)
         }
         ctx.setFillColor(color)
     }
@@ -641,7 +641,7 @@ final class TextBox: @unchecked Sendable {
     }
 
     private func drawUnderlines(_ line: CTLine, at o: CGPoint, height: CGFloat, color: CGColor, _ colors: [CGColor]?, in ctx: CGContext) {
-        let runs = CTLineGetGlyphRuns(line) as! [CTRun]
+        let runs = line.loomGlyphRuns
         for run in runs {
             let attributes = CTRunGetAttributes(run) as NSDictionary
             guard attributes[TextBox.underlineKey.rawValue as NSString] != nil else { continue }
@@ -729,7 +729,7 @@ final class TextBox: @unchecked Sendable {
                 let rawRight = unsafe CTLineGetOffsetForStringIndex(line, end, &secondary)
                 var right = ceil(rawRight == secondary ? rawRight : secondary)
                 var extent: (CGFloat, CGFloat)?
-                for run in CTLineGetGlyphRuns(line) as! [CTRun] {
+                for run in line.loomGlyphRuns {
                     let runRange = CTRunGetStringRange(run)
                     let count = CTRunGetGlyphCount(run)
                     guard count > 0, runRange.location < end, runRange.location + runRange.length > start else { continue }
@@ -1265,7 +1265,7 @@ public final class TextSystem: TextMeasurer, @unchecked Sendable {
     }
 
     private static func attributedLineContainsRightToLeftRuns(_ line: CTLine) -> Bool {
-        (CTLineGetGlyphRuns(line) as! [CTRun]).contains { CTRunGetStatus($0).contains(.rightToLeft) }
+        line.loomGlyphRuns.contains { CTRunGetStatus($0).contains(.rightToLeft) }
     }
 
     public static func shapeAttributedText(_ text: NSAttributedString, maxWidth: CGFloat, alignment: AttributedTextAlignment, lineLimit: Int? = nil, truncation: CTLineTruncationType = .end) -> LoomHostTextLayout? {
@@ -1304,7 +1304,7 @@ public final class TextSystem: TextMeasurer, @unchecked Sendable {
             case .trailing:
                 flush = 1
             case .natural, .naturalTrailing:
-                let runs = CTLineGetGlyphRuns(line) as! [CTRun]
+                let runs = line.loomGlyphRuns
                 let isRTL: (CTRun) -> Bool = { CTRunGetStatus($0).contains(.rightToLeft) }
                 let rightAligned = index + 1 == lineLimit ? attributedLineContainsRightToLeftRuns(line) : runs.first.map(isRTL) ?? false
                 flush = (rightAligned == (alignment == .natural)) ? 1 : 0

@@ -1,5 +1,6 @@
 public import Foundation
 public import LoomCore
+import LoomSupport
 
 public final class LoomOverrideReconciler {
     public enum Outcome: Equatable {
@@ -122,7 +123,7 @@ public final class LoomOverrideReconciler {
         next.state = .pending
         next.reason = LoomOverrideRecord.bounded(reason, LoomOverrideRecord.maxReason)
         next.updated = date
-        try? resolver.writeRecord(next)
+        loomAttempt("write the override record") { try resolver.writeRecord(next) }
         return .pending(reason)
     }
 
@@ -146,7 +147,7 @@ public final class LoomOverrideReconciler {
         record.redoRequested = date
         record.attempts += 1
         record.updated = date
-        try? resolver.writeRecord(record)
+        loomAttempt("write the override record") { try resolver.writeRecord(record) }
     }
 
     public func markFailed(id: String, reason: String) throws {

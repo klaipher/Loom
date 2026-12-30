@@ -5601,7 +5601,7 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
         renderer.fireTimersVisible = unsafe window != nil && !isHiddenOrHasHiddenAncestor
     }
 
-    public override func responds(to aSelector: Selector!) -> Bool {
+    public override func responds(to aSelector: Selector?) -> Bool {
         if aSelector == #selector(copy(_:)) { return loomAssumeMain(self) { $0.selectedText != nil } }
         return super.responds(to: aSelector)
     }

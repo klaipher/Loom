@@ -1095,7 +1095,7 @@ struct Codegen {
         guard positionalIndex == positional.count else { throw error("too many arguments for \(comp.name)", loc) }
         if let children { inner.componentSlots = try ComponentSlots(children, scope: scope, loc: loc) }
         var out = try views(comp.body, inner)
-        if let slots = inner.componentSlots, let name = slots.unused.sorted().first {
+        if let slots = inner.componentSlots, let name = slots.unused.min() {
             throw error("unknown slot \(name) for \(comp.name)", loc)
         }
         if !modifiers.isEmpty {

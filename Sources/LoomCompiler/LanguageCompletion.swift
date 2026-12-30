@@ -552,7 +552,7 @@ struct DocumentSymbols {
         let line = LoomCompletion.lineBefore(ns, offset)
         let trimmed = line.trimmingCharacters(in: .whitespaces)
         if trimmed.hasPrefix("state ") || trimmed.hasPrefix("let ") || trimmed.hasPrefix("var ") {
-            if let fromRange = line.range(of: " from "), line[fromRange.upperBound...].firstIndex(of: "(") == nil {
+            if let fromRange = line.range(of: " from "), !line[fromRange.upperBound...].contains("(") {
                 return .source
             }
             if !line.contains("="), let colon = line.lastIndex(of: ":"), line[colon...].allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" || $0 == ":" || $0 == " " || $0 == "[" || $0 == "]" || $0 == "?" }) {

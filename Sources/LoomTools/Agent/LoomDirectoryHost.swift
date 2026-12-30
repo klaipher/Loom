@@ -2,6 +2,7 @@ public import AppKit
 import LoomAssetClient
 import LoomAssetWire
 import LoomCompiler
+import LoomSupport
 @_spi(LoomTools) public import LoomUI
 public import LoomCore
 
@@ -188,7 +189,9 @@ public final class LoomDirectoryHost: LoomAgentHost {
         if let active = LoomScreenResolver.versioning?.baselineDocument { return active(id) }
         if let doc = try? Document(data: Data(contentsOf: url.deletingPathExtension().appendingPathExtension("loomb")), limits: .bundled) { return doc }
         let file = url.standardizedFileURL.resolvingSymlinksInPath()
-        return (try? String(contentsOf: file, encoding: .utf8)).flatMap { try? LoomCompilation.document($0, prelude: prelude, libraries: libraries, trust: .app, modules: LoomModules.fileResolver(root: file.deletingLastPathComponent()), sourceID: file.path) }
+        return loomValue("compile a bundled screen") {
+            try LoomCompilation.document(try String(contentsOf: file, encoding: .utf8), prelude: prelude, libraries: libraries, trust: .app, modules: LoomModules.fileResolver(root: file.deletingLastPathComponent()), sourceID: file.path)
+        }
     }
 
     public func moduleContext(for id: String?, useCurrentSource: Bool) -> (resolver: LoomModuleResolver?, sourceID: String?) {
@@ -225,7 +228,8 @@ public final class LoomDirectoryHost: LoomAgentHost {
     }
 
     public func components() -> String {
-        resolver.componentsURL.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+        guard let url = resolver.componentsURL, FileManager.default.fileExists(atPath: url.path) else { return "" }
+        return loomValue("read the components") { try String(contentsOf: url, encoding: .utf8) } ?? ""
     }
 
     public func writeComponents(_ source: String) throws {
@@ -299,7 +303,9 @@ extension LoomDirectoryHost {
         let previous = shownSource(of: id)
         let base = id == LoomOverrideHistory.componentsID ? nil : bundledSource(of: id)
         return { source, request in
-            _ = try? store.installed(prior, source: source, request: request, summary: LoomOverrideHistory.summary(from: previous, to: source), baseSource: base)
+            loomAttempt("record the screen history") {
+                _ = try store.installed(prior, source: source, request: request, summary: LoomOverrideHistory.summary(from: previous, to: source), baseSource: base)
+            }
         }
     }
 

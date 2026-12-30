@@ -189,8 +189,13 @@ public struct LoomCommandLine {
                 for p in spec.parameters { properties[p.name] = ["type": p.type, "description": p.description] }
                 return ["name": spec.name, "description": spec.description, "input_schema": ["type": "object", "properties": properties, "required": spec.required]]
             }
-            let data = try! JSONSerialization.data(withJSONObject: specs, options: [.prettyPrinted, .sortedKeys])
-            print(String(decoding: data, as: UTF8.self))
+            do {
+                let data = try JSONSerialization.data(withJSONObject: specs, options: [.prettyPrinted, .sortedKeys])
+                print(String(decoding: data, as: UTF8.self))
+            } catch {
+                FileHandle.standardError.write(Data("tools: \(error)\n".utf8))
+                exit(1)
+            }
             exit(0)
         case "tool":
             guard args.count >= 3 else {
@@ -221,7 +226,7 @@ public struct LoomCommandLine {
             let executable = URL(fileURLWithPath: CommandLine.arguments[0]).standardizedFileURL
             let extra = repositoryRoot().map { ["--repo", $0.path] } ?? []
             if targets.contains(.decoder), let root = repositoryRoot() {
-                LoomFuzz.extraCorpus = LoomDirectoryHost.repositoryScreens(root: root).values.sorted { $0.path < $1.path }.compactMap { try? String(contentsOf: $0, encoding: .utf8) }
+                LoomFuzz.extraCorpus = LoomDirectoryHost.repositoryScreens(root: root).values.sorted { $0.path < $1.path }.compactMap { file in loomValue("read a fuzz source") { try String(contentsOf: file, encoding: .utf8) } }
             }
             print("fuzzing \(targets.map { $0.rawValue }.joined(separator: ", ")) with seed \(seed); failures go to \(out.path)")
             let failures = LoomFuzzDriver.run(executable: executable, extraArguments: extra, targets: targets, seconds: option("--seconds").flatMap { Double($0) } ?? 60, seed: seed, out: out, log: { print($0); unsafe fflush(stdout) })
@@ -232,10 +237,10 @@ public struct LoomCommandLine {
                 let fixtures = root.appendingPathComponent(corpus)
                 LoomFuzz.regressionSources = ((try? FileManager.default.contentsOfDirectory(at: fixtures, includingPropertiesForKeys: nil)) ?? [])
                     .filter { $0.pathExtension == "loom" }.sorted { $0.path < $1.path }
-                    .compactMap { try? String(contentsOf: $0, encoding: .utf8) }
+                    .compactMap { file in loomValue("read a fuzz source") { try String(contentsOf: file, encoding: .utf8) } }
             }
             if target == .decoder, let root = repositoryRoot() {
-                LoomFuzz.extraCorpus = LoomDirectoryHost.repositoryScreens(root: root).values.sorted { $0.path < $1.path }.compactMap { try? String(contentsOf: $0, encoding: .utf8) }
+                LoomFuzz.extraCorpus = LoomDirectoryHost.repositoryScreens(root: root).values.sorted { $0.path < $1.path }.compactMap { file in loomValue("read a fuzz source") { try String(contentsOf: file, encoding: .utf8) } }
             }
             LoomFuzzDriver.child(target: target, seed: seed, start: start, count: count)
             exit(0)

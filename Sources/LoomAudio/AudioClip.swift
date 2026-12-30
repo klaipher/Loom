@@ -1,6 +1,7 @@
 public import AVFoundation
 public import LoomAudioPayload
 public import LoomCore
+import LoomSupport
 
 public final class LoomAudioClip: Sendable {
     enum Storage: Sendable {
@@ -205,7 +206,9 @@ public enum LoomAudioLibrary {
     }
 
     public static func registeredClip(_ name: String) -> LoomAudioClip? {
-        registeredClip(name) { try? LoomAudioClip(name: name, data: $0, limits: .standard) }
+        registeredClip(name) { data in
+            loomValue("decode a sound") { try LoomAudioClip(name: name, data: data, limits: .standard) }
+        }
     }
 
     static func registeredClip(_ name: String, decode: (Data) -> LoomAudioClip?) -> LoomAudioClip? {
@@ -265,7 +268,7 @@ public enum LoomAudioLibrary {
 
     @MainActor
     static func load(scope: String, name: String, data: Data, limits: LoomAudioLimits, completion: @escaping (LoomAudioClip?) -> Void) {
-        build(scope: scope, name: name, make: { try? LoomAudioClip(name: name, data: data, limits: limits) },
+        build(scope: scope, name: name, make: { loomValue("decode a sound") { try LoomAudioClip(name: name, data: data, limits: limits) } },
               async: data.count > syncBuildBytes, completion: completion)
     }
 

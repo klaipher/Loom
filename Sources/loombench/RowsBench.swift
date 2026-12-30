@@ -138,7 +138,7 @@ func rowsBench(count: Int, iterations: Int, variant: String) {
         .replacingOccurrences(of: "DETAILS", with: variant.hasSuffix("heavy") ? Array(repeating: detail, count: 6).joined(separator: "\n") : "")
         .replacingOccurrences(of: "LETLINE", with: derived ? "let shown = filter(rows, r => r.kind != \"hidden\")" : "")
         .replacingOccurrences(of: "ITEMS", with: derived ? "shown" : "rows")
-    let document = try! LoomCompiler.compile(source)
+    let document = must { try LoomCompiler.compile(source) }
     print("variant \(derived ? "let (rows derived in the document)" : "inline (rows straight from the slot)")\(variant.hasSuffix("heavy") ? ", heavy rows" : "")")
     let records = (0..<count).map { rowsBenchRecord(key: $0, revision: 0) }
 

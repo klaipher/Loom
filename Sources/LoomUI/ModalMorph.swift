@@ -1,4 +1,5 @@
 public import AppKit
+import LoomSupport
 
 public final class LoomModalMorph {
     public static let allCorners: CACornerMask = [.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner]
@@ -463,7 +464,7 @@ public final class LoomModalMorph {
         if perCorner {
             bubble.cornerRadius = 0
             maskLayer.bounds = (bounds.last as? NSValue)?.rectValue ?? NSMakeRect(0, 0, end.width, end.height)
-            maskLayer.path = maskPaths.last.map { $0 as! CGPath }
+            maskLayer.path = maskPaths.last.flatMap { cfCast($0, to: CGPath.self) }
             bubble.mask = maskLayer
         } else {
             bubble.cornerRadius = CGFloat((radii.last as? NSNumber)?.doubleValue ?? 0)
@@ -472,7 +473,7 @@ public final class LoomModalMorph {
         bubble.backgroundColor = backgroundColors.last ?? backgroundColor
         shadow.position = bubble.position
         shadow.bounds = bubble.bounds
-        shadow.shadowPath = shadowPaths.last.map { $0 as! CGPath }
+        shadow.shadowPath = shadowPaths.last.flatMap { cfCast($0, to: CGPath.self) }
         shadow.shadowOpacity = (shadowOpacities.last as? NSNumber)?.floatValue ?? 0
         controlLayer.position = (controlPositions.last as? NSValue)?.pointValue ?? .zero
         controlLayer.bounds = (controlBounds.last as? NSValue)?.rectValue ?? .zero
@@ -570,8 +571,8 @@ public final class LoomModalMorph {
         guard let window = unsafe view.window, view.bounds.width >= 1, view.bounds.height >= 1 else {
             return nil
         }
-        if view.subviews.isEmpty, let contents = view.layer?.contents, CFGetTypeID(contents as CFTypeRef) == CGImage.typeID {
-            return (contents as! CGImage)
+        if view.subviews.isEmpty, let contents = view.layer?.contents, let image = cfCast(contents, to: CGImage.self) {
+            return image
         }
         guard let symbol = unsafe dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage") else {
             return nil

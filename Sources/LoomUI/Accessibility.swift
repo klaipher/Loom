@@ -215,7 +215,7 @@ final class LoomAccessibilityElement: NSAccessibilityElement {
         return hasRowProxyModel ? isVirtualRowProxy : view.isOffscreenAccessibilityRowProxy(element)
     }
 
-    override func responds(to selector: Selector!) -> Bool {
+    override func responds(to selector: Selector?) -> Bool {
         if selector == #selector(accessibilityActionNames) || selector == #selector(accessibilityPerformAction(_:)) {
             return loomAssumeMain(self) { $0.scrollArea || $0.exposesRowProxyActions }
         }

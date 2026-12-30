@@ -31,7 +31,7 @@ func createBench(sections: Int, iterations: Int) {
         }
     }.fillWidth()
     """
-    let document = try! LoomCompiler.compile(source)
+    let document = must { try LoomCompiler.compile(source) }
     print("create: \(document.nodes.count) nodes, \(iterations) views each")
     for renders in [false, true] {
         var times: [Double] = []

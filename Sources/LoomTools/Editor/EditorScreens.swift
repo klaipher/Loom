@@ -1,6 +1,7 @@
 public import Foundation
 import LoomCompiler
 public import LoomCore
+import LoomSupport
 public import LoomUI
 
 extension LoomEditorConfiguration {
@@ -45,8 +46,8 @@ extension LoomEditorConfiguration {
             revertSource: { checkoutSource ?? bundledSource }
         )
         let overrideFile = resolver.directory?.appendingPathComponent(id + ".loom")
-        config.scenarioFile = overrideFile.flatMap { try? LoomScenarioFile.loadIfPresent(beside: $0) }
-            ?? (try? LoomScenarioFile.loadIfPresent(beside: sourceURL))
+        let scenario = { (file: URL) in loomValue("load a scenario file") { try LoomScenarioFile.loadIfPresent(beside: file) } ?? nil }
+        config.scenarioFile = overrideFile.flatMap(scenario) ?? scenario(sourceURL)
         config.trust = overridden == nil ? .app : resolver.documentTrust
         if overridden != nil, resolver.refusesSensitive { config.context.libraries = config.context.libraries.refusingSensitive() }
         config.moduleResolver = overridden == nil ? bundledModules : resolver.overrideModuleResolver(for: id, bundledURL: sourceURL)
