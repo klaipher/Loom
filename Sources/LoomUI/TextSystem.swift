@@ -344,11 +344,11 @@ final class TextBox: @unchecked Sendable {
     }
 
     var singleInk: CGColor?? {
-        let known = read { $0 }
-        if known.inkResolved { return known.glyphInk }
-        let ink = singleInk(lines, known.inkColors)
+        if let known = read({ $0.inkResolved ? .some($0.glyphInk) : nil as CGColor??? }) { return known }
+        let (colors, version) = read { ($0.inkColors, $0.inkVersion) }
+        let ink = singleInk(lines, colors)
         write(ink) { painted, ink in
-            guard painted.inkVersion == known.inkVersion else { return }
+            guard painted.inkVersion == version else { return }
             painted.glyphInk = ink
             painted.inkResolved = true
         }
