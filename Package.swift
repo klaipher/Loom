@@ -36,8 +36,7 @@ let package = Package(
         .target(name: "LoomTiledImport", dependencies: ["LoomGame", "LoomWireBytes"], linkerSettings: [.linkedLibrary("z")]),
         .target(name: "LoomCore", dependencies: ["LoomAtomic", "LoomGame", "LoomWireBytes"]),
         .target(name: "LoomCompiler", dependencies: ["LoomCore", "LoomGame", "LoomTiledImport"], resources: [.copy("Docs")]),
-        .target(name: "LoomUI", dependencies: ["LoomCore", "LoomAtomic"],
-                swiftSettings: [.swiftLanguageMode(.v6), .strictMemorySafety(), .treatWarning("StrictMemorySafety", as: .error), .unsafeFlags(["-Xfrontend", "-disable-dynamic-actor-isolation"])]),
+        .target(name: "LoomUI", dependencies: ["LoomCore", "LoomAtomic"]),
         .target(name: "LoomNavigation"),
         .target(name: "Loom2DAtomics"),
         .target(name: "LoomDeformables"),
@@ -73,9 +72,16 @@ let package = Package(
         .testTarget(name: "LoomAssetTests", dependencies: ["LoomAssetServer", "LoomAssetClient", "LoomAssetWire", "LoomPayloadTransport", "LoomCMSVerifierServer"]),
         .testTarget(name: "LoomGameTests", dependencies: ["LoomGame", "LoomBenchSupport", "LoomTiledImport"]),
         .testTarget(name: "LoomTests", dependencies: ["LoomCore", "LoomCompiler", "LoomTools"]),
-        .testTarget(name: "LoomUITests", dependencies: ["LoomCore", "LoomCompiler", "LoomUI", "LoomTools", "LoomFuzz"],
-                    swiftSettings: [.swiftLanguageMode(.v6), .strictMemorySafety(), .treatWarning("StrictMemorySafety", as: .error), .unsafeFlags(["-Xfrontend", "-disable-dynamic-actor-isolation"])]),
+        .testTarget(name: "LoomUITests", dependencies: ["LoomCore", "LoomCompiler", "LoomUI", "LoomTools", "LoomFuzz"]),
     ],
-    // Targets move to the Swift 6 mode one at a time, each with its own `swiftLanguageMode`.
-    swiftLanguageModes: [.v5]
+    swiftLanguageModes: [.v6]
 )
+
+// Strict memory safety, its warnings as errors, for every Swift target. No dynamic actor checks: a main-actor closure
+// that C or a host still in the Swift 5 mode calls on another queue would trap at run time.
+for target in package.targets where !["LoomAtomic", "Loom2DAtomics"].contains(target.name) {
+    target.swiftSettings = [
+        .strictMemorySafety(), .treatWarning("StrictMemorySafety", as: .error),
+        .unsafeFlags(["-Xfrontend", "-disable-dynamic-actor-isolation"]),
+    ]
+}
