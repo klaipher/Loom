@@ -82,12 +82,12 @@ final class LoomCaptureMask: AVSampleBufferDisplayLayer {
     }
 
     static func request(on layer: CALayer) -> Request? {
-        objc_getAssociatedObject(layer, &requestKey) as? Request
+        unsafe objc_getAssociatedObject(layer, &requestKey) as? Request
     }
 
     static func setRequest(_ request: Request?, on layer: CALayer) {
-        if request == nil, objc_getAssociatedObject(layer, &requestKey) == nil { return }
-        objc_setAssociatedObject(layer, &requestKey, request, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        if request == nil, unsafe objc_getAssociatedObject(layer, &requestKey) == nil { return }
+        unsafe objc_setAssociatedObject(layer, &requestKey, request, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
     }
 
     override func action(forKey event: String) -> CAAction? {
@@ -112,17 +112,17 @@ final class LoomCaptureMask: AVSampleBufferDisplayLayer {
     private static let opaqueSample: CMSampleBuffer? = {
         let attributes = [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary
         var pixelBuffer: CVPixelBuffer?
-        guard CVPixelBufferCreate(nil, 16, 16, kCVPixelFormatType_32BGRA, attributes, &pixelBuffer) == kCVReturnSuccess, let pixelBuffer else { return nil }
+        guard unsafe CVPixelBufferCreate(nil, 16, 16, kCVPixelFormatType_32BGRA, attributes, &pixelBuffer) == kCVReturnSuccess, let pixelBuffer else { return nil }
         guard CVPixelBufferLockBaseAddress(pixelBuffer, []) == kCVReturnSuccess else { return nil }
-        if let pixels = CVPixelBufferGetBaseAddress(pixelBuffer) {
-            memset(pixels, 255, CVPixelBufferGetDataSize(pixelBuffer))
+        if let pixels = unsafe CVPixelBufferGetBaseAddress(pixelBuffer) {
+            unsafe memset(pixels, 255, CVPixelBufferGetDataSize(pixelBuffer))
         }
         CVPixelBufferUnlockBaseAddress(pixelBuffer, [])
         var format: CMVideoFormatDescription?
-        guard CMVideoFormatDescriptionCreateForImageBuffer(allocator: nil, imageBuffer: pixelBuffer, formatDescriptionOut: &format) == noErr, let format else { return nil }
+        guard unsafe CMVideoFormatDescriptionCreateForImageBuffer(allocator: nil, imageBuffer: pixelBuffer, formatDescriptionOut: &format) == noErr, let format else { return nil }
         var timing = CMSampleTimingInfo(duration: .invalid, presentationTimeStamp: .zero, decodeTimeStamp: .invalid)
         var sample: CMSampleBuffer?
-        guard CMSampleBufferCreateReadyWithImageBuffer(allocator: nil, imageBuffer: pixelBuffer, formatDescription: format, sampleTiming: &timing, sampleBufferOut: &sample) == noErr, let sample else { return nil }
+        guard unsafe CMSampleBufferCreateReadyWithImageBuffer(allocator: nil, imageBuffer: pixelBuffer, formatDescription: format, sampleTiming: &timing, sampleBufferOut: &sample) == noErr, let sample else { return nil }
         if let attachments = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: true) as? [NSMutableDictionary], let attachment = attachments.first {
             attachment[kCMSampleAttachmentKey_DisplayImmediately] = true
         }

@@ -137,7 +137,7 @@ public final class LoomNavigationView: NSView {
 
     private(set) var pageViews: [Page] = []
     private var swipe: Swipe?
-    private var monitor: Any?
+    private nonisolated(unsafe) var monitor: Any?
     private var moving = 0
 
     public var pages: [NSView] { pageViews.map(\.content) }
@@ -157,24 +157,24 @@ public final class LoomNavigationView: NSView {
     required init?(coder: NSCoder) { nil }
 
     deinit {
-        if let monitor { NSEvent.removeMonitor(monitor) }
+        if let monitor = unsafe monitor { NSEvent.removeMonitor(monitor) }
     }
 
     public override var isFlipped: Bool { true }
 
     public override func viewWillMove(toWindow newWindow: NSWindow?) {
         super.viewWillMove(toWindow: newWindow)
-        if let monitor {
+        if let monitor = unsafe monitor {
             NSEvent.removeMonitor(monitor)
-            self.monitor = nil
+            unsafe self.monitor = nil
         }
         if newWindow == nil, swipe != nil { endInteractivePop(commit: false, animated: false) }
     }
 
     public override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        guard window != nil, monitor == nil else { return }
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+        guard unsafe window != nil, unsafe monitor == nil else { return }
+        unsafe monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
             self?.handleSwipeEvent(event)
             return event
         }
@@ -182,7 +182,7 @@ public final class LoomNavigationView: NSView {
 
     public override func resizeSubviews(withOldSize oldSize: NSSize) {
         let rect = pageRect()
-        for page in pageViews where page.superview === self {
+        for page in pageViews where unsafe page.superview === self {
             page.setFrameSize(rect.size)
         }
         if moving == 0, swipe == nil, let top = pageViews.last {
@@ -266,7 +266,7 @@ public final class LoomNavigationView: NSView {
     }
 
     private func layoutTopPage(animated: Bool) {
-        guard let top = pageViews.last, top.superview === self else { return }
+        guard let top = pageViews.last, unsafe top.superview === self else { return }
         var frame = pageRect(x: top.frame.minX)
         if top.isMoving { frame.origin.x = top.frame.minX }
         if animated { LoomNavigationView.animatePageFrame(top, to: frame) } else { top.frame = frame }
@@ -341,7 +341,7 @@ public final class LoomNavigationView: NSView {
     }
 
     private func attach(_ page: Page, below: Page?, above: Page?) -> Bool {
-        guard page.superview !== self else { return false }
+        guard unsafe page.superview !== self else { return false }
         page.layer?.opacity = 0
         if let below { addSubview(page, positioned: .below, relativeTo: below) }
         else if let above { addSubview(page, positioned: .above, relativeTo: above) }
@@ -431,7 +431,7 @@ public final class LoomNavigationView: NSView {
             revealed.layer?.removeAllAnimations()
             revealed.frame = pageRect()
             revealed.backdrop.layer?.opacity = 1
-            if revealed.superview !== self { addPage(revealed) }
+            if unsafe revealed.superview !== self { addPage(revealed) }
             onTopChange?(revealed.content)
             onPopped?(leaving.content)
             return leaving.content
@@ -442,7 +442,7 @@ public final class LoomNavigationView: NSView {
             revealed.backdrop.layer?.opacity = 1
             leaving.backdrop.layer?.opacity = 1
         }
-        if revealed.superview !== self || !interactive {
+        if unsafe revealed.superview !== self || !interactive {
             revealed.layer?.removeAnimation(forKey: LoomNavigationView.positionKey)
             revealed.frame = pageRect(x: nfrom)
         }
@@ -468,7 +468,7 @@ public final class LoomNavigationView: NSView {
         let previous = pageViews[pageViews.count - 2]
         previous.layer?.removeAllAnimations()
         previous.frame = pageRect(x: top.fullSlide ? -bounds.width : 0)
-        if previous.superview !== self { addSubview(previous, positioned: .below, relativeTo: top) }
+        if unsafe previous.superview !== self { addSubview(previous, positioned: .below, relativeTo: top) }
         swipe = Swipe(delta: 0, started: false)
         return true
     }
@@ -535,7 +535,7 @@ public final class LoomNavigationView: NSView {
     }
 
     public func handleSwipeEvent(_ event: NSEvent) {
-        guard event.type == .scrollWheel, let window, event.window == nil || event.window === window else { return }
+        guard event.type == .scrollWheel, let window = unsafe window, event.window == nil || event.window === window else { return }
         let phase = event.phase
         if phase.contains(.began) {
             guard swipe == nil, event.scrollingDeltaY == 0, event.scrollingDeltaX != 0, fingerDelta(event) > 0, let p = pointerInside(window) else { return }

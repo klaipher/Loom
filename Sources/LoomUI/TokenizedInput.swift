@@ -165,7 +165,7 @@ public final class LoomTokenizedView: NSView, NSTextViewDelegate, NSViewToolTipO
     public override var isFlipped: Bool { true }
     public override var wantsUpdateLayer: Bool { true }
 
-    var scale: CGFloat { window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2 }
+    var scale: CGFloat { unsafe window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2 }
 
     public override func viewDidChangeBackingProperties() {
         super.viewDidChangeBackingProperties()
@@ -192,9 +192,9 @@ public final class LoomTokenizedView: NSView, NSTextViewDelegate, NSViewToolTipO
         if #available(macOS 15.0, *) {
             input.writingToolsBehavior = .none
         }
-        input.textContainer?.maximumNumberOfLines = 1
-        input.textContainer?.widthTracksTextView = true
-        input.textContainer?.heightTracksTextView = false
+        unsafe input.textContainer?.maximumNumberOfLines = 1
+        unsafe input.textContainer?.widthTracksTextView = true
+        unsafe input.textContainer?.heightTracksTextView = false
         input.isHorizontallyResizable = false
         input.isVerticallyResizable = false
         input.delegate = self
@@ -308,7 +308,7 @@ public final class LoomTokenizedView: NSView, NSTextViewDelegate, NSViewToolTipO
         if t.isSelected {
             if t.isFailed {
                 var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-                (style.redColor.usingColorSpace(.sRGB) ?? style.redColor).getRed(&r, green: &g, blue: &b, alpha: &a)
+                unsafe (style.redColor.usingColorSpace(.sRGB) ?? style.redColor).getRed(&r, green: &g, blue: &b, alpha: &a)
                 return NSColor(red: min(r + 0.1, 1), green: min(g + 0.1, 1), blue: min(b + 0.1, 1), alpha: a).cgColor
             }
             return style.accentSelectColor.cgColor
@@ -472,7 +472,7 @@ public final class LoomTokenizedView: NSView, NSTextViewDelegate, NSViewToolTipO
     private func updateToolTips() {
         removeAllToolTips()
         for t in tokenLayers where !t.removing && t.toolTip != nil {
-            addToolTip(t.frame, owner: self, userData: nil)
+            unsafe addToolTip(t.frame, owner: self, userData: nil)
         }
     }
 
@@ -663,7 +663,7 @@ public final class LoomTokenizedView: NSView, NSTextViewDelegate, NSViewToolTipO
             placeholder.isHidden = hidden
             CATransaction.commit()
         }
-        if window?.firstResponder === input { setFocused(true) }
+        if unsafe window?.firstResponder === input { setFocused(true) }
         onText?(input.string)
         selectedIndex = nil
     }
@@ -732,11 +732,11 @@ public final class LoomTokenizedView: NSView, NSTextViewDelegate, NSViewToolTipO
     }
 
     public func focus() {
-        window?.makeFirstResponder(input)
+        unsafe window?.makeFirstResponder(input)
     }
 
     public override func becomeFirstResponder() -> Bool {
-        window?.makeFirstResponder(input)
+        unsafe window?.makeFirstResponder(input)
         return true
     }
 
@@ -771,11 +771,13 @@ public final class LoomTokenizedView: NSView, NSTextViewDelegate, NSViewToolTipO
     public override func isAccessibilityElement() -> Bool { false }
 
     public override func accessibilityHitTest(_ point: NSPoint) -> Any? {
-        for child in accessibilityChildren()?.reversed() ?? [] {
-            if let view = child as? NSView, view.accessibilityFrame().contains(point) { return view }
-            if let token = child as? NSAccessibilityElement, token.accessibilityFrame().contains(point) { return token }
+        loomAssumeMain {
+            for child in accessibilityChildren()?.reversed() ?? [] {
+                if let view = child as? NSView, view.accessibilityFrame().contains(point) { return view }
+                if let token = child as? NSAccessibilityElement, token.accessibilityFrame().contains(point) { return token }
+            }
+            return self
         }
-        return self
     }
 
     public override func accessibilityChildren() -> [Any]? {

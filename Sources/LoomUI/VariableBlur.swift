@@ -71,10 +71,10 @@ final class LoomVariableBlur {
         0.7909407665505227, 1.0,
     ]
 
-    static let gradient: CGGradient? = {
+    nonisolated(unsafe) static let gradient: CGGradient? = {
         let norm = alphas.max() ?? 1
         let colors = alphas.map { CGColor(gray: 0, alpha: $0 / norm) } as CFArray
-        return CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: locations)
+        return unsafe CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: locations)
     }()
 
     private static let backdropClass: CALayer.Type? = NSClassFromString("CABackdropLayer") as? CALayer.Type
@@ -82,7 +82,7 @@ final class LoomVariableBlur {
     static func filter(_ name: String) -> NSObject? {
         guard let cls = NSClassFromString("CAFilter"), let object = cls as AnyObject as? NSObjectProtocol else { return nil }
         for selector in [Selector(("filterWithType:")), NSSelectorFromString("filterWithName:")] where object.responds(to: selector) {
-            if let result = object.perform(selector, with: name)?.takeUnretainedValue() as? NSObject {
+            if let result = unsafe object.perform(selector, with: name)?.takeUnretainedValue() as? NSObject {
                 return result
             }
         }
@@ -94,7 +94,7 @@ final class LoomVariableBlur {
         let verticalScale = maskHeight / max(1, height)
         let pixelHeight = max(1, Int((maskHeight * scale).rounded(.up)))
         let pixelWidth = max(1, Int(scale.rounded(.up)))
-        guard let ctx = CGContext(data: nil, width: pixelWidth, height: pixelHeight, bitsPerComponent: 8, bytesPerRow: LoomBitmap.rowBytes(pixelWidth), space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: LoomBitmap.bgra) else { return nil }
+        guard let ctx = unsafe CGContext(data: nil, width: pixelWidth, height: pixelHeight, bitsPerComponent: 8, bytesPerRow: LoomBitmap.rowBytes(pixelWidth), space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: LoomBitmap.bgra) else { return nil }
         ctx.scaleBy(x: CGFloat(pixelWidth), y: CGFloat(pixelHeight) / maskHeight)
         ctx.translateBy(x: 0, y: maskHeight)
         ctx.scaleBy(x: 1, y: -1)
@@ -113,7 +113,7 @@ final class LoomVariableBlur {
         }
         ctx.setFillColor(CGColor(gray: 0, alpha: 1))
         ctx.fill(solidFrame)
-        if let gradient, gradientFrame.height > 0 {
+        if let gradient = unsafe gradient, gradientFrame.height > 0 {
             let inverted = fade == .top
             ctx.saveGState()
             ctx.clip(to: gradientFrame)

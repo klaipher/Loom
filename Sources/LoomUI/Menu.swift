@@ -36,7 +36,7 @@ public final class LoomMenuShadowLayer: CALayer {
         path.addPath(shape, transform: CGAffineTransform(translationX: inset - bounds.minX, y: inset - bounds.minY))
         cutout.path = path
         shadow.frame = NSRect(x: inset, y: inset, width: bounds.width, height: bounds.height)
-        shadow.shadowPath = shape.copy(using: [CGAffineTransform(translationX: -bounds.minX, y: -bounds.minY)])
+        shadow.shadowPath = unsafe shape.copy(using: [CGAffineTransform(translationX: -bounds.minX, y: -bounds.minY)])
         CATransaction.commit()
     }
 }
@@ -241,7 +241,7 @@ public final class LoomMenuPanel: NSView {
         let contentRect = contentHost == nil ? body : body.offsetBy(dx: -backdrop.minX, dy: -backdrop.minY)
         fill.frame = contentRect
         content.frame = contentRect
-        let outline = CGPath(roundedRect: shape, cornerWidth: radius, cornerHeight: radius, transform: nil)
+        let outline = unsafe CGPath(roundedRect: shape, cornerWidth: radius, cornerHeight: radius, transform: nil)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         shadowLayer?.update(shape: outline, in: shape)
@@ -377,7 +377,7 @@ public enum LoomMenuLayout {
     public static let clickMaxHeight: CGFloat = 600
     public static let hoverMaxHeight: CGFloat = 288
 
-    public static func naturalSize(_ view: LoomView) -> CGSize {
+    @MainActor public static func naturalSize(_ view: LoomView) -> CGSize {
         view.updateNow()
         return view.layoutEngine.size(view.runtime.root, CGSize(width: CGFloat.infinity, height: CGFloat.infinity))
     }
@@ -795,7 +795,7 @@ public final class LoomMenuPresenter {
             level.frame = adjust(frame, parent: index == 0 ? nil : levels[index - 1])
             level.surface.frame = NSRect(origin: .zero, size: frame.size)
             level.tracker.frame = level.surface.panel.frame
-            NSAccessibility.post(element: level.content, notification: .layoutChanged)
+            unsafe NSAccessibility.post(element: level.content, notification: .layoutChanged)
         }
         if let topPanel, let frame = levels.first?.frame {
             layoutTopPanel(topPanel, menu: frame)
@@ -830,7 +830,7 @@ public final class LoomMenuPresenter {
 
     public func show(event: NSEvent, from view: NSView) {
         LoomView.releaseActivePointerLock()
-        guard !entries.isEmpty, let window = event.window ?? view.window, let screen = window.screen ?? NSScreen.main else { return }
+        guard !entries.isEmpty, let window = unsafe event.window ?? view.window, let screen = window.screen ?? NSScreen.main else { return }
         LoomMenuWindow.finishDismissals(over: window)
         if appearMode == .click, let press = LoomOpeningPress.current(in: window, event: event) {
             openingPress = press
@@ -857,7 +857,7 @@ public final class LoomMenuPresenter {
         var rect: NSRect
         switch appearMode {
         case .hover:
-            if let superview = view.superview {
+            if let superview = unsafe view.superview {
                 let frame = window.convertToScreen(superview.convert(view.frame, to: nil))
                 rect = NSRect(origin: NSPoint(x: frame.minX, y: frame.minY - 5), size: size)
             } else {
@@ -888,7 +888,7 @@ public final class LoomMenuPresenter {
         if let announceAccessibility {
             announceAccessibility(level.content)
         } else {
-            NSAccessibility.post(element: level.content, notification: .layoutChanged)
+            unsafe NSAccessibility.post(element: level.content, notification: .layoutChanged)
         }
         if let topPanel { presentTopPanel(topPanel, menu: rect, over: level, cursor: cursor, anchorX: anchor.x) }
         install()
@@ -1171,7 +1171,7 @@ public final class LoomMenuPresenter {
         }
         let target = LoomMainCallback { [weak self] in
             guard let self else { return }
-            if self.parentView?.window == nil { self.close() }
+            if unsafe self.parentView?.window == nil { self.close() }
         }
         let tick = Timer(timeInterval: 0.05, target: target, selector: #selector(LoomMainCallback.invoke(_:)), userInfo: nil, repeats: true)
         RunLoop.main.add(tick, forMode: .common)
@@ -1214,7 +1214,7 @@ public final class LoomMenuPresenter {
     }
 
     private func handsOffTopPanelInput(_ event: NSEvent, fromParent: Bool) -> Bool {
-        guard blocksParentInput, let topPanelWindow, let expandedWindow = topPanel?.view.window,
+        guard blocksParentInput, let topPanelWindow, let expandedWindow = unsafe topPanel?.view.window,
               expandedWindow !== topPanelWindow else { return false }
         if event.window === expandedWindow { return true }
         guard fromParent else { return false }
@@ -1544,7 +1544,7 @@ public final class LoomMenuPresenter {
         let anchorX: CGFloat = rect.midX >= itemScreen.midX ? 0 : menuFrame.width
         let anchorY = min(max(centerY - menuFrame.minY, 0), menuFrame.height)
         child.surface.panel.animateAppearance(anchor: NSPoint(x: anchorX, y: anchorY), fromScale: LoomMenuPanel.submenuAppearScale)
-        NSAccessibility.post(element: child.content, notification: .layoutChanged)
+        unsafe NSAccessibility.post(element: child.content, notification: .layoutChanged)
     }
 
     private func adjust(_ rect: NSRect, parent: Level?) -> NSRect {
@@ -1574,7 +1574,7 @@ public final class LoomMenuPresenter {
     }
 
     private func checkHover() {
-        guard appearMode == .hover, let view = parentView, let window = view.window, let superview = view.superview else { return }
+        guard appearMode == .hover, let view = parentView, let window = unsafe view.window, let superview = unsafe view.superview else { return }
         let frame = window.convertToScreen(superview.convert(view.frame, to: nil))
         let mouse = NSEvent.mouseLocation
         let inside = frame.contains(mouse) || levels.contains { $0.contains(mouse) }

@@ -55,15 +55,15 @@ struct LoomLinearOptions: Equatable {
         }
     }
 
-    private static let durationField = LoomFieldSite.make("duration")
-    private static let beginField = LoomFieldSite.make("begin")
-    private static let offsetField = LoomFieldSite.make("offset")
-    private static let speedField = LoomFieldSite.make("speed")
-    private static let seekField = LoomFieldSite.make("seek")
+    nonisolated(unsafe) private static let durationField = LoomFieldSite.make("duration")
+    nonisolated(unsafe) private static let beginField = LoomFieldSite.make("begin")
+    nonisolated(unsafe) private static let offsetField = LoomFieldSite.make("offset")
+    nonisolated(unsafe) private static let speedField = LoomFieldSite.make("speed")
+    nonisolated(unsafe) private static let seekField = LoomFieldSite.make("seek")
 
     static func playback(_ v: Value) -> Playback? {
-        guard case let .record(p) = v, let duration = durationField.read(p).asDouble else { return nil }
-        return Playback(duration: duration, begin: beginField.read(p).asDouble, offset: offsetField.read(p).asDouble ?? 0, speed: Float(speedField.read(p).asDouble ?? 1), seek: seekField.read(p).asDouble.map { Int($0) })
+        guard case let .record(p) = v, let duration = unsafe durationField.read(p).asDouble else { return nil }
+        return unsafe Playback(duration: duration, begin: beginField.read(p).asDouble, offset: offsetField.read(p).asDouble ?? 0, speed: Float(speedField.read(p).asDouble ?? 1), seek: seekField.read(p).asDouble.map { Int($0) })
     }
 
 }

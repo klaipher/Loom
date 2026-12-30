@@ -88,7 +88,7 @@ final class PieChartLayer: LoomLayer {
                 let normal = NSColor(cgColor: c) ?? .white
                 let device = normal.usingColorSpace(.deviceRGB) ?? normal
                 var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
-                device.getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
+                unsafe device.getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
                 let darker = NSColor(hue: hue, saturation: saturation, brightness: max(0, min(1, brightness * 0.96)), alpha: alpha).cgColor
                 let n = device.cgColor
                 gradient.colors = [darker, n, n, n, darker]
@@ -340,13 +340,13 @@ final class PieChartLayer: LoomLayer {
         guard let view = (host?.delegate as AnyObject?) as? LoomView else {
             countGeneration += 1
             let generation = countGeneration
-            DispatchQueue.main.async { [weak self] in
+            loomOnMainLater { [weak self] in
                 guard let self = self, self.countGeneration == generation, !self.counting.isEmpty else { return }
                 self.startTicking()
             }
             return
         }
-        stopFrames = view.loomFrames(maxFps: 0) { [weak self] _ in
+        stopFrames = view.loomLayerFrames(maxFps: 0) { [weak self] _ in
             guard let self = self else { return }
             self.tick(at: self.convertTime(CACurrentMediaTime(), from: nil))
         }
@@ -838,19 +838,19 @@ enum PieChartText {
     }
 
     private static let baseFont = Style().font
-    private static var fonts: [CGFloat: NSFont] = [:]
+    nonisolated(unsafe) private static var fonts: [CGFloat: NSFont] = [:]
     private static let digitWidths = loomLocked([CGFloat: CGFloat]())
 
     static func font(_ size: CGFloat) -> NSFont {
-        if let f = fonts[size] { return f }
+        if let f = unsafe fonts[size] { return f }
         let f: NSFont
         if let rounded = NSFont.boldSystemFont(ofSize: size).loomRounded(size: size) {
             f = rounded
         } else {
             f = NSFont(name: ".SFCompactRounded-Semibold", size: size) ?? .systemFont(ofSize: size, weight: .heavy)
         }
-        if fonts.count > 64 { fonts.removeAll() }
-        fonts[size] = f
+        if unsafe fonts.count > 64 { unsafe fonts.removeAll() }
+        unsafe fonts[size] = f
         return f
     }
 
@@ -919,7 +919,7 @@ enum PieChartText {
     }
 
     static func badgeLine(_ string: NSAttributedString) -> Line {
-        let font = (string.attribute(.font, at: 0, effectiveRange: nil) as? NSFont) ?? NSFont.systemFont(ofSize: 13)
+        let font = unsafe (string.attribute(.font, at: 0, effectiveRange: nil) as? NSFont) ?? NSFont.systemFont(ofSize: 13)
         let lh = floor(CTFontGetAscent(font) + CTFontGetDescent(font))
         let spacing = floor(lh * 0.12)
         let line = CTLineCreateWithAttributedString(string)

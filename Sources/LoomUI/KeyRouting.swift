@@ -54,7 +54,7 @@ extension LoomView {
     }
 
     func ownKeyEvent(_ event: NSEvent?) -> NSEvent? {
-        guard let event, event.type == .keyDown, let window, event.window === window else { return nil }
+        guard let event, event.type == .keyDown, let window = unsafe window, event.window === window else { return nil }
         return event
     }
 

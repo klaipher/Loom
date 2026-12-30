@@ -26,6 +26,7 @@ public struct LoomLazyTextMatch: Hashable {
     fileprivate let index: Int
 }
 
+@MainActor
 public final class LoomLazyTextSearch {
     public enum Status: Equatable {
         case searching
@@ -229,11 +230,8 @@ public final class LoomLazyTextSearch {
         view?.activeTextSearches -= 1
     }
 
-    deinit {
-        if retainsSelection {
-            if Thread.isMainThread { view?.activeTextSearches -= 1 }
-            else { DispatchQueue.main.async { [weak view] in view?.activeTextSearches -= 1 } }
-        }
+    isolated deinit {
+        if retainsSelection { view?.activeTextSearches -= 1 }
     }
 
     private func validate() -> Bool {

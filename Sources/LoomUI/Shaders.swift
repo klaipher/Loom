@@ -4,8 +4,8 @@ import QuartzCore
 import LoomCore
 
 public final class LoomShaders {
-    static var live = 0
-    private static var refreshScheduled = false
+    nonisolated(unsafe) static var live = 0
+    nonisolated(unsafe) private static var refreshScheduled = false
     @MainActor public static var ignoresVisibility = false
     private static let allowsDocumentProgramsState = loomLocked(true)
     public static var allowsDocumentPrograms: Bool {
@@ -13,13 +13,13 @@ public final class LoomShaders {
         set { allowsDocumentProgramsState.update { $0 = newValue } }
     }
     @MainActor public internal(set) static var drawCount = 0
-    private static var instance: LoomShaders?
-    private static var pendingBundles: [Bundle] = []
+    nonisolated(unsafe) private static var instance: LoomShaders?
+    nonisolated(unsafe) private static var pendingBundles: [Bundle] = []
 
     static var shared: LoomShaders {
-        if let s = instance { return s }
+        if let s = unsafe instance { return s }
         let s = LoomShaders()
-        instance = s
+        unsafe instance = s
         return s
     }
 
@@ -51,14 +51,14 @@ public final class LoomShaders {
         queue = device?.makeCommandQueue()
         if let bundle = LoomShaders.builtinBundle() { load(bundle) }
         vertex = libraries.lazy.compactMap { $0.makeFunction(name: "loom_shader_vertex") }.first
-        for b in LoomShaders.pendingBundles { load(b) }
-        LoomShaders.pendingBundles = []
+        for b in unsafe LoomShaders.pendingBundles { load(b) }
+        unsafe LoomShaders.pendingBundles = []
     }
 
     public static var isAvailable: Bool { shared.device != nil && shared.vertex != nil }
 
     public static func register(bundle: Bundle) {
-        if let s = instance { s.load(bundle) } else { pendingBundles.append(bundle) }
+        if let s = unsafe instance { s.load(bundle) } else { unsafe pendingBundles.append(bundle) }
     }
 
     private func load(_ bundle: Bundle) {
@@ -105,7 +105,7 @@ public final class LoomShaders {
             return key
         }
         if let encoded = meta["shaderLibrary"]?.text, let data = Data(base64Encoded: encoded) {
-            let dispatch = data.withUnsafeBytes { DispatchData(bytes: $0) }
+            let dispatch = unsafe data.withUnsafeBytes { unsafe DispatchData(bytes: $0) }
             if let library = try? device.makeLibrary(data: dispatch as __DispatchData) {
                 s.documentLibraries[key] = library
                 return key
@@ -189,13 +189,13 @@ public final class LoomShaders {
         }
         buffer.commit()
         buffer.waitUntilCompleted()
-        guard let ctx = LoomShaderState.context(t.width, t.height), let data = ctx.data else { return nil }
-        t.getBytes(data, bytesPerRow: ctx.bytesPerRow, from: MTLRegionMake2D(0, 0, t.width, t.height), mipmapLevel: 0)
+        guard let ctx = LoomShaderState.context(t.width, t.height), let data = unsafe ctx.data else { return nil }
+        unsafe t.getBytes(data, bytesPerRow: ctx.bytesPerRow, from: MTLRegionMake2D(0, 0, t.width, t.height), mipmapLevel: 0)
         return ctx.makeImage()
     }
 
     @MainActor static func refresh() {
-        guard let s = instance else { return }
+        guard let s = unsafe instance else { return }
         autoreleasepool {
             for state in s.states.all { state.refresh() }
         }
@@ -208,7 +208,7 @@ public final class LoomShaders {
         captureScheduled = true
         DispatchQueue.main.async {
             captureScheduled = false
-            guard let s = instance else { return }
+            guard let s = unsafe instance else { return }
             autoreleasepool {
                 let states = s.states.all
                 for state in states { state.prepareCapture() }
@@ -222,10 +222,10 @@ public final class LoomShaders {
     }
 
     static func contentsChanged() {
-        guard !refreshScheduled else { return }
-        refreshScheduled = true
+        guard unsafe !refreshScheduled else { return }
+        unsafe refreshScheduled = true
         DispatchQueue.main.async {
-            refreshScheduled = false
+            unsafe refreshScheduled = false
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             refresh()
@@ -246,7 +246,7 @@ public final class LoomShaders {
         if let content = content, let ctx = LoomShaderState.context(pw, ph) {
             ctx.draw(content, in: CGRect(x: 0, y: 0, width: pw, height: ph))
             input = s.makeTexture(width: pw, height: ph)
-            if let data = ctx.data { input?.replace(region: MTLRegionMake2D(0, 0, pw, ph), mipmapLevel: 0, withBytes: data, bytesPerRow: ctx.bytesPerRow) }
+            if let data = unsafe ctx.data { unsafe input?.replace(region: MTLRegionMake2D(0, 0, pw, ph), mipmapLevel: 0, withBytes: data, bytesPerRow: ctx.bytesPerRow) }
         }
         var uniforms = LoomShaderState.uniforms(size: size, scale: scale, time: Float(time), args: LoomShaderState.pack(args, theme: theme))
         guard let buffer = queue.makeCommandBuffer() else { return nil }
@@ -257,7 +257,7 @@ public final class LoomShaders {
         pass.colorAttachments[0].storeAction = .store
         guard let encoder = buffer.makeRenderCommandEncoder(descriptor: pass) else { return nil }
         encoder.setRenderPipelineState(pipeline)
-        encoder.setFragmentBytes(&uniforms, length: uniforms.count * MemoryLayout<Float>.size, index: 0)
+        unsafe encoder.setFragmentBytes(&uniforms, length: uniforms.count * MemoryLayout<Float>.size, index: 0)
         encoder.setFragmentTexture(input ?? s.placeholder, index: 0)
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         encoder.endEncoding()
@@ -267,8 +267,8 @@ public final class LoomShaders {
         }
         buffer.commit()
         buffer.waitUntilCompleted()
-        guard let ctx = LoomShaderState.context(pw, ph), let data = ctx.data else { return nil }
-        target.getBytes(data, bytesPerRow: ctx.bytesPerRow, from: MTLRegionMake2D(0, 0, pw, ph), mipmapLevel: 0)
+        guard let ctx = LoomShaderState.context(pw, ph), let data = unsafe ctx.data else { return nil }
+        unsafe target.getBytes(data, bytesPerRow: ctx.bytesPerRow, from: MTLRegionMake2D(0, 0, pw, ph), mipmapLevel: 0)
         return ctx.makeImage()
     }
 }
@@ -343,14 +343,14 @@ final class LoomShaderState {
         metal.colorspace = LoomRasterSpace.sRGB
         metal.device = LoomShaders.shared.device
         metal.isHidden = true
-        LoomShaders.live += 1
+        unsafe LoomShaders.live += 1
         LoomShaders.shared.states.add(self)
     }
 
     deinit {
-        LoomShaders.live -= 1
+        unsafe LoomShaders.live -= 1
         LoomShaders.shared.states.remove(self)
-        LoomShaderTicker.shared.remove(self)
+        unsafe LoomShaderTicker.shared.remove(self)
     }
 
     static func context(_ w: Int, _ h: Int) -> CGContext? {
@@ -435,7 +435,7 @@ final class LoomShaderState {
         }
         if animated != self.animated {
             self.animated = animated
-            if animated { LoomShaderTicker.shared.add(self) } else { LoomShaderTicker.shared.remove(self) }
+            if animated { unsafe LoomShaderTicker.shared.add(self) } else { unsafe LoomShaderTicker.shared.remove(self) }
         }
     }
 
@@ -575,7 +575,7 @@ final class LoomShaderState {
 
     @MainActor private func capture() {
         guard let renderer = renderer, let texture = texture, texture.width == Int(renderer.bounds.width), texture.height == Int(renderer.bounds.height) else { return }
-        renderer.beginFrame(atTime: CACurrentMediaTime(), timeStamp: nil)
+        unsafe renderer.beginFrame(atTime: CACurrentMediaTime(), timeStamp: nil)
         renderer.addUpdate(renderer.bounds)
         renderer.render()
         renderer.endFrame()
@@ -629,7 +629,7 @@ final class LoomShaderState {
         guard let encoder = buffer.makeRenderCommandEncoder(descriptor: pass) else { return }
         var uniforms = LoomShaderState.uniforms(size: size, scale: scale, time: Float(time.truncatingRemainder(dividingBy: 3600)), args: args)
         encoder.setRenderPipelineState(pipeline)
-        encoder.setFragmentBytes(&uniforms, length: uniforms.count * MemoryLayout<Float>.size, index: 0)
+        unsafe encoder.setFragmentBytes(&uniforms, length: uniforms.count * MemoryLayout<Float>.size, index: 0)
         encoder.setFragmentTexture(fill ? s.placeholder : (texture ?? s.placeholder), index: 0)
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         encoder.endEncoding()
@@ -669,7 +669,7 @@ final class LoomShaderState {
     @MainActor var window: NSWindow? {
         var l: CALayer? = owner
         while let x = l {
-            if let v = x.delegate as? NSView { return v.window }
+            if let v = x.delegate as? NSView { return unsafe v.window }
             l = x.superlayer
         }
         return nil
@@ -677,34 +677,34 @@ final class LoomShaderState {
 }
 
 enum LoomLayerRedirects {
-    private static var subclasses: [ObjectIdentifier: AnyClass] = [:]
-    private static var bases: [ObjectIdentifier: AnyClass] = [:]
+    nonisolated(unsafe) private static var subclasses: [ObjectIdentifier: AnyClass] = [:]
+    nonisolated(unsafe) private static var bases: [ObjectIdentifier: AnyClass] = [:]
 
     @inline(__always)
     static func isClass(_ l: CALayer, _ cls: AnyClass) -> Bool {
         let t = ObjectIdentifier(type(of: l))
-        return t == ObjectIdentifier(cls) || (shadedAny && baseIs(t, cls))
+        return unsafe t == ObjectIdentifier(cls) || (shadedAny && baseIs(t, cls))
     }
 
-    private(set) static var shadedAny = false
+    nonisolated(unsafe) private(set) static var shadedAny = false
 
     private static func baseIs(_ t: ObjectIdentifier, _ cls: AnyClass) -> Bool {
-        guard let base = bases[t] else { return false }
+        guard let base = unsafe bases[t] else { return false }
         return ObjectIdentifier(base) == ObjectIdentifier(cls)
     }
 
     static func shade(_ layer: LoomLayer) {
-        guard let cls = object_getClass(layer), bases[ObjectIdentifier(cls)] == nil, let sub = subclass(of: cls) else { return }
+        guard let cls = object_getClass(layer), unsafe bases[ObjectIdentifier(cls)] == nil, let sub = subclass(of: cls) else { return }
         object_setClass(layer, sub)
     }
 
     static func unshade(_ layer: LoomLayer) {
-        guard let isa = object_getClass(layer), let base = bases[ObjectIdentifier(isa)] else { return }
+        guard let isa = object_getClass(layer), let base = unsafe bases[ObjectIdentifier(isa)] else { return }
         object_setClass(layer, base)
     }
 
     private static func subclass(of cls: AnyClass) -> AnyClass? {
-        if let sub = subclasses[ObjectIdentifier(cls)] { return sub }
+        if let sub = unsafe subclasses[ObjectIdentifier(cls)] { return sub }
         typealias SetObject = @convention(c) (AnyObject, Selector, AnyObject?) -> Void
         typealias SetColor = @convention(c) (AnyObject, Selector, CGColor?) -> Void
         typealias SetFloat = @convention(c) (AnyObject, Selector, CGFloat) -> Void
@@ -712,13 +712,13 @@ enum LoomLayerRedirects {
         let background = #selector(setter: CALayer.backgroundColor)
         let border = #selector(setter: CALayer.borderWidth)
         let classSelector = NSSelectorFromString("class")
-        guard let c = class_getMethodImplementation(cls, contents), let b = class_getMethodImplementation(cls, background), let w = class_getMethodImplementation(cls, border),
-              let sub = objc_allocateClassPair(cls, "LoomShaded_\(NSStringFromClass(cls))", 0) else { return nil }
-        let setContents = unsafeBitCast(c, to: SetObject.self)
-        let setBackground = unsafeBitCast(b, to: SetColor.self)
-        let setBorder = unsafeBitCast(w, to: SetFloat.self)
+        guard let c = unsafe class_getMethodImplementation(cls, contents), let b = unsafe class_getMethodImplementation(cls, background), let w = unsafe class_getMethodImplementation(cls, border),
+              let sub = unsafe objc_allocateClassPair(cls, "LoomShaded_\(NSStringFromClass(cls))", 0) else { return nil }
+        let setContents = unsafe unsafeBitCast(c, to: SetObject.self)
+        let setBackground = unsafe unsafeBitCast(b, to: SetColor.self)
+        let setBorder = unsafe unsafeBitCast(w, to: SetFloat.self)
         let contentsBlock: @convention(block) (AnyObject, AnyObject?) -> Void = { object, value in
-            guard let s = unsafeDowncast(object, to: LoomLayer.self).shader else {
+            guard let s = unsafe unsafeDowncast(object, to: LoomLayer.self).shader else {
                 setContents(object, contents, value)
                 return
             }
@@ -726,14 +726,14 @@ enum LoomLayerRedirects {
             LoomShaders.contentsChanged()
         }
         let backgroundBlock: @convention(block) (AnyObject, CGColor?) -> Void = { object, value in
-            guard let s = unsafeDowncast(object, to: LoomLayer.self).shader else {
+            guard let s = unsafe unsafeDowncast(object, to: LoomLayer.self).shader else {
                 setBackground(object, background, value)
                 return
             }
             s.background = value
         }
         let borderBlock: @convention(block) (AnyObject, CGFloat) -> Void = { object, value in
-            guard let s = unsafeDowncast(object, to: LoomLayer.self).shader else {
+            guard let s = unsafe unsafeDowncast(object, to: LoomLayer.self).shader else {
                 setBorder(object, border, value)
                 return
             }
@@ -741,13 +741,13 @@ enum LoomLayerRedirects {
         }
         let classBlock: @convention(block) (AnyObject) -> AnyClass = { _ in cls }
         for (selector, block) in [(contents, contentsBlock as Any), (background, backgroundBlock as Any), (border, borderBlock as Any), (classSelector, classBlock as Any)] {
-            guard let method = class_getInstanceMethod(cls, selector) else { continue }
-            class_addMethod(sub, selector, imp_implementationWithBlock(block), method_getTypeEncoding(method))
+            guard let method = unsafe class_getInstanceMethod(cls, selector) else { continue }
+            unsafe class_addMethod(sub, selector, imp_implementationWithBlock(block), method_getTypeEncoding(method))
         }
         objc_registerClassPair(sub)
-        subclasses[ObjectIdentifier(cls)] = sub
-        bases[ObjectIdentifier(sub)] = cls
-        shadedAny = true
+        unsafe subclasses[ObjectIdentifier(cls)] = sub
+        unsafe bases[ObjectIdentifier(sub)] = cls
+        unsafe shadedAny = true
         return sub
     }
 }
@@ -784,7 +784,7 @@ extension LoomLayer {
         super.contents = s.contents
         super.backgroundColor = s.background
         super.borderWidth = s.borderWidth
-        LoomShaderTicker.shared.remove(s)
+        unsafe LoomShaderTicker.shared.remove(s)
     }
 }
 
@@ -821,7 +821,7 @@ extension Renderer {
 }
 
 final class LoomShaderTicker: NSObject {
-    static let shared = LoomShaderTicker()
+    nonisolated(unsafe) static let shared = LoomShaderTicker()
     private let states = LoomShaderSet()
     private var timer: Timer?
     private var link: AnyObject?

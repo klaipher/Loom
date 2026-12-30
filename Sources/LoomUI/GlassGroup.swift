@@ -103,7 +103,7 @@ extension Renderer {
     private func mountGlassTier(_ tier: LoomGlassTier, at index: Int, in l: LoomLayer) {
         guard let view = hostView, let root = view.layer as? LoomRootLayer, let hl = tier.host.layer else { return }
         root.pinned.insert(ObjectIdentifier(hl))
-        if tier.host.superview !== view { view.addSubview(tier.host) }
+        if unsafe tier.host.superview !== view { view.addSubview(tier.host) }
         let subs = l.sublayers ?? []
         if tier.owner?.blends == true {
             let expected = subs.firstIndex {
@@ -238,8 +238,8 @@ extension Renderer {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         root.pinned.insert(ObjectIdentifier(hl))
-        if slot.glass.view.superview !== host { host.addSubview(slot.glass.view) }
-        if host.superview !== view { view.addSubview(host) }
+        if unsafe slot.glass.view.superview !== host { host.addSubview(slot.glass.view) }
+        if unsafe host.superview !== view { view.addSubview(host) }
         if hl.superlayer !== l || l.sublayers?.first !== hl { l.insertSublayer(hl, at: 0) }
         let size = l.bounds.size
         host.frame = CGRect(origin: .zero, size: size)

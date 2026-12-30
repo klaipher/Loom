@@ -203,7 +203,7 @@ extension LoomTabGroupPlugin: @MainActor LoomViewPlugin {
 
     var count: Int { items.count }
 
-    private var scale: CGFloat { view?.window?.backingScaleFactor ?? 2 }
+    private var scale: CGFloat { unsafe view?.window?.backingScaleFactor ?? 2 }
 
     private var layout: LoomTabGroupLayout { LoomTabGroupLayout(size: size, count: items.count, scale: scale) }
 
@@ -484,7 +484,7 @@ extension LoomTabGroupPlugin: @MainActor LoomViewPlugin {
     func hits(_ p: CGPoint) -> Bool {
         guard let local = local(p), !state().hidden, !items.isEmpty else { return false }
         let bounds = CGRect(origin: .zero, size: size)
-        return CGPath(roundedRect: bounds, cornerWidth: min(size.width, size.height) / 2, cornerHeight: min(size.width, size.height) / 2, transform: nil).contains(local)
+        return unsafe CGPath(roundedRect: bounds, cornerWidth: min(size.width, size.height) / 2, cornerHeight: min(size.width, size.height) / 2, transform: nil).contains(local)
     }
 
     func mouseDown(_ view: LoomView, at point: CGPoint, event: NSEvent) -> Bool {
@@ -518,9 +518,9 @@ extension LoomTabGroupPlugin: @MainActor LoomViewPlugin {
         if heldPosition != nil {
             set(items[index], offset: center - restFrame(items[index]).midX - hostOrigin().x, scale: nil, transition: .immediate)
         }
-        if let window = view?.window {
+        if let window = unsafe view?.window {
             escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-                guard let self, self.gesture != nil, event.window === self.view?.window, event.keyCode == 53 else { return event }
+                guard let self, self.gesture != nil, unsafe event.window === self.view?.window, event.keyCode == 53 else { return event }
                 self.cancelSelection(animated: true)
                 return nil
             }
@@ -837,7 +837,7 @@ extension LoomTabGroupPlugin: @MainActor LoomViewPlugin {
 
     @discardableResult
     func updateLensMode() -> Bool {
-        let enabled = LoomLensRuntime.shared != nil && LoomTabGroup.lensEnabled()
+        let enabled = unsafe LoomLensRuntime.shared != nil && LoomTabGroup.lensEnabled()
         guard requestedLensMode != enabled else { return false }
         requestedLensMode = enabled
         finishGesture()
@@ -849,7 +849,7 @@ extension LoomTabGroupPlugin: @MainActor LoomViewPlugin {
             lens.root.removeFromSuperlayer()
             self.lens = nil
         }
-        if enabled, let runtime = LoomLensRuntime.shared {
+        if enabled, let runtime = unsafe LoomLensRuntime.shared {
             let lens = LoomLensLayers(runtime: runtime)
             self.lens = lens
             host.addSublayer(lens.root)
@@ -872,7 +872,7 @@ extension LoomTabGroupPlugin: @MainActor LoomViewPlugin {
         pickupItem = e
         layer(e)?.zPosition = 1
         guard let frame = pickupFrame(for: e) else { return }
-        if lens != nil, let runtime = LoomLensRuntime.shared {
+        if lens != nil, let runtime = unsafe LoomLensRuntime.shared {
             let glass = LoomLensLayers(runtime: runtime)
             pickupLens = glass
             host.addSublayer(glass.root)

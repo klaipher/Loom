@@ -83,7 +83,7 @@ public struct TextKey: Hashable {
     }
 }
 
-final class LoomGlyphInk {
+@safe final class LoomGlyphInk {
     private struct Slot {
         var glyph: UInt32 = .max
         var minX: Float = 0
@@ -92,77 +92,77 @@ final class LoomGlyphInk {
         var maxY: Float = 0
     }
 
-    static let shared = LoomGlyphInk()
+    nonisolated(unsafe) static let shared = LoomGlyphInk()
     private static let slots = 256
     private static let fontLimit = 64
     private let lock: UnsafeMutablePointer<os_unfair_lock> = {
         let p = UnsafeMutablePointer<os_unfair_lock>.allocate(capacity: 1)
-        p.initialize(to: os_unfair_lock())
-        return p
+        unsafe p.initialize(to: os_unfair_lock())
+        return unsafe p
     }()
-    private var tables: [ObjectIdentifier: (font: CTFont, slots: UnsafeMutablePointer<Slot>)] = [:]
+    private var tables: [ObjectIdentifier: (font: CTFont, slots: UnsafeMutablePointer<Slot>)] = unsafe [:]
 
     func purge() {
-        os_unfair_lock_lock(lock)
-        for t in tables.values { t.slots.deallocate() }
-        tables.removeAll()
-        os_unfair_lock_unlock(lock)
+        unsafe os_unfair_lock_lock(lock)
+        for unsafe t in unsafe tables.values { unsafe t.slots.deallocate() }
+        unsafe tables.removeAll()
+        unsafe os_unfair_lock_unlock(lock)
     }
 
     private func table(_ font: CTFont) -> UnsafeMutablePointer<Slot> {
         let id = ObjectIdentifier(font)
-        if let t = tables[id] { return t.slots }
-        if tables.count >= LoomGlyphInk.fontLimit {
-            for t in tables.values { t.slots.deallocate() }
-            tables.removeAll()
+        if let t = unsafe tables[id] { return unsafe t.slots }
+        if unsafe tables.count >= LoomGlyphInk.fontLimit {
+            for unsafe t in unsafe tables.values { unsafe t.slots.deallocate() }
+            unsafe tables.removeAll()
         }
         let p = UnsafeMutablePointer<Slot>.allocate(capacity: LoomGlyphInk.slots)
-        p.initialize(repeating: Slot(), count: LoomGlyphInk.slots)
-        tables[id] = (font, p)
-        return p
+        unsafe p.initialize(repeating: Slot(), count: LoomGlyphInk.slots)
+        unsafe tables[id] = unsafe (font, p)
+        return unsafe p
     }
 
     func bounds(_ line: CTLine, into b: inout (minX: CGFloat, minY: CGFloat, maxX: CGFloat, maxY: CGFloat)) -> Bool {
         let runs = CTLineGetGlyphRuns(line)
-        let fontKey = Unmanaged.passUnretained(kCTFontAttributeName).toOpaque()
+        let fontKey = unsafe Unmanaged.passUnretained(kCTFontAttributeName).toOpaque()
         for r in 0..<CFArrayGetCount(runs) {
-            let run = unsafeBitCast(CFArrayGetValueAtIndex(runs, r), to: CTRun.self)
+            let run = unsafe unsafeBitCast(CFArrayGetValueAtIndex(runs, r), to: CTRun.self)
             let n = CTRunGetGlyphCount(run)
             guard n > 0 else { continue }
-            guard let value = CFDictionaryGetValue(CTRunGetAttributes(run), fontKey) else { return false }
-            let font = unsafeBitCast(value, to: CTFont.self)
+            guard let value = unsafe CFDictionaryGetValue(CTRunGetAttributes(run), fontKey) else { return false }
+            let font = unsafe unsafeBitCast(value, to: CTFont.self)
             if CTFontGetSymbolicTraits(font).contains(.traitColorGlyphs) { return false }
             withUnsafeTemporaryAllocation(of: CGGlyph.self, capacity: n) { gbuf in
                 withUnsafeTemporaryAllocation(of: CGPoint.self, capacity: n) { pbuf in
                     let glyphs: UnsafePointer<CGGlyph>
-                    if let p = CTRunGetGlyphsPtr(run) { glyphs = p } else {
-                        CTRunGetGlyphs(run, CFRange(location: 0, length: n), gbuf.baseAddress!)
-                        glyphs = UnsafePointer(gbuf.baseAddress!)
+                    if let p = unsafe CTRunGetGlyphsPtr(run) { unsafe glyphs = unsafe p } else {
+                        unsafe CTRunGetGlyphs(run, CFRange(location: 0, length: n), gbuf.baseAddress!)
+                        unsafe glyphs = unsafe UnsafePointer(gbuf.baseAddress!)
                     }
                     let positions: UnsafePointer<CGPoint>
-                    if let p = CTRunGetPositionsPtr(run) { positions = p } else {
-                        CTRunGetPositions(run, CFRange(location: 0, length: n), pbuf.baseAddress!)
-                        positions = UnsafePointer(pbuf.baseAddress!)
+                    if let p = unsafe CTRunGetPositionsPtr(run) { unsafe positions = unsafe p } else {
+                        unsafe CTRunGetPositions(run, CFRange(location: 0, length: n), pbuf.baseAddress!)
+                        unsafe positions = unsafe UnsafePointer(pbuf.baseAddress!)
                     }
-                    os_unfair_lock_lock(lock)
-                    let t = table(font)
+                    unsafe os_unfair_lock_lock(lock)
+                    let t = unsafe table(font)
                     for k in 0..<n {
-                        var g = glyphs[k]
+                        var g = unsafe glyphs[k]
                         let i = Int(g) & (LoomGlyphInk.slots - 1)
-                        if t[i].glyph != UInt32(g) {
+                        if unsafe t[i].glyph != UInt32(g) {
                             var rect = CGRect.zero
-                            CTFontGetBoundingRectsForGlyphs(font, .default, &g, &rect, 1)
-                            t[i] = rect.isEmpty ? Slot(glyph: UInt32(g), minX: 1, minY: 1, maxX: 0, maxY: 0) : Slot(glyph: UInt32(g), minX: Float(rect.minX), minY: Float(rect.minY), maxX: Float(rect.maxX), maxY: Float(rect.maxY))
+                            unsafe CTFontGetBoundingRectsForGlyphs(font, .default, &g, &rect, 1)
+                            unsafe t[i] = rect.isEmpty ? Slot(glyph: UInt32(g), minX: 1, minY: 1, maxX: 0, maxY: 0) : Slot(glyph: UInt32(g), minX: Float(rect.minX), minY: Float(rect.minY), maxX: Float(rect.maxX), maxY: Float(rect.maxY))
                         }
-                        let s = t[i]
+                        let s = unsafe t[i]
                         guard s.maxX >= s.minX else { continue }
-                        let x = positions[k].x, y = positions[k].y
+                        let x = unsafe positions[k].x, y = unsafe positions[k].y
                         b.minX = min(b.minX, x + CGFloat(s.minX))
                         b.maxX = max(b.maxX, x + CGFloat(s.maxX))
                         b.minY = min(b.minY, y + CGFloat(s.minY))
                         b.maxY = max(b.maxY, y + CGFloat(s.maxY))
                     }
-                    os_unfair_lock_unlock(lock)
+                    unsafe os_unfair_lock_unlock(lock)
                 }
             }
         }
@@ -175,7 +175,8 @@ struct TextInk: Equatable {
     let fallback: String
 }
 
-final class TextBox {
+// Filled by the thread that shapes it before it reaches a cache; read only after that.
+final class TextBox: @unchecked Sendable {
     private static let nextSerial = loomLocked(UInt64(0))
     let serial: UInt64 = TextBox.nextSerial.update { current in
         current &+= 1
@@ -303,7 +304,7 @@ final class TextBox {
         var out = CGRect.null
         for (line, o) in zip(lines, origins) {
             var b = (minX: CGFloat.infinity, minY: CGFloat.infinity, maxX: -CGFloat.infinity, maxY: -CGFloat.infinity)
-            guard LoomGlyphInk.shared.bounds(line, into: &b) else { return nil }
+            guard unsafe LoomGlyphInk.shared.bounds(line, into: &b) else { return nil }
             if decorated {
                 let t = CTLineGetBoundsWithOptions(line, [])
                 b = (min(b.minX, t.minX), min(b.minY, t.minY), max(b.maxX, t.maxX), max(b.maxY, t.maxY))
@@ -591,11 +592,11 @@ final class TextBox {
                 glyphs = [CGGlyph](repeating: 0, count: count)
                 positions = [CGPoint](repeating: .zero, count: count)
             }
-            CTRunGetGlyphs(run, CFRange(location: 0, length: count), &glyphs)
-            CTRunGetPositions(run, CFRange(location: 0, length: count), &positions)
+            unsafe CTRunGetGlyphs(run, CFRange(location: 0, length: count), &glyphs)
+            unsafe CTRunGetPositions(run, CFRange(location: 0, length: count), &positions)
             ctx.textPosition = origin
             ctx.setFillColor(fill)
-            CTFontDrawGlyphs(font as! CTFont, glyphs, positions, count, ctx)
+            unsafe CTFontDrawGlyphs(font as! CTFont, glyphs, positions, count, ctx)
         }
         ctx.setFillColor(color)
     }
@@ -653,7 +654,7 @@ final class TextBox {
             let r = CTLineGetStringRange(line)
             let lineRange = NSRange(location: r.location, length: r.length)
             var descent: CGFloat = 0, leading: CGFloat = 0
-            _ = CTLineGetTypographicBounds(line, nil, &descent, &leading)
+            _ = unsafe CTLineGetTypographicBounds(line, nil, &descent, &leading)
             let y = origins[i].y - lineHeight + 2
             let h = lineHeight + ceil(descent - leading)
             for sourceRange in ranges {
@@ -683,14 +684,14 @@ final class TextBox {
             let r = CTLineGetStringRange(line)
             let lineRange = NSRange(location: r.location, length: r.length)
             var ascent: CGFloat = 0, descent: CGFloat = 0
-            _ = CTLineGetTypographicBounds(line, &ascent, &descent, nil)
+            _ = unsafe CTLineGetTypographicBounds(line, &ascent, &descent, nil)
             for (n, range) in ranges.enumerated() where out[n] == nil {
                 let start = range.location, end = NSMaxRange(range)
                 guard NSIntersectionRange(lineRange, range) == range else { continue }
                 var secondary: CGFloat = 0
-                let rawLeft = CTLineGetOffsetForStringIndex(line, start, &secondary)
+                let rawLeft = unsafe CTLineGetOffsetForStringIndex(line, start, &secondary)
                 var left = floor(rawLeft == secondary ? rawLeft : secondary)
-                let rawRight = CTLineGetOffsetForStringIndex(line, end, &secondary)
+                let rawRight = unsafe CTLineGetOffsetForStringIndex(line, end, &secondary)
                 var right = ceil(rawRight == secondary ? rawRight : secondary)
                 var extent: (CGFloat, CGFloat)?
                 for run in CTLineGetGlyphRuns(line) as! [CTRun] {
@@ -700,9 +701,9 @@ final class TextBox {
                     var indices = [CFIndex](repeating: 0, count: count)
                     var positions = [CGPoint](repeating: .zero, count: count)
                     var advances = [CGSize](repeating: .zero, count: count)
-                    CTRunGetStringIndices(run, CFRange(location: 0, length: count), &indices)
-                    CTRunGetPositions(run, CFRange(location: 0, length: count), &positions)
-                    CTRunGetAdvances(run, CFRange(location: 0, length: count), &advances)
+                    unsafe CTRunGetStringIndices(run, CFRange(location: 0, length: count), &indices)
+                    unsafe CTRunGetPositions(run, CFRange(location: 0, length: count), &positions)
+                    unsafe CTRunGetAdvances(run, CFRange(location: 0, length: count), &advances)
                     for g in 0..<count where indices[g] >= start && indices[g] < end {
                         let lo = positions[g].x, hi = positions[g].x + advances[g].width
                         extent = extent.map { (min($0.0, lo), max($0.1, hi)) } ?? (lo, hi)
@@ -748,20 +749,20 @@ final class TextBox {
                 let o = origins[i]
                 if bg.badge {
                     var ascent: CGFloat = 0, descent: CGFloat = 0, leading: CGFloat = 0
-                    CTLineGetTypographicBounds(line, &ascent, &descent, &leading)
+                    unsafe CTLineGetTypographicBounds(line, &ascent, &descent, &leading)
                     let x0 = o.x + CTLineGetOffsetForStringIndex(line, lo, nil)
                     let x1 = o.x + CTLineGetOffsetForStringIndex(line, hi, nil) + (hi == NSMaxRange(bg.range) ? TextBox.badgeTrail : 0)
                     let lineHeight = ascent + descent + leading + TextBox.badgeGrow
                     let glyphCenter = o.y - (bg.ascent - bg.descent) / 2
                     let rect = CGRect(x: x0, y: glyphCenter - lineHeight / 2, width: x1 - x0, height: lineHeight)
-                    ctx.addPath(CGPath(roundedRect: rect, cornerWidth: rect.height / 2, cornerHeight: rect.height / 2, transform: nil))
+                    unsafe ctx.addPath(CGPath(roundedRect: rect, cornerWidth: rect.height / 2, cornerHeight: rect.height / 2, transform: nil))
                     ctx.fillPath()
                     continue
                 }
                 let x0 = o.x + CTLineGetOffsetForStringIndex(line, lo, nil) - (lo == bg.range.location ? bg.pad : 0)
                 let x1 = o.x + CTLineGetOffsetForStringIndex(line, hi, nil)
                 let rect = CGRect(x: max(0, x0), y: o.y - bg.ascent - 1, width: x1 - max(0, x0), height: bg.ascent + bg.descent + 2)
-                ctx.addPath(CGPath(roundedRect: rect, cornerWidth: min(4, rect.height / 2), cornerHeight: min(4, rect.height / 2), transform: nil))
+                unsafe ctx.addPath(CGPath(roundedRect: rect, cornerWidth: min(4, rect.height / 2), cornerHeight: min(4, rect.height / 2), transform: nil))
                 ctx.fillPath()
             }
         }
@@ -878,7 +879,7 @@ final class TextBox {
         guard !links.isEmpty else { return nil }
         for (line, o) in zip(lines, origins) {
             var ascent: CGFloat = 0, descent: CGFloat = 0, leading: CGFloat = 0
-            let w = CGFloat(CTLineGetTypographicBounds(line, &ascent, &descent, &leading))
+            let w = unsafe CGFloat(CTLineGetTypographicBounds(line, &ascent, &descent, &leading))
             guard p.y >= o.y - ascent, p.y <= o.y + descent, p.x >= o.x, p.x <= o.x + w else { continue }
             let r = CTLineGetStringRange(line)
             for link in links {
@@ -924,7 +925,7 @@ public struct LoomMarkdown {
         if start < ns.length { out.append(NSAttributedString(string: ns.substring(from: start))) }
         guard detectBold else {
             var links: [(NSRange, String)] = []
-            out.enumerateAttribute(linkKey, in: NSRange(location: 0, length: out.length)) { v, r, _ in if let t = v as? String { links.append((r, t)) } }
+            unsafe out.enumerateAttribute(linkKey, in: NSRange(location: 0, length: out.length)) { v, r, _ in if let t = v as? String { links.append((r, t)) } }
             return LoomMarkdown(string: out.string, bold: [], links: links)
         }
         let s = out.string as NSString
@@ -951,8 +952,8 @@ public struct LoomMarkdown {
         var bold: [NSRange] = []
         var links: [(NSRange, String)] = []
         let all = NSRange(location: 0, length: out.length)
-        out.enumerateAttribute(boldKey, in: all) { v, r, _ in if v != nil { bold.append(r) } }
-        out.enumerateAttribute(linkKey, in: all) { v, r, _ in if let t = v as? String { links.append((r, t)) } }
+        unsafe out.enumerateAttribute(boldKey, in: all) { v, r, _ in if v != nil { bold.append(r) } }
+        unsafe out.enumerateAttribute(linkKey, in: all) { v, r, _ in if let t = v as? String { links.append((r, t)) } }
         return LoomMarkdown(string: out.string, bold: bold, links: links)
     }
 
@@ -979,7 +980,8 @@ public struct LoomMarkdown {
     }
 }
 
-public final class TextSystem: TextMeasurer {
+// Shared with the shaping queue: caches and counters are behind `lock`; the rest is set up on the main thread.
+public final class TextSystem: TextMeasurer, @unchecked Sendable {
     public var theme: LoomTheme {
         get {
             lock.lock()
@@ -1148,7 +1150,7 @@ public final class TextSystem: TextMeasurer {
 
     public static func prepareSingleLine(_ text: NSAttributedString, maxWidth: CGFloat, centered: Bool) -> LoomHostTextLayout? {
         guard text.length > 0, maxWidth.isFinite, maxWidth > 0,
-              let font = text.attribute(.font, at: 0, effectiveRange: nil) as? NSFont else { return nil }
+              let font = unsafe text.attribute(.font, at: 0, effectiveRange: nil) as? NSFont else { return nil }
         let typesetter = CTTypesetterCreateWithAttributedString(text)
         let untruncated = CTTypesetterCreateLineWithOffset(typesetter, CFRange(location: 0, length: text.length), 0)
         func width(of line: CTLine) -> CGFloat {
@@ -1156,7 +1158,7 @@ public final class TextSystem: TextMeasurer {
         }
         let line: CTLine
         if width(of: untruncated) > maxWidth {
-            let token = CTLineCreateWithAttributedString(NSAttributedString(string: "…", attributes: text.attributes(at: 0, effectiveRange: nil)))
+            let token = unsafe CTLineCreateWithAttributedString(NSAttributedString(string: "…", attributes: text.attributes(at: 0, effectiveRange: nil)))
             line = CTLineCreateTruncatedLine(untruncated, Double(maxWidth), .end, token) ?? token
         } else {
             line = untruncated
@@ -1201,7 +1203,7 @@ public final class TextSystem: TextMeasurer {
         let colorIndex = min(text.length - 1, start + max(1, CTTypesetterSuggestClusterBreak(typesetter, start, Double(maxWidth))) - 1)
         var attributes: [NSAttributedString.Key: Any] = [.font: font]
         let contextColor = NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String)
-        if let color = text.attribute(.foregroundColor, at: colorIndex, effectiveRange: nil) {
+        if let color = unsafe text.attribute(.foregroundColor, at: colorIndex, effectiveRange: nil) {
             attributes[.foregroundColor] = color
         } else if useContextColor {
             attributes[contextColor] = true
@@ -1215,18 +1217,18 @@ public final class TextSystem: TextMeasurer {
 
     private static func attributedTruncationInk(_ text: NSAttributedString, near index: Int) -> Int {
         var ink: Int?
-        text.enumerateAttribute(TextBox.inkKey, in: NSRange(location: 0, length: index + 1), options: .reverse) { value, _, stop in
+        unsafe text.enumerateAttribute(TextBox.inkKey, in: NSRange(location: 0, length: index + 1), options: .reverse) { value, _, stop in
             if let index = value as? Int {
                 ink = index
-                stop.pointee = true
+                unsafe stop.pointee = true
             }
         }
         if let ink { return ink }
         let tail = NSRange(location: index + 1, length: text.length - index - 1)
-        text.enumerateAttribute(TextBox.inkKey, in: tail) { value, _, stop in
+        unsafe text.enumerateAttribute(TextBox.inkKey, in: tail) { value, _, stop in
             if let index = value as? Int {
                 ink = index
-                stop.pointee = true
+                unsafe stop.pointee = true
             }
         }
         return ink ?? 0
@@ -1238,7 +1240,7 @@ public final class TextSystem: TextMeasurer {
 
     public static func shapeAttributedText(_ text: NSAttributedString, maxWidth: CGFloat, alignment: AttributedTextAlignment, lineLimit: Int? = nil, truncation: CTLineTruncationType = .end) -> LoomHostTextLayout? {
         guard text.length > 0, maxWidth.isFinite, maxWidth > 0,
-              let font = text.attribute(.font, at: 0, effectiveRange: nil) as? NSFont else { return nil }
+              let font = unsafe text.attribute(.font, at: 0, effectiveRange: nil) as? NSFont else { return nil }
 
         let typesetter = CTTypesetterCreateWithAttributedString(text)
         let lineHeight = floor(CTFontGetAscent(font) + CTFontGetDescent(font))
@@ -2279,16 +2281,20 @@ public final class TextSystem: TextMeasurer {
         let key = font.fontName + "|" + String(Double(font.pointSize))
         if let cached = fieldMetricsCache.read({ $0[key] }) { return cached }
         guard Thread.isMainThread else { return nil }
-        let field = NSTextField()
-        field.isBordered = false
-        field.drawsBackground = false
-        field.cell?.usesSingleLineMode = true
-        field.cell?.isScrollable = true
-        field.font = font
-        field.stringValue = "Hg"
-        let height = ceil(field.intrinsicContentSize.height)
-        field.frame = NSRect(x: 0, y: 0, width: 200, height: height)
-        let metrics = (height: height, baseline: field.firstBaselineOffsetFromTop)
+        let fieldFont = LoomHandover(font)
+        let (height, baseline) = loomAssumeMain {
+            let field = NSTextField()
+            field.isBordered = false
+            field.drawsBackground = false
+            field.cell?.usesSingleLineMode = true
+            field.cell?.isScrollable = true
+            field.font = fieldFont.value
+            field.stringValue = "Hg"
+            let height = ceil(field.intrinsicContentSize.height)
+            field.frame = NSRect(x: 0, y: 0, width: 200, height: height)
+            return (height, field.firstBaselineOffsetFromTop)
+        }
+        let metrics = (height: height, baseline: baseline)
         fieldMetricsCache.update { cache in
             if cache.count > 64 { cache.removeAll() }
             cache[key] = metrics
@@ -2310,10 +2316,10 @@ public final class TextSystem: TextMeasurer {
 
     static func hasStrike(_ string: NSAttributedString) -> Bool {
         var found = false
-        string.enumerateAttribute(.strikethroughStyle, in: NSRange(location: 0, length: string.length), options: []) { value, _, stop in
+        unsafe string.enumerateAttribute(.strikethroughStyle, in: NSRange(location: 0, length: string.length), options: []) { value, _, stop in
             if value != nil {
                 found = true
-                stop.pointee = true
+                unsafe stop.pointee = true
             }
         }
         return found
@@ -2378,7 +2384,7 @@ public final class TextSystem: TextMeasurer {
                 out.addAttribute(.kern, value: pad, range: last)
                 if run.location > 0 {
                     let before = NSRange(location: run.location - 1, length: 1)
-                    let k0 = (out.attribute(.kern, at: before.location, effectiveRange: nil) as? CGFloat) ?? 0
+                    let k0 = unsafe (out.attribute(.kern, at: before.location, effectiveRange: nil) as? CGFloat) ?? 0
                     out.addAttribute(.kern, value: k0 + pad, range: before)
                 }
             }
@@ -2440,7 +2446,8 @@ public final class TextSystem: TextMeasurer {
 }
 
 
-final class LoomSharedTextBoxes {
+// Every mutable property is behind `lock`.
+final class LoomSharedTextBoxes: @unchecked Sendable {
     struct Key: Hashable {
         let palette: Int
         let text: TextKey
@@ -2494,17 +2501,17 @@ final class LoomSharedTextBoxes {
     }
 
     private static let paletteLock = NSLock()
-    private static var lastPalette: (colors: [String: CGColor], fonts: [String: (CGFloat, String)], nativeFonts: [String: NSFont], dark: Bool, key: Int)?
+    nonisolated(unsafe) private static var lastPalette: (colors: [String: CGColor], fonts: [String: (CGFloat, String)], nativeFonts: [String: NSFont], dark: Bool, key: Int)?
 
     static func palette(_ theme: LoomTheme) -> Int {
         paletteLock.lock()
         defer { paletteLock.unlock() }
-        if let last = lastPalette, last.dark == theme.isDark, last.colors == theme.colors, last.nativeFonts == theme.nativeFonts, last.fonts.count == theme.fontSizes.count,
+        if let last = unsafe lastPalette, last.dark == theme.isDark, last.colors == theme.colors, last.nativeFonts == theme.nativeFonts, last.fonts.count == theme.fontSizes.count,
            last.fonts.allSatisfy({ k, v in theme.fontSizes[k].map { $0.0 == v.0 && $0.1 == v.1 } ?? false }) {
             return last.key
         }
         let key = hash(theme)
-        lastPalette = (theme.colors, theme.fontSizes, theme.nativeFonts, theme.isDark, key)
+        unsafe lastPalette = (theme.colors, theme.fontSizes, theme.nativeFonts, theme.isDark, key)
         return key
     }
 

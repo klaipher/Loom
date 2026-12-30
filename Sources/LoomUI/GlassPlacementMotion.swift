@@ -81,8 +81,8 @@ struct LoomGlassPlacementMotion {
     private func remainingTiming(at time: Double) -> CAMediaTimingFunction {
         guard time > 0 else { return timing }
         var a: [Float] = [0, 0], b: [Float] = [0, 0]
-        timing.getControlPoint(at: 1, values: &a)
-        timing.getControlPoint(at: 2, values: &b)
+        unsafe timing.getControlPoint(at: 1, values: &a)
+        unsafe timing.getControlPoint(at: 2, values: &b)
         let p1 = CGPoint(x: CGFloat(a[0]), y: CGFloat(a[1]))
         let p2 = CGPoint(x: CGFloat(b[0]), y: CGFloat(b[1]))
         let end = CGPoint(x: 1, y: 1)

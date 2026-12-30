@@ -49,10 +49,10 @@ extension LoomViewPlugin {
 public enum LoomPlugins {
     public typealias Factory = @MainActor (LoomView, Document) -> LoomViewPlugin?
 
-    public private(set) static var factories: [Factory] = []
+    nonisolated(unsafe) public private(set) static var factories: [Factory] = []
 
     public static func register(_ factory: @escaping Factory) {
-        factories.append(factory)
+        unsafe factories.append(factory)
     }
 
     public static func keyName(_ event: NSEvent) -> String {
@@ -100,9 +100,9 @@ extension LoomView {
             renderer.composer = nil
             hitTransforms = false
         }
-        guard !LoomPlugins.factories.isEmpty else { return }
+        guard unsafe !LoomPlugins.factories.isEmpty else { return }
         let document = runtime.document
-        for f in LoomPlugins.factories {
+        for f in unsafe LoomPlugins.factories {
             if let p = f(self, document) { plugins.append(p) }
         }
         if plugins.count > 1, plugins.contains(where: { $0.renderOrder != 100 }) {

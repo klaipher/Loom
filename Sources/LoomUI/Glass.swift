@@ -45,7 +45,7 @@ enum LoomGlassTemplates {
         let adaptive = Selector(("set_adaptiveAppearance:"))
         if glass.responds(to: adaptive) {
             typealias Setter = @convention(c) (NSObject, Selector, Int) -> Void
-            unsafeBitCast(glass.method(for: adaptive), to: Setter.self)(glass, adaptive, key.dark ? 2 : 1)
+            unsafe unsafeBitCast(glass.method(for: adaptive), to: Setter.self)(glass, adaptive, key.dark ? 2 : 1)
         }
         if key.tint.count == 4 {
             glass.setValue(NSColor(srgbRed: key.tint[0], green: key.tint[1], blue: key.tint[2], alpha: key.tint[3]), forKey: "tintColor")
@@ -418,9 +418,9 @@ extension Renderer {
             CATransaction.commit()
             return
         }
-        if slot.glass.view.superview !== host { host.addSubview(slot.glass.view) }
+        if unsafe slot.glass.view.superview !== host { host.addSubview(slot.glass.view) }
         root.pinned.insert(ObjectIdentifier(hl))
-        if host.superview !== view { view.addSubview(host) }
+        if unsafe host.superview !== view { view.addSubview(host) }
         if hl.superlayer !== l || l.sublayers?.first !== hl { l.insertSublayer(hl, at: 0) }
         let clip = LoomSurfaceValues.field(v, "clip")?.isTruthy == true
         if hl.masksToBounds != clip { hl.masksToBounds = clip }

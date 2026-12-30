@@ -1,8 +1,10 @@
 import Foundation
 import LoomCore
 
-public final class LoomUserPrelude {
-    public struct Screen {
+// Mutable state is behind `lock`; the public settings are set by the owner before use.
+public final class LoomUserPrelude: @unchecked Sendable {
+    // Its closures are called from the prelude queue and the compile workers.
+    public struct Screen: @unchecked Sendable {
         public let id: String
         public let servedKey: String
         public let sourceID: String?
@@ -59,7 +61,7 @@ public final class LoomUserPrelude {
         let compiled: Compiled
     }
 
-    private struct Host {
+    private struct Host: @unchecked Sendable {
         let resolver: LoomScreenResolver
         let abi: () -> String
         let cacheDirectory: () -> URL?
@@ -108,7 +110,7 @@ public final class LoomUserPrelude {
         }
     }
 
-    private final class WorkList {
+    private final class WorkList: @unchecked Sendable {
         private let lock = NSLock()
         private var screens: [Screen]
         private var index = 0
@@ -126,7 +128,7 @@ public final class LoomUserPrelude {
         }
     }
 
-    private final class Tally {
+    private final class Tally: @unchecked Sendable {
         private let lock = NSLock()
         private(set) var compiled = 0
         private(set) var cached = 0
@@ -364,10 +366,11 @@ public final class LoomUserPrelude {
         }
         let started = Date()
         let prelude = user.prelude
+        let requestedIDs = ids
         host.screens { [weak self] list in
             guard let self else { return }
             self.queue.async {
-                self.warm(list, ids: ids, prelude: prelude, preludeKey: key, generation: generation, host: host, started: started)
+                self.warm(list, ids: requestedIDs, prelude: prelude, preludeKey: key, generation: generation, host: host, started: started)
                 self.finish()
             }
         }

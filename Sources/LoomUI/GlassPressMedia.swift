@@ -86,7 +86,7 @@ extension LoomView {
     func followPress(_ view: NSView, _ glass: LoomPressedGlass?, spring: LoomSpring?) {
         guard let layer = view.layer else { return }
         var target = CATransform3DIdentity
-        if let glass, let l = glass.layer, let parent = l.superlayer, let space = layer.superlayer ?? view.superview?.layer {
+        if let glass, let l = glass.layer, let parent = l.superlayer, let space = unsafe layer.superlayer ?? view.superview?.layer {
             let p = glass.press
             let (c, t) = LoomView.pressGeometry(l, parent, p, in: space)
             let position = layer.position

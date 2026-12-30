@@ -22,7 +22,7 @@ enum LoomImageThumbnails {
         let factor = Swift.min(1, CGFloat(side) / CGFloat(Swift.max(width, height)))
         let w = Swift.max(1, Int((CGFloat(width) * factor).rounded()))
         let h = Swift.max(1, Int((CGFloat(height) * factor).rounded()))
-        guard let context = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: LoomRasterSpace.sRGB,
+        guard let context = unsafe CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: LoomRasterSpace.sRGB,
                                       bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return nil }
         context.interpolationQuality = .medium
         context.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
@@ -33,7 +33,7 @@ enum LoomImageThumbnails {
 extension LoomView {
     public static var defaultImageReleaseDelay: TimeInterval? = nil
 
-    var showsImages: Bool { window != nil && !isHiddenOrHasHiddenAncestor }
+    var showsImages: Bool { unsafe window != nil && !isHiddenOrHasHiddenAncestor }
 
     var imagesReleased: Bool { renderer.imagesReleased }
 
@@ -41,7 +41,7 @@ extension LoomView {
         if showsImages {
             cancelImageRelease()
             if renderer.imagesReleased { restoreImages() }
-        } else if window != nil || joinedWindow {
+        } else if unsafe window != nil || joinedWindow {
             armImageRelease()
         }
     }
@@ -52,7 +52,9 @@ extension LoomView {
 
     private func armImageRelease() {
         guard imageReleaseTimer == nil, let delay = imageReleaseDelay, delay.isFinite, delay >= 0 else { return }
-        let timer = Timer(timeInterval: delay, repeats: false) { [weak self] _ in self?.imageReleaseTimerFired() }
+        let timer = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.imageReleaseTimerFired() }
+        }
         RunLoop.main.add(timer, forMode: .common)
         imageReleaseTimer = timer
     }

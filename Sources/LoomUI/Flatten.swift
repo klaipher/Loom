@@ -71,7 +71,7 @@ final class FlatLayer: LoomLayer {
         set {
             super.contents = newValue
             displayedGeneration = newValue == nil ? nil : generation
-            (renderer?.hostView as? LoomView)?.invalidateRenderedText()
+            (renderer?.hostView as? LoomView)?.layerChangedRenderedText()
         }
     }
     func keepDisplayedContents() {
@@ -86,7 +86,7 @@ final class FlatLayer: LoomLayer {
     }
 
     func paint(_ plan: FlatPlan, size: CGSize, scale: CGFloat, async: Bool, repaint: Bool = false) {
-        FlatRasterizer.shared.render(self, ops: plan.ops, size: size, scale: scale, async: async, repaint: repaint)
+        unsafe FlatRasterizer.shared.render(self, ops: plan.ops, size: size, scale: scale, async: async, repaint: repaint)
         if plan.overlays.isEmpty && overlays.isEmpty { return }
         var overlays: [FlatLayer?] = []
         swap(&overlays, &self.overlays)
@@ -116,7 +116,7 @@ final class FlatLayer: LoomLayer {
                 let image = key.image(local, size: box.size, scale: scale)
                 if o.contents as CFTypeRef? !== image as CFTypeRef? { o.contents = image }
             } else {
-                FlatRasterizer.shared.render(o, ops: local, size: box.size, scale: scale, async: async, repaint: repaint)
+                unsafe FlatRasterizer.shared.render(o, ops: local, size: box.size, scale: scale, async: async, repaint: repaint)
             }
         }
         while overlays.count > plan.overlays.count {
@@ -277,7 +277,7 @@ enum Flattener {
             case let .fill(r, c, radius, ellipse):
                 ctx.setFillColor(c)
                 if ellipse { ctx.fillEllipse(in: r) } else if radius > 0 {
-                    ctx.addPath(CGPath(roundedRect: r, cornerWidth: min(radius, r.width / 2), cornerHeight: min(radius, r.height / 2), transform: nil))
+                    unsafe ctx.addPath(CGPath(roundedRect: r, cornerWidth: min(radius, r.width / 2), cornerHeight: min(radius, r.height / 2), transform: nil))
                     ctx.fillPath()
                 } else { ctx.fill(r) }
             case let .drawnFill(r, c, radii):
@@ -291,7 +291,7 @@ enum Flattener {
                 ctx.setStrokeColor(c)
                 ctx.setLineWidth(w)
                 let rr = r.insetBy(dx: w / 2, dy: w / 2)
-                ctx.addPath(CGPath(roundedRect: rr, cornerWidth: min(radius, rr.width / 2), cornerHeight: min(radius, rr.height / 2), transform: nil))
+                unsafe ctx.addPath(CGPath(roundedRect: rr, cornerWidth: min(radius, rr.width / 2), cornerHeight: min(radius, rr.height / 2), transform: nil))
                 ctx.strokePath()
             case let .text(r, box, c, inset, align):
                 TextLayer.drawText(box, in: ctx, bounds: r, color: c, inset: inset, align: align, backingScale: scale)
@@ -316,7 +316,7 @@ enum Flattener {
 }
 
 struct FlatImageKey: Hashable {
-    static let cache = LoomImageCache<FlatImageKey>(byteLimit: 2 << 20, countLimit: 256)
+    nonisolated(unsafe) static let cache = LoomImageCache<FlatImageKey>(byteLimit: 2 << 20, countLimit: 256)
 
     private var numbers: [CGFloat] = []
     private var colors: [CGColor] = []
@@ -354,15 +354,15 @@ struct FlatImageKey: Hashable {
     }
 
     func image(_ ops: [DrawOp], size: CGSize, scale: CGFloat) -> CGImage? {
-        if let hit = FlatImageKey.cache.get(self) { return hit }
+        if let hit = unsafe FlatImageKey.cache.get(self) { return hit }
         let image = Flattener.draw(ops, size: size, scale: scale, space: space)
-        FlatImageKey.cache.set(self, image)
+        unsafe FlatImageKey.cache.set(self, image)
         return image
     }
 }
 
 final class FlatRasterizer {
-    static let shared = FlatRasterizer()
+    nonisolated(unsafe) static let shared = FlatRasterizer()
     private let queue: DispatchQueue
 
     init(queue: DispatchQueue = DispatchQueue(label: "loom.flat", qos: .userInitiated, attributes: .concurrent)) {
@@ -439,19 +439,15 @@ final class FlatRasterizer {
         guard !batch.isEmpty else { return }
         var taken: [Job] = []
         swap(&taken, &batch)
-        let jobs = taken
+        let jobs = LoomHandover(taken)
         queue.async {
-            let buffer = UnsafeMutableBufferPointer<CGImage?>.allocate(capacity: jobs.count)
-            buffer.initialize(repeating: nil)
-            DispatchQueue.concurrentPerform(iterations: jobs.count) { i in
-                buffer[i] = Flattener.draw(jobs[i].2, size: jobs[i].3, scale: jobs[i].4, space: jobs[i].5)
+            let images = LoomParallel.map(jobs.value.count) { i in
+                let job = jobs.value[i]
+                return Flattener.draw(job.2, size: job.3, scale: job.4, space: job.5)
             }
-            let images = Array(buffer)
-            buffer.deinitialize()
-            buffer.deallocate()
             DispatchQueue.main.async {
                 LoomFrameCommit.deliver(refreshingShaders: true) {
-                    for (job, image) in zip(jobs, images) where job.0.generation == job.1 {
+                    for (job, image) in zip(jobs.value, images) where job.0.generation == job.1 {
                         LoomRetiredContents.retire(job.0)
                         job.0.contents = image
                     }
@@ -465,11 +461,15 @@ enum LoomParallel {
     static func map<T>(_ count: Int, _ body: (Int) -> T?) -> [T?] {
         if count == 1 { return [body(0)] }
         let buffer = UnsafeMutableBufferPointer<T?>.allocate(capacity: count)
-        buffer.initialize(repeating: nil)
-        DispatchQueue.concurrentPerform(iterations: count) { i in buffer[i] = body(i) }
-        let out = Array(buffer)
-        buffer.deinitialize()
-        buffer.deallocate()
+        unsafe buffer.initialize(repeating: nil)
+        // Each index writes its own slot, and concurrentPerform returns after all of them.
+        withoutActuallyEscaping(body) { body in
+            let slots = unsafe LoomHandover((buffer: buffer, body: body))
+            DispatchQueue.concurrentPerform(iterations: count) { i in unsafe slots.value.buffer[i] = unsafe slots.value.body(i) }
+        }
+        let out = unsafe Array(buffer)
+        unsafe buffer.deinitialize()
+        unsafe buffer.deallocate()
         return out
     }
 }

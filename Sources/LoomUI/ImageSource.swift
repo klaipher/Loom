@@ -36,19 +36,19 @@ public final class LoomImageRequest {
 }
 
 public enum LoomImageLoad {
-    static weak var loading: ImageLayer?
-    static var offered: CGImage?
+    nonisolated(unsafe) static weak var loading: ImageLayer?
+    nonisolated(unsafe) static var offered: CGImage?
 
     public static var rasterSpace: CGColorSpace? {
-        loading?.rasterSpace
+        unsafe loading?.rasterSpace
     }
 
     public static var shownImage: CGImage? {
-        guard let layer = loading, let contents = layer.contents else { return nil }
+        guard let layer = unsafe loading, let contents = layer.contents else { return nil }
         let object = contents as AnyObject
         guard CFGetTypeID(object) == CGImage.typeID else { return nil }
-        let image = unsafeBitCast(object, to: CGImage.self)
-        offered = image
+        let image = unsafe unsafeDowncast(object, to: CGImage.self)
+        unsafe offered = image
         return image
     }
 }

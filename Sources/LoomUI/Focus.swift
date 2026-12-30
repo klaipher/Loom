@@ -46,13 +46,13 @@ extension LoomView {
             return
         }
         if e.kind == .textField || e.kind.isFieldInput, let input = materializedInput(e), let responder = input.responder {
-            window?.makeFirstResponder(responder)
+            unsafe window?.makeFirstResponder(responder)
             focusRing.isHidden = true
             return
         } else if e.kind == .textField, let field = textField(for: e) {
-            window?.makeFirstResponder(field)
+            unsafe window?.makeFirstResponder(field)
         } else {
-            window?.makeFirstResponder(self)
+            unsafe window?.makeFirstResponder(self)
         }
         revealFocused()
     }

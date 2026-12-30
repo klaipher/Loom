@@ -161,10 +161,10 @@ public final class LoomModalView: NSView {
         override var isFlipped: Bool { true }
 
         override func accessibilityChildren() -> [Any]? {
-            guard let header = accessibilityHeader, header.superview === self else {
+            guard let header = accessibilityHeader, unsafe header.superview === self else {
                 return super.accessibilityChildren()
             }
-            return NSAccessibility.unignoredChildren(from: [header] + subviews.filter { $0 !== header })
+            return unsafe NSAccessibility.unignoredChildren(from: [header] + subviews.filter { $0 !== header })
         }
     }
 
@@ -217,7 +217,7 @@ public final class LoomModalView: NSView {
     private var morphSnapshot: (image: CGImage, screenRect: CGRect)?
     private(set) public var isClosing = false
 
-    public var isPresented: Bool { superview != nil && !isClosing }
+    public var isPresented: Bool { unsafe superview != nil && !isClosing }
     public var containerFrame: NSRect { container.frame }
     public var containerView: NSView { container }
     public var clippedContainerView: NSView { container.clip }
@@ -233,7 +233,7 @@ public final class LoomModalView: NSView {
     private var root: NSView { effect ?? self }
 
     private static func scale(_ view: NSView) -> CGFloat {
-        view.window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+        unsafe view.window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
     }
 
     private var contentBelow: Bool { options.contains(.contentBelowBackground) }
@@ -281,7 +281,7 @@ public final class LoomModalView: NSView {
 
     required init?(coder: NSCoder) { nil }
 
-    deinit {
+    isolated deinit {
         removeEventHandlers()
         releaseSource()
     }
@@ -295,7 +295,7 @@ public final class LoomModalView: NSView {
     public override func isAccessibilityElement() -> Bool { false }
 
     private func centerContentBelow() {
-        guard contentBelow, let parent = content.superview else { return }
+        guard contentBelow, let parent = unsafe content.superview else { return }
         let size = content.frame.size
         content.setFrameOrigin(NSPoint(x: round((parent.bounds.width - size.width) / 2), y: round((parent.bounds.height - size.height) / 2)))
     }
@@ -317,7 +317,7 @@ public final class LoomModalView: NSView {
     }
 
     var dimColor: CGColor? {
-        guard !style.fullScreen, effect == nil, superview != nil, let dim = style.dim, dim.alpha > 0, dim.alpha < 1 else { return nil }
+        guard !style.fullScreen, effect == nil, unsafe superview != nil, let dim = style.dim, dim.alpha > 0, dim.alpha < 1 else { return nil }
         return dim
     }
 
@@ -350,7 +350,7 @@ public final class LoomModalView: NSView {
     private static func present(_ content: NSView, size: NSSize, in parent: NSView, style: Style, appear: Appear, animated: Bool, key: String?, morphFrom source: (() -> NSView?)?, morphSnapshot: (image: CGImage, screenRect: CGRect)?, options: Options, overlay: LoomModalOverlayPresentation?) -> LoomModalView {
         LoomView.releaseActivePointerLock()
         if let key, overlay == nil {
-            for modal in presented.compactMap(\.modal) where modal.key == key && modal.window === parent.window && modal.overlayPresentation == nil {
+            for modal in presented.compactMap(\.modal) where unsafe modal.key == key && modal.window === parent.window && modal.overlayPresentation == nil {
                 modal.close()
             }
         }
@@ -375,7 +375,7 @@ public final class LoomModalView: NSView {
     }
 
     public func isPresented(in window: NSWindow) -> Bool {
-        self.window === window || overlayPresentation?.contains(window) == true
+        unsafe self.window === window || overlayPresentation?.contains(window) == true
     }
 
     public static func hasModals(in window: NSWindow) -> Bool {
@@ -404,7 +404,7 @@ public final class LoomModalView: NSView {
     }
 
     private func show(in parent: NSView, appear: Appear, animated: Bool) {
-        let window = parent.window
+        let window = unsafe parent.window
         let dimmedBelow = LoomModalView.lastDim(in: window, except: self)
         LoomModalView.presented.removeAll { $0.modal == nil }
         LoomModalView.presented.append(Weak(modal: self))
@@ -480,8 +480,8 @@ public final class LoomModalView: NSView {
     }
 
     private static func prepareMorphImage(_ source: () -> NSView?, parent: NSView, animated: Bool, style: Style) -> (view: NSView, image: CGImage)? {
-        guard animated, !LoomModalView.reduceMotion(), !LoomModalMorph.reduceMotion(), !style.fullScreen, let window = parent.window else { return nil }
-        guard let view = source(), view.window === window, !view.isHiddenOrHasHiddenAncestor, view.bounds.width >= 1, view.bounds.height >= 1 else { return nil }
+        guard animated, !LoomModalView.reduceMotion(), !LoomModalMorph.reduceMotion(), !style.fullScreen, let window = unsafe parent.window else { return nil }
+        guard let view = source(), unsafe view.window === window, !view.isHiddenOrHasHiddenAncestor, view.bounds.width >= 1, view.bounds.height >= 1 else { return nil }
         CATransaction.flush()
         guard let image = LoomModalMorph.controlImage(view) else { return nil }
         return (view, image)
@@ -489,7 +489,7 @@ public final class LoomModalView: NSView {
 
     private func morphCandidate() -> NSView? {
         guard presentedAnimated, let morphSource, !contentBelow, !LoomModalView.reduceMotion(), !LoomModalMorph.reduceMotion(), !style.fullScreen else { return nil }
-        guard let source = morphSource(), source.window === window, source === heldSource || !source.isHiddenOrHasHiddenAncestor, source.bounds.width >= 1, source.bounds.height >= 1 else { return nil }
+        guard let source = morphSource(), unsafe source.window === window, source === heldSource || !source.isHiddenOrHasHiddenAncestor, source.bounds.width >= 1, source.bounds.height >= 1 else { return nil }
         return source
     }
 
@@ -585,20 +585,20 @@ public final class LoomModalView: NSView {
 
     private func installEventHandlers() {
         guard monitor == nil, removeWindowEscapeHandler == nil else { return }
-        if overlayPresentation == nil, let window {
+        if overlayPresentation == nil, let window = unsafe window {
             windowCloseObserver = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
-                self?.close(.noneDelayed(0))
+                MainActor.assumeIsolated { self?.close(.noneDelayed(0)) }
             }
         }
         let redirect = options.contains(.redirectMouseAfterClosing)
-        if !redirect, let window, let removeHandler = Self.installWindowEscapeHandler?(window, { [weak self] in
+        if !redirect, let window = unsafe window, let removeHandler = Self.installWindowEscapeHandler?(window, { [weak self] in
             self?.handleEscape()
         }) {
             removeWindowEscapeHandler = removeHandler
             return
         }
         monitor = NSEvent.addLocalMonitorForEvents(matching: redirect ? [.keyDown, .leftMouseDown] : .keyDown) { [weak self] event in
-            guard let self, event.window === self.window else { return event }
+            guard let self, unsafe event.window === self.window else { return event }
             if redirect {
                 guard event.type == .leftMouseDown || self.isTop else { return event }
                 self.close()
@@ -629,11 +629,11 @@ public final class LoomModalView: NSView {
     }
 
     private var isTop: Bool {
-        LoomModalView.presented.last(where: { $0.modal?.window === window && $0.modal?.isClosing == false })?.modal === self
+        LoomModalView.presented.last(where: { unsafe $0.modal?.window === window && $0.modal?.isClosing == false })?.modal === self
     }
 
     private static func lastDim(in window: NSWindow?, except: LoomModalView?) -> LoomModalView? {
-        presented.compactMap(\.modal).last { $0 !== except && $0.window === window && !$0.isClosing && $0.dimColor != nil }
+        presented.compactMap(\.modal).last { unsafe $0 !== except && $0.window === window && !$0.isClosing && $0.dimColor != nil }
     }
 
     func setDim(visible: Bool, against other: LoomModalView, duration: CFTimeInterval) {
@@ -694,7 +694,7 @@ public final class LoomModalView: NSView {
 
     public func close(_ disappear: Disappear = .common, completion: (() -> Void)? = nil) {
         guard !isClosing else { return }
-        let window = self.window
+        let window = unsafe self.window
         let wasDimOwner = LoomModalView.lastDim(in: window, except: nil) === self
         isClosing = true
         removeEventHandlers()
@@ -756,7 +756,7 @@ public final class LoomModalView: NSView {
         var live: (layer: CALayer, host: NSView)?
         if morphSource != nil {
             if let source = morphCandidate() {
-                if let landing = source as? LoomMorphLiveLandingSource, source === heldSource, container.clip.frame.width >= 1, container.clip.frame.height >= 1, let layer = landing.morphLandingLayer, let host = source.superview {
+                if let landing = source as? LoomMorphLiveLandingSource, source === heldSource, container.clip.frame.width >= 1, container.clip.frame.height >= 1, let layer = landing.morphLandingLayer, let host = unsafe source.superview {
                     live = (layer, host)
                 }
                 if !(source is LoomMorphLiveLandingSource) || live != nil {
@@ -823,14 +823,14 @@ public final class LoomModalView: NSView {
     }
 
     private func outside(_ event: NSEvent, requiresBackground: Bool = true) -> Bool {
-        let location = isControllerSurface ? window?.mouseLocationOutsideOfEventStream ?? event.locationInWindow : event.locationInWindow
+        let location = unsafe isControllerSurface ? window?.mouseLocationOutsideOfEventStream ?? event.locationInWindow : event.locationInWindow
         let point = convert(location, from: nil)
         return (!requiresBackground || bounds.contains(point)) && !container.frame.contains(point)
     }
 
     public override func mouseDown(with event: NSEvent) {
         if isControllerSurface {
-            controllerPressWindowOrigin = window?.frame.origin
+            controllerPressWindowOrigin = unsafe window?.frame.origin
             if event.modifierFlags.contains(.control) {
                 pressedOutside = false
                 return
@@ -846,7 +846,7 @@ public final class LoomModalView: NSView {
         }
         if isControllerSurface {
             guard !event.modifierFlags.contains(.control) else { return }
-            if let controllerPressWindowOrigin, let window, controllerPressWindowOrigin != window.frame.origin { return }
+            if let controllerPressWindowOrigin, let window = unsafe window, controllerPressWindowOrigin != window.frame.origin { return }
         }
         guard pressedOutside, outside(event, requiresBackground: !isControllerSurface) else { return }
         if let onBackgroundClick {

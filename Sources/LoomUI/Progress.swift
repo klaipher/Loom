@@ -509,7 +509,7 @@ enum RadialRaster {
         let part: Part
     }
 
-    static let cache = LoomImageCache<Key>(byteLimit: 4 << 20, countLimit: 256)
+    nonisolated(unsafe) static let cache = LoomImageCache<Key>(byteLimit: 4 << 20, countLimit: 256)
 
     static func make(_ p: RadialPaint, _ draw: (CGContext) -> Void) -> CGImage? {
         let d = p.diameter
@@ -542,16 +542,16 @@ enum RadialRaster {
 
     static func image(_ p: RadialPaint, _ part: Part, cached: Bool, icon: (String) -> CGImage?) -> CGImage? {
         let key = Key(paint: p, part: part)
-        if cached, let hit = cache.get(key) { return hit }
+        if cached, let hit = unsafe cache.get(key) { return hit }
         let made = isEmpty(p, part) ? nil : make(p) { draw($0, p, part, icon: icon) }
-        if cached { cache.set(key, made) }
+        if cached { unsafe cache.set(key, made) }
         return made
     }
 
     static func clearBadge(_ ctx: CGContext, _ p: RadialPaint) {
         guard let badge = p.badge else { return }
         ctx.saveGState()
-        ctx.addPath(CGPath(ellipseIn: badge, transform: nil))
+        unsafe ctx.addPath(CGPath(ellipseIn: badge, transform: nil))
         ctx.clip()
         ctx.clear(badge)
         ctx.restoreGState()
@@ -629,7 +629,7 @@ enum RadialRaster {
         ctx.restoreGState()
     }
 
-    private static var flowPaths: [[CGFloat]: RadialFlowPath] = [:]
+    nonisolated(unsafe) private static var flowPaths: [[CGFloat]: RadialFlowPath] = [:]
 
     static func flowPath(_ p: RadialPaint) -> RadialFlowPath {
         flowPath(diameter: p.diameter, center: CGPoint(x: p.diameter / 2, y: floor(p.diameter / 2 * p.scale) / p.scale), radius: RadialGlyphGeometry.ringPathDiameter(p.diameter, lineWidth: p.lineWidth, twist: p.twist) / 2)
@@ -637,10 +637,10 @@ enum RadialRaster {
 
     static func flowPath(diameter: CGFloat, center: CGPoint, radius: CGFloat) -> RadialFlowPath {
         let key = [diameter, center.y, radius]
-        if let hit = flowPaths[key] { return hit }
+        if let hit = unsafe flowPaths[key] { return hit }
         let made = RadialFlowPath.make(diameter: diameter, center: center, radius: radius)
-        if flowPaths.count >= 8 { flowPaths.removeAll() }
-        flowPaths[key] = made
+        if unsafe flowPaths.count >= 8 { unsafe flowPaths.removeAll() }
+        unsafe flowPaths[key] = made
         return made
     }
 
@@ -774,11 +774,11 @@ final class RadialPartLayer: CALayer {
 }
 
 final class RadialTicker {
-    private static var key = 0
+    nonisolated(unsafe) private static var key = 0
     private let layers = NSHashTable<RadialProgressLayer>.weakObjects()
     private var cancel: (() -> Void)?
 
-    static func ticker(for view: LoomView) -> RadialTicker? { objc_getAssociatedObject(view, &key) as? RadialTicker }
+    static func ticker(for view: LoomView) -> RadialTicker? { unsafe objc_getAssociatedObject(view, &key) as? RadialTicker }
 
     static func add(_ layer: RadialProgressLayer, view: LoomView) -> RadialTicker {
         let ticker: RadialTicker
@@ -786,11 +786,11 @@ final class RadialTicker {
             ticker = t
         } else {
             ticker = RadialTicker()
-            objc_setAssociatedObject(view, &key, ticker, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+            unsafe objc_setAssociatedObject(view, &key, ticker, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         }
         ticker.layers.add(layer)
         if ticker.cancel == nil {
-            ticker.cancel = view.loomFrames(maxFps: 0) { [weak ticker] _ in ticker?.tick() }
+            ticker.cancel = view.loomLayerFrames(maxFps: 0) { [weak ticker] _ in ticker?.tick() }
         }
         return ticker
     }
@@ -1032,7 +1032,7 @@ final class RadialProgressLayer: LoomLayer {
 
     func startTicking() {
         guard ticker == nil else { return }
-        if let view = hostView, view.layer.map({ isInside($0) }) == true {
+        if let view = hostView, loomAssumeMain({ LoomHandover(view.layer) }).value.map({ isInside($0) }) == true {
             ticker = RadialTicker.add(self, view: view)
             return
         }
@@ -1041,7 +1041,7 @@ final class RadialProgressLayer: LoomLayer {
         guard let view = (host?.delegate as AnyObject?) as? LoomView else {
             guard !retryPending else { return }
             retryPending = true
-            DispatchQueue.main.async { [weak self] in
+            loomOnMainLater { [weak self] in
                 guard let self = self else { return }
                 self.retryPending = false
                 if self.horizon > self.now() { self.startTicking() } else { self.tick() }
@@ -1098,7 +1098,7 @@ final class RadialProgressLayer: LoomLayer {
 
 final class InfiniteProgressLayer: LoomLayer {
     static let noActions: [String: CAAction & Sendable] = ["position": NSNull(), "bounds": NSNull(), "path": NSNull(), "opacity": NSNull(), "transform": NSNull(), "strokeEnd": NSNull(), "strokeStart": NSNull(), "lineWidth": NSNull(), "strokeColor": NSNull(), "fillColor": NSNull(), "contentsScale": NSNull(), "hidden": NSNull(), "frame": NSNull(), "onOrderIn": NSNull(), "onOrderOut": NSNull()]
-    static let ease = CAMediaTimingFunction(name: .easeInEaseOut)
+    nonisolated(unsafe) static let ease = CAMediaTimingFunction(name: .easeInEaseOut)
     let shape = CAShapeLayer()
     var progress: CGFloat?
     var started = false
@@ -1199,7 +1199,7 @@ final class InfiniteProgressLayer: LoomLayer {
             a.fromValue = current
             a.toValue = progress
             a.duration = duration
-            a.timingFunction = InfiniteProgressLayer.ease
+            a.timingFunction = unsafe InfiniteProgressLayer.ease
             shape.add(a, forKey: "progressDeterminate")
             determinate = (current, progress, convertTime(CACurrentMediaTime(), from: nil), duration)
         } else {

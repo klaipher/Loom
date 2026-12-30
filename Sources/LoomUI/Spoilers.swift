@@ -14,15 +14,15 @@ enum SpoilerDust {
             data[i * 2 + 1] = alpha[i]
         }
         guard let space = CGColorSpace(name: CGColorSpace.genericGrayGamma2_2), let provider = CGDataProvider(data: Data(data) as CFData) else { return nil }
-        return CGImage(width: 4, height: 4, bitsPerComponent: 8, bitsPerPixel: 16, bytesPerRow: 8, space: space, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue), provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+        return unsafe CGImage(width: 4, height: 4, bitsPerComponent: 8, bitsPerPixel: 16, bytesPerRow: 8, space: space, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue), provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
     }()
 
     static func behavior(_ type: String) -> NSObject? {
         guard let cls = NSClassFromString("CAEmitterBehavior") as? NSObject.Type else { return nil }
         let selector = NSSelectorFromString("behaviorWithType:")
-        guard cls.responds(to: selector), let method = cls.method(for: selector) else { return nil }
+        guard cls.responds(to: selector), let method = unsafe cls.method(for: selector) else { return nil }
         typealias Make = @convention(c) (AnyObject, Selector, AnyObject?) -> NSObject?
-        return unsafeBitCast(method, to: Make.self)(cls, selector, type as NSString)
+        return unsafe unsafeBitCast(method, to: Make.self)(cls, selector, type as NSString)
     }
 
     static func make() -> CAEmitterLayer {
@@ -303,7 +303,7 @@ final class LoomMediaDustLayer: LoomEmitterLayer {
         }
         if revealed {
             SpoilerDust.fade(self, from: (presentation() ?? self).opacity, to: 0, duration: LoomMediaDustLayer.revealDuration, curve: .linear)
-            LoomMediaDustLayer.scheduleRevealFreeze(LoomMediaDustLayer.revealDuration + 0.05) { [weak self] in
+            unsafe LoomMediaDustLayer.scheduleRevealFreeze(LoomMediaDustLayer.revealDuration + 0.05) { [weak self] in
                 guard let self, self.revealed, self.generation == current else { return }
                 self.fadedOut = true
                 self.updatePlayback()
@@ -315,8 +315,8 @@ final class LoomMediaDustLayer: LoomEmitterLayer {
         }
     }
 
-    static var scheduleRevealFreeze: (TimeInterval, @escaping () -> Void) -> Void = { delay, work in
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    nonisolated(unsafe) static var scheduleRevealFreeze: (TimeInterval, @escaping () -> Void) -> Void = { delay, work in
+        loomOnMainLater(after: delay, work)
     }
 
     private func updatePlayback() {

@@ -3,7 +3,7 @@ import LoomCore
 
 extension LoomView {
     var isInactiveForPause: Bool {
-        guard pausesWhenInactive, let window else { return false }
+        guard pausesWhenInactive, let window = unsafe window else { return false }
         return !window.isKeyWindow
     }
 

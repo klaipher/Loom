@@ -133,7 +133,7 @@ final class LoomCaptureHintPill {
         let pixelWidth = max(1, Int(size.width * scale))
         let pixelHeight = max(1, Int(size.height * scale))
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),
-              let context = CGContext(data: nil, width: pixelWidth, height: pixelHeight, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+              let context = unsafe CGContext(data: nil, width: pixelWidth, height: pixelHeight, bitsPerComponent: 8, bytesPerRow: 0, space: space,
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return size }
         context.scaleBy(x: scale, y: scale)
         NSGraphicsContext.saveGraphicsState()
@@ -159,10 +159,10 @@ extension LoomView {
     }
 
     public func showInputCaptureHint() {
-        guard let text = inputCaptureHint, !text.isEmpty, window != nil, bounds.width > 40, let root = layer else { return }
+        guard let text = inputCaptureHint, !text.isEmpty, unsafe window != nil, bounds.width > 40, let root = layer else { return }
         let pill = captureHintPill ?? LoomCaptureHintPill()
         captureHintPill = pill
-        let scale = window?.backingScaleFactor ?? 2
+        let scale = unsafe window?.backingScaleFactor ?? 2
         let fill = theme.color(nil, default: "text").copy(alpha: 0.86) ?? theme.color(nil, default: "text")
         pill.show(text, in: root, placedIn: content, width: bounds.width, top: max(0, visibleRect.minY), scale: scale, fill: fill, ink: theme.color(nil, default: "background"))
     }
@@ -182,7 +182,7 @@ extension LoomView {
     func pointerLockMouseDown(_ event: NSEvent, at p: CGPoint) {
         guard runtime.lookHandlers, pointerLockState == nil, event.type == .leftMouseDown, inputCaptureHint?.isEmpty == false,
               event.modifierFlags.intersection([.control, .command, .option]).isEmpty,
-              let window, event.window === window, window.isKeyWindow, LoomView.appIsActive(),
+              let window = unsafe window, event.window === window, window.isKeyWindow, LoomView.appIsActive(),
               window.attachedSheet == nil, NSApp?.modalWindow == nil, playbackActive,
               !isHiddenOrHasHiddenAncestor, visibleRect.contains(p), let e = lookTarget(at: p) else { return }
         if window.firstResponder !== self, acceptsFocus { window.makeFirstResponder(self) }
@@ -251,7 +251,7 @@ extension LoomView {
         case .rightMouseDown:
             releasePointerLock()
         case .leftMouseDown:
-            if event.modifierFlags.contains(.control) || event.window !== window { releasePointerLock() }
+            if unsafe event.modifierFlags.contains(.control) || event.window !== window { releasePointerLock() }
         default:
             break
         }
@@ -268,7 +268,7 @@ extension LoomView {
 
     func validLookElement() -> Element? {
         guard let lock = pointerLockState, let e = lock.element, e.style.onLook != nil, !e.style.disabled, !e.style.hidden, attached(e),
-              let window, window === lock.window, window.isKeyWindow, window.firstResponder === self,
+              let window = unsafe window, window === lock.window, window.isKeyWindow, window.firstResponder === self,
               playbackActive, !isHiddenOrHasHiddenAncestor, visibleRect.contains(lock.point) else { return nil }
         return e
     }

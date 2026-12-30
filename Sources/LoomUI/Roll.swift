@@ -73,7 +73,7 @@ final class TextRoll {
         let attributed: NSAttributedString
         if let source = box.hostRollSource {
             let original = NSMutableAttributedString(attributedString: source)
-            source.enumerateAttributes(in: NSRange(location: 0, length: source.length), options: .longestEffectiveRangeNotRequired) { attributes, range, _ in
+            unsafe source.enumerateAttributes(in: NSRange(location: 0, length: source.length), options: .longestEffectiveRangeNotRequired) { attributes, range, _ in
                 var resolved = attributes
                 applyFallbackInk(&resolved)
                 original.setAttributes(resolved, range: range)
@@ -97,7 +97,7 @@ final class TextRoll {
         }
 
         var ascent: CGFloat = 0
-        CTLineGetTypographicBounds(line, &ascent, nil, nil)
+        unsafe CTLineGetTypographicBounds(line, &ascent, nil, nil)
         let window = CGRect(x: 0, y: -3, width: box.size.width, height: box.size.height + 6)
         let baseline = origin.y - window.minY
         let pen = origin.x
@@ -135,7 +135,7 @@ final class TextRoll {
             prefix = min(prefix * 10 + d.value, 1_000_000)
             let steps = d.value + 10 * min(turns, prefix / 10)
             var run = NSRange()
-            let glyphAttributes = attributed.attributes(at: d.index, effectiveRange: &run)
+            let glyphAttributes = unsafe attributed.attributes(at: d.index, effectiveRange: &run)
             let font: CTFont? = glyphAttributes[.font].flatMap { CFGetTypeID($0 as CFTypeRef) == CTFontGetTypeID() ? ($0 as! CTFont) : nil }
             let finalAdvance = CTLineGetOffsetForStringIndex(line, d.index + 1, nil) - CTLineGetOffsetForStringIndex(line, d.index, nil)
             let variants = (0...min(steps, 9)).map { value -> CTLine in
@@ -221,8 +221,8 @@ final class TextRoll {
     static func progress(_ x: Double, _ timing: CAMediaTimingFunction) -> Double {
         var p1: [Float] = [0, 0]
         var p2: [Float] = [0, 0]
-        timing.getControlPoint(at: 1, values: &p1)
-        timing.getControlPoint(at: 2, values: &p2)
+        unsafe timing.getControlPoint(at: 1, values: &p1)
+        unsafe timing.getControlPoint(at: 2, values: &p2)
         let x1 = Double(p1[0]), y1 = Double(p1[1]), x2 = Double(p2[0]), y2 = Double(p2[1])
         func bezier(_ t: Double, _ a: Double, _ b: Double) -> Double {
             let u = 1 - t

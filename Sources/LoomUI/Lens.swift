@@ -3,7 +3,7 @@ import ObjectiveC
 import QuartzCore
 
 final class LoomLensRuntime {
-    static let shared = LoomLensRuntime()
+    nonisolated(unsafe) static let shared = LoomLensRuntime()
 
     static var portalType: CALayer.Type? {
         guard #available(macOS 26.0, *), LoomGlassTemplates.available else { return nil }
@@ -35,8 +35,8 @@ final class LoomLensRuntime {
         }
         guard let filterType = NSClassFromString("CAFilter"),
               let filterClass = filterType as AnyObject as? NSObjectProtocol,
-              let factory = class_getClassMethod(filterType, filterSelector),
-              Self.matches(factory, result: "@", arguments: ["@"]),
+              let factory = unsafe class_getClassMethod(filterType, filterSelector),
+              unsafe Self.matches(factory, result: "@", arguments: ["@"]),
               Self.supports(filterType, setters: ["name": "@"]),
               Self.supports(layerTypes["CABackdropLayer"]!, setters: ["scale": "d"]),
               Self.supports(layerTypes["CASDFLayer"]!, setters: ["effect": "@", "smoothness": "d"]),
@@ -70,20 +70,20 @@ final class LoomLensRuntime {
     private static func supports(_ type: AnyClass, setters: [String: String]) -> Bool {
         for (key, argument) in setters {
             let selector = NSSelectorFromString("set" + key.prefix(1).uppercased() + key.dropFirst() + ":")
-            guard let method = class_getInstanceMethod(type, selector), matches(method, result: "v", arguments: [argument]) else { return false }
+            guard let method = unsafe class_getInstanceMethod(type, selector), unsafe matches(method, result: "v", arguments: [argument]) else { return false }
         }
         return true
     }
 
     private static func matches(_ method: Method, result: String, arguments: [String]) -> Bool {
-        guard method_getNumberOfArguments(method) == arguments.count + 2 else { return false }
-        let returnType = method_copyReturnType(method)
-        defer { free(returnType) }
-        guard String(cString: returnType).hasPrefix(result) else { return false }
+        guard unsafe method_getNumberOfArguments(method) == arguments.count + 2 else { return false }
+        let returnType = unsafe method_copyReturnType(method)
+        defer { unsafe free(returnType) }
+        guard unsafe String(cString: returnType).hasPrefix(result) else { return false }
         for (index, expected) in arguments.enumerated() {
-            guard let argument = method_copyArgumentType(method, UInt32(index + 2)) else { return false }
-            let actual = String(cString: argument)
-            free(argument)
+            guard let argument = unsafe method_copyArgumentType(method, UInt32(index + 2)) else { return false }
+            let actual = unsafe String(cString: argument)
+            unsafe free(argument)
             guard actual.hasPrefix(expected) else { return false }
         }
         return true
@@ -101,7 +101,7 @@ final class LoomLensRuntime {
     }
 
     func makeFilter(_ name: String, inputs: Set<String>) -> NSObject? {
-        guard let filter = filterClass.perform(filterSelector, with: name)?.takeUnretainedValue() as? NSObject,
+        guard let filter = unsafe filterClass.perform(filterSelector, with: name)?.takeUnretainedValue() as? NSObject,
               filter.responds(to: NSSelectorFromString("inputKeys")),
               let keys = filter.value(forKey: "inputKeys") as? [String], inputs.isSubset(of: Set(keys)) else {
             return nil
@@ -335,7 +335,7 @@ final class LoomLensSurface {
             0, 0, 0, 1, 0,
         ]
         let matrixValue = matrix.withUnsafeBufferPointer {
-            NSValue(bytes: $0.baseAddress!, objCType: "{CAColorMatrix=ffffffffffffffffffff}")
+            unsafe NSValue(bytes: $0.baseAddress!, objCType: "{CAColorMatrix=ffffffffffffffffffff}")
         }
         highlightFilter.setValue(matrixValue, forKey: "inputColorMatrix")
         highlightFilter.setValue(1.0, forKey: "inputClamp")
@@ -428,7 +428,7 @@ final class LoomLensSurface {
             }
         }
         for layer in [backdrop, background, foreground] { layer.setValue(scale, forKey: "scale") }
-        animation.update(contentMask, key: "path", value: CGPath(roundedRect: bounds, cornerWidth: radius, cornerHeight: radius, transform: nil))
+        unsafe animation.update(contentMask, key: "path", value: CGPath(roundedRect: bounds, cornerWidth: radius, cornerHeight: radius, transform: nil))
         animation.update(backdrop, key: "filters.lensBackdrop.inputAmount", value: 9 * progress)
         animation.update(backdropField, key: "effect.height", value: canvasSize.height * 0.75)
         animation.update(background, key: "filters.lensBackground.inputInnerRefractionAmount", value: -0.3 * radius)

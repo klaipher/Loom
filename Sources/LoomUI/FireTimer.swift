@@ -14,7 +14,7 @@ final class FireTimerLayer: LoomLayer {
         return ctx.makeImage()
     }()
 
-    static let cell: CAEmitterCell = {
+    nonisolated(unsafe) static let cell: CAEmitterCell = {
         let cell = CAEmitterCell()
         cell.name = "spark"
         cell.contents = FireTimerLayer.spark
@@ -83,7 +83,7 @@ final class FireTimerLayer: LoomLayer {
             let i = min(Int(p), colors.count - 2)
             let t = p - CGFloat(i)
             guard let a = components[i], let b = components[i + 1] else { return colors[i] }
-            return CGColor(colorSpace: FireTimerLayer.device, components: [(1 - t) * a.0 + t * b.0, (1 - t) * a.1 + t * b.1, (1 - t) * a.2 + t * b.2, (1 - t) * a.3 + t * b.3]) ?? colors[i]
+            return unsafe CGColor(colorSpace: FireTimerLayer.device, components: [(1 - t) * a.0 + t * b.0, (1 - t) * a.1 + t * b.1, (1 - t) * a.2 + t * b.2, (1 - t) * a.3 + t * b.3]) ?? colors[i]
         }
 
         var perSecondStep: CGFloat {
@@ -305,7 +305,7 @@ final class FireTimerLayer: LoomLayer {
 
         let left = remaining(at: now)
         moving = running && !holding
-        if k.sparksWhilePaused, let view, view.trust == .app {
+        if k.sparksWhilePaused, let view, loomAssumeMain({ view.trust }) == .app {
             stopEmitter()
             updateLegacySparks(in: box, scale: k.scale, view: view, active: counting && visible && left > 0)
         } else {
@@ -337,7 +337,7 @@ final class FireTimerLayer: LoomLayer {
         if em.frame != box { em.frame = box }
         if em.contentsScale != k.scale { em.contentsScale = k.scale }
         if cellWidth != k.lineWidth {
-            let cell = FireTimerLayer.cell.copy() as! CAEmitterCell
+            let cell = unsafe FireTimerLayer.cell.copy() as! CAEmitterCell
             cell.color = color
             cell.scale = (k.lineWidth / 2 + 0.15) / FireTimerLayer.sparkSide
             em.emitterCells = [cell]
@@ -399,7 +399,7 @@ final class FireTimerLayer: LoomLayer {
         sparks.layer.frame = frame
         sparks.layer.contentsScale = scale
         guard stopSparkFrames == nil else { return }
-        stopSparkFrames = view.loomFrames(maxFps: 0) { [weak self] _ in self?.drawLegacySparks() }
+        stopSparkFrames = view.loomLayerFrames(maxFps: 0) { [weak self] _ in self?.drawLegacySparks() }
     }
 
     private func drawLegacySparks() {
@@ -492,7 +492,8 @@ final class FireTimerLayer: LoomLayer {
 
     private func perform(_ event: Event) {
         guard let e = owner, let a = e.style.onChange, let view else { return }
-        view.runtime.perform(action: a, on: e, arguments: [.string(event.rawValue)])
+        let target = LoomHandover((element: e, event: event))
+        loomAssumeMain { view.runtime.perform(action: a, on: target.value.element, arguments: [.string(target.value.event.rawValue)]) }
     }
 }
 
@@ -553,9 +554,9 @@ final class FireTimerPainter {
 
     private static let queue = DispatchQueue(label: "loom.firetimer", qos: .userInteractive)
     private static let pendingLock = NSLock()
-    private static var pending: [Request] = []
-    private static var flush: DispatchSourceTimer?
-    static let masks = LoomImageCache<Mask>(byteLimit: 1 << 20, countLimit: 64)
+    nonisolated(unsafe) private static var pending: [Request] = []
+    nonisolated(unsafe) private static var flush: DispatchSourceTimer?
+    nonisolated(unsafe) static let masks = LoomImageCache<Mask>(byteLimit: 1 << 20, countLimit: 64)
 
     private let lock = NSLock()
     private var stroke: CALayer?
@@ -589,7 +590,7 @@ final class FireTimerPainter {
     static var idle: Bool {
         pendingLock.lock()
         defer { pendingLock.unlock() }
-        return pending.isEmpty && flush == nil
+        return unsafe pending.isEmpty && flush == nil
     }
 
     deinit {
@@ -725,7 +726,7 @@ final class FireTimerPainter {
         FireTimerPainter.enqueue(Request(painter: self, plan: plan, elapsed: elapsed, generation: current))
         if let d = plan.delay(at: elapsed) { arm(after: d) }
         if plan.remaining - 0.99 * plan.timeout > 0.01, left - 0.99 * plan.timeout <= 0.01, let onMove {
-            DispatchQueue.main.async(execute: onMove)
+            loomOnMainLater(onMove)
         }
     }
 
@@ -739,37 +740,37 @@ final class FireTimerPainter {
     private static func enqueue(_ request: Request) {
         pendingLock.lock()
         defer { pendingLock.unlock() }
-        pending.append(request)
-        guard flush == nil else { return }
+        unsafe pending.append(request)
+        guard unsafe flush == nil else { return }
         let timer = DispatchSource.makeTimerSource(queue: queue)
         timer.setEventHandler { FireTimerPainter.drain() }
         timer.schedule(deadline: .now() + .milliseconds(4))
         timer.resume()
-        flush = timer
+        unsafe flush = timer
     }
 
     private static func cancel(_ painter: FireTimerPainter) {
         pendingLock.lock()
         defer { pendingLock.unlock() }
-        guard !pending.isEmpty else { return }
-        pending.removeAll { $0.painter == nil || $0.painter === painter }
-        guard pending.isEmpty else { return }
-        flush?.cancel()
-        flush = nil
+        guard unsafe !pending.isEmpty else { return }
+        unsafe pending.removeAll { $0.painter == nil || $0.painter === painter }
+        guard unsafe pending.isEmpty else { return }
+        unsafe flush?.cancel()
+        unsafe flush = nil
     }
 
     private static func queued(_ painter: FireTimerPainter) -> Bool {
         pendingLock.lock()
         defer { pendingLock.unlock() }
-        return pending.contains { $0.painter === painter }
+        return unsafe pending.contains { $0.painter === painter }
     }
 
     private static func drain() {
         pendingLock.lock()
-        let batch = pending
-        pending = []
-        flush?.cancel()
-        flush = nil
+        let batch = unsafe pending
+        unsafe pending = []
+        unsafe flush?.cancel()
+        unsafe flush = nil
         pendingLock.unlock()
         let live = batch.compactMap { r in r.painter.map { (r, $0) } }
         guard !live.isEmpty else { return }
@@ -812,16 +813,16 @@ final class FireTimerPainter {
     static func shared(_ plan: Plan, share: CGFloat) -> CGImage? {
         let g = plan.geometry
         let key = Mask(side: g.side, radius: g.radius, lineWidth: plan.lineWidth, scale: plan.scale, share: share)
-        if let hit = masks.get(key) { return hit }
+        if let hit = unsafe masks.get(key) { return hit }
         let image = FireTimerPainter.mask(plan, fraction: 1 - share)
-        masks.set(key, image)
+        unsafe masks.set(key, image)
         return image
     }
 
     static func mask(_ plan: Plan, fraction: CGFloat) -> CGImage? {
         let g = plan.geometry
         let size = CGSize(width: g.side, height: g.side)
-        guard let (w, h) = LoomRuntimeLimits.bitmap(width: size.width, height: size.height, scale: plan.scale), let context = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue) else { return nil }
+        guard let (w, h) = LoomRuntimeLimits.bitmap(width: size.width, height: size.height, scale: plan.scale), let context = unsafe CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue) else { return nil }
         context.scaleBy(x: plan.scale, y: plan.scale)
         context.translateBy(x: size.width / 2, y: size.height / 2)
         context.scaleBy(x: 1, y: -1)

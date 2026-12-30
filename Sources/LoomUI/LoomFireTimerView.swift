@@ -67,7 +67,7 @@ public final class LoomFireTimerView: NSView {
 
     public override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        timer.rasterSpace = LoomRasterSpace.of(window)
+        timer.rasterSpace = unsafe LoomRasterSpace.of(window)
         timer.contentsScale = scale
         timer.resize(bounds.size, scale: scale)
         refreshVisibility()
@@ -91,10 +91,10 @@ public final class LoomFireTimerView: NSView {
 
     var isCounting: Bool { valueTimer != nil }
 
-    private var scale: CGFloat { max(1, window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2) }
+    private var scale: CGFloat { unsafe max(1, window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2) }
 
     private func refreshVisibility() {
-        timer.visible = window != nil && !isHiddenOrHasHiddenAncestor
+        timer.visible = unsafe window != nil && !isHiddenOrHasHiddenAncestor
         refreshValues()
     }
 

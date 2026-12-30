@@ -476,7 +476,7 @@ final class LoomSwipeButton {
     static func dimmed(_ c: CGColor) -> CGColor {
         let color = (NSColor(cgColor: c) ?? .black).usingColorSpace(.deviceRGB) ?? .black
         var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        color.getHue(&h, saturation: &s, brightness: &b, alpha: &a)
+        unsafe color.getHue(&h, saturation: &s, brightness: &b, alpha: &a)
         return NSColor(hue: h, saturation: s, brightness: max(0, min(1, b * 0.9)), alpha: a).cgColor
     }
 
@@ -485,10 +485,10 @@ final class LoomSwipeButton {
         let string = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: NSColor(cgColor: color) ?? .black])
         let line = CTLineCreateWithAttributedString(string)
         var ascent: CGFloat = 0, descent: CGFloat = 0, leading: CGFloat = 0
-        let width = CGFloat(CTLineGetTypographicBounds(line, &ascent, &descent, &leading))
+        let width = unsafe CGFloat(CTLineGetTypographicBounds(line, &ascent, &descent, &leading))
         let pw = max(1, Int(ceil(width * scale))), ph = max(1, Int(ceil((ascent + descent) * scale)))
         let size = CGSize(width: CGFloat(pw) / scale, height: CGFloat(ph) / scale)
-        guard let ctx = CGContext(data: nil, width: pw, height: ph, bitsPerComponent: 8, bytesPerRow: LoomBitmap.rowBytes(pw), space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return (nil, size) }
+        guard let ctx = unsafe CGContext(data: nil, width: pw, height: ph, bitsPerComponent: 8, bytesPerRow: LoomBitmap.rowBytes(pw), space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return (nil, size) }
         ctx.setAllowsAntialiasing(true)
         ctx.setShouldAntialias(true)
         ctx.setAllowsFontSmoothing(false)
@@ -852,7 +852,7 @@ final class LoomSwipeSession {
     @MainActor
     private func placeNativeViews(offset: CGFloat, animation: CAKeyframeAnimation? = nil) {
         for placement in nativePlacements {
-            guard let view = placement.view, view.superview != nil else { continue }
+            guard let view = placement.view, unsafe view.superview != nil else { continue }
             let origin = CGPoint(x: placement.x + offset, y: view.frame.minY)
             if view.frame.origin != origin { view.setFrameOrigin(origin) }
             if let animation, let layer = view.layer {
@@ -1060,7 +1060,7 @@ final class LoomSwipeSession {
                 advance { motion in
                     var i = 0
                     emit(motion, rowOrigin: origin) { _, _, value in
-                        if i < count { buffer[i].feed(value) }
+                        if i < count { unsafe buffer[i].feed(value) }
                         i += 1
                     }
                 }
@@ -1417,7 +1417,7 @@ extension LoomView {
             guard !r.isEmpty else { return false }
             let theme = self.theme
             let surface = rec["surface"].flatMap { ColorRef($0) }.flatMap { theme.colorOrNil($0) }.map { ($0, CGFloat(rec["surfaceRadius"]?.asDouble ?? 14), CGFloat(rec["surfaceInset"]?.asDouble ?? 3)) }
-            let session = LoomSwipeSession(element: e, row: row, direction: direction > 0 ? 1 : -1, optionLists: lists, options: r, images: { theme.images?($0) }, animatedIcon: makeRevealIcon, pills: rec["style"]?.asString == "pills", surface: surface, scale: window?.backingScaleFactor ?? 2, trailingInset: CGFloat(rec["trailingInset"]?.asDouble ?? 0))
+            let session = LoomSwipeSession(element: e, row: row, direction: direction > 0 ? 1 : -1, optionLists: lists, options: r, images: { theme.images?($0) }, animatedIcon: makeRevealIcon, pills: rec["style"]?.asString == "pills", surface: surface, scale: unsafe window?.backingScaleFactor ?? 2, trailingInset: CGFloat(rec["trailingInset"]?.asDouble ?? 0))
             _ = session.syncNativeViews(revealNativeViews(in: e))
             revealSession = session
         }
@@ -1761,7 +1761,7 @@ extension LoomView {
     private func revealNativeViews(in element: Element) -> [NSView] {
         var views: [NSView] = []
         func collect(_ element: Element) {
-            if let view = nativeControl(for: element)?.view ?? textField(for: element), view.superview != nil {
+            if let view = nativeControl(for: element)?.view ?? textField(for: element), unsafe view.superview != nil {
                 view.wantsLayer = true
                 views.append(view)
             }

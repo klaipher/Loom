@@ -97,7 +97,7 @@ extension LoomView: NSViewToolTipOwner {
         tooltipRects.removeSubrange(prefix...)
         for (rect, text) in found[prefix...] {
             tooltipRects.append(rect)
-            let tag = addToolTip(rect, owner: self, userData: nil)
+            let tag = unsafe addToolTip(rect, owner: self, userData: nil)
             tooltipTags.append(tag)
             tooltipTexts[tag] = text
         }

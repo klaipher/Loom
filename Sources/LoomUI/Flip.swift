@@ -5,7 +5,7 @@ final class LoomCardFlip {
     static let minimumScale: CGFloat = 0.9
     static let maximumShade: CGFloat = 0.55
     static let shadeColor = NSColor(red: 0, green: 0x3a / 255.0, blue: 0x80 / 255.0, alpha: 1).cgColor
-    private static var key = 0
+    nonisolated(unsafe) private static var key = 0
 
     static func continuousCorners(_ layer: CALayer) -> Bool {
         if #available(macOS 10.15, *) { return layer.cornerCurve == .continuous }
@@ -46,7 +46,7 @@ final class LoomCardFlip {
     }
 
     static func running(on layer: CALayer) -> LoomCardFlip? {
-        objc_getAssociatedObject(layer, &key) as? LoomCardFlip
+        unsafe objc_getAssociatedObject(layer, &key) as? LoomCardFlip
     }
 
     static func finish(on layer: CALayer) {
@@ -63,7 +63,7 @@ final class LoomCardFlip {
         guard let superlayer = host.superlayer, let index = superlayer.sublayers?.firstIndex(where: { $0 === host }) else { return nil }
         let flip = LoomCardFlip()
         flip.begin(host: host, superlayer: superlayer, index: UInt32(index), snapshot: snapshot, cornerRadius: cornerRadius, continuousCorners: continuousCorners)
-        objc_setAssociatedObject(host, &key, flip, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        unsafe objc_setAssociatedObject(host, &key, flip, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         return flip
     }
 
@@ -152,7 +152,7 @@ final class LoomCardFlip {
     func finish() {
         guard let host = host else { container.removeFromSuperlayer(); return }
         self.host = nil
-        objc_setAssociatedObject(host, &LoomCardFlip.key, nil, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        unsafe objc_setAssociatedObject(host, &LoomCardFlip.key, nil, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         let moved = host.frame != CGRect(origin: .zero, size: savedFrame.size)

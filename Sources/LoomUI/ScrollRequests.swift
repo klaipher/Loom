@@ -14,13 +14,13 @@ struct LoomScrollRequest {
 
 extension LoomView {
     static let installScrollLibrary: Void = {
-        LoomStandardLibrary.pluginActions["scroll.to"] = { args, call in
+        unsafe LoomStandardLibrary.pluginActions["scroll.to"] = { args, call in
             guard let view = call.origin as? LoomView, let id = args.first?.asString else { return }
             let anchor = args.count > 1 ? args[1].asString ?? "" : ""
             let animated = args.count > 2 ? args[2].isTruthy : true
             view.requestScroll(LoomScrollRequest(id: id, target: .anchor(anchor), animated: animated))
         }
-        LoomStandardLibrary.pluginActions["scroll.toOffset"] = { args, call in
+        unsafe LoomStandardLibrary.pluginActions["scroll.toOffset"] = { args, call in
             guard let view = call.origin as? LoomView, let id = args.first?.asString else { return }
             guard args.count > 1, let offset = args[1].asDouble, offset.isFinite else { return }
             let animated = args.count > 2 ? args[2].isTruthy : true

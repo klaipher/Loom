@@ -99,16 +99,16 @@ public enum LoomSelectionShape {
         var out = ""
         func f(_ v: CGFloat) -> String {
             let r = (v * 100).rounded() / 100
-            return r == r.rounded() ? String(Int(r)) : String(format: "%.2f", Double(r))
+            return unsafe r == r.rounded() ? String(Int(r)) : String(format: "%.2f", Double(r))
         }
         func p(_ pt: CGPoint) -> String { f(pt.x + offset.x) + " " + f(pt.y + offset.y) }
-        path.applyWithBlock { element in
-            let e = element.pointee
-            switch e.type {
-            case .moveToPoint: out += "M" + p(e.points[0]) + " "
-            case .addLineToPoint: out += "L" + p(e.points[0]) + " "
-            case .addQuadCurveToPoint: out += "Q" + p(e.points[0]) + " " + p(e.points[1]) + " "
-            case .addCurveToPoint: out += "C" + p(e.points[0]) + " " + p(e.points[1]) + " " + p(e.points[2]) + " "
+        unsafe path.applyWithBlock { element in
+            let e = unsafe element.pointee
+            switch unsafe e.type {
+            case .moveToPoint: unsafe out += "M" + p(e.points[0]) + " "
+            case .addLineToPoint: unsafe out += "L" + p(e.points[0]) + " "
+            case .addQuadCurveToPoint: unsafe out += "Q" + p(e.points[0]) + " " + p(e.points[1]) + " "
+            case .addCurveToPoint: unsafe out += "C" + p(e.points[0]) + " " + p(e.points[1]) + " " + p(e.points[2]) + " "
             case .closeSubpath: out += "Z "
             @unknown default: break
             }

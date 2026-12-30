@@ -69,7 +69,7 @@ public enum LoomModalMorphContext {
 
     public static func consumeOwner() -> NSView? {
         defer { owner = nil }
-        guard let view = owner, CFAbsoluteTimeGetCurrent() - ownerTime < ownerMaxAge, view.window != nil, view.bounds.width >= 1, view.bounds.height >= 1 else { return nil }
+        guard let view = owner, CFAbsoluteTimeGetCurrent() - ownerTime < ownerMaxAge, unsafe view.window != nil, view.bounds.width >= 1, view.bounds.height >= 1 else { return nil }
         return view
     }
 }

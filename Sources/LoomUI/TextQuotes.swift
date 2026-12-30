@@ -131,7 +131,7 @@ extension TextBox {
         for q in quotes {
             let frame = q.frame
             ctx.setFillColor(q.color.copy(alpha: q.color.alpha * 0.1) ?? q.color)
-            ctx.addPath(CGPath(roundedRect: frame, cornerWidth: radius, cornerHeight: radius, transform: nil))
+            unsafe ctx.addPath(CGPath(roundedRect: frame, cornerWidth: radius, cornerHeight: radius, transform: nil))
             ctx.fillPath()
             if let icon = q.icon {
                 let size = CGSize(width: CGFloat(icon.width) / imageScale, height: CGFloat(icon.height) / imageScale)

@@ -292,7 +292,7 @@ extension LoomLayerScrollMotion {
         let glided = traced ? CACurrentMediaTime() : 0
         if let paced { blendPacedStep(paced.element, from: paced.offset, by: paced.dy) }
         if traced, CACurrentMediaTime() - began > 0.004 {
-            LoomGlideTrace.log("scroll.tick total=\(String(format: "%.2f", (CACurrentMediaTime() - began) * 1000)) flush=\(String(format: "%.2f", (flushed - began) * 1000)) glide=\(String(format: "%.2f", (glided - reaped) * 1000)) blend=\(String(format: "%.2f", (CACurrentMediaTime() - glided) * 1000))")
+            LoomGlideTrace.log(unsafe "scroll.tick total=\(String(format: "%.2f", (CACurrentMediaTime() - began) * 1000)) flush=\(String(format: "%.2f", (flushed - began) * 1000)) glide=\(String(format: "%.2f", (glided - reaped) * 1000)) blend=\(String(format: "%.2f", (CACurrentMediaTime() - glided) * 1000))")
         }
         let hold = tracking || gliding ? LoomLayerScrollMotion.gestureHold : LoomLayerScrollMotion.idleHold
         if !active, pending == nil, !trackpadDirty, CACurrentMediaTime() - lastInput > hold {
@@ -310,7 +310,7 @@ extension LoomLayerScrollMotion {
         guard LoomLayerScrollMotion.holdsGestureRate, #available(macOS 12.0, *), let view, let layer = e.renderObject as? ScrollLayer else { return }
         let now = CACurrentMediaTime()
         if rateHold === layer, now < rateHoldEnd - LoomLayerScrollMotion.rateHoldSpan / 2, layer.animation(forKey: LoomLayerScrollMotion.rateHoldKey) != nil { return }
-        guard let range = LoomFrameClock.fastRange(screenRate: Float(view.window?.screen?.loomMaximumFramesPerSecond ?? 60), lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled) else {
+        guard let range = unsafe LoomFrameClock.fastRange(screenRate: Float(view.window?.screen?.loomMaximumFramesPerSecond ?? 60), lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled) else {
             releaseGestureRate()
             return
         }

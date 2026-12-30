@@ -49,7 +49,8 @@ public final class LoomOverrideCompileCache {
     }
 }
 
-public final class LoomOverrideWatcher {
+// Mutable state is behind `lock` or confined to `queue`.
+public final class LoomOverrideWatcher: @unchecked Sendable {
     public final class Subscription {
         fileprivate weak var watcher: LoomOverrideWatcher?
         fileprivate let id: String
@@ -65,15 +66,15 @@ public final class LoomOverrideWatcher {
     }
 
     private static let registryLock = NSLock()
-    private static var registry: [String: LoomOverrideWatcher] = [:]
+    nonisolated(unsafe) private static var registry: [String: LoomOverrideWatcher] = [:]
 
     public static func shared(_ directory: URL) -> LoomOverrideWatcher {
         registryLock.lock()
         defer { registryLock.unlock() }
         let key = directory.standardizedFileURL.path
-        if let watcher = registry[key] { return watcher }
+        if let watcher = unsafe registry[key] { return watcher }
         let watcher = LoomOverrideWatcher(directory: directory)
-        registry[key] = watcher
+        unsafe registry[key] = watcher
         return watcher
     }
 
@@ -106,7 +107,7 @@ public final class LoomOverrideWatcher {
     private var fileSources: [String: (inode: UInt64, source: DispatchSourceFileSystemObject)] = [:]
     private var pending: DispatchWorkItem?
     private var snapshot: [String: Data] = [:]
-    private var warm: ((String) -> Void)?
+    private var warm: (@Sendable (String) -> Void)?
     private var scanCount = 0
 
     init(directory: URL) {
@@ -119,7 +120,7 @@ public final class LoomOverrideWatcher {
         queue.sync { scanCount }
     }
 
-    public func start(warm: @escaping (String) -> Void) {
+    public func start(warm: @escaping @Sendable (String) -> Void) {
         lock.lock()
         let first = !started
         started = true
@@ -128,7 +129,7 @@ public final class LoomOverrideWatcher {
         queue.async { [self] in
             self.warm = warm
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            let fd = open(directory.path, O_EVTONLY)
+            let fd = unsafe open(directory.path, O_EVTONLY)
             guard fd >= 0 else { return }
             let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write, .rename, .delete, .extend, .attrib], queue: queue)
             source.setEventHandler { [weak self] in self?.schedule() }
@@ -143,7 +144,7 @@ public final class LoomOverrideWatcher {
 
     func stop() {
         LoomOverrideWatcher.registryLock.lock()
-        LoomOverrideWatcher.registry[directory.standardizedFileURL.path] = nil
+        unsafe LoomOverrideWatcher.registry[directory.standardizedFileURL.path] = nil
         LoomOverrideWatcher.registryLock.unlock()
         queue.sync {
             pending?.cancel()
@@ -243,14 +244,14 @@ public final class LoomOverrideWatcher {
         for name in names {
             let path = directory.appendingPathComponent(name).path
             var info = stat()
-            guard stat(path, &info) == 0 else { continue }
+            guard unsafe stat(path, &info) == 0 else { continue }
             let inode = UInt64(info.st_ino)
             if let file = fileSources[name] {
                 if file.inode == inode { continue }
                 file.source.cancel()
                 fileSources[name] = nil
             }
-            let fd = open(path, O_EVTONLY)
+            let fd = unsafe open(path, O_EVTONLY)
             guard fd >= 0 else { continue }
             let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write, .extend, .delete, .rename, .attrib], queue: queue)
             source.setEventHandler { [weak self] in self?.schedule() }

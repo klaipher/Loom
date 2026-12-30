@@ -104,9 +104,9 @@ struct LoomStoryRingModel: Equatable {
         let space = CGColorSpaceCreateDeviceRGB()
         if colors.count == 2 {
             var locations: [CGFloat] = [0, 1]
-            return CGGradient(colorsSpace: space, colors: colors as CFArray, locations: &locations)
+            return unsafe CGGradient(colorsSpace: space, colors: colors as CFArray, locations: &locations)
         }
-        return CGGradient(colorsSpace: space, colors: (colors.count == 1 ? [colors[0], colors[0]] : colors) as CFArray, locations: nil)
+        return unsafe CGGradient(colorsSpace: space, colors: (colors.count == 1 ? [colors[0], colors[0]] : colors) as CFArray, locations: nil)
     }
 
     func segments(size: CGSize) -> (seen: CGPath, unseen: CGPath)? {
@@ -140,9 +140,9 @@ struct LoomStoryRingModel: Equatable {
         let rect = CGRect(origin: CGPoint(x: size.width * 0.5 - diameter * 0.5, y: size.height * 0.5 - diameter * 0.5), size: size).insetBy(dx: lineWidth * 0.5, dy: lineWidth * 0.5)
         if rounded {
             let corner = min(floor(diameter * 0.33), min(rect.width, rect.height) / 2)
-            return CGPath(roundedRect: rect, cornerWidth: max(0, corner), cornerHeight: max(0, corner), transform: nil)
+            return unsafe CGPath(roundedRect: rect, cornerWidth: max(0, corner), cornerHeight: max(0, corner), transform: nil)
         }
-        return CGPath(ellipseIn: rect, transform: nil)
+        return unsafe CGPath(ellipseIn: rect, transform: nil)
     }
 
     func draw(in ctx: CGContext, size: CGSize) {
@@ -283,11 +283,11 @@ private final class StoryRingProgressLayer: CALayer {
         let bounds = CGRect(origin: .zero, size: next.size)
         let circle = CGRect(x: (next.size.width - next.radius * 2) * 0.5, y: (next.size.height - next.radius * 2) * 0.5, width: next.radius * 2, height: next.radius * 2)
         if upload.path == nil {
-            upload.path = CGPath(ellipseIn: circle, transform: nil)
+            upload.path = unsafe CGPath(ellipseIn: circle, transform: nil)
             upload.frame = bounds
         }
         if dash.path == nil {
-            dash.path = CGPath(ellipseIn: circle, transform: nil)
+            dash.path = unsafe CGPath(ellipseIn: circle, transform: nil)
             replicator.frame = bounds
             dash.frame = bounds
         }

@@ -19,6 +19,7 @@ struct LoomSegmentOption {
 }
 
 extension SegmentsLayer {
+    @MainActor
     func accessibilityItems(view: LoomView, element: Element, parent: AnyObject) -> [LoomSegmentAccessibilityItem] {
         let options = LoomSegmentOption.read(element.style.steps)
         let ids = Set(options.map(\.id))
@@ -34,6 +35,7 @@ extension SegmentsLayer {
     }
 }
 
+@MainActor
 final class LoomSegmentAccessibilityItem: NSAccessibilityElement {
     let id: String
     weak var view: LoomView?
@@ -51,32 +53,44 @@ final class LoomSegmentAccessibilityItem: NSAccessibilityElement {
 
     var index: Int? { options.firstIndex(where: { $0.id == id }) }
 
-    override func isAccessibilityElement() -> Bool {
+    override func isAccessibilityElement() -> Bool { loomAssumeMain(self) { $0.isAccessibilityElementOnMain() } }
+
+    private func isAccessibilityElementOnMain() -> Bool {
         guard let view, let element else { return false }
         return index != nil && view.isMountedAccessibilityRowProxy(element)
     }
 
-    override func accessibilityRole() -> NSAccessibility.Role? { .radioButton }
+    override func accessibilityRole() -> NSAccessibility.Role? { loomAssumeMain(self) { $0.accessibilityRoleOnMain() } }
+    private func accessibilityRoleOnMain() -> NSAccessibility.Role? { .radioButton }
 
-    override func accessibilityLabel() -> String? { options.first(where: { $0.id == id })?.title }
+    override func accessibilityLabel() -> String? { loomAssumeMain(self) { $0.accessibilityLabelOnMain() } }
+    private func accessibilityLabelOnMain() -> String? { options.first(where: { $0.id == id })?.title }
 
-    override func isAccessibilityEnabled() -> Bool { element?.style.disabled == false && isAccessibilityElement() }
+    override func isAccessibilityEnabled() -> Bool { loomAssumeMain(self) { $0.isAccessibilityEnabledOnMain() } }
+    private func isAccessibilityEnabledOnMain() -> Bool { element?.style.disabled == false && isAccessibilityElement() }
 
-    override func isAccessibilitySelected() -> Bool {
+    override func isAccessibilitySelected() -> Bool { loomAssumeMain(self) { $0.isAccessibilitySelectedOnMain() } }
+
+    private func isAccessibilitySelectedOnMain() -> Bool {
         guard let layer = element?.renderObject as? SegmentsLayer, let index else { return false }
         return layer.isAccessibilitySelected(id: id, index: index)
     }
 
-    override func accessibilityValue() -> Any? { NSNumber(value: isAccessibilitySelected()) }
+    override func accessibilityValue() -> Any? { loomAssumeMain(self) { $0.accessibilityValueOnMain() } }
+    private func accessibilityValueOnMain() -> Any? { NSNumber(value: isAccessibilitySelected()) }
 
-    override func accessibilityFrame() -> NSRect {
+    override func accessibilityFrame() -> NSRect { loomAssumeMain(self) { $0.accessibilityFrameOnMain() } }
+
+    private func accessibilityFrameOnMain() -> NSRect {
         guard let view, let element, let layer = element.renderObject as? SegmentsLayer, let index else { return .zero }
         let slots = layer.slotFrames
         guard slots.indices.contains(index) else { return .zero }
         return view.screenFrame(element, clipped: false, includesOffscreen: true, relativeRect: slots[index])
     }
 
-    override func accessibilityPerformPress() -> Bool {
+    override func accessibilityPerformPress() -> Bool { loomAssumeMain(self) { $0.accessibilityPerformPressOnMain() } }
+
+    private func accessibilityPerformPressOnMain() -> Bool {
         guard isAccessibilityEnabled(), let view, let element, let index,
               let layer = element.renderObject as? SegmentsLayer else { return false }
         view.pickSegment(element, index, changed: index != layer.selectedIndex)

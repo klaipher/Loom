@@ -26,15 +26,15 @@ enum VoiceBlobGeometry {
         return ((4 / 3) * tan(angle / 4)) / sin(angle / 2) / 2
     }()
 
-    static var randomOverride: ((UInt32) -> UInt32)?
-    static var state: UInt64 = UInt64(arc4random()) << 32 | UInt64(arc4random()) | 1
+    nonisolated(unsafe) static var randomOverride: ((UInt32) -> UInt32)?
+    nonisolated(unsafe) static var state: UInt64 = UInt64(arc4random()) << 32 | UInt64(arc4random()) | 1
 
     static func random(_ n: UInt32) -> UInt32 {
-        if let o = randomOverride { return o(n) }
-        state ^= state >> 12
-        state ^= state << 25
-        state ^= state >> 27
-        return UInt32(truncatingIfNeeded: (state &* 2685821657736338717) >> 32) % n
+        if let o = unsafe randomOverride { return o(n) }
+        unsafe state ^= state >> 12
+        unsafe state ^= state << 25
+        unsafe state ^= state >> 27
+        return unsafe UInt32(truncatingIfNeeded: (state &* 2685821657736338717) >> 32) % n
     }
 
     static func points(randomness: CGFloat, size: CGSize) -> [CGPoint] {
@@ -130,8 +130,8 @@ final class VoiceBlobShape {
     static let morphKey = "blobMorph"
     static let levelKey = "blobLevel"
     static let morphSegments = 4
-    static let easeOut = CAMediaTimingFunction(name: .easeOut)
-    static let linear = CAMediaTimingFunction(name: .linear)
+    nonisolated(unsafe) static let easeOut = CAMediaTimingFunction(name: .easeOut)
+    nonisolated(unsafe) static let linear = CAMediaTimingFunction(name: .linear)
 
     let container = CALayer()
     let shape = CAShapeLayer()
@@ -163,7 +163,7 @@ final class VoiceBlobShape {
         shape.position = CGPoint(x: bounds.midX, y: bounds.midY)
         if config.isCircle {
             let half = bounds.width * 0.5
-            shape.path = CGPath(roundedRect: bounds.offsetBy(dx: -half, dy: -half), cornerWidth: half, cornerHeight: half, transform: nil)
+            shape.path = unsafe CGPath(roundedRect: bounds.offsetBy(dx: -half, dy: -half), cornerWidth: half, cornerHeight: half, transform: nil)
         }
         size = bounds.size
     }
@@ -229,7 +229,7 @@ final class VoiceBlobShape {
         let a = CAKeyframeAnimation(keyPath: "path")
         a.values = values
         a.calculationMode = .linear
-        a.timingFunction = VoiceBlobShape.easeOut
+        a.timingFunction = unsafe VoiceBlobShape.easeOut
         a.duration = duration
         if !immediate { a.beginTime = shape.convertTime(begin, from: nil) }
         a.fillMode = .both
@@ -392,7 +392,7 @@ final class VoiceBlobLayer: LoomLayer {
         active = true
         if blobs.prefix(2).contains(where: \.isVisible) { spring(waves, from: 0.1, to: 1, bounce: true) }
         pending = true
-        DispatchQueue.main.async { [weak self] in self?.flushStart() }
+        loomOnMainLater { [weak self] in self?.flushStart() }
     }
 
     private func flushStart() {
@@ -436,7 +436,7 @@ final class VoiceBlobLayer: LoomLayer {
             a.duration = 0.5
         }
         a.initialVelocity = 0
-        a.timingFunction = VoiceBlobShape.linear
+        a.timingFunction = unsafe VoiceBlobShape.linear
         a.fromValue = NSValue(caTransform3D: centered(from))
         a.toValue = NSValue(caTransform3D: centered(to))
         a.isRemovedOnCompletion = bounce

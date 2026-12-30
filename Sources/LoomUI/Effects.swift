@@ -142,7 +142,7 @@ struct LoomCornerRadii: Hashable {
 }
 
 struct LoomDrawnBox: Hashable {
-    static let cache = LoomImageCache<LoomDrawnBox>(byteLimit: 2 << 20, countLimit: 256)
+    nonisolated(unsafe) static let cache = LoomImageCache<LoomDrawnBox>(byteLimit: 2 << 20, countLimit: 256)
 
     var color: CGColor
     var radii: LoomCornerRadii
@@ -157,9 +157,9 @@ struct LoomDrawnBox: Hashable {
     }
 
     func image() -> CGImage? {
-        if let hit = LoomDrawnBox.cache.get(self) { return hit }
+        if let hit = unsafe LoomDrawnBox.cache.get(self) { return hit }
         let drawn = draw()
-        LoomDrawnBox.cache.set(self, drawn)
+        unsafe LoomDrawnBox.cache.set(self, drawn)
         return drawn
     }
 
@@ -356,7 +356,7 @@ extension Renderer {
             l.shadowOpacity = Float(LoomEffects.number(LoomEffects.field(v, "opacity")) ?? 0.18)
             l.shadowRadius = radius
             l.shadowOffset = CGSize(width: LoomEffects.number(LoomEffects.field(v, "x")) ?? 0, height: LoomEffects.number(LoomEffects.field(v, "y")) ?? radius / 3)
-            l.shadowPath = s.pathData.isEmpty && LoomEffects.field(v, "path") != .bool(false) ? CGPath(roundedRect: l.bounds, cornerWidth: min(l.cornerRadius, l.bounds.width / 2), cornerHeight: min(l.cornerRadius, l.bounds.height / 2), transform: nil) : nil
+            l.shadowPath = unsafe s.pathData.isEmpty && LoomEffects.field(v, "path") != .bool(false) ? CGPath(roundedRect: l.bounds, cornerWidth: min(l.cornerRadius, l.bounds.width / 2), cornerHeight: min(l.cornerRadius, l.bounds.height / 2), transform: nil) : nil
             l.masksToBounds = false
         }
         applyBlur(l, s)
@@ -860,7 +860,7 @@ extension Renderer {
         }
         var t = LoomEffects.fit(path.boundingBoxOfPath, in: l.bounds)
         layer.frame = l.bounds
-        let newPath = path.copy(using: &t)
+        let newPath = unsafe path.copy(using: &t)
         let strokeStart = LoomSurfaceValues.number(s.stroke, "start", default: 0)
         let strokeEnd = LoomSurfaceValues.number(s.stroke, "end", "value", default: s.stroke.asDouble.map { CGFloat($0) } ?? 1)
         if let curve = curve, existing != nil {
@@ -1040,7 +1040,7 @@ extension Renderer {
         let b = CGRect(origin: .zero, size: bounds.size)
         let r = shape == "circle" ? b.insetBy(dx: max(0, (b.width - b.height) / 2), dy: max(0, (b.height - b.width) / 2)) : b
         let radius = min(r.width, r.height) / 2
-        m.path = CGPath(roundedRect: r, cornerWidth: radius, cornerHeight: radius, transform: nil)
+        m.path = unsafe CGPath(roundedRect: r, cornerWidth: radius, cornerHeight: radius, transform: nil)
         m.fillColor = LoomTheme.rgb(0)
         l.mask = m
     }

@@ -1070,15 +1070,18 @@ final class ChartLayer: LoomLayer {
         let epoch = plotEpoch
         renderingPlotEpoch = epoch
         let geometry = plotGeometry
-        Self.plotQueue.async { [weak self] in
-            let paths = autoreleasepool { geometry.makePaths(request.drawing) }
-            DispatchQueue.main.async { [weak self] in
-                guard let self else { return }
+        let owner = LoomWeakHandover(self)
+        let work = LoomHandover((geometry, request))
+        Self.plotQueue.async {
+            let (geometry, request) = work.value
+            let paths = LoomHandover(autoreleasepool { geometry.makePaths(request.drawing) })
+            DispatchQueue.main.async {
+                guard let self = owner.value else { return }
                 CATransaction.begin()
                 CATransaction.setDisableActions(true)
                 if epoch == self.plotEpoch {
-                    self.presentPlot(paths, request: request)
-                    self.renderChrome(plotRect: request.rect, viewport: request.viewport)
+                    self.presentPlot(paths.value, request: work.value.1)
+                    self.renderChrome(plotRect: work.value.1.rect, viewport: work.value.1.viewport)
                 }
                 CATransaction.commit()
                 self.renderingPlotEpoch = nil
@@ -1266,7 +1269,7 @@ final class ChartLayer: LoomLayer {
                 let py = pr.height - CGFloat((s.values[idx] - yRange.lowerBound) / denom) * pr.height
                 b.isHidden = false
                 b.frame = CGRect(x: px - 4, y: py - 4, width: 8, height: 8)
-                b.path = CGPath(ellipseIn: CGRect(x: 0, y: 0, width: 8, height: 8), transform: nil)
+                b.path = unsafe CGPath(ellipseIn: CGRect(x: 0, y: 0, width: 8, height: 8), transform: nil)
                 b.fillColor = palette.card
                 b.strokeColor = palette.seriesColor(s, index: si, theme: theme)
                 b.lineWidth = 2
@@ -1452,7 +1455,7 @@ final class ChartLayer: LoomLayer {
 
         let rect = CGRect(x: 0.5, y: 0.5, width: width - 1, height: height - 1)
         let corner: CGFloat = isGlass ? 14 : 5
-        let bgPath = CGPath(roundedRect: rect, cornerWidth: corner, cornerHeight: corner, transform: nil)
+        let bgPath = unsafe CGPath(roundedRect: rect, cornerWidth: corner, cornerHeight: corner, transform: nil)
         ctx.setFillColor(palette.tooltipBackground)
         ctx.addPath(bgPath)
         ctx.fillPath()

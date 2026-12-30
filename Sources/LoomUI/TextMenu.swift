@@ -139,7 +139,7 @@ extension LoomView {
     func resolvingLinks(_ text: NSAttributedString?, in e: Element) -> NSAttributedString? {
         guard let text, runtime.libraries?.linkValue != nil || e.style.spans == .null else { return text }
         let out = NSMutableAttributedString(attributedString: text)
-        text.enumerateAttribute(.link, in: NSRange(location: 0, length: text.length)) { value, range, _ in
+        unsafe text.enumerateAttribute(.link, in: NSRange(location: 0, length: text.length)) { value, range, _ in
             if let target = value as? String { out.addAttribute(.link, value: linkValue(target, in: e), range: range) }
         }
         return out

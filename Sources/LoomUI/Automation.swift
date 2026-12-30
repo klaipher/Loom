@@ -56,16 +56,16 @@ extension LoomView {
     @_spi(LoomTools) public static func withSoftwareSnapshot<T>(_ body: () throws -> T) rethrows -> T {
         let glassTemplates = LoomGlassTemplates.available
         let glassCache = LoomGlassTemplates.cache
-        let segmentsLens = LoomSegmentsLens.enabled
+        let segmentsLens = unsafe LoomSegmentsLens.enabled
         let pieReduceMotion = PieChartLayer.reduceMotion
         LoomGlassTemplates.available = false
         LoomGlassTemplates.cache = [:]
-        LoomSegmentsLens.enabled = { false }
+        unsafe LoomSegmentsLens.enabled = { false }
         PieChartLayer.reduceMotion = { true }
         defer {
             LoomGlassTemplates.available = glassTemplates
             LoomGlassTemplates.cache = glassCache
-            LoomSegmentsLens.enabled = segmentsLens
+            unsafe LoomSegmentsLens.enabled = segmentsLens
             PieChartLayer.reduceMotion = pieReduceMotion
         }
         return try body()
@@ -83,7 +83,7 @@ extension LoomView {
         let height = (size.height * scale).rounded(.down)
         guard (1...8192).contains(width), (1...8192).contains(height), width * height <= 16_777_216 else { return nil }
         let w = Int(width), h = Int(height)
-        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: LoomRasterSpace.sRGB, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        guard let ctx = unsafe CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: LoomRasterSpace.sRGB, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         ctx.setFillColor(theme.color(nil, default: "background"))
         ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
         ctx.scaleBy(x: scale, y: scale)
@@ -103,19 +103,19 @@ extension LoomView {
         }
         var raisedViews: [NSView] = []
         if let raisedView { raisedViews.append(raisedView) }
-        for container in mediaContainers.values where container.superview === self {
-            if let raised = container.document.raised, raised.superview === container.document { raisedViews.append(raised) }
+        for container in mediaContainers.values where unsafe container.superview === self {
+            if let raised = container.document.raised, unsafe raised.superview === container.document { raisedViews.append(raised) }
         }
         for v in scrollRaisedViews.values {
-            if let container = v.superview?.superview, container.superview === self { raisedViews.append(v) }
+            if let container = unsafe v.superview?.superview, unsafe container.superview === self { raisedViews.append(v) }
         }
         if drawsNativeControls { drawNativeControls(in: ctx) { view in !raisedViews.contains { view.isDescendant(of: $0) } } }
         if let raisedView {
             raisedView.content.render(in: ctx)
             if drawsNativeControls { drawNativeControls(in: ctx) { $0.isDescendant(of: raisedView) } }
         }
-        for container in mediaContainers.values where container.superview === self {
-            guard let raised = container.document.raised, raised.superview === container.document else { continue }
+        for container in mediaContainers.values where unsafe container.superview === self {
+            guard let raised = container.document.raised, unsafe raised.superview === container.document else { continue }
             let origin = CGPoint(x: container.frame.minX + container.document.frame.minX, y: container.frame.minY + container.document.frame.minY)
             ctx.saveGState()
             ctx.clip(to: container.frame)
@@ -125,7 +125,7 @@ extension LoomView {
             if drawsNativeControls { drawNativeControls(in: ctx) { $0.isDescendant(of: raised) } }
         }
         for v in scrollRaisedViews.values {
-            guard let container = v.superview?.superview, container.superview === self else { continue }
+            guard let container = unsafe v.superview?.superview, unsafe container.superview === self else { continue }
             let origin = v.convert(CGPoint.zero, to: self)
             ctx.saveGState()
             ctx.clip(to: container.frame)
@@ -309,7 +309,7 @@ extension LoomView {
             guard let flag = modifiers[part] else { return false }
             flags.insert(flag)
         }
-        guard let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0,
+        guard let event = unsafe NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0,
                                           windowNumber: window?.windowNumber ?? 0, context: nil, characters: text,
                                           charactersIgnoringModifiers: text, isARepeat: false, keyCode: code) else { return false }
         keyDown(with: event)

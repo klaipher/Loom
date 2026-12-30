@@ -138,7 +138,7 @@ struct LoomNativeMotion {
         view.wantsLayer = true
         guard let layer = view.layer else { return }
         if let slide {
-            let offset = slide.offset(distance: scale, size: view.bounds.size, flipped: view.superview?.isFlipped ?? true)
+            let offset = unsafe slide.offset(distance: scale, size: view.bounds.size, flipped: view.superview?.isFlipped ?? true)
             layer.add(LoomSlide.position(from: offset, to: .zero, spring: Renderer.sideCurve(appearKind) == "spring", duration: duration, timing: timing), forKey: "loom.appear")
             if slide.fade {
                 let fadeTiming = LoomSlide.fadeTiming(spring: Renderer.sideCurve(appearKind) == "spring", timing: timing)
@@ -236,7 +236,7 @@ struct LoomNativeMotion {
             view.layer?.removeAnimation(forKey: "loom.retireSlide")
         }
         if let slide {
-            let offset = slide.offset(distance: scale, size: view.bounds.size, flipped: view.superview?.isFlipped ?? true)
+            let offset = unsafe slide.offset(distance: scale, size: view.bounds.size, flipped: view.superview?.isFlipped ?? true)
             let move = LoomSlide.position(from: .zero, to: offset, spring: Renderer.sideCurve(exit) == "spring", duration: duration, timing: timing)
             move.fillMode = .forwards
             move.isRemovedOnCompletion = false

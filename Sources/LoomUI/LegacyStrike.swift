@@ -15,21 +15,21 @@ struct LoomLegacyStrike: Equatable {
     static func extract(_ string: NSAttributedString, base: NSFont) -> (NSAttributedString, [LoomLegacyStrike]) {
         let all = NSRange(location: 0, length: string.length)
         var found = false
-        string.enumerateAttributes(in: all, options: []) { attributes, _, stop in
+        unsafe string.enumerateAttributes(in: all, options: []) { attributes, _, stop in
             if attributes[.strikethroughStyle] != nil || attributes[key] != nil {
                 found = true
-                stop.pointee = true
+                unsafe stop.pointee = true
             }
         }
         guard found else { return (string, []) }
         let out = string.mutableCopy() as! NSMutableAttributedString
-        out.enumerateAttributes(in: all, options: []) { attributes, range, _ in
+        unsafe out.enumerateAttributes(in: all, options: []) { attributes, range, _ in
             guard attributes[.strikethroughStyle] != nil || attributes[key] != nil else { return }
             out.removeAttribute(.strikethroughStyle, range: range)
             out.addAttribute(key, value: cap(attributes[.font] as? NSFont ?? base), range: range)
         }
         var strikes: [LoomLegacyStrike] = []
-        out.enumerateAttributes(in: all, options: []) { attributes, range, _ in
+        unsafe out.enumerateAttributes(in: all, options: []) { attributes, range, _ in
             guard let cap = attributes[key] as? NSNumber else { return }
             strikes.append(LoomLegacyStrike(range: range, cap: CGFloat(cap.doubleValue), ink: attributes[TextBox.inkKey] as? Int, color: color(attributes[.foregroundColor])))
         }

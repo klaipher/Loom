@@ -40,7 +40,7 @@ public struct LoomTimeValue: Equatable {
 
 extension LoomView {
     public var focusesKeyField: Bool {
-        guard let field = window?.firstResponder as? NSView, field is LoomTimePickerView || field is LoomCodeFieldView else { return false }
+        guard let field = unsafe window?.firstResponder as? NSView, field is LoomTimePickerView || field is LoomCodeFieldView else { return false }
         return field.isDescendant(of: self)
     }
 
@@ -157,7 +157,7 @@ public final class LoomTimePickerView: NSView {
 
     public override func hitTest(_ point: NSPoint) -> NSView? {
         guard super.hitTest(point) != nil else { return nil }
-        return field(at: convert(point, from: superview)) != nil ? self : pad
+        return unsafe field(at: convert(point, from: superview)) != nil ? self : pad
     }
     public override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
@@ -176,10 +176,10 @@ public final class LoomTimePickerView: NSView {
         separators[1].isHidden = count < 3
     }
 
-    private var isFocused: Bool { window?.firstResponder === self }
+    private var isFocused: Bool { unsafe window?.firstResponder === self }
 
     private func redraw() {
-        let scale = window?.backingScaleFactor ?? layer?.contentsScale ?? 2
+        let scale = unsafe window?.backingScaleFactor ?? layer?.contentsScale ?? 2
         let focused = isFocused ? focusedField : nil
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -231,7 +231,7 @@ public final class LoomTimePickerView: NSView {
 
     public override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if window != nil { redraw() }
+        if unsafe window != nil { redraw() }
     }
 
     func field(at point: CGPoint) -> Int? {
@@ -252,11 +252,11 @@ public final class LoomTimePickerView: NSView {
                 focusedField = index
                 first = true
                 redraw()
-                NSAccessibility.post(element: axFields[index], notification: .focusedUIElementChanged)
+                unsafe NSAccessibility.post(element: axFields[index], notification: .focusedUIElementChanged)
             }
         } else {
             focusedField = index
-            if window?.makeFirstResponder(self) != true { focusedField = nil }
+            if unsafe window?.makeFirstResponder(self) != true { focusedField = nil }
         }
     }
 
@@ -286,7 +286,7 @@ public final class LoomTimePickerView: NSView {
         switch event.keyCode {
         case 48, 124: move(right: true)
         case 123: move(right: false)
-        case 53: window?.makeFirstResponder(nil)
+        case 53: unsafe window?.makeFirstResponder(nil)
         default: break
         }
     }
@@ -333,7 +333,7 @@ public final class LoomTimePickerView: NSView {
     func isFieldFocused(_ index: Int) -> Bool { isFocused && focusedField == index }
 
     func fieldFrame(_ index: Int) -> CGRect {
-        guard index < fieldLayers.count, let window else { return .zero }
+        guard index < fieldLayers.count, let window = unsafe window else { return .zero }
         return window.convertToScreen(convert(fieldLayers[index].frame, to: nil))
     }
 
@@ -351,6 +351,7 @@ final class LoomTimePickerPad: NSView {
     override func isAccessibilityElement() -> Bool { false }
 }
 
+@MainActor
 final class LoomTimeFieldElement: NSAccessibilityElement {
     weak var picker: LoomTimePickerView?
     let index: Int
@@ -362,25 +363,38 @@ final class LoomTimeFieldElement: NSAccessibilityElement {
         setAccessibilityParent(picker)
     }
 
-    override func accessibilityRole() -> NSAccessibility.Role? { .incrementor }
-    override func accessibilityLabel() -> String? {
+    override func accessibilityRole() -> NSAccessibility.Role? { loomAssumeMain(self) { $0.accessibilityRoleOnMain() } }
+    private func accessibilityRoleOnMain() -> NSAccessibility.Role? { .incrementor }
+    override func accessibilityLabel() -> String? { loomAssumeMain(self) { $0.accessibilityLabelOnMain() } }
+
+    private func accessibilityLabelOnMain() -> String? {
         guard let names = picker?.names.units, index < names.count else { return nil }
         return names[index]
     }
-    override func accessibilityValue() -> Any? {
+    override func accessibilityValue() -> Any? { loomAssumeMain(self) { $0.accessibilityValueOnMain() } }
+
+    private func accessibilityValueOnMain() -> Any? {
         guard let p = picker, index < p.time.fields.count else { return nil }
         return "\(p.time.fields[index])"
     }
-    override func accessibilityFrame() -> NSRect { picker?.fieldFrame(index) ?? .zero }
-    override func isAccessibilityFocused() -> Bool { picker?.isFieldFocused(index) ?? false }
-    override func setAccessibilityFocused(_ focused: Bool) {
+    override func accessibilityFrame() -> NSRect { loomAssumeMain(self) { $0.accessibilityFrameOnMain() } }
+    private func accessibilityFrameOnMain() -> NSRect { picker?.fieldFrame(index) ?? .zero }
+    override func isAccessibilityFocused() -> Bool { loomAssumeMain(self) { $0.isAccessibilityFocusedOnMain() } }
+    private func isAccessibilityFocusedOnMain() -> Bool { picker?.isFieldFocused(index) ?? false }
+    override func setAccessibilityFocused(_ focused: Bool) { loomAssumeMain(self) { $0.setAccessibilityFocusedOnMain(focused) } }
+
+    private func setAccessibilityFocusedOnMain(_ focused: Bool) {
         if focused { picker?.focus(index) }
     }
-    override func accessibilityPerformIncrement() -> Bool {
+    override func accessibilityPerformIncrement() -> Bool { loomAssumeMain(self) { $0.accessibilityPerformIncrementOnMain() } }
+
+    private func accessibilityPerformIncrementOnMain() -> Bool {
         picker?.adjust(index, up: true)
         return true
     }
-    override func accessibilityPerformDecrement() -> Bool {
+    override func accessibilityPerformDecrement() -> Bool { loomAssumeMain(self) { $0.accessibilityPerformDecrementOnMain() } }
+
+    private func accessibilityPerformDecrementOnMain() -> Bool {
         picker?.adjust(index, up: false)
         return true
     }
@@ -453,7 +467,7 @@ final class LoomTimeTextLayer: CALayer {
         }
         if let fill {
             ctx.saveGState()
-            ctx.addPath(CGPath(roundedRect: bounds, cornerWidth: radius, cornerHeight: radius, transform: nil))
+            unsafe ctx.addPath(CGPath(roundedRect: bounds, cornerWidth: radius, cornerHeight: radius, transform: nil))
             ctx.clip()
             ctx.setFillColor(fill)
             ctx.fill(bounds)

@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 import LoomCore
 
-final class LoomBitmap {
+@safe final class LoomBitmap {
     static let bgra = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
     static let ownedLimit = 32 << 10
 
@@ -31,9 +31,9 @@ final class LoomBitmap {
         let row = LoomBitmap.rowBytes(width, bytesPerPixel: bytesPerPixel)
         let (total, overflow) = row.multipliedReportingOverflow(by: height)
         guard !overflow else { return nil }
-        let buffer = total < LoomBitmap.ownedLimit ? calloc(total, 1) : nil
-        guard let ctx = CGContext(data: buffer, width: width, height: height, bitsPerComponent: bitsPerComponent, bytesPerRow: row, space: space, bitmapInfo: bitmapInfo) else {
-            free(buffer)
+        let buffer = unsafe total < LoomBitmap.ownedLimit ? calloc(total, 1) : nil
+        guard let ctx = unsafe CGContext(data: buffer, width: width, height: height, bitsPerComponent: bitsPerComponent, bytesPerRow: row, space: space, bitmapInfo: bitmapInfo) else {
+            unsafe free(buffer)
             return nil
         }
         self.context = ctx
@@ -43,30 +43,30 @@ final class LoomBitmap {
         self.bitsPerComponent = bitsPerComponent
         self.bitmapInfo = bitmapInfo
         self.space = space
-        self.owned = buffer != nil
-        self.buffer = buffer
-        if buffer != nil { LoomBitmap.track(1) }
+        self.owned = unsafe buffer != nil
+        unsafe self.buffer = unsafe buffer
+        if unsafe buffer != nil { LoomBitmap.track(1) }
     }
 
     deinit {
-        if let buffer { LoomBitmap.release(buffer) }
+        if let buffer = unsafe buffer { unsafe LoomBitmap.release(buffer) }
     }
 
     func makeImage() -> CGImage? {
         guard owned else { return context.makeImage() }
-        guard let base = buffer else { return nil }
-        buffer = nil
-        guard let provider = CGDataProvider(dataInfo: nil, data: base, size: bytesPerRow * height, releaseData: { _, data, _ in
-            LoomBitmap.release(UnsafeMutableRawPointer(mutating: data))
+        guard let base = unsafe buffer else { return nil }
+        unsafe buffer = nil
+        guard let provider = unsafe CGDataProvider(dataInfo: nil, data: base, size: bytesPerRow * height, releaseData: { _, data, _ in
+            unsafe LoomBitmap.release(UnsafeMutableRawPointer(mutating: data))
         }) else {
-            LoomBitmap.release(base)
+            unsafe LoomBitmap.release(base)
             return nil
         }
-        return CGImage(width: width, height: height, bitsPerComponent: bitsPerComponent, bitsPerPixel: bitsPerComponent == 16 ? 64 : 32, bytesPerRow: bytesPerRow, space: space, bitmapInfo: CGBitmapInfo(rawValue: bitmapInfo), provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+        return unsafe CGImage(width: width, height: height, bitsPerComponent: bitsPerComponent, bitsPerPixel: bitsPerComponent == 16 ? 64 : 32, bytesPerRow: bytesPerRow, space: space, bitmapInfo: CGBitmapInfo(rawValue: bitmapInfo), provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
     }
 
     private static func release(_ base: UnsafeMutableRawPointer) {
-        free(base)
+        unsafe free(base)
         track(-1)
     }
 

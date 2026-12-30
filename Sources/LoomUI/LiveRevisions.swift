@@ -2,7 +2,8 @@
 import Foundation
 import LoomCore
 
-public final class LoomLiveRevisions {
+// Every mutable property is behind `lock`.
+public final class LoomLiveRevisions: @unchecked Sendable {
     public struct Snapshot {
         fileprivate let compiled: Data?
         fileprivate let retained: Document?

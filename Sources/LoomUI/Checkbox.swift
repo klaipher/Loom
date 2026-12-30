@@ -15,13 +15,13 @@ enum LoomCheckboxMotion {
         s.damping = damping
         return s.settlingDuration
     }()
-    static let easeOut = CAMediaTimingFunction(name: .easeOut)
-    static let linear = CAMediaTimingFunction(name: .linear)
+    nonisolated(unsafe) static let easeOut = CAMediaTimingFunction(name: .easeOut)
+    nonisolated(unsafe) static let linear = CAMediaTimingFunction(name: .linear)
 
-    static let fadeIn = fade(from: 0, to: 1)
-    static let fadeOut = fade(from: 1, to: 0)
+    nonisolated(unsafe) static let fadeIn = fade(from: 0, to: 1)
+    nonisolated(unsafe) static let fadeOut = fade(from: 1, to: 0)
     private struct Pivot: Hashable { let x: CGFloat, y: CGFloat }
-    private static var bounces: [Pivot: (in: CASpringAnimation, out: CASpringAnimation)] = [:]
+    nonisolated(unsafe) private static var bounces: [Pivot: (in: CASpringAnimation, out: CASpringAnimation)] = [:]
 
     static func hidden(pivot: CGPoint) -> CATransform3D {
         var t = CATransform3DMakeTranslation(pivot.x, pivot.y, 0)
@@ -31,11 +31,11 @@ enum LoomCheckboxMotion {
 
     static func bounces(pivot: CGPoint) -> (in: CASpringAnimation, out: CASpringAnimation) {
         let key = Pivot(x: pivot.x, y: pivot.y)
-        if let b = bounces[key] { return b }
+        if let b = unsafe bounces[key] { return b }
         let h = hidden(pivot: pivot)
         let b = (in: bounce(from: h, to: CATransform3DIdentity), out: bounce(from: CATransform3DIdentity, to: h))
-        if bounces.count >= 16 { bounces.removeAll() }
-        bounces[key] = b
+        if unsafe bounces.count >= 16 { unsafe bounces.removeAll() }
+        unsafe bounces[key] = b
         return b
     }
 
@@ -44,7 +44,7 @@ enum LoomCheckboxMotion {
         a.fromValue = from
         a.toValue = to
         a.duration = fadeDuration
-        a.timingFunction = easeOut
+        a.timingFunction = unsafe easeOut
         return a
     }
 
@@ -55,7 +55,7 @@ enum LoomCheckboxMotion {
         a.damping = damping
         a.duration = settlingDuration
         a.speed = Float(settlingDuration / scaleDuration)
-        a.timingFunction = linear
+        a.timingFunction = unsafe linear
         a.fromValue = NSValue(caTransform3D: from)
         a.toValue = NSValue(caTransform3D: to)
         return a
@@ -90,9 +90,9 @@ final class CheckboxLayer: LoomLayer {
         let size = bounds.size == .zero ? CGSize(width: 20, height: 20) : bounds.size
         let color = theme.color(e.effectiveForeground, default: "accent")
         let k = ImageLayer.renderKey(name, size: size, color: ImageLayer.colorKey(color), scale: scale)
-        if let cached = ImageLayer.cache.get(k) { return (cached, scale) }
+        if let cached = unsafe ImageLayer.cache.get(k) { return (cached, scale) }
         let img = ImageLayer.render(name, size: size, color: color, scale: scale, weight: e.effectiveFont.weight)
-        ImageLayer.cache.set(k, img)
+        unsafe ImageLayer.cache.set(k, img)
         return (img, scale)
     }
 
@@ -127,7 +127,7 @@ final class CheckboxLayer: LoomLayer {
                 mark.add(LoomCheckboxMotion.bounce(from: p.transform, to: target), forKey: "transform")
             } else {
                 let b = LoomCheckboxMotion.bounces(pivot: pivot)
-                mark.add(on ? LoomCheckboxMotion.fadeIn : LoomCheckboxMotion.fadeOut, forKey: "opacity")
+                unsafe mark.add(on ? LoomCheckboxMotion.fadeIn : LoomCheckboxMotion.fadeOut, forKey: "opacity")
                 mark.add(on ? b.in : b.out, forKey: "transform")
             }
         } else {

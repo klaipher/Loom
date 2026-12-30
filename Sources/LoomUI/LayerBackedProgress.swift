@@ -1,7 +1,7 @@
 import AppKit
 import LoomCore
 
-public final class LoomLayerBackedProgressView: NSView, LoomNativeControl {
+public final class LoomLayerBackedProgressView: NSView, @MainActor LoomNativeControl {
     private let bar = LoomLinearBar()
     private var theme: LoomTheme?
     private let style: Style
@@ -63,7 +63,7 @@ public final class LoomLayerBackedProgressView: NSView, LoomNativeControl {
 
     private func redraw(curve: LoomCurve? = nil) {
         guard let theme else { return }
-        let scale = max(1, window?.backingScaleFactor ?? layer?.contentsScale ?? 1)
+        let scale = unsafe max(1, window?.backingScaleFactor ?? layer?.contentsScale ?? 1)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         layer?.cornerRadius = bounds.height / 2

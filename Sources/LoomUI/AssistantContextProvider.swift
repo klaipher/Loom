@@ -62,6 +62,7 @@ public struct AssistantDropTarget {
         return window.convertToScreen(highlightRectInWindow)
     }
 
+    @MainActor
     public init(
         id: String,
         zone: AssistantContextZone,
@@ -84,7 +85,7 @@ public struct AssistantDropTarget {
         self.highlightRectInWindow = highlightRectInWindow
         self.cornerRadius = cornerRadius
         self.view = view
-        self.window = window ?? view?.window
+        self.window = unsafe window ?? view?.window
         self.conversationKey = conversationKey
         self.metadata = metadata
         self.contextSummary = contextSummary
@@ -116,10 +117,10 @@ private var assistantContextProviderAssociationKey: UInt8 = 0
 public extension NSView {
     var assistantContextProvider: (any AssistantContextProviding)? {
         get {
-            (objc_getAssociatedObject(self, &assistantContextProviderAssociationKey) as? AssistantContextAttachmentBox)?.provider
+            unsafe (objc_getAssociatedObject(self, &assistantContextProviderAssociationKey) as? AssistantContextAttachmentBox)?.provider
         }
         set {
-            objc_setAssociatedObject(
+            unsafe objc_setAssociatedObject(
                 self,
                 &assistantContextProviderAssociationKey,
                 newValue.map(AssistantContextAttachmentBox.init),
@@ -140,7 +141,7 @@ public enum AssistantContextResolver {
 
     @MainActor public static func resolve(in window: NSWindow, atWindowPoint point: NSPoint) -> AssistantDropTarget? {
         if let content = window.contentView {
-            let hitPoint = content.superview.map { $0.convert(point, from: nil) } ?? content.convert(point, from: nil)
+            let hitPoint = unsafe content.superview.map { $0.convert(point, from: nil) } ?? content.convert(point, from: nil)
             var current = content.hitTest(hitPoint)
             while let view = current {
                 if let provider = view as? AssistantContextProviding,
@@ -151,11 +152,11 @@ public enum AssistantContextResolver {
                    let target = attached.assistantContextTarget(atWindowPoint: point) {
                     return target
                 }
-                if let responder = view.nextResponder as? AssistantContextProviding,
+                if let responder = unsafe view.nextResponder as? AssistantContextProviding,
                    let target = responder.assistantContextTarget(atWindowPoint: point) {
                     return target
                 }
-                current = view.superview
+                current = unsafe view.superview
             }
             if let target = resolveInSubtree(content, atWindowPoint: point) {
                 return target

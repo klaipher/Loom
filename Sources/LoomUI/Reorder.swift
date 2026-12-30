@@ -89,7 +89,7 @@ final class LoomReorder {
 
     func main(_ p: CGPoint) -> CGFloat { horizontal ? p.x : p.y }
     func main(_ r: CGRect) -> (CGFloat, CGFloat) { horizontal ? (r.minX, r.maxX) : (r.minY, r.maxY) }
-    var slide: LoomCurve { hold ? LoomView.stripSlide : LoomView.reorderSlide }
+    @MainActor var slide: LoomCurve { hold ? LoomView.stripSlide : LoomView.reorderSlide }
 }
 
 extension LoomView {
@@ -269,7 +269,7 @@ extension LoomView {
         group.forEachDescendant { d in
             guard let control = nativeControl(for: d), let l = d.renderObject as? CALayer, l.superlayer != nil else { return }
             let v = control.view
-            if v.superview !== lift { lift.addSubview(v) }
+            if unsafe v.superview !== lift { lift.addSubview(v) }
             let frame = control.frame(for: l.convert(l.bounds, to: lift.layer))
             if v.frame != frame { v.frame = frame }
         }
@@ -532,7 +532,7 @@ extension LoomView {
         let shape = (key, radius)
         if let old = r.shapeKey, old.0 == shape.0, old.1 == shape.1, lift.shape.path != nil { return }
         r.shapeKey = shape
-        let path = key == .zero ? CGPath(rect: plate.bounds, transform: nil) : CGPath(roundedRect: key, cornerWidth: radius, cornerHeight: radius, transform: nil)
+        let path = unsafe key == .zero ? CGPath(rect: plate.bounds, transform: nil) : CGPath(roundedRect: key, cornerWidth: radius, cornerHeight: radius, transform: nil)
         if animated, let old = lift.shape.presentation()?.path ?? lift.shape.path, old != path {
             let a = CABasicAnimation(keyPath: "path")
             a.fromValue = old
@@ -602,7 +602,7 @@ extension LoomView {
         guard let range = moveRange(fe, around: from), range.contains(to), runtime.moveRow(fe, from: from, to: to) else { return false }
         updateForReorder(animation: 0, curve: nil)
         runtime.performMove(fe, from: from, to: to)
-        NSAccessibility.post(element: self, notification: .layoutChanged)
+        unsafe NSAccessibility.post(element: self, notification: .layoutChanged)
         return true
     }
 }

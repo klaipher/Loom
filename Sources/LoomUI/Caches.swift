@@ -102,22 +102,22 @@ public enum LoomCaches {
         return source
     }()
 
-    public static var textBytes: Int { TextRasterizer.shared.cacheBytes }
-    public static var imageBytes: Int { ImageLayer.cache.bytes + LoomDrawnBox.cache.bytes + FlatImageKey.cache.bytes + LoomImagePipeline.cachedBytes }
-    public static var vectorBytes: Int { LoomVectorRender.cache.bytes }
+    public static var textBytes: Int { unsafe TextRasterizer.shared.cacheBytes }
+    public static var imageBytes: Int { unsafe ImageLayer.cache.bytes + LoomDrawnBox.cache.bytes + FlatImageKey.cache.bytes + LoomImagePipeline.cachedBytes }
+    public static var vectorBytes: Int { unsafe LoomVectorRender.cache.bytes }
 
     public static func purge() {
-        TextRasterizer.shared.purge()
+        unsafe TextRasterizer.shared.purge()
         LoomSharedTextBoxes.shared.removeAll()
-        LoomGlyphInk.shared.purge()
-        ImageLayer.cache.removeAll()
-        LoomDrawnBox.cache.removeAll()
-        FlatImageKey.cache.removeAll()
+        unsafe LoomGlyphInk.shared.purge()
+        unsafe ImageLayer.cache.removeAll()
+        unsafe LoomDrawnBox.cache.removeAll()
+        unsafe FlatImageKey.cache.removeAll()
         LoomImagePipeline.purge()
-        LoomVectorRender.cache.removeAll()
+        unsafe LoomVectorRender.cache.removeAll()
         SpinnerLayer.purgeFrames()
         LoomWallpaperGradient.purgeImages()
-        FireTimerPainter.masks.removeAll()
+        unsafe FireTimerPainter.masks.removeAll()
     }
 
     private static let reliefGeneration = loomLocked(0)

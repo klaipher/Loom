@@ -3,7 +3,7 @@ import LoomCore
 
 extension LoomView {
     public var focusesCodeField: Bool {
-        guard let field = window?.firstResponder as? LoomCodeFieldView else { return false }
+        guard let field = unsafe window?.firstResponder as? LoomCodeFieldView else { return false }
         return field.isDescendant(of: self)
     }
 
@@ -113,9 +113,9 @@ public final class LoomCodeFieldView: NSView {
 
     public var code: String { digits.compactMap { $0 }.map(String.init).joined() }
     var isComplete: Bool { !digits.isEmpty && digits.allSatisfy { $0 != nil } }
-    private var isFocused: Bool { window?.firstResponder === self }
+    private var isFocused: Bool { unsafe window?.firstResponder === self }
     private var firstEmpty: Int? { digits.firstIndex { $0 == nil } }
-    private var scale: CGFloat { window?.backingScaleFactor ?? layer?.contentsScale ?? 2 }
+    private var scale: CGFloat { unsafe window?.backingScaleFactor ?? layer?.contentsScale ?? 2 }
 
     func configure(count: Int, locked: Bool, code: String, animated: Bool) {
         CATransaction.begin()
@@ -228,7 +228,7 @@ public final class LoomCodeFieldView: NSView {
 
     public override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if window != nil { restyle() }
+        if unsafe window != nil { restyle() }
     }
 
     private func set(_ i: Int, _ digit: Int?, animated: Bool) {
@@ -316,7 +316,7 @@ public final class LoomCodeFieldView: NSView {
 
     public override func hitTest(_ point: NSPoint) -> NSView? {
         guard super.hitTest(point) != nil else { return nil }
-        return cell(at: convert(point, from: superview)) != nil ? self : nil
+        return unsafe cell(at: convert(point, from: superview)) != nil ? self : nil
     }
 
     public override func mouseDown(with event: NSEvent) {
@@ -330,10 +330,10 @@ public final class LoomCodeFieldView: NSView {
             guard focusedCell != index else { return }
             focusedCell = index
             restyle()
-            NSAccessibility.post(element: axCells[index], notification: .focusedUIElementChanged)
+            unsafe NSAccessibility.post(element: axCells[index], notification: .focusedUIElementChanged)
         } else {
             focusedCell = index
-            if window?.makeFirstResponder(self) != true { focusedCell = nil }
+            if unsafe window?.makeFirstResponder(self) != true { focusedCell = nil }
         }
     }
 
@@ -449,7 +449,7 @@ public final class LoomCodeFieldView: NSView {
     func isCellFocused(_ index: Int) -> Bool { isFocused && focusedCell == index }
 
     func screenFrame(_ index: Int) -> CGRect {
-        guard index < cells.count, let window else { return .zero }
+        guard index < cells.count, let window = unsafe window else { return .zero }
         return window.convertToScreen(convert(cellFrame(index), to: nil))
     }
 
@@ -477,6 +477,7 @@ final class LoomCodeFieldRemoval: NSObject, CAAnimationDelegate {
     }
 }
 
+@MainActor
 final class LoomCodeCellElement: NSAccessibilityElement {
     weak var field: LoomCodeFieldView?
     let index: Int
@@ -488,15 +489,23 @@ final class LoomCodeCellElement: NSAccessibilityElement {
         setAccessibilityParent(field)
     }
 
-    override func accessibilityRole() -> NSAccessibility.Role? { .textField }
-    override func accessibilityLabel() -> String? {
+    override func accessibilityRole() -> NSAccessibility.Role? { loomAssumeMain(self) { $0.accessibilityRoleOnMain() } }
+    private func accessibilityRoleOnMain() -> NSAccessibility.Role? { .textField }
+    override func accessibilityLabel() -> String? { loomAssumeMain(self) { $0.accessibilityLabelOnMain() } }
+
+    private func accessibilityLabelOnMain() -> String? {
         guard let field else { return nil }
-        return String(format: field.digitName, index + 1, field.digits.count)
+        return unsafe String(format: field.digitName, index + 1, field.digits.count)
     }
-    override func accessibilityValue() -> Any? { field?.cellValue(index) }
-    override func accessibilityFrame() -> NSRect { field?.screenFrame(index) ?? .zero }
-    override func isAccessibilityFocused() -> Bool { field?.isCellFocused(index) ?? false }
-    override func setAccessibilityFocused(_ focused: Bool) {
+    override func accessibilityValue() -> Any? { loomAssumeMain(self) { $0.accessibilityValueOnMain() } }
+    private func accessibilityValueOnMain() -> Any? { field?.cellValue(index) }
+    override func accessibilityFrame() -> NSRect { loomAssumeMain(self) { $0.accessibilityFrameOnMain() } }
+    private func accessibilityFrameOnMain() -> NSRect { field?.screenFrame(index) ?? .zero }
+    override func isAccessibilityFocused() -> Bool { loomAssumeMain(self) { $0.isAccessibilityFocusedOnMain() } }
+    private func isAccessibilityFocusedOnMain() -> Bool { field?.isCellFocused(index) ?? false }
+    override func setAccessibilityFocused(_ focused: Bool) { loomAssumeMain(self) { $0.setAccessibilityFocusedOnMain(focused) } }
+
+    private func setAccessibilityFocusedOnMain(_ focused: Bool) {
         if focused { field?.focus(index) }
     }
 }

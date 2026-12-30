@@ -64,7 +64,7 @@ struct LoomGlyphAtlas {
         let at = TextLayer.origin(box, bounds: bounds, inset: inset, align: align)
         let smooth = box.smoothFonts(at: scale)
         let pad = smooth ? 3 : 2
-        guard let probe = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space, bitmapInfo: LoomBitmap.bgra) else { return .failed }
+        guard let probe = unsafe CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space, bitmapInfo: LoomBitmap.bgra) else { return .failed }
         probe.textMatrix = .identity
         let string = box.string
         var clusters: [Cluster] = []
@@ -83,7 +83,7 @@ struct LoomGlyphAtlas {
                 }
                 let runStyle = style(run)
                 var indices = [CFIndex](repeating: 0, count: n)
-                CTRunGetStringIndices(run, CFRange(location: 0, length: 0), &indices)
+                unsafe CTRunGetStringIndices(run, CFRange(location: 0, length: 0), &indices)
                 var g = 0
                 while g < n {
                     let i = indices[g]

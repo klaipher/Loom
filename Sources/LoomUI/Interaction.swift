@@ -46,15 +46,17 @@ public final class LoomInteractionView: NSView {
     }
 
     public override func copy() -> Any {
-        let view = NSView(frame: bounds)
-        view.wantsLayer = true
-        view.layer?.contents = elementSnapshot
-        view.layer?.contentsGravity = .resize
-        view.layer?.masksToBounds = true
-        if let host = host, let e = host.element(id: elementId), let layer = e.renderObject as? CALayer {
-            view.layer?.cornerRadius = layer.cornerRadius
+        loomAssumeMain {
+            let view = NSView(frame: bounds)
+            view.wantsLayer = true
+            view.layer?.contents = elementSnapshot
+            view.layer?.contentsGravity = .resize
+            view.layer?.masksToBounds = true
+            if let host = host, let e = host.element(id: elementId), let layer = e.renderObject as? CALayer {
+                view.layer?.cornerRadius = layer.cornerRadius
+            }
+            return view
         }
-        return view
     }
 }
 
@@ -88,7 +90,7 @@ public extension LoomView {
         if proxy.frame != frame { proxy.frame = frame }
         let cornerRadius = (e.renderObject as? CALayer)?.cornerRadius ?? 0
         if proxy.layer?.cornerRadius != cornerRadius { proxy.layer?.cornerRadius = cornerRadius }
-        if proxy.superview !== self { addSubview(proxy, positioned: .below, relativeTo: nil) }
+        if unsafe proxy.superview !== self { addSubview(proxy, positioned: .below, relativeTo: nil) }
         return proxy
     }
 
@@ -149,9 +151,9 @@ public extension LoomView {
         }
         let frame = rect(of: e)
         guard frame.width > 0, frame.height > 0, let root = layer else { return nil }
-        let scale = window?.backingScaleFactor ?? 2
+        let scale = unsafe window?.backingScaleFactor ?? 2
         let width = Int((frame.width * scale).rounded(.up)), height = Int((frame.height * scale).rounded(.up))
-        guard let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: LoomBitmap.rowBytes(width), space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return nil }
+        guard let ctx = unsafe CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: LoomBitmap.rowBytes(width), space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return nil }
         ctx.scaleBy(x: scale, y: scale)
         ctx.translateBy(x: 0, y: frame.height)
         ctx.scaleBy(x: 1, y: -1)

@@ -11,7 +11,8 @@ public final class LoomHostGlyphInk {
     }
 }
 
-public struct LoomHostTextLayout {
+// Immutable after it is built; it is shaped on one thread and drawn on another.
+public struct LoomHostTextLayout: @unchecked Sendable {
     public let lines: [CTLine]
     public let origins: [CGPoint]
     public let size: CGSize
@@ -49,10 +50,10 @@ public struct LoomHostTextLayout {
         if supported {
             guard lineFills.isEmpty || lineFills.count == lines.count else { return nil }
             var hasUnsupportedAttributes = false
-            string.enumerateAttributes(in: NSRange(location: 0, length: string.length), options: .longestEffectiveRangeNotRequired) { attributes, _, stop in
+            unsafe string.enumerateAttributes(in: NSRange(location: 0, length: string.length), options: .longestEffectiveRangeNotRequired) { attributes, _, stop in
                 if !attributes.allSatisfy({ vouchedKeys.contains($0.key.rawValue) || Self.isSupportedAttribute($0.value) }) {
                     hasUnsupportedAttributes = true
-                    stop.pointee = true
+                    unsafe stop.pointee = true
                 }
             }
             guard !hasUnsupportedAttributes else { return nil }
@@ -151,10 +152,10 @@ public struct LoomHostTextLayout {
         guard lines.count == 1, source.string.utf16.elementsEqual((string as String).utf16) else { return self }
         let snapshot = NSAttributedString(attributedString: source)
         var hasUnsupportedAttributes = false
-        snapshot.enumerateAttributes(in: NSRange(location: 0, length: snapshot.length), options: .longestEffectiveRangeNotRequired) { attributes, _, stop in
+        unsafe snapshot.enumerateAttributes(in: NSRange(location: 0, length: snapshot.length), options: .longestEffectiveRangeNotRequired) { attributes, _, stop in
             if !attributes.values.allSatisfy(Self.isSupportedAttribute) {
                 hasUnsupportedAttributes = true
-                stop.pointee = true
+                unsafe stop.pointee = true
             }
         }
         guard !hasUnsupportedAttributes else { return self }
@@ -215,7 +216,8 @@ public struct LoomHostTextDecoration {
     }
 }
 
-final class HostTextBoxCache: NSObject {
+// Every mutable property is behind `lock`.
+final class HostTextBoxCache: NSObject, @unchecked Sendable {
     private struct WeakBox {
         weak var box: TextBox?
     }
@@ -304,7 +306,8 @@ final class HostTextBoxCache: NSObject {
     }
 }
 
-public final class LoomHostText {
+// Every mutable property is behind `lock`.
+@safe public final class LoomHostText: @unchecked Sendable {
     public static let shared = LoomHostText()
     private static let generation = loomLocked(UInt64(0))
     private let lock = NSLock()
@@ -352,18 +355,18 @@ public final class LoomHostText {
         self.limit = max(0, limit)
         self.costLimit = max(0, costLimit)
         self.keepsTextForRegistration = keepsTextForRegistration
-        newestRegistration = keepsTextForRegistration ? .allocate(capacity: 1) : nil
-        newestRegistration?.initialize(to: 0)
+        unsafe newestRegistration = keepsTextForRegistration ? .allocate(capacity: 1) : nil
+        unsafe newestRegistration?.initialize(to: 0)
     }
 
     deinit {
-        newestRegistration?.deinitialize(count: 1)
-        newestRegistration?.deallocate()
+        unsafe newestRegistration?.deinitialize(count: 1)
+        unsafe newestRegistration?.deallocate()
     }
 
     func isNewestRegistration(_ generation: UInt64) -> Bool {
-        guard let newestRegistration else { return false }
-        return loom_atomic_load_relaxed(newestRegistration) == generation
+        guard let newestRegistration = unsafe newestRegistration else { return false }
+        return unsafe loom_atomic_load_relaxed(newestRegistration) == generation
     }
 
     @discardableResult
@@ -457,7 +460,7 @@ public final class LoomHostText {
             oldest = id
         }
         newest = id
-        if let newestRegistration { loom_atomic_store_relaxed(newestRegistration, entry.generation) }
+        if let newestRegistration = unsafe newestRegistration { unsafe loom_atomic_store_relaxed(newestRegistration, entry.generation) }
     }
 
     private func remove(_ id: String, into retired: inout [Retired]) {
@@ -479,9 +482,9 @@ public final class LoomHostText {
             entries[next]?.previous = entry.previous
         } else {
             newest = entry.previous
-            if let newestRegistration {
+            if let newestRegistration = unsafe newestRegistration {
                 let generation = newest.flatMap { entries[$0]?.generation } ?? 0
-                loom_atomic_store_relaxed(newestRegistration, generation)
+                unsafe loom_atomic_store_relaxed(newestRegistration, generation)
             }
         }
     }
@@ -588,13 +591,13 @@ public final class LoomHostText {
     }
 }
 
-public struct LoomHostTextContentFilter {
+@safe public struct LoomHostTextContentFilter {
     public let id: AnyHashable
     let applyBGRA: (UnsafeMutableRawPointer, Int, Int, Int) -> Void
 
     public init(id: AnyHashable, applyBGRA: @escaping (UnsafeMutableRawPointer, Int, Int, Int) -> Void) {
         self.id = id
-        self.applyBGRA = applyBGRA
+        unsafe self.applyBGRA = unsafe applyBGRA
     }
 
     public func draw(_ run: CTRun, in ctx: CGContext, range: CFRange) {
@@ -616,8 +619,8 @@ public struct LoomHostTextContentFilter {
         let width = ceil(bounds.width * scale), height = ceil(bounds.height * scale)
         guard !bounds.isNull, width > 0, height > 0, width <= 4096, height <= 4096 else { return false }
         let space = ctx.colorSpace.flatMap { $0.model == .rgb ? $0 : nil } ?? LoomRasterSpace.sRGB
-        guard let offscreen = CGContext(data: nil, width: Int(width), height: Int(height), bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: LoomBitmap.bgra),
-              let pixels = offscreen.data else { return false }
+        guard let offscreen = unsafe CGContext(data: nil, width: Int(width), height: Int(height), bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: LoomBitmap.bgra),
+              let pixels = unsafe offscreen.data else { return false }
         offscreen.scaleBy(x: scale, y: scale)
         if ctm.d < 0 {
             offscreen.translateBy(x: 0, y: bounds.height)
@@ -627,7 +630,7 @@ public struct LoomHostTextContentFilter {
         offscreen.textMatrix = ctx.textMatrix
         offscreen.textPosition = ctx.textPosition
         CTRunDraw(run, offscreen, range)
-        applyBGRA(pixels, Int(width), Int(height), offscreen.bytesPerRow)
+        unsafe applyBGRA(pixels, Int(width), Int(height), offscreen.bytesPerRow)
         guard let image = offscreen.makeImage() else { return false }
         ctx.saveGState()
         if ctm.d < 0 {

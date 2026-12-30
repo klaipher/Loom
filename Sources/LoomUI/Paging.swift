@@ -32,11 +32,11 @@ struct LoomPaging {
         swallowsMomentum = false
     }
 
-    static func fingerDelta(_ event: NSEvent) -> CGFloat {
+    @MainActor static func fingerDelta(_ event: NSEvent) -> CGFloat {
         LoomNavigationView.isScrollInverted ? event.scrollingDeltaX : -event.scrollingDeltaX
     }
 
-    mutating func handle(_ event: NSEvent, canBegin: (CGFloat) -> Bool) -> (consumed: Bool, step: Step) {
+    @MainActor mutating func handle(_ event: NSEvent, canBegin: (CGFloat) -> Bool) -> (consumed: Bool, step: Step) {
         if !event.momentumPhase.isEmpty {
             guard swallowsMomentum else { return (false, .none) }
             if event.momentumPhase.contains(.ended) || event.momentumPhase.contains(.cancelled) { swallowsMomentum = false }

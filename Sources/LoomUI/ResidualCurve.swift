@@ -9,8 +9,8 @@ enum LoomResidualCurve {
         let x = min(max(t / b.duration, 0), 1)
         guard let f = b.timingFunction else { return x }
         var c1: [Float] = [0, 0], c2: [Float] = [0, 0]
-        f.getControlPoint(at: 1, values: &c1)
-        f.getControlPoint(at: 2, values: &c2)
+        unsafe f.getControlPoint(at: 1, values: &c1)
+        unsafe f.getControlPoint(at: 2, values: &c2)
         return min(max(bezier(x, Double(c1[0]), Double(c1[1]), Double(c2[0]), Double(c2[1])), 0), 1)
     }
 

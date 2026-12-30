@@ -26,7 +26,7 @@ extension TextBox {
             for i in lines.indices {
                 if i == bands.count {
                     var descent: CGFloat = 0, leading: CGFloat = 0
-                    CTLineGetTypographicBounds(lines[i], nil, &descent, &leading)
+                    unsafe CTLineGetTypographicBounds(lines[i], nil, &descent, &leading)
                     let bottom = i == lines.count - 1 ? max(bounds.height, top) : origin.y + origins[i].y + descent + max(2, leading)
                     let rect = CGRect(x: 0, y: top, width: bounds.width, height: max(0, bottom - top))
                     bands.append((lineRange(i), rect))

@@ -123,7 +123,7 @@ public final class LoomSearchView: NSView, NSTextViewDelegate {
         applyStyle()
     }
 
-    var scale: CGFloat { window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2 }
+    var scale: CGFloat { unsafe window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2 }
 
     private func applyStyle() {
         layer?.backgroundColor = style.background
@@ -292,7 +292,7 @@ public final class LoomSearchView: NSView, NSTextViewDelegate {
     private func usedSize(_ input: NSTextView) -> NSSize {
         let string = input.string
         if let measured, measured.string == string { return measured.size }
-        let size = input.textStorage?.size() ?? .zero
+        let size = unsafe input.textStorage?.size() ?? .zero
         measured = (string, size)
         return size
     }
@@ -335,7 +335,7 @@ public final class LoomSearchView: NSView, NSTextViewDelegate {
 
     public override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if window != nil, input == nil { _ = makeInput() }
+        if unsafe window != nil, input == nil { _ = makeInput() }
     }
 
     private static func makeField(frame: NSRect, font: NSFont) -> (scroll: NSClipView, input: LoomSearchInput) {
@@ -366,9 +366,9 @@ public final class LoomSearchView: NSView, NSTextViewDelegate {
         if #available(macOS 15.0, *) {
             input.writingToolsBehavior = .none
         }
-        input.textContainer?.maximumNumberOfLines = 1
-        input.textContainer?.widthTracksTextView = true
-        input.textContainer?.heightTracksTextView = false
+        unsafe input.textContainer?.maximumNumberOfLines = 1
+        unsafe input.textContainer?.widthTracksTextView = true
+        unsafe input.textContainer?.heightTracksTextView = false
         input.isHorizontallyResizable = false
         input.isVerticallyResizable = false
         input.font = font
@@ -383,13 +383,13 @@ public final class LoomSearchView: NSView, NSTextViewDelegate {
         if state == .focus {
             let input = makeInput()
             if scroll?.isHidden == true { scroll?.isHidden = false }
-            if !becoming { window?.makeFirstResponder(input) }
+            if !becoming { unsafe window?.makeFirstResponder(input) }
             lock = false
             clear.isHidden = false
             clear.opacity = 1
             if animated { fadeClear(from: 0, to: 1) }
         } else {
-            if let input, window?.firstResponder === input { window?.makeFirstResponder(nil) }
+            if let input, unsafe window?.firstResponder === input { unsafe window?.makeFirstResponder(nil) }
             scroll?.isHidden = true
             if let input, !input.string.isEmpty { input.string = "" }
             placeholder.isHidden = false

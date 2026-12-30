@@ -164,7 +164,7 @@ final class ChartPlotGeometry {
         guard let index = input.hoveredIndex, let position = Self.barPosition(at: index, in: plot.positions) else { return paths }
         addBarRects(input, x: position.x, width: position.width, active: plot.active, mapX: mapX, mapY: mapY,
                     value: { max(0, data.series[$0].values[index]) * input.weights[$0] }) { slot, _, rect in
-            paths[slot].highlight = CGPath(rect: rect, transform: nil)
+            paths[slot].highlight = unsafe CGPath(rect: rect, transform: nil)
         }
         return paths
     }

@@ -68,7 +68,7 @@ extension TextBox {
             let count = CTRunGetGlyphCount(run)
             guard count > 0 else { continue }
             var indices = [CFIndex](repeating: 0, count: count)
-            CTRunGetStringIndices(run, CFRange(location: 0, length: count), &indices)
+            unsafe CTRunGetStringIndices(run, CFRange(location: 0, length: count), &indices)
             let range = CTRunGetStringRange(run)
             let boundaries = Array(Set(indices + [range.location + range.length])).sorted()
             for (start, end) in zip(boundaries, boundaries.dropFirst()) { result[start] = end }
@@ -103,14 +103,14 @@ extension TextBox {
                 var indices = [CFIndex](repeating: 0, count: count)
                 var positions = [CGPoint](repeating: .zero, count: count)
                 var advances = [CGSize](repeating: .zero, count: count)
-                CTRunGetStringIndices(run, CFRange(location: 0, length: count), &indices)
-                CTRunGetPositions(run, CFRange(location: 0, length: count), &positions)
-                CTRunGetAdvances(run, CFRange(location: 0, length: count), &advances)
+                unsafe CTRunGetStringIndices(run, CFRange(location: 0, length: count), &indices)
+                unsafe CTRunGetPositions(run, CFRange(location: 0, length: count), &positions)
+                unsafe CTRunGetAdvances(run, CFRange(location: 0, length: count), &advances)
                 let runRange = CTRunGetStringRange(run)
                 let boundaries = Array(Set(indices + [runRange.location + runRange.length])).sorted()
                 let ends = Dictionary(uniqueKeysWithValues: zip(boundaries, boundaries.dropFirst()))
                 var ascent: CGFloat = 0, descent: CGFloat = 0
-                CTRunGetTypographicBounds(run, CFRange(location: 0, length: count), &ascent, &descent, nil)
+                unsafe CTRunGetTypographicBounds(run, CFRange(location: 0, length: count), &ascent, &descent, nil)
                 for i in indices.indices {
                     let start = indices[i]
                     guard let end = truncatedClusterEnds[start] ?? ends[start], start >= 0, end > start, end <= string.length,

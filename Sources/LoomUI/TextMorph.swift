@@ -37,7 +37,7 @@ enum TextMorphDiff {
         guard range.length > 0 else { return [] }
         var out: [Grapheme] = []
         out.reserveCapacity(range.length)
-        s.enumerateSubstrings(in: range, options: .byComposedCharacterSequences) { sub, r, _, _ in
+        unsafe s.enumerateSubstrings(in: range, options: .byComposedCharacterSequences) { sub, r, _, _ in
             let text = sub ?? ""
             out.append(Grapheme(location: r.location, text: text, kind: kind(text)))
         }
@@ -95,10 +95,10 @@ enum TextMorphDiff {
                     let pa = ba.baseAddress!, pb = bb.baseAddress!
                     while prefix < minLen {
                         let n = min(chunk, minLen - prefix)
-                        a.getCharacters(pa, range: NSRange(location: prefix, length: n))
-                        b.getCharacters(pb, range: NSRange(location: prefix, length: n))
+                        unsafe a.getCharacters(pa, range: NSRange(location: prefix, length: n))
+                        unsafe b.getCharacters(pb, range: NSRange(location: prefix, length: n))
                         var k = 0
-                        while k < n, pa[k] == pb[k] { k += 1 }
+                        while k < n, unsafe pa[k] == pb[k] { k += 1 }
                         prefix += k
                         if k < n { break }
                     }
@@ -117,10 +117,10 @@ enum TextMorphDiff {
                     let pa = ba.baseAddress!, pb = bb.baseAddress!
                     while suffix < maxSuffix {
                         let n = min(chunk, maxSuffix - suffix)
-                        a.getCharacters(pa, range: NSRange(location: lenA - suffix - n, length: n))
-                        b.getCharacters(pb, range: NSRange(location: lenB - suffix - n, length: n))
+                        unsafe a.getCharacters(pa, range: NSRange(location: lenA - suffix - n, length: n))
+                        unsafe b.getCharacters(pb, range: NSRange(location: lenB - suffix - n, length: n))
                         var k = 0
-                        while k < n, pa[n - 1 - k] == pb[n - 1 - k] { k += 1 }
+                        while k < n, unsafe pa[n - 1 - k] == pb[n - 1 - k] { k += 1 }
                         suffix += k
                         if k < n { break }
                     }
@@ -291,7 +291,7 @@ enum TextMorphDiff {
         result.reserveCapacity(min(a.length, b.length))
         func pairUnchanged(_ range: NSRange, shift: Int) {
             guard range.length > 0 else { return }
-            a.enumerateSubstrings(in: range, options: .byComposedCharacterSequences) { sub, r, _, _ in
+            unsafe a.enumerateSubstrings(in: range, options: .byComposedCharacterSequences) { sub, r, _, _ in
                 guard let sub, kind(sub) != .space else { return }
                 result[r.location] = r.location + shift
             }
@@ -308,8 +308,8 @@ final class TextMorph {
     static let maxGlyphs = 600
     static let maxBands = 160
     static let duration = 0.32
-    static let timing = CAMediaTimingFunction(controlPoints: 0.22, 1, 0.36, 1)
-    static let easeOut = CAMediaTimingFunction(name: .easeOut)
+    nonisolated(unsafe) static let timing = CAMediaTimingFunction(controlPoints: 0.22, 1, 0.36, 1)
+    nonisolated(unsafe) static let easeOut = CAMediaTimingFunction(name: .easeOut)
 
     let container: CALayer
     let target: UInt64
@@ -320,7 +320,7 @@ final class TextMorph {
     private(set) var ended = false
 
     #if DEBUG
-    static var live = 0
+    nonisolated(unsafe) static var live = 0
     #endif
 
     struct Side {
@@ -345,13 +345,13 @@ final class TextMorph {
         self.total = total
         self.counts = counts
         #if DEBUG
-        TextMorph.live += 1
+        unsafe TextMorph.live += 1
         #endif
     }
 
     deinit {
         #if DEBUG
-        TextMorph.live -= 1
+        unsafe TextMorph.live -= 1
         #endif
     }
 
@@ -400,10 +400,10 @@ final class TextMorph {
     private static func lineCut(_ box: TextBox, after i: Int, at: CGPoint, pixels: Int, scale: CGFloat) -> Int {
         let o = TextLayer.outset
         var a0: CGFloat = 0, d0: CGFloat = 0, l0: CGFloat = 0
-        CTLineGetTypographicBounds(box.lines[i], &a0, &d0, &l0)
+        unsafe CTLineGetTypographicBounds(box.lines[i], &a0, &d0, &l0)
         let bottom = at.y + box.origins[i].y + o.height + d0
         var a1: CGFloat = 0, d1: CGFloat = 0, l1: CGFloat = 0
-        CTLineGetTypographicBounds(box.lines[i + 1], &a1, &d1, &l1)
+        unsafe CTLineGetTypographicBounds(box.lines[i + 1], &a1, &d1, &l1)
         let top = at.y + box.origins[i + 1].y + o.height - a1
         return max(0, min(pixels, Int((((bottom + top) / 2) * scale).rounded())))
     }
@@ -418,7 +418,7 @@ final class TextMorph {
             basic.fromValue = NSValue(point: from)
             basic.toValue = NSValue(point: l.position)
             basic.duration = duration
-            basic.timingFunction = TextMorph.timing
+            basic.timingFunction = unsafe TextMorph.timing
             anim = basic
         }
         l.add(anim, forKey: "morph.position")
@@ -452,7 +452,7 @@ final class TextMorph {
         o.fromValue = from
         o.toValue = to
         o.duration = d
-        o.timingFunction = easeOut
+        o.timingFunction = unsafe easeOut
         l.add(delayed(o, delay), forKey: "morph.opacity")
     }
 
@@ -462,13 +462,13 @@ final class TextMorph {
         t.fromValue = NSValue(caTransform3D: from)
         t.toValue = NSValue(caTransform3D: to)
         t.duration = d
-        t.timingFunction = timing
+        t.timingFunction = unsafe timing
         l.add(delayed(t, delay), forKey: "morph.transform")
     }
 
     private static func blur(_ l: CALayer, from: CGFloat, to: CGFloat, duration: Double) {
         l.filters = [LoomBlur.filter(to)]
-        l.add(LoomBlur.basic(from: from, to: to, duration: duration, timing: easeOut), forKey: LoomBlur.animationKey)
+        unsafe l.add(LoomBlur.basic(from: from, to: to, duration: duration, timing: easeOut), forKey: LoomBlur.animationKey)
     }
 
     static func glyphs(from old: Side, to new: Side, shift: CGPoint, scale rawScale: CGFloat, space: CGColorSpace, curve: LoomCurve?) -> TextMorph? {
@@ -582,7 +582,7 @@ final class TextMorph {
         var previousBottom: CGFloat?
         for (i, line) in box.lines.enumerated() where i < box.origins.count {
             var ascent: CGFloat = 0, descent: CGFloat = 0, leading: CGFloat = 0
-            CTLineGetTypographicBounds(line, &ascent, &descent, &leading)
+            unsafe CTLineGetTypographicBounds(line, &ascent, &descent, &leading)
             let baseline = at.y + box.origins[i].y + o.height
             if let bottom = previousBottom {
                 let cut = Int((((bottom + baseline - ascent) / 2) * scale).rounded())
@@ -1195,7 +1195,7 @@ final class TextMorph {
         clock.duration = total
         clock.delegate = TextMorphEnd(self)
         container.add(clock, forKey: "morph.clock")
-        DispatchQueue.main.asyncAfter(deadline: .now() + total + 0.25) { [weak self] in
+        loomOnMainLater(after: total + 0.25) { [weak self] in
             self?.end()
         }
     }

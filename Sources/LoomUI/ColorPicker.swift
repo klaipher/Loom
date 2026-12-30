@@ -17,7 +17,7 @@ public struct LoomHSV: Equatable {
         guard let rgb = LoomHSV.rgb(hex) else { return nil }
         let color = NSColor(deviceRed: CGFloat((rgb >> 16) & 0xff) / 255, green: CGFloat((rgb >> 8) & 0xff) / 255, blue: CGFloat(rgb & 0xff) / 255, alpha: 1)
         var h: CGFloat = 0, s: CGFloat = 0, v: CGFloat = 0
-        color.getHue(&h, saturation: &s, brightness: &v, alpha: nil)
+        unsafe color.getHue(&h, saturation: &s, brightness: &v, alpha: nil)
         self.init(hue: h, saturation: s, brightness: v)
     }
 
@@ -153,14 +153,14 @@ public final class LoomColorPickerView: NSView {
         if changed { needsDisplay = true }
     }
 
-    private var scale: CGFloat { window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2 }
+    private var scale: CGFloat { unsafe window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2 }
 
     private var colorHeight: CGFloat { bounds.height - 40 }
     private var barFrame: CGRect { CGRect(x: LoomColorPickerView.inset, y: bounds.height - 40, width: bounds.width - LoomColorPickerView.inset * 2, height: 29) }
 
     func flush() {
         guard bounds.width > 0, bounds.height > 0 else { return }
-        let key = DrawKey(size: bounds.size, scale: scale, space: LoomRasterSpace.of(window))
+        let key = unsafe DrawKey(size: bounds.size, scale: scale, space: LoomRasterSpace.of(window))
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         if key != drawn {
@@ -222,7 +222,7 @@ public final class LoomColorPickerView: NSView {
             ctx.clip()
             let color = LoomHSV(hue: hsv.hue, saturation: hsv.saturation, brightness: 1).cgColor
             var locations: [CGFloat] = [0, 1]
-            if let gradient = CGGradient(colorsSpace: LoomColorPickerView.deviceSpace, colors: [color, NSColor.black.cgColor] as CFArray, locations: &locations) {
+            if let gradient = unsafe CGGradient(colorsSpace: LoomColorPickerView.deviceSpace, colors: [color, NSColor.black.cgColor] as CFArray, locations: &locations) {
                 ctx.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: bounds.width, y: 0), options: [])
             }
         }
@@ -317,11 +317,11 @@ public final class LoomColorPickerView: NSView {
     nonisolated static func drawGradient(_ ctx: CGContext, _ size: CGSize) {
         let colors = [0xff0000, 0xffff00, 0x00ff00, 0x00ffff, 0x0000ff, 0xff00ff, 0xff0000].map { rgb($0, 1) }
         var locations: [CGFloat] = [0.0, 0.16667, 0.33333, 0.5, 0.66667, 0.83334, 1.0]
-        if let gradient = CGGradient(colorsSpace: deviceSpace, colors: colors as CFArray, locations: &locations) {
+        if let gradient = unsafe CGGradient(colorsSpace: deviceSpace, colors: colors as CFArray, locations: &locations) {
             ctx.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: size.width, y: 0), options: [])
         }
         var overlayLocations: [CGFloat] = [0, 1]
-        if let overlay = CGGradient(colorsSpace: deviceSpace, colors: [rgb(0xffffff, 0), rgb(0xffffff, 1)] as CFArray, locations: &overlayLocations) {
+        if let overlay = unsafe CGGradient(colorsSpace: deviceSpace, colors: [rgb(0xffffff, 0), rgb(0xffffff, 1)] as CFArray, locations: &overlayLocations) {
             ctx.drawLinearGradient(overlay, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
         }
     }
@@ -404,7 +404,7 @@ final class PlaneBitmap {
 
     init?(_ size: CGSize, scale: CGFloat, space: CGColorSpace) {
         let w = Int((size.width * scale).rounded(.up)), h = Int((size.height * scale).rounded(.up))
-        guard w > 0, h > 0, w <= 8192, h <= 8192, let ctx = LoomRasterSpace.context(width: w, height: h, space: space), let data = ctx.data else { return nil }
+        guard w > 0, h > 0, w <= 8192, h <= 8192, let ctx = LoomRasterSpace.context(width: w, height: h, space: space), let data = unsafe ctx.data else { return nil }
         ctx.clear(CGRect(x: 0, y: 0, width: w, height: h))
         ctx.scaleBy(x: scale, y: scale)
         ctx.translateBy(x: 0, y: size.height)
@@ -414,7 +414,7 @@ final class PlaneBitmap {
         width = w
         height = h
         rowBytes = ctx.bytesPerRow
-        bytes = Data(bytes: data, count: ctx.bytesPerRow * h)
+        bytes = unsafe Data(bytes: data, count: ctx.bytesPerRow * h)
         self.image = image
     }
 
@@ -422,13 +422,13 @@ final class PlaneBitmap {
         let ia = Int((max(0, min(1, alpha)) * 255).rounded())
         if ia == 0 { return image }
         let k = Int16(255 - ia)
-        guard let ctx = LoomRasterSpace.context(width: width, height: height, space: space), let out = ctx.data else { return nil }
-        let ok: Bool = bytes.withUnsafeBytes { src in
-            var s = vImage_Buffer(data: UnsafeMutableRawPointer(mutating: src.baseAddress!), height: vImagePixelCount(height), width: vImagePixelCount(width), rowBytes: rowBytes)
-            var d = vImage_Buffer(data: out, height: vImagePixelCount(height), width: vImagePixelCount(width), rowBytes: ctx.bytesPerRow)
+        guard let ctx = LoomRasterSpace.context(width: width, height: height, space: space), let out = unsafe ctx.data else { return nil }
+        let ok: Bool = unsafe bytes.withUnsafeBytes { src in
+            var s = unsafe vImage_Buffer(data: UnsafeMutableRawPointer(mutating: src.baseAddress!), height: vImagePixelCount(height), width: vImagePixelCount(width), rowBytes: rowBytes)
+            var d = unsafe vImage_Buffer(data: out, height: vImagePixelCount(height), width: vImagePixelCount(width), rowBytes: ctx.bytesPerRow)
             let matrix: [Int16] = [k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, 0, 0, 0, 255]
             let bias: [Int32] = [127, 127, 127, 127]
-            return vImageMatrixMultiply_ARGB8888(&s, &d, matrix, 255, nil, bias, vImage_Flags(kvImageNoFlags)) == kvImageNoError
+            return unsafe vImageMatrixMultiply_ARGB8888(&s, &d, matrix, 255, nil, bias, vImage_Flags(kvImageNoFlags)) == kvImageNoError
         }
         return ok ? ctx.makeImage() : nil
     }

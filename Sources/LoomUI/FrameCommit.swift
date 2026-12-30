@@ -1,46 +1,46 @@
 import AppKit
 
 enum LoomFrameCommit {
-    private static var deliveries: [() -> Void] = []
-    private static var hostWork: [() -> Void] = []
-    private static var refreshesShaders = false
-    private static var frameWork: [() -> Void] = []
-    private static var frames = 0
-    private static var drainScheduled = false
-    private static var steppedSinceTick = false
-    private static var depth = 0
+    nonisolated(unsafe) private static var deliveries: [() -> Void] = []
+    nonisolated(unsafe) private static var hostWork: [() -> Void] = []
+    nonisolated(unsafe) private static var refreshesShaders = false
+    nonisolated(unsafe) private static var frameWork: [() -> Void] = []
+    nonisolated(unsafe) private static var frames = 0
+    nonisolated(unsafe) private static var drainScheduled = false
+    nonisolated(unsafe) private static var steppedSinceTick = false
+    nonisolated(unsafe) private static var depth = 0
 
-    static var defers: Bool { frames > 0 }
-    static var hasPending: Bool { !deliveries.isEmpty || !frameWork.isEmpty || !hostWork.isEmpty }
-    static var queuesHostWork: Bool { Thread.isMainThread && ((frames > 0 && depth == 0) || !hostWork.isEmpty) }
+    static var defers: Bool { unsafe frames > 0 }
+    static var hasPending: Bool { unsafe !deliveries.isEmpty || !frameWork.isEmpty || !hostWork.isEmpty }
+    static var queuesHostWork: Bool { unsafe Thread.isMainThread && ((frames > 0 && depth == 0) || !hostWork.isEmpty) }
 
     static func beginFrames() {
-        frames += 1
+        unsafe frames += 1
     }
 
     static func endFrames() {
-        frames -= 1
-        if frames == 0 { LoomRetiredContents.releaseLater() }
-        guard frames == 0, hasPending, !drainScheduled else { return }
-        drainScheduled = true
+        unsafe frames -= 1
+        if unsafe frames == 0 { LoomRetiredContents.releaseLater() }
+        guard unsafe frames == 0, hasPending, unsafe !drainScheduled else { return }
+        unsafe drainScheduled = true
         DispatchQueue.main.async {
-            drainScheduled = false
-            guard frames == 0 else { return }
+            unsafe drainScheduled = false
+            guard unsafe frames == 0 else { return }
             drainOwnTransaction()
         }
     }
 
     static func deliver(refreshingShaders: Bool = false, _ action: @escaping () -> Void) {
-        if frames > 0 {
-            deliveries.append(action)
-            if refreshingShaders { refreshesShaders = true }
+        if unsafe frames > 0 {
+            unsafe deliveries.append(action)
+            if refreshingShaders { unsafe refreshesShaders = true }
             return
         }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         action()
         CATransaction.commit()
-        if refreshingShaders, LoomShaders.live > 0 { LoomShaders.contentsChanged() }
+        if refreshingShaders, unsafe LoomShaders.live > 0 { LoomShaders.contentsChanged() }
     }
 
     static func perform(_ action: @escaping () -> Void) {
@@ -48,26 +48,26 @@ enum LoomFrameCommit {
             action()
             return
         }
-        hostWork.append(action)
+        unsafe hostWork.append(action)
     }
 
     static func deferWork(_ work: @escaping () -> Void) -> Bool {
-        guard frames > 0 else { return false }
-        frameWork.append(work)
+        guard unsafe frames > 0 else { return false }
+        unsafe frameWork.append(work)
         return true
     }
 
     static func frame(bracket: Bool = false, drains: Bool = true, _ step: () -> Void) {
-        guard depth == 0, drains else {
-            depth += 1
+        guard unsafe depth == 0, drains else {
+            unsafe depth += 1
             step()
-            depth -= 1
+            unsafe depth -= 1
             return
         }
         LoomRetiredContents.release()
-        steppedSinceTick = true
-        depth += 1
-        defer { depth -= 1 }
+        unsafe steppedSinceTick = true
+        unsafe depth += 1
+        defer { unsafe depth -= 1 }
         guard bracket || hasPending else {
             step()
             return
@@ -79,8 +79,8 @@ enum LoomFrameCommit {
     }
 
     static func tick(active: Bool, _ step: () -> Void) {
-        defer { steppedSinceTick = false }
-        if active || (!steppedSinceTick && hasPending) {
+        defer { unsafe steppedSinceTick = false }
+        if unsafe active || (!steppedSinceTick && hasPending) {
             frame(bracket: true, step)
         } else {
             step()
@@ -95,53 +95,54 @@ enum LoomFrameCommit {
     }
 
     private static func drain() {
-        if !frameWork.isEmpty {
+        if unsafe !frameWork.isEmpty {
             var work: [() -> Void] = []
-            swap(&work, &frameWork)
+            unsafe swap(&work, &frameWork)
             for w in work { w() }
         }
-        if !hostWork.isEmpty {
+        if unsafe !hostWork.isEmpty {
             var work: [() -> Void] = []
-            swap(&work, &hostWork)
+            unsafe swap(&work, &hostWork)
             for w in work { w() }
         }
-        guard !deliveries.isEmpty else { return }
+        guard unsafe !deliveries.isEmpty else { return }
         var taken: [() -> Void] = []
-        swap(&taken, &deliveries)
-        let shaders = refreshesShaders
-        refreshesShaders = false
+        unsafe swap(&taken, &deliveries)
+        let shaders = unsafe refreshesShaders
+        unsafe refreshesShaders = false
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         for a in taken { a() }
         CATransaction.commit()
-        if shaders, LoomShaders.live > 0 { LoomShaders.contentsChanged() }
+        if shaders, unsafe LoomShaders.live > 0 { LoomShaders.contentsChanged() }
     }
 }
 
 enum LoomRetiredContents {
-    private static var retired: [Any] = []
-    private static var hopScheduled = false
+    nonisolated(unsafe) private static var retired: [Any] = []
+    nonisolated(unsafe) private static var hopScheduled = false
     private static let queue = DispatchQueue(label: "loom.retired-contents", qos: .userInteractive)
 
     static func retire(_ layer: CALayer) {
         guard LoomFrameCommit.defers, let old = layer.contents else { return }
-        retired.append(old)
+        unsafe retired.append(old)
     }
 
     static func releaseLater() {
-        guard !retired.isEmpty, !hopScheduled else { return }
-        hopScheduled = true
+        guard unsafe !retired.isEmpty, unsafe !hopScheduled else { return }
+        unsafe hopScheduled = true
         DispatchQueue.main.async {
-            hopScheduled = false
+            unsafe hopScheduled = false
             release()
         }
     }
 
     static func release() {
-        guard !retired.isEmpty else { return }
+        guard unsafe !retired.isEmpty else { return }
         var taken: [Any] = []
-        swap(&taken, &retired)
-        queue.async { withExtendedLifetime(taken) {} }
+        unsafe swap(&taken, &retired)
+        let old = LoomHandover(taken)
+        queue.async { withExtendedLifetime(old) {} }
     }
 }
 

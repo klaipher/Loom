@@ -3,7 +3,7 @@ import SpriteKit
 import LoomCore
 
 final class LoomSpriteView: SKView {
-    private var observer: NSObjectProtocol?
+    private nonisolated(unsafe) var observer: NSObjectProtocol?
     private var signature: Value = .null
 
     override init(frame: NSRect) {
@@ -16,29 +16,29 @@ final class LoomSpriteView: SKView {
     required init?(coder: NSCoder) { fatalError() }
 
     deinit {
-        if let o = observer { NotificationCenter.default.removeObserver(o) }
+        if let o = unsafe observer { NotificationCenter.default.removeObserver(o) }
     }
 
     override func viewWillMove(toWindow newWindow: NSWindow?) {
         super.viewWillMove(toWindow: newWindow)
-        if let o = observer {
+        if let o = unsafe observer {
             NotificationCenter.default.removeObserver(o)
-            observer = nil
+            unsafe observer = nil
         }
     }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if let w = window {
-            observer = NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: w, queue: .main) { [weak self] _ in
-                self?.refreshPause()
+        if let w = unsafe window {
+            unsafe observer = NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: w, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.refreshPause() }
             }
         }
         refreshPause()
     }
 
     func refreshPause() {
-        let visible = window.map { $0.occlusionState.contains(.visible) } ?? false
+        let visible = unsafe window.map { $0.occlusionState.contains(.visible) } ?? false
         let paused = !visible || isHidden || bounds.isEmpty
         if isPaused != paused { isPaused = paused }
     }

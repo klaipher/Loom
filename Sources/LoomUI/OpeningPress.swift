@@ -25,7 +25,7 @@ final class LoomOpeningPress {
     static func dispatch(_ event: NSEvent, from source: LoomView, activate: () -> Void) {
         let previous = dispatching
         tracking?.finish(at: nil)
-        let press = source.window.map { LoomOpeningPress(event: event, source: source, window: $0) }
+        let press = unsafe source.window.map { LoomOpeningPress(event: event, source: source, window: $0) }
         tracking = press
         dispatching = press
         press?.install()
@@ -41,7 +41,7 @@ final class LoomOpeningPress {
     }
 
     static func event(for source: LoomView) -> NSEvent? {
-        guard let press = tracking, press.source === source, press.window === source.window else { return nil }
+        guard let press = tracking, press.source === source, unsafe press.window === source.window else { return nil }
         return press.event
     }
 

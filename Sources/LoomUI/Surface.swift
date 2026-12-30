@@ -153,7 +153,7 @@ enum LoomSurfaceValues {
 
     static func elementCount(_ path: CGPath?) -> Int {
         var n = 0
-        path?.applyWithBlock { _ in n += 1 }
+        unsafe path?.applyWithBlock { _ in n += 1 }
         return n
     }
 }
@@ -345,7 +345,7 @@ extension Renderer {
             return
         }
         emitter.birthRate = 0
-        if effectBudget != nil, !emitterGate.take((hostView as? LoomView)?.userActions ?? 0) { return }
+        if effectBudget != nil, !emitterGate.take((hostView as? LoomView).map { view in loomAssumeMain { view.userActions } } ?? 0) { return }
         let a = CABasicAnimation(keyPath: "birthRate")
         a.fromValue = 1
         a.toValue = 1

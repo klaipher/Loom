@@ -185,7 +185,7 @@ public struct LoomTheme {
     static func brightness(_ c: CGColor, _ amount: CGFloat) -> CGColor? {
         guard let color = NSColor(cgColor: c)?.usingColorSpace(.deviceRGB) else { return nil }
         var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
-        color.getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
+        unsafe color.getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
         return NSColor(hue: hue, saturation: saturation, brightness: brightness * amount, alpha: alpha).cgColor
     }
 

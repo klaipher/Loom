@@ -148,7 +148,7 @@ enum LoomSegmentsTransition: Equatable {
 }
 
 public enum LoomSegmentsLens {
-    public static var enabled: () -> Bool = { !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency }
+    nonisolated(unsafe) public static var enabled: () -> Bool = { !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency }
 }
 
 final class LoomSelectionLens {
@@ -200,7 +200,7 @@ final class LoomSelectionLens {
 
     @discardableResult
     func updateMode(content: [CALayer]) -> Bool {
-        let enabled = LoomLensRuntime.shared != nil && LoomSegmentsLens.enabled()
+        let enabled = unsafe LoomLensRuntime.shared != nil && LoomSegmentsLens.enabled()
         guard requestedMode != enabled else { return false }
         requestedMode = enabled
         settle()
@@ -212,7 +212,7 @@ final class LoomSelectionLens {
             layers.root.removeFromSuperlayer()
             self.layers = nil
         }
-        if enabled, let runtime = LoomLensRuntime.shared {
+        if enabled, let runtime = unsafe LoomLensRuntime.shared {
             let lens = LoomLensLayers(runtime: runtime)
             layers = lens
             host.addSublayer(lens.root)

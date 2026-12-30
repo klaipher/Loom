@@ -31,9 +31,10 @@ public final class LoomSecretField {
         input?.submitSecretText()
     }
 
+    @MainActor
     @discardableResult
     public func focus() -> Bool {
-        guard let input, let responder = input.responder, let window = input.view.window else { return false }
+        guard let input, let responder = input.responder, let window = unsafe input.view.window else { return false }
         return window.firstResponder === responder || window.makeFirstResponder(responder)
     }
 

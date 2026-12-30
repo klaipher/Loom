@@ -22,7 +22,7 @@ public struct LoomMetrics {
     public var evaluations = 0
 }
 
-public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
+public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextFieldDelegate {
     private var storedRuntime: LoomRuntime
     public private(set) var runtime: LoomRuntime {
         get { storedRuntime }
@@ -368,7 +368,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
     var dropSession: LoomDropSession?
     var dropRegistered = false
     var scheduleScrollCompletion: (Double, @escaping () -> Void) -> Void = { duration, work in
-        DispatchQueue.main.asyncAfter(deadline: .now() + duration, execute: work)
+        loomOnMainLater(after: duration, work)
     }
     @MainActor
     private final class WindowPointerPress {
@@ -450,7 +450,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
         let next = requested
         #endif
         themeStats.switches += 1
-        if !force || defersHidden, (joinedWindow && window == nil) || isHiddenOrHasHiddenAncestor {
+        if !force || defersHidden, unsafe (joinedWindow && window == nil) || isHiddenOrHasHiddenAncestor {
             deferTheme(next, force: force)
         } else {
             let forced = force || pendingThemeForced
@@ -970,7 +970,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
         let secrets = runtime.secretSlotNames
         for s in runtime.document.state where !secrets.contains(s.name) { if let v = runtime.value(of: s.name) { state[s.name] = v } }
         for (id, n) in natives {
-            if n.view.superview === self, let e = renderer.controls[id], e.kind == .media {
+            if unsafe n.view.superview === self, let e = renderer.controls[id], e.kind == .media {
                 reusableMedia[e.style.image, default: []].append(n)
             } else {
                 n.view.removeFromSuperview()
@@ -1021,7 +1021,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
         runtime.actionTimerClock = retired.actionTimerClock
         if playbackActive { runtime.activateSources() }
         syncShaderLibrary()
-        if !plugins.isEmpty || !LoomPlugins.factories.isEmpty { attachPlugins() }
+        if unsafe !plugins.isEmpty || !LoomPlugins.factories.isEmpty { attachPlugins() }
         setTheme(context.theme, force: true)
     }
 
@@ -1033,7 +1033,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
     private func refresh(context: LoomUIContext) {
         cancelReorder(revert: false)
         for (id, n) in natives {
-            if n.view.superview === self, let e = renderer.controls[id], e.kind == .media {
+            if unsafe n.view.superview === self, let e = renderer.controls[id], e.kind == .media {
                 reusableMedia[e.style.image, default: []].append(n)
             } else {
                 n.view.removeFromSuperview()
@@ -1147,7 +1147,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
         if let margin = document.meta["lazyMargin"]?.asDouble, margin.isFinite, margin >= 0 { lazyMargin = CGFloat(margin) }
         if let margin = document.meta["lazyGridMargin"]?.asDouble, margin.isFinite, margin >= 0 { lazyGridMargin = CGFloat(margin) }
         syncShaderLibrary()
-        if !LoomPlugins.factories.isEmpty { attachPlugins() }
+        if unsafe !LoomPlugins.factories.isEmpty { attachPlugins() }
         if native?.usesFrameTimers == true {
             runtime.actionTimerClock = { [weak self] _, interval, fire in
                 var elapsed = 0.0
@@ -1175,7 +1175,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
 
     isolated deinit {
         imageReleaseTimer?.invalidate()
-        DispatchQueue.main.async { TextRasterizer.shared.removeOrphans() }
+        DispatchQueue.main.async { unsafe TextRasterizer.shared.removeOrphans() }
         pendingReveal?.takePlacementCompletion()?()
         guard textSystem.requiresMainThreadHostText else { return }
         if runtime.endLazyRowResources(detach: { renderer.detach($0) }) {
@@ -1214,8 +1214,8 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
 
     public override func viewDidChangeBackingProperties() {
         super.viewDidChangeBackingProperties()
-        let s = window?.backingScaleFactor ?? 2
-        let space = LoomRasterSpace.of(window)
+        let s = unsafe window?.backingScaleFactor ?? 2
+        let space = unsafe LoomRasterSpace.of(window)
         if s != renderer.scale {
             renderer.scale = s
             renderer.space = space
@@ -1231,7 +1231,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
     }
 
     @_spi(LoomTools) public func setDeveloperRasterScale(_ factor: CGFloat?) {
-        let scale = factor ?? window?.backingScaleFactor ?? 2
+        let scale = unsafe factor ?? window?.backingScaleFactor ?? 2
         guard renderer.scale != scale else { return }
         renderer.scale = scale
         layoutEngine.scale = scale
@@ -1382,7 +1382,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
     }
 
     @objc private func timerWindowWillClose(_ notification: Notification) {
-        if let closing = notification.object as? NSWindow, closing === window {
+        if let closing = notification.object as? NSWindow, unsafe closing === window {
             NotificationCenter.default.removeObserver(self, name: NSWindow.willCloseNotification, object: nil)
             runtime.cancelScheduledActions()
         }
@@ -1432,7 +1432,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
     }
 
     private func shapeOffMain(_ result: UpdateResult) -> Bool {
-        guard committed, window != nil else { return false }
+        guard committed, unsafe window != nil else { return false }
         if shapingInFlight {
             heldUpdate = result
             return true
@@ -1463,7 +1463,10 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
         shapingInFlight = true
         let text = textSystem
         let generation = text.currentGeneration
-        LoomView.shapingQueue.async { [weak self, jobs, guesses] in
+        let shaping = LoomHandover((jobs: jobs, guesses: guesses))
+        let owner = LoomWeakHandover(self)
+        LoomView.shapingQueue.async {
+            let (jobs, guesses) = shaping.value
             text.warm(jobs, generation: generation)
             var pendingImages: [(key: TextRasterizer.Key, image: CGImage, box: TextBox)] = []
             for g in guesses {
@@ -1474,9 +1477,10 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
                 pendingImages.append((plan.key, image, box))
             }
             let images = pendingImages
-            DispatchQueue.main.async { [weak self] in
-                for i in images { TextRasterizer.shared.store(i.key, i.image, box: i.box) }
-                guard let self else { return }
+            let shaped = LoomHandover(images)
+            DispatchQueue.main.async {
+                for i in shaped.value { unsafe TextRasterizer.shared.store(i.key, i.image, box: i.box) }
+                guard let self = owner.value else { return }
                 self.shapingInFlight = false
                 if self.heldUpdate != nil || self.runtime.hasPendingChanges { self.update(force: false) }
             }
@@ -1701,7 +1705,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
         if reorder != nil { syncReorder() }
         if revealSession != nil || !closingReveals.isEmpty { syncReveal() }
         schedulePrefetch()
-        if structural && !accessibilityElements.isEmpty { NSAccessibility.post(element: self, notification: .layoutChanged) }
+        if structural && !accessibilityElements.isEmpty { unsafe NSAccessibility.post(element: self, notification: .layoutChanged) }
         let t3 = CACurrentMediaTime()
         metrics.lastFlush = (t1 - t0) * 1000
         metrics.lastLayout = (t2 - t1) * 1000
@@ -1810,7 +1814,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
             let presentationHost = renderer.presentationHost(for: e)
             if presentationHost == nil, skipFollowedMedia, mediaFollowsScroll, raisedView == nil, scrollRaisedViews.isEmpty, e.kind == .media, let control = natives[id],
                !walked.contains(id), let scrollId = followFast[id], let container = mediaContainers[scrollId],
-               control.view.superview === container.document, hasStableFollowedMediaGeometry(e, id: id) {
+               unsafe control.view.superview === container.document, hasStableFollowedMediaGeometry(e, id: id) {
                 liveNative.insert(id)
                 if representatives[scrollId] == nil { representatives[scrollId] = e }
                 continue
@@ -1845,18 +1849,18 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
                 created = true
                 noteFollowCandidate(id, control)
             }
-            if let container, control.view.superview !== container.view.document {
+            if let container, unsafe control.view.superview !== container.view.document {
                 noteFollowCandidate(id, control)
                 container.view.document.addMedia(control.view)
-            } else if let raisedParent, control.view.superview !== raisedParent {
+            } else if let raisedParent, unsafe control.view.superview !== raisedParent {
                 raisedParent.addSubview(control.view)
-            } else if container == nil, raisedParent == nil, control.view.superview is LoomPresentationHost {
+            } else if container == nil, raisedParent == nil, unsafe control.view.superview is LoomPresentationHost {
                 addSubview(control.view)
-            } else if container == nil, raisedParent == nil, raisedView != nil, control.view.superview === raisedView {
+            } else if container == nil, raisedParent == nil, raisedView != nil, unsafe control.view.superview === raisedView {
                 addSubview(control.view, positioned: .below, relativeTo: raisedView)
-            } else if container == nil, raisedParent == nil, !scrollRaisedViews.isEmpty, let from = control.view.superview as? LoomRaisedView, from !== raisedView {
+            } else if container == nil, raisedParent == nil, !scrollRaisedViews.isEmpty, let from = unsafe control.view.superview as? LoomRaisedView, from !== raisedView {
                 if let raisedView { addSubview(control.view, positioned: .below, relativeTo: raisedView) } else { addSubview(control.view) }
-            } else if container == nil, raisedParent == nil, control.view.superview is LoomMediaScrollContainer.Document {
+            } else if container == nil, raisedParent == nil, unsafe control.view.superview is LoomMediaScrollContainer.Document {
                 if let raisedView { addSubview(control.view, positioned: .below, relativeTo: raisedView) } else { addSubview(control.view) }
             }
             let stampSize = layerlessFrame?.size ?? (e.kind == .media ? e.frame.size : .zero)
@@ -1922,7 +1926,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
             }
             if e.kind == .media || e.kind == .colorPicker, container == nil || !mediaFollowsScroll { clipToRoundedAncestor(control.view, e, frame, in: presentationHost?.layer ?? container?.content, followsScroll: container != nil) }
             if e.kind == .media, mediaFollowsScroll, raisedView == nil, scrollRaisedViews.isEmpty, let container,
-               control.view.superview === container.view.document, hasStableFollowedMediaGeometry(e, id: id) {
+               unsafe control.view.superview === container.view.document, hasStableFollowedMediaGeometry(e, id: id) {
                 var ancestor = e.parent
                 while let parent = ancestor, parent.kind != .scroll, parent.renderObject == nil { ancestor = parent.parent }
                 if let scroll = ancestor, scroll.kind == .scroll, mediaContainers[ObjectIdentifier(scroll)] === container.view {
@@ -1942,7 +1946,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
         for (id, n) in natives where !liveNative.contains(id) {
             let exit = nativeExits.removeValue(forKey: id)
             n.view.layer?.removeAnimation(forKey: LoomView.pressFollowKey)
-            if retainsFollowedMedia, n.view.superview is LoomMediaScrollContainer.Document, retainsFollowedMediaControl?(n) ?? true {
+            if retainsFollowedMedia, unsafe n.view.superview is LoomMediaScrollContainer.Document, retainsFollowedMediaControl?(n) ?? true {
                 resetFollowedOpacity(n.view)
                 n.view.isHidden = true
             } else if let exit, committed, !renderer.quietAppears, leavesVisibly(n.view), !natives.contains(where: { liveNative.contains($0.key) && $0.value.view === n.view }) {
@@ -2007,7 +2011,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
                 if multiline { multilineFields.insert(id) } else { multilineFields.remove(id) }
             }
             let parent: NSView = raisedParent ?? container?.view.document ?? self
-            if field.superview !== parent {
+            if unsafe field.superview !== parent {
                 if parent === self, let raisedView { addSubview(field, positioned: .below, relativeTo: raisedView) } else { parent.addSubview(field) }
             }
             let stamp = NativeStamp(style: e.styleStamp, theme: appliedTheme.identity, size: .zero)
@@ -2072,7 +2076,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
                     corners = flipped
                 }
             }
-            paths.append(corners?.path(local) ?? CGPath(roundedRect: local, cornerWidth: radius, cornerHeight: radius, transform: nil))
+            unsafe paths.append(corners?.path(local) ?? CGPath(roundedRect: local, cornerWidth: radius, cornerHeight: radius, transform: nil))
             owners.append(ObjectIdentifier(candidate))
         }
         clipOwners[ObjectIdentifier(e)] = owners.isEmpty ? nil : owners
@@ -2144,7 +2148,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
             }
         }
         let parent = container ?? self
-        if n.view.superview !== parent {
+        if unsafe n.view.superview !== parent {
             if let document = parent as? LoomMediaScrollContainer.Document {
                 document.addMedia(n.view)
             } else if parent === self, let order = nativeOrder, let index = order[id], let (neighbour, above) = paintNeighbour(index, order: order, excluding: n.view) {
@@ -2173,7 +2177,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
 
     private func forEachPlacedNative(_ order: [ObjectIdentifier: Int], excluding: NSView? = nil, _ visit: (Int, NSView) -> Void) {
         var seen = Set<ObjectIdentifier>()
-        for (id, native) in natives where native.view.superview === self && native.view !== excluding {
+        for (id, native) in natives where unsafe native.view.superview === self && native.view !== excluding {
             guard let index = order[id], seen.insert(ObjectIdentifier(native.view)).inserted else { continue }
             visit(index, native.view)
         }
@@ -2206,11 +2210,11 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
         for (i, v) in current.enumerated() { ranks[ObjectIdentifier(v)] = i }
         for (slot, item) in zip(slots, wanted) { ranks[ObjectIdentifier(item.view)] = slot }
         withUnsafeMutablePointer(to: &ranks) { pointer in
-            sortSubviews({ a, b, context in
-                guard let ranks = context?.assumingMemoryBound(to: [ObjectIdentifier: Int].self).pointee else { return .orderedSame }
+            unsafe sortSubviews({ a, b, context in
+                guard let ranks = unsafe context?.assumingMemoryBound(to: [ObjectIdentifier: Int].self).pointee else { return .orderedSame }
                 let x = ranks[ObjectIdentifier(a)] ?? 0, y = ranks[ObjectIdentifier(b)] ?? 0
                 return x < y ? .orderedAscending : x > y ? .orderedDescending : .orderedSame
-            }, context: pointer)
+            }, context: unsafe pointer)
         }
     }
 
@@ -2318,9 +2322,9 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
         if scheduled { update(force: false) }
         guard let e = textInputElement(id: id) else { return false }
         if let input = materializedInput(e), let responder = input.responder {
-            return window?.makeFirstResponder(responder) ?? false
+            return unsafe window?.makeFirstResponder(responder) ?? false
         }
-        if let field = textField(for: e), field.isEnabled { return window?.makeFirstResponder(field) ?? false }
+        if let field = textField(for: e), field.isEnabled { return unsafe window?.makeFirstResponder(field) ?? false }
         return false
     }
 
@@ -2336,7 +2340,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
     }
 
     private var focusedFieldElement: Element? {
-        guard let first = window?.firstResponder else { return nil }
+        guard let first = unsafe window?.firstResponder else { return nil }
         let firstView = first as? NSView
         for (id, n) in natives {
             guard let input = n as? LoomNativeTextInput, let e = renderer.controls[id], e.kind == .textField || e.kind == .searchField else { continue }
@@ -2474,7 +2478,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
         for _ in 0..<2 {
             guard let x = candidate else { break }
             if let f = find(x, depth: 2), let input = materializedInput(f), let responder = input.responder {
-                if window?.firstResponder !== responder { window?.makeFirstResponder(responder) }
+                if unsafe window?.firstResponder !== responder { unsafe window?.makeFirstResponder(responder) }
                 return true
             }
             candidate = x.parent
@@ -2783,9 +2787,9 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
     }
 
     private func installToggleEscape() {
-        guard toggleEscape == nil, window != nil else { return }
+        guard toggleEscape == nil, unsafe window != nil else { return }
         toggleEscape = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self, event.window === self.window, event.keyCode == 53, self.cancelToggleDrag() else { return event }
+            guard let self, unsafe event.window === self.window, event.keyCode == 53, self.cancelToggleDrag() else { return event }
             return nil
         }
     }
@@ -2909,12 +2913,12 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
     }
 
     private func windowPointerHit(_ target: Element, in press: WindowPointerPress) -> (cursor: CGPoint, local: CGPoint)? {
-        guard let pressWindow = press.window, window === pressWindow, !isHiddenOrHasHiddenAncestor,
+        guard let pressWindow = press.window, unsafe window === pressWindow, !isHiddenOrHasHiddenAncestor,
               !target.style.disabled, let contentView = pressWindow.contentView else { return nil }
         let cursor = pressWindow.mouseLocationOutsideOfEventStream
         let point = convert(cursor, from: nil)
         guard visibleRect.contains(point) else { return nil }
-        let contentPoint = contentView.superview?.convert(cursor, from: nil) ?? cursor
+        let contentPoint = unsafe contentView.superview?.convert(cursor, from: nil) ?? cursor
         guard contentView.hitTest(contentPoint) === self, let local = pressedHit(target, at: point) else { return nil }
         return (cursor, local)
     }
@@ -3055,7 +3059,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
     }
 
     func openMenuForAccessibility(_ e: Element) -> Bool {
-        guard let initialTarget = menuTarget(e), let window = window else { return false }
+        guard let initialTarget = menuTarget(e), let window = unsafe window else { return false }
         let target: Element
         if wantsAccessibilityRowProxy(e) {
             guard prepareAccessibilityRowAction(e), let liveTarget = menuTarget(e) else { return false }
@@ -3150,7 +3154,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
 
     public override func mouseDown(with event: NSEvent) {
         windowPointerPress = nil
-        if onKeyboardFocus != nil, window?.firstResponder !== self { window?.makeFirstResponder(self) }
+        if onKeyboardFocus != nil, unsafe window?.firstResponder !== self { unsafe window?.makeFirstResponder(self) }
         let p = convert(event.locationInWindow, from: nil)
         if let stale = pressed {
             pressed = nil
@@ -3193,7 +3197,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
             && hit(runtime.root, p, isInteractive).map { preservesSelection(on: $0.0) } == true
         let onText = !keepsSelection && selectionMouseDown(event, p)
         if usesNativeParagraphTextInteraction, !onText, !event.modifierFlags.contains(.shift) {
-            window?.makeFirstResponder(nil)
+            unsafe window?.makeFirstResponder(nil)
         }
         if let l = link(at: p) {
             if !usesNativeParagraphTextInteraction { takeFocus(at: p) }
@@ -3271,7 +3275,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
         }
         pressed = e
         if usesWindowPointerForPressTarget?(e) == true {
-            windowPointerPress = WindowPointerPress(window: window)
+            windowPointerPress = unsafe WindowPointerPress(window: window)
         }
         setPressed(e, true)
         beginGlassPress(e, p)
@@ -3293,7 +3297,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
 
     func openingPressDidFinish(at screenPoint: NSPoint?) {
         let point = screenPoint.flatMap { point in
-            window.map { convert($0.convertPoint(fromScreen: point), from: nil) }
+            unsafe window.map { convert($0.convertPoint(fromScreen: point), from: nil) }
         }
         windowPointerPress = nil
         dragGesture = nil
@@ -3306,7 +3310,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
     private func lazyFieldMouseDown(_ event: NSEvent, _ p: CGPoint) -> Bool {
         guard let e = lazyField(at: p), let control = materialize(e) else { return false }
         guard let target = control.view.hitTest(p) else { return true }
-        if target.acceptsFirstResponder { window?.makeFirstResponder(target) }
+        if target.acceptsFirstResponder { unsafe window?.makeFirstResponder(target) }
         target.mouseDown(with: event)
         return true
     }
@@ -3756,8 +3760,8 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
     public func waitForBackgroundWork() {
         warmQueue.sync {}
         LoomView.shapingQueue.sync {}
-        FlatRasterizer.shared.waitForPending()
-        TextRasterizer.shared.waitForPending()
+        unsafe FlatRasterizer.shared.waitForPending()
+        unsafe TextRasterizer.shared.waitForPending()
     }
 
     private func forgetWarmRanges() {
@@ -3816,7 +3820,9 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
         let program = runtime.document.exprs
         let text = textSystem
         let generation = text.currentGeneration
-        warmQueue.async { [jobs] in
+        let rows = LoomHandover((jobs: jobs, templates: templates, env: env, program: program))
+        warmQueue.async {
+            let (jobs, templates, env, program) = rows.value
             var keys: [(key: TextKey, widths: [CGFloat])] = []
             for (slots, rows) in jobs {
                 for locals in rows {
@@ -3959,7 +3965,8 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
         prefetchScheduled = true
         let pass: () -> Void = { [weak self] in self?.prefetchPass() }
         if LoomFrameCommit.deferWork(pass) { return }
-        RunLoop.main.perform(inModes: [.common], block: pass)
+        let later = LoomHandover(pass)
+        RunLoop.main.perform(inModes: [.common]) { later.value() }
     }
 
     private func prefetchPass() {
@@ -4287,7 +4294,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
     private func logAnchor(_ phase: String, _ p: ScrollPin, row: Element?, old: CGFloat?, new: CGFloat?, target: CGFloat?) {
         let key = row.flatMap { runtime.rowKey(of: $0)?.text } ?? "-"
         let index = row?.locals.last?.asInt.map(String.init) ?? "-"
-        func f(_ v: CGFloat?) -> String { v.map { String(format: "%.1f", $0) } ?? "-" }
+        func f(_ v: CGFloat?) -> String { v.map { unsafe String(format: "%.1f", $0) } ?? "-" }
         let delta = old.flatMap { o in new.map { $0 - o } }
         NSLog("loom.anchor %@ layer row %@ #%@ y %@ -> %@ pin delta %@ offset %@ -> %@ (correction %@) content %@ edge %d held %d", phase, key, index, f(old), f(new), f(delta), f(p.offset), f(target ?? p.scroll.scrollOffset.y), f(target.map { $0 - p.scroll.scrollOffset.y }), f(p.scroll.contentSize.height), p.edge ? 1 : 0, p.held ? 1 : 0)
     }
@@ -4433,7 +4440,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
             let layer = element.renderObject as? CALayer
             let attached = layer?.superlayer != nil
             if !insideLayer, let layer, attached { layers.append(layer) }
-            if let native = natives[ObjectIdentifier(element)]?.view, native.superview != nil,
+            if let native = natives[ObjectIdentifier(element)]?.view, unsafe native.superview != nil,
                let layer = native.layer { layers.append(layer) }
             for child in element.children { collect(child, insideLayer: insideLayer || attached) }
         }
@@ -4523,7 +4530,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
                     }
                 }
                 if let native = natives[ObjectIdentifier(element)]?.view, let layer = native.layer {
-                    animateLayer(layer, by: native.superview?.isFlipped == true ? displacement : -displacement)
+                    unsafe animateLayer(layer, by: native.superview?.isFlipped == true ? displacement : -displacement)
                 }
                 for child in element.children { animate(child, hasMovingAncestor: hasMovingAncestor || movesWithLayer) }
             }
@@ -5297,7 +5304,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
         schedulePrefetch()
         metrics.lastRender = (CACurrentMediaTime() - t1) * 1000
         if entry > 0, CACurrentMediaTime() - entry > 0.003 {
-            LoomGlideTrace.log("scroll.apply total=\(String(format: "%.2f", (CACurrentMediaTime() - entry) * 1000)) before=\(String(format: "%.2f", (t0 - entry) * 1000)) layout=\(String(format: "%.2f", (t1 - t0) * 1000)) render=\(String(format: "%.2f", (CACurrentMediaTime() - t1) * 1000)) moved=\(t1 == t0) removed=\(removed.count)")
+            LoomGlideTrace.log(unsafe "scroll.apply total=\(String(format: "%.2f", (CACurrentMediaTime() - entry) * 1000)) before=\(String(format: "%.2f", (t0 - entry) * 1000)) layout=\(String(format: "%.2f", (t1 - t0) * 1000)) render=\(String(format: "%.2f", (CACurrentMediaTime() - t1) * 1000)) moved=\(t1 == t0) removed=\(removed.count)")
         }
         metrics.lastFlush = 0
         metrics.lastLayout = (t1 - t0) * 1000
@@ -5477,7 +5484,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
     public override var acceptsFirstResponder: Bool {
         guard acceptsFocus else { return false }
         guard let event = NSApp?.currentEvent, event.type == .leftMouseDown,
-              let window, event.window === window else { return true }
+              let window = unsafe window, event.window === window else { return true }
         let point = convert(event.locationInWindow, from: nil)
         if pointerDeclinesFocus(at: point) { return false }
         guard let preservesPointerFocus else { return true }
@@ -5486,7 +5493,7 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
 
     private func takeFocus(at point: CGPoint) {
         if acceptsFocus, !pointerDeclinesFocus(at: point), preservesPointerFocus?(point) != true {
-            window?.makeFirstResponder(self)
+            unsafe window?.makeFirstResponder(self)
         }
     }
 
@@ -5503,16 +5510,16 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
     public func hasControl(at point: CGPoint) -> Bool {
         guard !isHidden, bounds.contains(point) else { return false }
         if hit(runtime.root, point, isInteractive) != nil { return true }
-        var native = hitTest(superview.map { convert(point, to: $0) } ?? point)
+        var native = unsafe hitTest(superview.map { convert(point, to: $0) } ?? point)
         while let view = native, view !== self {
             if view is NSControl || view is NSText { return true }
-            native = view.superview
+            native = unsafe view.superview
         }
         return false
     }
 
     public override var mouseDownCanMoveWindow: Bool {
-        guard let window else { return super.mouseDownCanMoveWindow }
+        guard let window = unsafe window else { return super.mouseDownCanMoveWindow }
         let point = convert(window.mouseLocationOutsideOfEventStream, from: nil)
         return hit(runtime.root, point, isInteractive) == nil && super.mouseDownCanMoveWindow
     }
@@ -5537,14 +5544,14 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
     }
 
     public override func viewWillMove(toWindow newWindow: NSWindow?) {
-        if newWindow !== window { releasePointerLock() }
+        if unsafe newWindow !== window { releasePointerLock() }
         super.viewWillMove(toWindow: newWindow)
     }
 
     public override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         noteImageVisibility()
-        if window == nil {
+        if unsafe window == nil {
             runtime.cancelScheduledActions()
             if runtime.trust < .app { runtime.cancelPendingAwaits() }
             endLiveResizeState(relayout: false)
@@ -5552,15 +5559,15 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
             endLiveResizeState(relayout: true)
         }
         for plugin in plugins { plugin.windowChanged(self) }
-        if window == nil { cancelReorder(revert: true); endGlassPress(animated: false); pressEnd(at: nil); cancelScrollGestures() }
-        if window == nil { finishAllReveals() }
-        if window == nil { liveScrollActivityTokens.removeAll() }
-        if window == nil { endPaging() }
-        if window == nil { cancelToggleDrag(); removeToggleEscape() }
-        if window == nil { plugin(LoomTabGroupPlugin.self)?.cancelSelection(animated: false) }
-        observeKeyWindow(window)
-        if window == nil { clearTextSelection(); updateLinkCursor(nil) }
-        if window != nil {
+        if unsafe window == nil { cancelReorder(revert: true); endGlassPress(animated: false); pressEnd(at: nil); cancelScrollGestures() }
+        if unsafe window == nil { finishAllReveals() }
+        if unsafe window == nil { liveScrollActivityTokens.removeAll() }
+        if unsafe window == nil { endPaging() }
+        if unsafe window == nil { cancelToggleDrag(); removeToggleEscape() }
+        if unsafe window == nil { plugin(LoomTabGroupPlugin.self)?.cancelSelection(animated: false) }
+        unsafe observeKeyWindow(window)
+        if unsafe window == nil { clearTextSelection(); updateLinkCursor(nil) }
+        if unsafe window != nil {
             joinedWindow = true
             refreshAfterReveal {
                 renderer.reviveAnimations()
@@ -5595,11 +5602,11 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
     }
 
     func refreshFireTimers() {
-        renderer.fireTimersVisible = window != nil && !isHiddenOrHasHiddenAncestor
+        renderer.fireTimersVisible = unsafe window != nil && !isHiddenOrHasHiddenAncestor
     }
 
     public override func responds(to aSelector: Selector!) -> Bool {
-        if aSelector == #selector(copy(_:)) { return selectedText != nil }
+        if aSelector == #selector(copy(_:)) { return loomAssumeMain(self) { $0.selectedText != nil } }
         return super.responds(to: aSelector)
     }
 

@@ -5,7 +5,7 @@ extension LoomView {
     public override func hitTest(_ point: NSPoint) -> NSView? {
         let view = super.hitTest(point)
         guard passesThroughUnpainted, view === self else { return view }
-        return takesClick(at: convert(point, from: superview)) ? self : nil
+        return unsafe takesClick(at: convert(point, from: superview)) ? self : nil
     }
 
     public func takesClick(at p: CGPoint) -> Bool {

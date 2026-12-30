@@ -279,7 +279,7 @@ extension ScrollLayer {
         content.add(a, forKey: key)
         mirror?.add(a, forKey: key)
         for sub in content.sublayers ?? [] where sub.zPosition == 1 { ScrollLayer.counter(a, key: key, on: sub) }
-        LoomGlideTrace.log("blend moved=\(LoomGlideTrace.f(moved)) from=\(LoomGlideTrace.f(from)) begin=\(String(format: "%.4f", start - LoomTraceClock.origin)) duration=\(String(format: "%.4f", duration)) now=\(String(format: "%.4f", CACurrentMediaTime() - LoomTraceClock.origin))")
+        LoomGlideTrace.log(unsafe "blend moved=\(LoomGlideTrace.f(moved)) from=\(LoomGlideTrace.f(from)) begin=\(String(format: "%.4f", start - LoomTraceClock.origin)) duration=\(String(format: "%.4f", duration)) now=\(String(format: "%.4f", CACurrentMediaTime() - LoomTraceClock.origin))")
         trackingBlend = LoomTrackingBlend(from: from, begin: start, duration: duration)
         glideChanged?()
     }
@@ -392,7 +392,7 @@ extension LoomLayerScrollMotion {
 
     func glideFrames(at t: CFTimeInterval) -> LoomGlideFrames {
         if glide.now != nil { return LoomGlideFrames(phase: t, period: LoomGlidePlan.replayFramePeriod) }
-        let rate = view?.window?.screen?.loomMaximumFramesPerSecond ?? NSScreen.main?.loomMaximumFramesPerSecond ?? 60
+        let rate = unsafe view?.window?.screen?.loomMaximumFramesPerSecond ?? NSScreen.main?.loomMaximumFramesPerSecond ?? 60
         let period = 1 / Double(max(1, rate))
         guard let clock = view?.frameClock, clock.frameTarget > 0 else { return LoomGlideFrames(phase: t, period: period) }
         return LoomGlideFrames(phase: clock.frameTarget, period: period)
@@ -463,7 +463,7 @@ extension LoomLayerScrollMotion {
             let frameOffset = layer.glideTrack.map {
                 $0.offset(at: layer.content.convertTime(t, from: nil)) + $0.position - layer.content.position.y
             } ?? o.model
-            LoomGlideTrace.log("tick t=\(String(format: "%.4f", t - LoomTraceClock.origin)) readAt=\(String(format: "%.4f", readAt - LoomTraceClock.origin)) frameOffset=\(LoomGlideTrace.f(frameOffset)) model=\(LoomGlideTrace.f(o.model)) shown=\(LoomGlideTrace.f(o.shown)) track=\(LoomGlideTrace.f(o.track)) lead=\(LoomGlideTrace.f(o.lead)) v=\(LoomGlideTrace.f(current.speed(at: t))) end=\(LoomGlideTrace.f(current.rest)) reach=\(LoomGlideTrace.f(layer.glideReach)) content=\(LoomGlideTrace.f(e.contentSize.height)) \(view.glideRowStats(e, shown: frameOffset))")
+            LoomGlideTrace.log(unsafe "tick t=\(String(format: "%.4f", t - LoomTraceClock.origin)) readAt=\(String(format: "%.4f", readAt - LoomTraceClock.origin)) frameOffset=\(LoomGlideTrace.f(frameOffset)) model=\(LoomGlideTrace.f(o.model)) shown=\(LoomGlideTrace.f(o.shown)) track=\(LoomGlideTrace.f(o.track)) lead=\(LoomGlideTrace.f(o.lead)) v=\(LoomGlideTrace.f(current.speed(at: t))) end=\(LoomGlideTrace.f(current.rest)) reach=\(LoomGlideTrace.f(layer.glideReach)) content=\(LoomGlideTrace.f(e.contentSize.height)) \(view.glideRowStats(e, shown: frameOffset))")
         }
         return true
     }
@@ -487,7 +487,7 @@ extension LoomLayerScrollMotion {
         glide.based = true
         layer.issueGlide(LoomGlideTrack(times: times, offsets: offsets, position: layer.content.position.y))
         if LoomGlideTrace.enabled, let view {
-            LoomGlideTrace.log("issue reason=\(glide.reason) oldEnd=\(glide.issuedEnd.map { LoomGlideTrace.f($0) } ?? "-") newEnd=\(LoomGlideTrace.f(plan.rest)) shown=\(LoomGlideTrace.f(view.glideShown(e).shown)) model=\(LoomGlideTrace.f(e.scrollOffset.y)) position=\(LoomGlideTrace.f(layer.content.position.y)) samples=\(times.count) span=\(String(format: "%.3f", (times.last ?? 0) - (times.first ?? 0)))")
+            LoomGlideTrace.log(unsafe "issue reason=\(glide.reason) oldEnd=\(glide.issuedEnd.map { LoomGlideTrace.f($0) } ?? "-") newEnd=\(LoomGlideTrace.f(plan.rest)) shown=\(LoomGlideTrace.f(view.glideShown(e).shown)) model=\(LoomGlideTrace.f(e.scrollOffset.y)) position=\(LoomGlideTrace.f(layer.content.position.y)) samples=\(times.count) span=\(String(format: "%.3f", (times.last ?? 0) - (times.first ?? 0)))")
         }
         glide.issued = true
         glide.issuedEnd = plan.rest
@@ -636,11 +636,11 @@ enum LoomGlideTrace {
 
     static func log(_ message: @autoclosure () -> String) {
         guard enabled, let file else { return }
-        let line = String(format: "%9.3f %@ glide.", CACurrentMediaTime() - LoomTraceClock.origin, Thread.isMainThread ? "M" : "q") + message() + "\n"
+        let line = unsafe String(format: "%9.3f %@ glide.", CACurrentMediaTime() - LoomTraceClock.origin, Thread.isMainThread ? "M" : "q") + message() + "\n"
         file.write(Data(line.utf8))
     }
 
-    static func f(_ v: CGFloat) -> String { String(format: "%.1f", Double(v)) }
+    static func f(_ v: CGFloat) -> String { unsafe String(format: "%.1f", Double(v)) }
     #else
     static let enabled = false
 

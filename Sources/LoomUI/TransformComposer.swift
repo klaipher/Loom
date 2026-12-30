@@ -112,7 +112,7 @@ final class LoomTransformComposer {
 
     private func startClock() {
         guard stopFrames == nil, let view else { return }
-        stopFrames = view.loomFrames(maxFps: 0) { [weak self] _ in self?.frame() }
+        stopFrames = view.loomLayerFrames(maxFps: 0) { [weak self] _ in self?.frame() }
     }
 
     func frame() {

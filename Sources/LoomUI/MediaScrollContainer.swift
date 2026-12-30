@@ -18,9 +18,9 @@ final class LoomMediaScrollContainer: NSView {
         func addMedia(_ view: NSView) {
             placingMedia = true
             defer { placingMedia = false }
-            if let raised, raised.superview === self {
+            if let raised, unsafe raised.superview === self {
                 autoreleasepool { addSubview(view, positioned: .below, relativeTo: raised) }
-            } else if let overlay, overlay.superview === self {
+            } else if let overlay, unsafe overlay.superview === self {
                 autoreleasepool { addSubview(view, positioned: .below, relativeTo: overlay) }
             } else {
                 autoreleasepool { addSubview(view) }
@@ -28,7 +28,7 @@ final class LoomMediaScrollContainer: NSView {
         }
 
         func raisedLayer(owner: LoomView, scroll: Element) -> CALayer {
-            if let raised, raised.superview === self {
+            if let raised, unsafe raised.superview === self {
                 raised.scroll = scroll
                 return raised.content
             }
@@ -67,7 +67,7 @@ final class LoomMediaScrollContainer: NSView {
             guard !placingMedia, !restacking, overlay != nil || raised != nil, subview !== raised, !(subview is LoomRaisedView) else { return }
             restacking = true
             defer { restacking = false }
-            if let overlay, overlay.superview === self {
+            if let overlay, unsafe overlay.superview === self {
                 if let top = subviews.first(where: { $0 is LoomRaisedView }) {
                     if let i = subviews.firstIndex(of: overlay), let j = subviews.firstIndex(of: top), i != j - 1 {
                         addSubview(overlay, positioned: .below, relativeTo: top)
@@ -76,7 +76,7 @@ final class LoomMediaScrollContainer: NSView {
                     addSubview(overlay, positioned: .above, relativeTo: nil)
                 }
             }
-            guard let raised, raised.superview === self else { return }
+            guard let raised, unsafe raised.superview === self else { return }
             if let ceiling = raisedCeiling {
                 guard let i = subviews.firstIndex(of: raised), let j = subviews.firstIndex(of: ceiling), i != j - 1 else { return }
                 addSubview(raised, positioned: .below, relativeTo: ceiling)
@@ -216,7 +216,7 @@ extension LoomView {
     func installMediaScrollOverlay(in container: LoomMediaScrollContainer? = nil) {
         guard let overlay = mediaScrollOverlay, let container = container ?? mediaContainers.values.first else { return }
         container.document.overlay = overlay
-        if overlay.superview !== container.document {
+        if unsafe overlay.superview !== container.document {
             container.document.addSubview(overlay)
         }
     }

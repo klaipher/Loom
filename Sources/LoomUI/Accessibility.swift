@@ -9,6 +9,7 @@ struct LoomAccessibilityInfo {
     var enabled: Bool
 }
 
+@MainActor
 final class LoomAccessibilityElement: NSAccessibilityElement {
     weak var view: LoomView?
     weak var element: Element?
@@ -51,21 +52,30 @@ final class LoomAccessibilityElement: NSAccessibilityElement {
         return view.accessibilityInfo(for: element, prefix: prefix)
     }
 
-    override func accessibilityRole() -> NSAccessibility.Role? { scrollArea ? .scrollArea : info?.role ?? .unknown }
-    override func accessibilityLabel() -> String? {
+    override func accessibilityRole() -> NSAccessibility.Role? { loomAssumeMain(self) { $0.accessibilityRoleOnMain() } }
+    private func accessibilityRoleOnMain() -> NSAccessibility.Role? { scrollArea ? .scrollArea : info?.role ?? .unknown }
+    override func accessibilityLabel() -> String? { loomAssumeMain(self) { $0.accessibilityLabelOnMain() } }
+
+    private func accessibilityLabelOnMain() -> String? {
         let label = info?.label
         if element?.style.accessibilityRole == "staticTextValue", label?.isEmpty == true {
             return nil
         }
         return label
     }
-    override func accessibilityValue() -> Any? {
+    override func accessibilityValue() -> Any? { loomAssumeMain(self) { $0.accessibilityValueOnMain() } }
+
+    private func accessibilityValueOnMain() -> Any? {
         if scrollArea, let element { return NSNumber(value: element.maxScrollOffset > 0 ? Double(element.scrollOffset.y / element.maxScrollOffset) : 0) }
         return info?.value
     }
-    override func accessibilityHelp() -> String? { info?.help }
-    override func isAccessibilityEnabled() -> Bool { info?.enabled ?? false }
-    override func isAccessibilitySelected() -> Bool {
+    override func accessibilityHelp() -> String? { loomAssumeMain(self) { $0.accessibilityHelpOnMain() } }
+    private func accessibilityHelpOnMain() -> String? { info?.help }
+    override func isAccessibilityEnabled() -> Bool { loomAssumeMain(self) { $0.isAccessibilityEnabledOnMain() } }
+    private func isAccessibilityEnabledOnMain() -> Bool { info?.enabled ?? false }
+    override func isAccessibilitySelected() -> Bool { loomAssumeMain(self) { $0.isAccessibilitySelectedOnMain() } }
+
+    private func isAccessibilitySelectedOnMain() -> Bool {
         isCurrentRowProxyModel && (element?.style.accessibilitySelected ?? super.isAccessibilitySelected())
     }
 
@@ -81,7 +91,9 @@ final class LoomAccessibilityElement: NSAccessibilityElement {
         return view.isOffscreenAccessibilityRowProxy(element)
     }
 
-    override func accessibilityFrame() -> NSRect {
+    override func accessibilityFrame() -> NSRect { loomAssumeMain(self) { $0.accessibilityFrameOnMain() } }
+
+    private func accessibilityFrameOnMain() -> NSRect {
         let rowProxy = mountedRowProxy
         guard rowProxy != false, let view = view, let element = element, isCurrentLink(element) else { return .zero }
         let parent = accessibilityParent() as? LoomAccessibilityElement
@@ -108,7 +120,9 @@ final class LoomAccessibilityElement: NSAccessibilityElement {
         return linkBounds.offsetBy(dx: origin.x, dy: origin.y)
     }
 
-    override func accessibilityChildren() -> [Any]? {
+    override func accessibilityChildren() -> [Any]? { loomAssumeMain(self) { $0.accessibilityChildrenOnMain() } }
+
+    private func accessibilityChildrenOnMain() -> [Any]? {
         if scrollArea { return groupChildren }
         guard !isVirtualRowProxy, mountedRowProxy != false, link == nil, let view = view, let element = element else { return nil }
         if view.accessibilityRole(for: element) == .tabGroup { return view.tabGroupChildren(of: element, parent: self) }
@@ -120,7 +134,9 @@ final class LoomAccessibilityElement: NSAccessibilityElement {
         return view.linkChildren(of: element, parent: self)
     }
 
-    override func setAccessibilityFocused(_ focused: Bool) {
+    override func setAccessibilityFocused(_ focused: Bool) { loomAssumeMain(self) { $0.setAccessibilityFocusedOnMain(focused) } }
+
+    private func setAccessibilityFocusedOnMain(_ focused: Bool) {
         let rowProxy = mountedRowProxy
         guard rowProxy != false else { return }
         super.setAccessibilityFocused(focused)
@@ -142,7 +158,9 @@ final class LoomAccessibilityElement: NSAccessibilityElement {
             && view.menuTarget(element) == nil && view.singleLink(element) == nil
     }
 
-    override func accessibilityPerformPress() -> Bool {
+    override func accessibilityPerformPress() -> Bool { loomAssumeMain(self) { $0.accessibilityPerformPressOnMain() } }
+
+    private func accessibilityPerformPressOnMain() -> Bool {
         guard mountedRowProxy != false, let view = view, let element = element, isCurrentLink(element) else { return false }
         if isActionlessGroupRowProxy {
             if isVirtualRowProxy { _ = view.prepareAccessibilityRowAction(element) }
@@ -173,10 +191,14 @@ final class LoomAccessibilityElement: NSAccessibilityElement {
         return true
     }
 
-    override func accessibilityPerformIncrement() -> Bool { view?.step(element, up: true) ?? false }
-    override func accessibilityPerformDecrement() -> Bool { view?.step(element, up: false) ?? false }
+    override func accessibilityPerformIncrement() -> Bool { loomAssumeMain(self) { $0.accessibilityPerformIncrementOnMain() } }
+    private func accessibilityPerformIncrementOnMain() -> Bool { view?.step(element, up: true) ?? false }
+    override func accessibilityPerformDecrement() -> Bool { loomAssumeMain(self) { $0.accessibilityPerformDecrementOnMain() } }
+    private func accessibilityPerformDecrementOnMain() -> Bool { view?.step(element, up: false) ?? false }
 
-    override func accessibilityPerformShowMenu() -> Bool {
+    override func accessibilityPerformShowMenu() -> Bool { loomAssumeMain(self) { $0.accessibilityPerformShowMenuOnMain() } }
+
+    private func accessibilityPerformShowMenuOnMain() -> Bool {
         guard mountedRowProxy != false, let view = view, let element = element else { return false }
         if isActionlessGroupRowProxy {
             return isVirtualRowProxy ? view.prepareAccessibilityRowAction(element) : !isDetachedVisibleRowProxy
@@ -195,12 +217,14 @@ final class LoomAccessibilityElement: NSAccessibilityElement {
 
     override func responds(to selector: Selector!) -> Bool {
         if selector == #selector(accessibilityActionNames) || selector == #selector(accessibilityPerformAction(_:)) {
-            return scrollArea || exposesRowProxyActions
+            return loomAssumeMain(self) { $0.scrollArea || $0.exposesRowProxyActions }
         }
         return super.responds(to: selector)
     }
 
-    override func accessibilityActionNames() -> [NSAccessibility.Action] {
+    override func accessibilityActionNames() -> [NSAccessibility.Action] { loomAssumeMain(self) { $0.accessibilityActionNamesOnMain() } }
+
+    private func accessibilityActionNamesOnMain() -> [NSAccessibility.Action] {
         if scrollArea { return [Self.pageUpAction, Self.pageDownAction] }
         guard exposesRowProxyActions else { return [] }
         var actions: [NSAccessibility.Action] = []
@@ -210,7 +234,9 @@ final class LoomAccessibilityElement: NSAccessibilityElement {
         return actions
     }
 
-    override func accessibilityPerformAction(_ action: NSAccessibility.Action) {
+    override func accessibilityPerformAction(_ action: NSAccessibility.Action) { loomAssumeMain(self) { $0.accessibilityPerformActionOnMain(action) } }
+
+    private func accessibilityPerformActionOnMain(_ action: NSAccessibility.Action) {
         if scrollArea, let view, let element {
             let page = max(1, element.frame.height - 24)
             if action == Self.pageUpAction { view.scroll(element, toOffset: element.scrollOffset.y - page, animated: true) }
@@ -230,13 +256,17 @@ final class LoomAccessibilityElement: NSAccessibilityElement {
         }
     }
 
-    override func accessibilityCustomActions() -> [NSAccessibilityCustomAction]? {
+    override func accessibilityCustomActions() -> [NSAccessibilityCustomAction]? { loomAssumeMain(self) { $0.accessibilityCustomActionsOnMain() } }
+
+    private func accessibilityCustomActionsOnMain() -> [NSAccessibilityCustomAction]? {
         guard mountedRowProxy != false, link == nil, let view = view, let element = element else { return nil }
         let actions = view.moveActions(for: element) + view.sliderActions(for: element) + view.segmentActions(for: element) + view.chartActions(for: element) + view.namedActions(for: element)
         return actions.isEmpty ? nil : actions
     }
 
-    override func isAccessibilitySelectorAllowed(_ selector: Selector) -> Bool {
+    override func isAccessibilitySelectorAllowed(_ selector: Selector) -> Bool { loomAssumeMain(self) { $0.isAccessibilitySelectorAllowedOnMain(selector) } }
+
+    private func isAccessibilitySelectorAllowedOnMain(_ selector: Selector) -> Bool {
         guard mountedRowProxy != false, let view = view, let element = element else { return false }
         switch selector {
         case #selector(accessibilityActionNames), #selector(accessibilityPerformAction(_:)):
@@ -476,7 +506,7 @@ extension LoomView {
     }
 
     func isMountedAccessibilityRowProxy(_ element: Element) -> Bool {
-        guard window != nil, !isHiddenOrHasHiddenAncestor, !element.style.hidden,
+        guard unsafe window != nil, !isHiddenOrHasHiddenAncestor, !element.style.hidden,
               element.style.accessibilityRole != "none", !rect(of: element).isEmpty else { return false }
         var node = element
         while let parent = node.parent {
@@ -503,7 +533,7 @@ extension LoomView {
     }
 
     func screenFrame(_ e: Element, clipped: Bool, includesOffscreen: Bool = false, relativeRect: CGRect? = nil) -> NSRect {
-        guard let window = window else { return .zero }
+        guard let window = unsafe window else { return .zero }
         let elementFrame = rect(of: e)
         guard !elementFrame.isEmpty else { return .zero }
         let frame = relativeRect?.offsetBy(dx: elementFrame.minX, dy: elementFrame.minY) ?? elementFrame
@@ -654,7 +684,7 @@ extension LoomView {
     }
 
     private func accessibilityChildren(registeringNative registerNative: ((NSView, Element) -> Void)?) -> [Any] {
-        guard window != nil else { return [] }
+        guard unsafe window != nil else { return [] }
         var live: [ObjectIdentifier: LoomAccessibilityElement] = [:]
         let pagers = runtime.hasPagers
         let proxyPolicy = trust == .app ? accessibilityRowProxyPolicy?() : nil
@@ -755,21 +785,23 @@ extension LoomView {
         return out
     }
 
-    public override func accessibilityHitTest(_ point: NSPoint) -> Any? {
-        guard let window else { return self }
+    public override func accessibilityHitTest(_ point: NSPoint) -> Any? { loomAssumeMain(self) { $0.hitTestOnMain(point) } }
+
+    private func hitTestOnMain(_ point: NSPoint) -> Any? {
+        guard let window = unsafe window else { return self }
         var nativeElements: [ObjectIdentifier: Element] = [:]
         let children = accessibilityChildren { native, element in
             nativeElements[ObjectIdentifier(native)] = element
         }
         let localPoint = convert(window.convertPoint(fromScreen: point), from: nil)
 
-        func inlineLink(in ax: LoomAccessibilityElement) -> LoomAccessibilityElement {
+        @MainActor func inlineLink(in ax: LoomAccessibilityElement) -> LoomAccessibilityElement {
             guard usesAccessibilityLinkFrames, ax.link == nil, ax.element?.kind == .text else { return ax }
             let links = ax.accessibilityChildren() as? [LoomAccessibilityElement]
             return links?.first { $0.link != nil && $0.hitTestFrame().contains(point) } ?? ax
         }
 
-        func hit(_ children: [Any]) -> Any? {
+        @MainActor func hit(_ children: [Any]) -> Any? {
             for child in children.reversed() {
                 if let segment = child as? LoomSegmentAccessibilityItem, let element = segment.element,
                    accessibilityViewportContains(localPoint, element: element) {
@@ -817,7 +849,9 @@ extension LoomView {
         return true
     }
 
-    public override var accessibilityFocusedUIElement: Any? {
+    public override var accessibilityFocusedUIElement: Any? { loomAssumeMain(self) { $0.focusedElementOnMain() } }
+
+    private func focusedElementOnMain() -> Any? {
         guard let f = focused else { return super.accessibilityFocusedUIElement }
         if let native = nativeView(for: f) { return native }
         var p: Element? = f

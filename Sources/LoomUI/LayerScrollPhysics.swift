@@ -147,7 +147,7 @@ extension LoomLayerScrollMotion {
         gliding = true
         lastInput = CACurrentMediaTime()
         if LoomGlideTrace.enabled {
-            LoomGlideTrace.log("physics v=\(String(format: "%.1f", Double(v))) model=\(LoomGlideTrace.f(model)) rest=\(LoomGlideTrace.f(plan.rest)) bounce=\(plan.bounceTime.map { String(format: "%.3f", $0 - t) } ?? "-") finish=\(String(format: "%.3f", plan.finish - t))")
+            LoomGlideTrace.log(unsafe "physics v=\(String(format: "%.1f", Double(v))) model=\(LoomGlideTrace.f(model)) rest=\(LoomGlideTrace.f(plan.rest)) bounce=\(plan.bounceTime.map { unsafe String(format: "%.3f", $0 - t) } ?? "-") finish=\(String(format: "%.3f", plan.finish - t))")
         }
         LoomFrameCommit.frame(bracket: true) { _ = tickGlide() }
         startFrames()

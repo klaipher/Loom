@@ -58,7 +58,7 @@ final class LoomScrollRaisedView: NSView {
 
     override func hitTest(_ point: NSPoint) -> NSView? {
         guard let owner, let scroll, !isHidden else { return nil }
-        let p = convert(point, from: superview)
+        let p = unsafe convert(point, from: superview)
         return owner.renderer.scrollRaisedHit(p, scroll: scroll) ? owner : nil
     }
 
@@ -100,7 +100,7 @@ final class LoomRaisedView: NSView {
     override func hitTest(_ point: NSPoint) -> NSView? {
         guard let owner = owner, !isHidden else { return nil }
         if let v = super.hitTest(point), v !== self { return v }
-        let p = convert(point, from: superview)
+        let p = unsafe convert(point, from: superview)
         return owner.renderer.raisedHit(p, in: content) ? owner : nil
     }
 
@@ -476,7 +476,7 @@ extension Renderer {
     static func dropRaised(_ l: CALayer, animation: Double, fade: Double) {
         let retiring = max(fade, (l.sublayers ?? []).compactMap { $0.animation(forKey: "retire")?.duration }.max() ?? 0)
         if retiring > 0 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + retiring + 0.02) { l.removeFromSuperlayer() }
+            loomOnMainLater(after: retiring + 0.02) { l.removeFromSuperlayer() }
             return
         }
         guard animation > 0, l.sublayers?.isEmpty == false else {
@@ -588,7 +588,7 @@ extension LoomView {
     }
 
     func raiseAboveNatives() {
-        guard let v = raisedView, v.superview === self else { return }
+        guard let v = raisedView, unsafe v.superview === self else { return }
         let lift = subviews.last { $0 is LoomLiftView }
         if let lift {
             guard let i = subviews.firstIndex(of: v), let j = subviews.firstIndex(of: lift), i != j - 1 else { return }
@@ -616,7 +616,7 @@ extension LoomView {
     func raisedScrollLayerHost(for x: Element) -> CALayer? {
         guard mediaFollowsScroll || hostedViewsFollowScroll, x.kind == .scroll, let s = x.renderObject as? ScrollLayer, !s.horizontal else { return nil }
         let id = ObjectIdentifier(x)
-        if let v = scrollRaisedViews[id], v.superview != nil, v.space === s.content { return v.content }
+        if let v = scrollRaisedViews[id], unsafe v.superview != nil, v.space === s.content { return v.content }
         let container: LoomMediaScrollContainer
         if let c = mediaContainers[id] {
             container = c
@@ -645,19 +645,19 @@ extension LoomView {
 
     func placeScrollRaisedViews(_ placed: inout Set<ObjectIdentifier>) {
         for (id, v) in scrollRaisedViews {
-            guard let c = mediaContainers[id], v.superview === c.document else { continue }
+            guard let c = mediaContainers[id], unsafe v.superview === c.document else { continue }
             if !placed.contains(id), let x = v.scroll, let s = x.renderObject as? ScrollLayer, s.superlayer != nil, s.content === v.space {
                 placed.insert(id)
                 placeScrollContainer(c, scroll: x, layer: s)
             }
             v.fit(c.document.bounds)
             if c.document.subviews.last !== v { c.document.addSubview(v, positioned: .above, relativeTo: nil) }
-            if c.superview === self { keepAboveNatives(c) }
+            if unsafe c.superview === self { keepAboveNatives(c) }
         }
     }
 
     private func keepAboveNatives(_ c: NSView) {
-        let ceiling = raisedView.flatMap { $0.superview === self ? $0 : nil } ?? subviews.first { $0 is LoomLiftView }
+        let ceiling = raisedView.flatMap { unsafe $0.superview === self ? $0 : nil } ?? subviews.first { $0 is LoomLiftView }
         if let ceiling {
             guard let i = subviews.firstIndex(of: c), let j = subviews.firstIndex(of: ceiling), i != j - 1 else { return }
             addSubview(c, positioned: .below, relativeTo: ceiling)

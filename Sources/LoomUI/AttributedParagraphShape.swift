@@ -47,7 +47,7 @@ extension TextSystem {
     public static func shapeAttributedParagraph(_ text: NSAttributedString, width: CGFloat, lineLimit: Int? = nil,
                                                 truncationReserve: CGFloat = 0, blocks: [AttributedParagraphBlock] = [],
                                                 defaultFont: NSFont? = nil, topLeadingCutout: CGSize?) -> AttributedParagraphShape {
-        guard text.length > 0, width.isFinite, let font = (text.attribute(.font, at: 0, effectiveRange: nil) as? NSFont) ?? defaultFont else {
+        guard text.length > 0, width.isFinite, let font = unsafe (text.attribute(.font, at: 0, effectiveRange: nil) as? NSFont) ?? defaultFont else {
             return AttributedParagraphShape(lines: [], blocks: [], size: .zero, lineHeight: 0, truncated: false)
         }
         let typesetter = CTTypesetterCreateWithAttributedString(text)
@@ -69,7 +69,7 @@ extension TextSystem {
         }
         func tokenColor(at index: Int) -> NSColor {
             func visibleColor(_ location: Int, range: inout NSRange) -> NSColor? {
-                let value = text.attribute(.foregroundColor, at: location, effectiveRange: &range) as? NSColor ?? .black
+                let value = unsafe text.attribute(.foregroundColor, at: location, effectiveRange: &range) as? NSColor ?? .black
                 return value.alphaComponent > 0 ? value : nil
             }
             let start = min(max(index, 0), text.length - 1)

@@ -101,12 +101,12 @@ enum LoomMaterialTemplates {
         guard let layer = view.layer else { return nil }
         let space = LoomRasterSpace.sRGB
         var pixel = [UInt8](repeating: 0, count: 4)
-        guard let ctx = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        guard let ctx = unsafe CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         ctx.translateBy(x: -side / 2, y: -side / 2)
         layer.render(in: ctx)
         let alpha = CGFloat(pixel[3]) / 255
         guard alpha > 0 else { return nil }
-        let color = CGColor(colorSpace: space, components: [CGFloat(pixel[0]) / 255 / alpha, CGFloat(pixel[1]) / 255 / alpha, CGFloat(pixel[2]) / 255 / alpha, 1])
+        let color = unsafe CGColor(colorSpace: space, components: [CGFloat(pixel[0]) / 255 / alpha, CGFloat(pixel[1]) / 255 / alpha, CGFloat(pixel[2]) / 255 / alpha, 1])
         if let color {
             templates.update { cache in
                 if cache.fills.count >= 16 { cache.fills.removeAll() }
@@ -429,6 +429,6 @@ extension Renderer {
 
 extension LoomView {
     func syncWindowMaterials() {
-        renderer.setWindowInactive(window.map { !($0.isKeyWindow || ($0.isMainWindow && NSApplication.shared.isActive) || !$0.canBecomeKey) } ?? false)
+        unsafe renderer.setWindowInactive(window.map { !($0.isKeyWindow || ($0.isMainWindow && NSApplication.shared.isActive) || !$0.canBecomeKey) } ?? false)
     }
 }

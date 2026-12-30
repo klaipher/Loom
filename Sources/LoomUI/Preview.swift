@@ -42,7 +42,7 @@ public final class LoomPreviewWindow {
                 guard let view = view, let limit = view.runtime.exceeded else { return }
                 view.onUpdate = nil
                 DispatchQueue.main.async { [weak view] in
-                    guard let window = view?.window else { return }
+                    guard let window = unsafe view?.window else { return }
                     let label = NSTextField(wrappingLabelWithString: "\(fileName)\n\n\(limit)")
                     label.frame = view?.frame ?? .zero
                     label.autoresizingMask = [.width, .height]

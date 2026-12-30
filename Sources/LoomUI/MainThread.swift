@@ -1,0 +1,59 @@
+import AppKit
+
+/// Layers and the renderer only run on the main thread, but CALayer has no actor to say so. This is where such
+/// code hands work to the main queue (or hands a value it owns to another queue).
+struct LoomHandover<Value>: @unchecked Sendable {
+    let value: Value
+    init(_ value: Value) { self.value = value }
+}
+
+/// A weak reference carried through another queue and used again only on the main one.
+struct LoomWeakHandover<Value: AnyObject>: @unchecked Sendable {
+    weak var value: Value?
+    init(_ value: Value) { self.value = value }
+}
+
+@inline(__always)
+func loomOnMainLater(_ body: @escaping () -> Void) {
+    let body = LoomHandover(body)
+    DispatchQueue.main.async { body.value() }
+}
+
+@inline(__always)
+func loomOnMainLater(after delay: Double, _ body: @escaping () -> Void) {
+    let body = LoomHandover(body)
+    DispatchQueue.main.asyncAfter(deadline: .now() + delay) { body.value() }
+}
+
+/// For code that only runs on the main thread while its declaration cannot say so: AppKit's nonisolated
+/// accessibility overrides, and layers that LoomView updates. Traps off the main thread.
+@inline(__always)
+func loomAssumeMain<T>(_ body: @MainActor () -> T) -> T {
+    withoutActuallyEscaping(body) { body in
+        let body = LoomHandover(body)
+        return MainActor.assumeIsolated { LoomHandover(body.value()) }.value
+    }
+}
+
+/// The same for a main-actor object's nonisolated entry point: the object is handed to the closure.
+@inline(__always)
+func loomAssumeMain<Owner: AnyObject, T>(_ owner: Owner, _ body: @MainActor (Owner) -> T) -> T {
+    let owner = LoomHandover(owner)
+    return withoutActuallyEscaping(body) { body in
+        let body = LoomHandover(body)
+        return MainActor.assumeIsolated { LoomHandover(body.value(owner.value)) }.value
+    }
+}
+
+extension LoomView {
+    /// What LoomView's layers report while it updates them (main thread).
+    nonisolated func layerChangedRenderedText() { loomAssumeMain(self) { $0.invalidateRenderedText() } }
+    nonisolated func layerChangedTextVisibility() { loomAssumeMain(self) { $0.textVisibilityGeneration &+= 1 } }
+    nonisolated func layerRearmsImageRelease() { loomAssumeMain(self) { $0.rearmImageRelease() } }
+
+    /// `loomFrames` for a layer that LoomView is updating (main thread).
+    nonisolated func loomLayerFrames(maxFps: Double, _ tick: @escaping (Double) -> Void) -> () -> Void {
+        let tick = LoomHandover(tick)
+        return MainActor.assumeIsolated { LoomHandover(loomFrames(maxFps: maxFps, tick.value)) }.value
+    }
+}

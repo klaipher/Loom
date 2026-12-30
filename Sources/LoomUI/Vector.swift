@@ -27,14 +27,14 @@ final class VectorPrepared {
             if !k.userSpace { layerable = false }
             if shapes.count == 1, let n = shapes.first {
                 var t = c.transform(n.transform)
-                clipPaths.append(LoomVectorRender.path(c, n).copy(using: &t))
+                unsafe clipPaths.append(LoomVectorRender.path(c, n).copy(using: &t))
                 clipEvenOdd.append(n.evenOdd)
                 continue
             }
             var union: CGPath?
             for n in shapes {
                 var t = c.transform(n.transform)
-                guard let p = LoomVectorRender.path(c, n).copy(using: &t) else { continue }
+                guard let p = unsafe LoomVectorRender.path(c, n).copy(using: &t) else { continue }
                 if #available(macOS 13, *) {
                     let normal = p.normalized(using: n.evenOdd ? .evenOdd : .winding)
                     union = union.map { $0.union(normal) } ?? normal
@@ -90,7 +90,7 @@ struct VectorRasterKey: Hashable {
 }
 
 enum LoomVectorRender {
-    static let cache = LoomImageCache<VectorRasterKey>(byteLimit: 32 << 20, countLimit: 512)
+    nonisolated(unsafe) static let cache = LoomImageCache<VectorRasterKey>(byteLimit: 32 << 20, countLimit: 512)
     static let srgb = LoomRasterSpace.sRGB
     static let layerBudget = 24
 
@@ -153,7 +153,7 @@ enum LoomVectorRender {
         for c in colors {
             comps += [CGFloat(c >> 24) / 255, CGFloat((c >> 16) & 0xff) / 255, CGFloat((c >> 8) & 0xff) / 255, CGFloat(c & 0xff) / 255]
         }
-        return CGGradient(colorSpace: srgb, colorComponents: comps, locations: offsets.map { CGFloat($0) }, count: colors.count)
+        return unsafe CGGradient(colorSpace: srgb, colorComponents: comps, locations: offsets.map { CGFloat($0) }, count: colors.count)
     }
 
     static func fit(_ c: VectorContent, _ size: CGSize) -> CGAffineTransform {
@@ -174,7 +174,7 @@ enum LoomVectorRender {
         let pw = Int((size.width * scale).rounded(.up)), ph = Int((size.height * scale).rounded(.up))
         guard pw > 0, ph > 0, pw <= 8192, ph <= 8192 else { return nil }
         let key = VectorRasterKey(digest: v.digest, width: pw, height: ph, current: rgba(current), tint: tint.map(rgba) ?? 1)
-        if let hit = cache.get(key) { return hit }
+        if let hit = unsafe cache.get(key) { return hit }
         guard let bitmap = LoomBitmap(width: pw, height: ph, space: LoomRasterSpace.sRGB) else { return nil }
         let ctx = bitmap.context
         ctx.scaleBy(x: CGFloat(pw) / size.width, y: CGFloat(ph) / size.height)
@@ -182,7 +182,7 @@ enum LoomVectorRender {
         ctx.scaleBy(x: 1, y: -1)
         draw(v, prepared(v), in: ctx, rect: CGRect(origin: .zero, size: size), current: current, tint: tint)
         let image = bitmap.makeImage()
-        cache.set(key, image)
+        unsafe cache.set(key, image)
         return image
     }
 
@@ -235,7 +235,7 @@ enum LoomVectorRender {
                 guard !b.isNull, b.width > 0, b.height > 0 else { ctx.clip(to: .zero); return }
                 m = m.concatenating(CGAffineTransform(a: b.width, b: 0, c: 0, d: b.height, tx: b.minX, ty: b.minY))
             }
-            guard let path = p.clipPaths[Int(index)]?.copy(using: &m), !path.isEmpty else { ctx.clip(to: .zero); return }
+            guard let path = unsafe p.clipPaths[Int(index)]?.copy(using: &m), !path.isEmpty else { ctx.clip(to: .zero); return }
             ctx.addPath(path)
             ctx.clip(using: p.clipEvenOdd[Int(index)] ? .evenOdd : .winding)
         }
@@ -440,7 +440,7 @@ struct VectorLayerBuilder {
         var m = c.transform(c.clips[Int(index)].transform).concatenating(t)
         let mask = VectorShapeLayer()
         mask.frame = bounds
-        mask.path = p.clipPaths[Int(index)]?.copy(using: &m)
+        mask.path = unsafe p.clipPaths[Int(index)]?.copy(using: &m)
         mask.fillRule = p.clipEvenOdd[Int(index)] ? .evenOdd : .nonZero
         mask.fillColor = LoomTheme.rgb(0)
         return mask
@@ -477,7 +477,7 @@ struct VectorLayerBuilder {
 
     mutating func shape(_ n: VectorNode, _ userPath: CGPath, _ t: CGAffineTransform, _ parent: CALayer) {
         var tt = t
-        guard let path = userPath.copy(using: &tt) else { return }
+        guard let path = unsafe userPath.copy(using: &tt) else { return }
         var target = parent
         var alpha = CGFloat(n.opacity)
         if n.clip >= 0 || (n.opacity < 1 && !n.fill.isNone && !n.stroke.isNone) {

@@ -375,9 +375,9 @@ extension LoomView {
     }
 
     func leavesVisibly(_ view: NSView) -> Bool {
-        if view.superview === self { return true }
-        if let raised = view.superview as? LoomRaisedView, raised.owner === self { return true }
-        guard let document = view.superview as? LoomMediaScrollContainer.Document, let container = document.superview as? LoomMediaScrollContainer else { return false }
+        if unsafe view.superview === self { return true }
+        if let raised = unsafe view.superview as? LoomRaisedView, raised.owner === self { return true }
+        guard let document = unsafe view.superview as? LoomMediaScrollContainer.Document, let container = unsafe document.superview as? LoomMediaScrollContainer else { return false }
         return view.frame.offsetBy(dx: document.frame.minX, dy: document.frame.minY).intersects(container.bounds)
     }
 
@@ -446,11 +446,11 @@ extension LoomView {
         let now = CACurrentMediaTime()
         var processed: [ObjectIdentifier: Int] = [:]
         for (id, control) in natives {
-            guard let e = renderer.controls[id], e.kind == .media, let superview = control.view.superview else { continue }
+            guard let e = renderer.controls[id], e.kind == .media, let superview = unsafe control.view.superview else { continue }
             let document = superview as? LoomMediaScrollContainer.Document
             guard superview === self || document != nil else { continue }
             if !pending.contains(id) {
-                let mirrored = control.view.layer.map { followedTargets.contains($0) } ?? false
+                let mirrored = unsafe control.view.layer.map { followedTargets.contains($0) } ?? false
                     || (document?.superview?.layer).map { followedTargets.contains($0) } ?? false
                 guard mirrored || touches(e, dirty) else { continue }
                 hub.dirtyWalks += 1
@@ -473,7 +473,7 @@ extension LoomView {
                 }
             }
             var stop: ObjectIdentifier?
-            if let container = document?.superview as? LoomMediaScrollContainer {
+            if let container = unsafe document?.superview as? LoomMediaScrollContainer {
                 var x = e.parent
                 while let y = x {
                     if mediaContainers[ObjectIdentifier(y)] === container {
@@ -485,7 +485,7 @@ extension LoomView {
                 guard let stop, let scroll = x else { continue }
                 let want = (transforms ? 1 : 0) | (opacity ? 2 : 0)
                 let seen = processed[stop] ?? 0
-                if seen & want != want, let containerLayer = container.layer, let space = containerLayer.superlayer ?? container.superview?.layer {
+                if seen & want != want, let containerLayer = container.layer, let space = unsafe containerLayer.superlayer ?? container.superview?.layer {
                     let union = seen | want
                     processed[stop] = union
                     let unionTransforms = union & 1 != 0, unionOpacity = union & 2 != 0
@@ -631,7 +631,7 @@ extension LoomView {
     func followPress(of pressed: Element, layer source: CALayer) {
         guard !natives.isEmpty, let animation = source.animation(forKey: LoomView.pressScaleKey) else { return }
         for (id, control) in natives where control.followsAncestorMotion {
-            guard let e = renderer.controls[id], e.kind == .media, LoomView.descends(e, from: pressed), let superview = control.view.superview,
+            guard let e = renderer.controls[id], e.kind == .media, LoomView.descends(e, from: pressed), let superview = unsafe control.view.superview,
                   superview === self || superview is LoomMediaScrollContainer.Document else { continue }
             if control.view.layer == nil { control.view.wantsLayer = true }
             guard let layer = control.view.layer, let space = layer.superlayer ?? superview.layer,

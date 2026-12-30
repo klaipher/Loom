@@ -67,7 +67,7 @@ final class LoomFrameClock: NSObject {
     var isVisible: Bool {
         if (view as? LoomView)?.playbackActive == false { return false }
         if let v = visibilityOverride { return v }
-        guard let view = view, let window = view.window else { return false }
+        guard let view = view, let window = unsafe view.window else { return false }
         return (LoomFrameClock.assumeVisible || window.occlusionState.contains(.visible))
             && !window.isMiniaturized && !view.isHiddenOrHasHiddenAncestor && !view.bounds.isEmpty
     }
@@ -81,7 +81,7 @@ final class LoomFrameClock: NSObject {
     }
 
     func refresh() {
-        observe(subscribers.isEmpty && animationLayer == nil ? nil : view?.window)
+        unsafe observe(subscribers.isEmpty && animationLayer == nil ? nil : view?.window)
         if subscribers.isEmpty && animationLayer == nil {
             if isRunning { stop() }
             return
@@ -143,7 +143,7 @@ final class LoomFrameClock: NSObject {
     private var wantsFast: Bool { subscribers.values.contains { $0.fast } }
 
     private var screenRate: Float {
-        Float(view?.window?.screen?.loomMaximumFramesPerSecond ?? 60)
+        unsafe Float(view?.window?.screen?.loomMaximumFramesPerSecond ?? 60)
     }
 
     private var requestedRate: Float {
@@ -285,7 +285,7 @@ final class LoomFrameClock: NSObject {
         let from = rateDivisor
         guard pacer.frame(timestamp: timestamp, period: period, end: end, work: work, nativePeriod: 1 / native) else { return }
         updateRate()
-        LoomGlideTrace.log("frames divisor=\(from)->\(rateDivisor) reason=\(pacer.reason) work=\(String(format: "%.2f", pacer.level * 1000))ms trend=\(String(format: "%+.3f", pacer.trend * 1000)) peak=\(String(format: "%.2f", pacer.peak * 1000))ms")
+        LoomGlideTrace.log(unsafe "frames divisor=\(from)->\(rateDivisor) reason=\(pacer.reason) work=\(String(format: "%.2f", pacer.level * 1000))ms trend=\(String(format: "%+.3f", pacer.trend * 1000)) peak=\(String(format: "%.2f", pacer.peak * 1000))ms")
         #if DEBUG
         if rateDivisor > from {
             NSLog("loom.frames %.0f -> %.0f Hz (%@): work %.2f ms, trend %+.3f ms/frame, peak %.2f ms", native / Double(from), native / Double(rateDivisor), "\(pacer.reason)", pacer.level * 1000, pacer.trend * 1000, pacer.peak * 1000)
@@ -315,11 +315,11 @@ final class LoomFrameClock: NSObject {
             s.last = now
             let start = traced ? CACurrentMediaTime() : 0
             s.tick(dt)
-            if traced { spent.append("\(id)\(s.fast ? "f" : ""):\(String(format: "%.2f", (CACurrentMediaTime() - start) * 1000))") }
+            if traced { spent.append(unsafe "\(id)\(s.fast ? "f" : ""):\(String(format: "%.2f", (CACurrentMediaTime() - start) * 1000))") }
         }
         if shared { CATransaction.commit() }
         if traced, CACurrentMediaTime() - began > 0.005 {
-            LoomGlideTrace.log("frame.work total=\(String(format: "%.2f", (CACurrentMediaTime() - began) * 1000))ms subscribers=\(spent.joined(separator: ","))")
+            LoomGlideTrace.log(unsafe "frame.work total=\(String(format: "%.2f", (CACurrentMediaTime() - began) * 1000))ms subscribers=\(spent.joined(separator: ","))")
         }
     }
 }
@@ -375,7 +375,7 @@ extension LoomView: @MainActor LoomFrameDriver {
     public var loomIsVisible: Bool {
         guard playbackActive else { return false }
         if let clock = frameClock { return clock.isVisible }
-        guard let window else { return false }
+        guard let window = unsafe window else { return false }
         return (LoomFrameClock.assumeVisible || window.occlusionState.contains(.visible)) && !window.isMiniaturized && !isHiddenOrHasHiddenAncestor && !bounds.isEmpty
     }
 

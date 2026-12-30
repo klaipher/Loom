@@ -20,8 +20,8 @@ public final class LoomImagePipeline: LoomImageSource {
         let options: LoomImageOptions
     }
 
-    static let cache = LoomImageCache<Key>(byteLimit: 64 << 20, countLimit: 4096)
-    static let partial = LoomImageCache<Key>(byteLimit: 16 << 20, countLimit: 1024)
+    nonisolated(unsafe) static let cache = LoomImageCache<Key>(byteLimit: 64 << 20, countLimit: 4096)
+    nonisolated(unsafe) static let partial = LoomImageCache<Key>(byteLimit: 16 << 20, countLimit: 1024)
     private static let work: OperationQueue = {
         let q = OperationQueue()
         q.name = "loom.images"
@@ -31,7 +31,9 @@ public final class LoomImagePipeline: LoomImageSource {
     }()
 
     public static func background(_ block: @escaping () -> Void) {
-        work.addOperation(block)
+        // Runs on the loader queue. Not @Sendable yet: the callers hand over decode inputs that are not.
+        let block = LoomHandover(block)
+        work.addOperation { block.value() }
     }
 
     private final class Subscriber {
@@ -44,7 +46,8 @@ public final class LoomImagePipeline: LoomImageSource {
         }
     }
 
-    private final class Job {
+    // `lock` guards the worker state; subscribers are used on the main thread only.
+    private final class Job: @unchecked Sendable {
         let key: LoomImagePipeline.Key
         var subscribers: [ObjectIdentifier: Subscriber] = [:]
         var cancelLoad: (() -> Void)?
@@ -168,22 +171,22 @@ public final class LoomImagePipeline: LoomImageSource {
         "\(name)|\(size.width)x\(size.height)@\(scale)|\(options.key)"
     }
 
-    public static var cachedBytes: Int { cache.bytes + partial.bytes }
+    public static var cachedBytes: Int { unsafe cache.bytes + partial.bytes }
 
     public static func purge() {
-        cache.removeAll()
-        partial.removeAll()
+        unsafe cache.removeAll()
+        unsafe partial.removeAll()
     }
 
     public func loadImage(_ name: String, size: CGSize, scale: CGFloat, options: LoomImageOptions, update: @escaping (CGImage?, Bool) -> Void) -> LoomImageRequest? {
         let key = Key(name: name, width: size.width, height: size.height, scale: scale, options: options)
-        if let done = LoomImagePipeline.cache.get(key) {
+        if let done = unsafe LoomImagePipeline.cache.get(key) {
             update(done, false)
             return nil
         }
         guard let loader = loaders.first(where: { name.hasPrefix($0.prefix) })?.loader else { return nil }
         var shown = false
-        if let stage = LoomImagePipeline.partial.get(key), let image = stage {
+        if let stage = unsafe LoomImagePipeline.partial.get(key), let image = stage {
             update(image, false)
             shown = true
         }
@@ -221,7 +224,7 @@ public final class LoomImagePipeline: LoomImageSource {
                 }
             }))
             if pending.count == 1 {
-                DispatchQueue.main.async { [weak self] in self?.startPending() }
+                loomOnMainLater { [weak self] in self?.startPending() }
             }
         }
         let subscriber = Subscriber(update: update, shown: shown)
@@ -257,20 +260,20 @@ public final class LoomImagePipeline: LoomImageSource {
     }
 
     private static let deliveryLock = NSLock()
-    private static var deliveries: [() -> Void] = []
+    nonisolated(unsafe) private static var deliveries: [() -> Void] = []
 
     public static func onMain(_ action: @escaping () -> Void) {
         deliveryLock.lock()
-        deliveries.append(action)
-        let first = deliveries.count == 1
+        unsafe deliveries.append(action)
+        let first = unsafe deliveries.count == 1
         deliveryLock.unlock()
         if first { DispatchQueue.main.async { drainMain() } }
     }
 
     private static func drainMain() {
         deliveryLock.lock()
-        let batch = deliveries
-        deliveries.removeAll(keepingCapacity: true)
+        let batch = unsafe deliveries
+        unsafe deliveries.removeAll(keepingCapacity: true)
         deliveryLock.unlock()
         LoomFrameCommit.deliver {
             for action in batch { action() }
@@ -282,23 +285,23 @@ public final class LoomImagePipeline: LoomImageSource {
         let action: () -> Void
     }
 
-    private static var imageDeliveries: [ObjectIdentifier: Delivery] = [:]
-    private static var deliveryScheduled = false
+    nonisolated(unsafe) private static var imageDeliveries: [ObjectIdentifier: Delivery] = [:]
+    nonisolated(unsafe) private static var deliveryScheduled = false
 
     private static func enqueueDelivery(for job: Job, _ action: @escaping () -> Void) {
         deliveryLock.lock()
         defer { deliveryLock.unlock() }
         guard !job.cancelled else { return }
-        imageDeliveries[ObjectIdentifier(job)] = Delivery(job: job, action: action)
-        if !deliveryScheduled {
-            deliveryScheduled = true
+        unsafe imageDeliveries[ObjectIdentifier(job)] = Delivery(job: job, action: action)
+        if unsafe !deliveryScheduled {
+            unsafe deliveryScheduled = true
             DispatchQueue.main.async { drainImages() }
         }
     }
 
     private static func removeDelivery(for job: Job) {
         deliveryLock.lock()
-        imageDeliveries[ObjectIdentifier(job)] = nil
+        unsafe imageDeliveries[ObjectIdentifier(job)] = nil
         deliveryLock.unlock()
     }
 
@@ -307,7 +310,7 @@ public final class LoomImagePipeline: LoomImageSource {
         var visible: [ObjectIdentifier] = []
         var speculative: [ObjectIdentifier] = []
         let limit = 12
-        for (id, delivery) in imageDeliveries {
+        for (id, delivery) in unsafe imageDeliveries {
             if delivery.job.isVisible {
                 visible.append(id)
                 if visible.count == limit { break }
@@ -316,9 +319,9 @@ public final class LoomImagePipeline: LoomImageSource {
             }
         }
         visible += speculative.prefix(limit - visible.count)
-        let batch = visible.compactMap { imageDeliveries.removeValue(forKey: $0) }
-        deliveryScheduled = !imageDeliveries.isEmpty
-        if deliveryScheduled { DispatchQueue.main.async { drainImages() } }
+        let batch = visible.compactMap { unsafe imageDeliveries.removeValue(forKey: $0) }
+        unsafe deliveryScheduled = unsafe !imageDeliveries.isEmpty
+        if unsafe deliveryScheduled { DispatchQueue.main.async { drainImages() } }
         deliveryLock.unlock()
 
         LoomFrameCommit.deliver {
@@ -339,12 +342,12 @@ public final class LoomImagePipeline: LoomImageSource {
     private func deliver(_ job: Job, _ image: CGImage?, final: Bool) {
         guard jobs[job.key] === job else { return }
         if final {
-            LoomImagePipeline.cache.set(job.key, image)
-            LoomImagePipeline.partial.set(job.key, nil)
+            unsafe LoomImagePipeline.cache.set(job.key, image)
+            unsafe LoomImagePipeline.partial.set(job.key, nil)
             jobs[job.key] = nil
             job.cancelLoad = nil
         } else if image != nil {
-            LoomImagePipeline.partial.set(job.key, image)
+            unsafe LoomImagePipeline.partial.set(job.key, image)
         }
         guard image != nil || final else { return }
         for s in job.subscribers.values {
@@ -444,17 +447,17 @@ public enum LoomImageTransform {
     }
 
     private static func blur(_ ctx: CGContext, radius: CGFloat) {
-        guard let data = ctx.data else { return }
-        var src = vImage_Buffer(data: data, height: vImagePixelCount(ctx.height), width: vImagePixelCount(ctx.width), rowBytes: ctx.bytesPerRow)
-        guard let tmpData = malloc(ctx.bytesPerRow * ctx.height) else { return }
-        defer { free(tmpData) }
-        var tmp = vImage_Buffer(data: tmpData, height: src.height, width: src.width, rowBytes: ctx.bytesPerRow)
+        guard let data = unsafe ctx.data else { return }
+        var src = unsafe vImage_Buffer(data: data, height: vImagePixelCount(ctx.height), width: vImagePixelCount(ctx.width), rowBytes: ctx.bytesPerRow)
+        guard let tmpData = unsafe malloc(ctx.bytesPerRow * ctx.height) else { return }
+        defer { unsafe free(tmpData) }
+        var tmp = unsafe vImage_Buffer(data: tmpData, height: src.height, width: src.width, rowBytes: ctx.bytesPerRow)
         var k = UInt32(max(3, Int(radius * 3 * sqrt(2 * .pi) / 4 + 0.5)))
         if k % 2 == 0 { k += 1 }
-        vImageBoxConvolve_ARGB8888(&src, &tmp, nil, 0, 0, k, k, nil, vImage_Flags(kvImageEdgeExtend))
-        vImageBoxConvolve_ARGB8888(&tmp, &src, nil, 0, 0, k, k, nil, vImage_Flags(kvImageEdgeExtend))
-        vImageBoxConvolve_ARGB8888(&src, &tmp, nil, 0, 0, k, k, nil, vImage_Flags(kvImageEdgeExtend))
-        memcpy(data, tmpData, ctx.bytesPerRow * ctx.height)
+        unsafe vImageBoxConvolve_ARGB8888(&src, &tmp, nil, 0, 0, k, k, nil, vImage_Flags(kvImageEdgeExtend))
+        unsafe vImageBoxConvolve_ARGB8888(&tmp, &src, nil, 0, 0, k, k, nil, vImage_Flags(kvImageEdgeExtend))
+        unsafe vImageBoxConvolve_ARGB8888(&src, &tmp, nil, 0, 0, k, k, nil, vImage_Flags(kvImageEdgeExtend))
+        unsafe memcpy(data, tmpData, ctx.bytesPerRow * ctx.height)
     }
 
     private struct MaskKey: Hashable { let kind: Int; let radius: Int; let scale: CGFloat }
@@ -464,7 +467,7 @@ public enum LoomImageTransform {
         let key = MaskKey(kind: kind, radius: radius, scale: scale)
         if let cached = masks.read({ $0[key] }) { return cached }
         let side = Int(CGFloat(radius) * scale)
-        guard side > 0, let ctx = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: LoomRasterSpace.sRGB, bitmapInfo: LoomBitmap.bgra), let data = ctx.data else { return nil }
+        guard side > 0, let ctx = unsafe CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: LoomRasterSpace.sRGB, bitmapInfo: LoomBitmap.bgra), let data = unsafe ctx.data else { return nil }
         ctx.scaleBy(x: scale, y: scale)
         ctx.setBlendMode(.copy)
         ctx.setFillColor(CGColor(red: 0, green: 0, blue: 0, alpha: 1))
@@ -477,7 +480,7 @@ public enum LoomImageTransform {
         default: rect = CGRect(x: -r, y: 0, width: d, height: d)
         }
         ctx.fillEllipse(in: rect)
-        let bytes = Array(UnsafeBufferPointer(start: data.assumingMemoryBound(to: UInt8.self), count: ctx.bytesPerRow * side))
+        let bytes = unsafe Array(UnsafeBufferPointer(start: data.assumingMemoryBound(to: UInt8.self), count: ctx.bytesPerRow * side))
         let m = (bytes, side, ctx.bytesPerRow)
         masks.update { cache in
             if cache.count >= 64 { cache.removeAll() }
@@ -493,9 +496,9 @@ public enum LoomImageTransform {
             (2, options.bottomLeft, CGPoint(x: 0, y: size.height - options.bottomLeft)),
             (3, options.bottomRight, CGPoint(x: size.width - options.bottomRight, y: size.height - options.bottomRight)),
         ]
-        guard let data = ctx.data else { return }
+        guard let data = unsafe ctx.data else { return }
         let width = ctx.width, height = ctx.height, rowBytes = ctx.bytesPerRow
-        let dst = data.assumingMemoryBound(to: UInt32.self)
+        let dst = unsafe data.assumingMemoryBound(to: UInt32.self)
         for (kind, radius, at) in corners where radius > .ulpOfOne {
             guard let m = mask(kind: kind, radius: Int(radius), scale: scale) else { continue }
             let dstX = Int(at.x * scale), dstY0 = Int(at.y * scale)
@@ -506,16 +509,16 @@ public enum LoomImageTransform {
                 for row in 0 ..< h {
                     let dy = dstY0 + row
                     guard dy >= 0 else { continue }
-                    let srcLine = (src + row * m.rowBytes).assumingMemoryBound(to: UInt32.self)
-                    let dstLine = dst + dy * (rowBytes / 4)
+                    let srcLine = unsafe (src + row * m.rowBytes).assumingMemoryBound(to: UInt32.self)
+                    let dstLine = unsafe dst + dy * (rowBytes / 4)
                     for col in 0 ..< w where dstX + col >= 0 {
-                        let p = dstLine + dstX + col
-                        let base = p.pointee
-                        let alpha = min((base >> 24) & 0xff, srcLine[col] >> 24)
+                        let p = unsafe dstLine + dstX + col
+                        let base = unsafe p.pointee
+                        let alpha = unsafe min((base >> 24) & 0xff, srcLine[col] >> 24)
                         let r = (((base >> 16) & 0xff) * alpha) / 255
                         let g = (((base >> 8) & 0xff) * alpha) / 255
                         let b = ((base & 0xff) * alpha) / 255
-                        p.pointee = (alpha << 24) | (r << 16) | (g << 8) | b
+                        unsafe p.pointee = (alpha << 24) | (r << 16) | (g << 8) | b
                     }
                 }
             }

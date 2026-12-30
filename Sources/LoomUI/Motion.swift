@@ -73,20 +73,20 @@ extension LoomLayer {
 
     static let colorKeys: Set<String> = ["backgroundColor", "borderColor"]
 
-    static var actionShift: CGFloat = 0
+    nonisolated(unsafe) static var actionShift: CGFloat = 0
 
     func curvedAction(forKey event: String, curve: LoomCurve) -> CAAction? {
         guard LoomLayer.animatableKeys.contains(event) else { return NSNull() }
         var from = (animatesFromModel ? self : presentation() ?? self).value(forKey: event)
-        if event == "position", LoomLayer.actionShift != 0, let p = (from as? NSValue)?.pointValue {
-            from = NSValue(point: CGPoint(x: p.x, y: p.y + LoomLayer.actionShift))
+        if event == "position", unsafe LoomLayer.actionShift != 0, let p = (from as? NSValue)?.pointValue {
+            from = unsafe NSValue(point: CGPoint(x: p.x, y: p.y + LoomLayer.actionShift))
         }
         if event == "transform", let a = (from as? NSValue)?.caTransform3DValue {
             return LoomTransformAction(curve: curve, from: a)
         }
         let animation = curve.animation(keyPath: event, from: from)
         if event == "position" || event == "bounds",
-           let recording = Renderer.glassMotionRecording, recording.layer == ObjectIdentifier(self) {
+           let recording = unsafe Renderer.glassMotionRecording, recording.layer == ObjectIdentifier(self) {
             LoomGlassPlacementMotion.recordInstallation(of: animation, at: recording.clock())
         }
         if event == "bounds", animatedImageMask != nil { return LoomBoundsAction(animation) }
@@ -285,7 +285,7 @@ extension Renderer {
                     target = mask
                 } else if let shape = Renderer.pathLayers(l).first, let own = LoomEffects.path(e.style.pathData) {
                     var t = LoomEffects.fit(own.boundingBoxOfPath, in: l.bounds)
-                    paths = paths.compactMap { $0.copy(using: &t) }
+                    paths = paths.compactMap { unsafe $0.copy(using: &t) }
                     target = shape
                 } else {
                     continue
@@ -336,8 +336,8 @@ extension Renderer {
         for i in 0..<(count - 1) {
             let f = curve(i)
             var c1: [Float] = [0, 0], c2: [Float] = [0, 0]
-            f.getControlPoint(at: 1, values: &c1)
-            f.getControlPoint(at: 2, values: &c2)
+            unsafe f.getControlPoint(at: 1, values: &c1)
+            unsafe f.getControlPoint(at: 2, values: &c2)
             let linear = c1 == [0, 0] && c2 == [1, 1]
             let delta = angles[i + 1] - angles[i]
             let n = min(48, max(linear ? 1 : 8, Int((abs(delta) / (.pi / 12) - 1e-9).rounded(.up))))
@@ -483,8 +483,8 @@ final class LoomPixelStepAction: NSObject, CAAction {
         case .spring: f = CAMediaTimingFunction(name: .linear)
         }
         var p1: [Float] = [0, 0], p2: [Float] = [0, 0]
-        f.getControlPoint(at: 1, values: &p1)
-        f.getControlPoint(at: 2, values: &p2)
+        unsafe f.getControlPoint(at: 1, values: &p1)
+        unsafe f.getControlPoint(at: 2, values: &p2)
         return (Double(p1[0]), Double(p1[1]), Double(p2[0]), Double(p2[1]))
     }
 
@@ -506,15 +506,15 @@ final class LoomPixelStepAction: NSObject, CAAction {
         let curve: LoomCurve
     }
 
-    static var tracks: [TrackKey: CAAnimation] = [:]
+    nonisolated(unsafe) static var tracks: [TrackKey: CAAnimation] = [:]
 
     static func track(keyPath: String, from: Double, to: Double, scale: CGFloat, curve: LoomCurve) -> CAAnimation? {
         let key = TrackKey(keyPath: keyPath, from: from, to: to, scale: scale, curve: curve)
-        if let cached = tracks[key] { return cached }
+        if let cached = unsafe tracks[key] { return cached }
         let made = makeTrack(keyPath: keyPath, from: from, to: to, scale: scale, curve: curve)
         if let made = made {
-            if tracks.count >= 64 { tracks.removeAll(keepingCapacity: true) }
-            tracks[key] = made
+            if unsafe tracks.count >= 64 { unsafe tracks.removeAll(keepingCapacity: true) }
+            unsafe tracks[key] = made
         }
         return made
     }

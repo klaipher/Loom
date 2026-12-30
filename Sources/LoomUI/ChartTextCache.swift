@@ -145,7 +145,7 @@ enum ChartTextCache {
         var ascent: CGFloat = 0
         var descent: CGFloat = 0
         var leading: CGFloat = 0
-        let rawW = CGFloat(CTLineGetTypographicBounds(line, &ascent, &descent, &leading))
+        let rawW = unsafe CGFloat(CTLineGetTypographicBounds(line, &ascent, &descent, &leading))
         let iconLead: CGFloat = currencyIcon.isEmpty ? 0 : 11
         let ptW = ceil(rawW + iconLead + 2)
         let ptH = ceil(ascent + descent + 2)

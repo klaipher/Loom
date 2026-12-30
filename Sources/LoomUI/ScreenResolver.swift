@@ -64,7 +64,7 @@ public enum LoomModules {
 
 public struct LoomScreenResolver {
     #if DEBUG
-    public static var developmentPrelude: (() -> String?)?
+    nonisolated(unsafe) public static var developmentPrelude: (() -> String?)?
     #endif
     private static let lockedScreenCheck = loomLocked(Optional<@Sendable (String) -> Bool>.none)
     public static var lockedScreen: (@Sendable (String) -> Bool)? {
@@ -123,7 +123,7 @@ public struct LoomScreenResolver {
 
     public var basePrelude: String? {
         #if DEBUG
-        return overrideTrust == .app ? Self.developmentPrelude?() ?? prelude : prelude
+        return unsafe overrideTrust == .app ? Self.developmentPrelude?() ?? prelude : prelude
         #else
         return prelude
         #endif

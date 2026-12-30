@@ -14,7 +14,7 @@ public final class LoomSectionView: NSView {
     private var offset: CGFloat = 0
     private var generation = 0
     private var paging = LoomPaging()
-    private var monitor: Any?
+    private nonisolated(unsafe) var monitor: Any?
 
     public init(frame: NSRect, pages: [NSView], selected: Int = 0) {
         precondition(!pages.isEmpty)
@@ -28,25 +28,25 @@ public final class LoomSectionView: NSView {
     required init?(coder: NSCoder) { nil }
 
     deinit {
-        if let monitor { NSEvent.removeMonitor(monitor) }
+        if let monitor = unsafe monitor { NSEvent.removeMonitor(monitor) }
     }
 
     public override var isFlipped: Bool { true }
 
     public override func viewWillMove(toWindow newWindow: NSWindow?) {
         super.viewWillMove(toWindow: newWindow)
-        if let monitor {
+        if let monitor = unsafe monitor {
             NSEvent.removeMonitor(monitor)
-            self.monitor = nil
+            unsafe self.monitor = nil
         }
         if newWindow == nil { paging.reset() }
     }
 
     public override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        guard window != nil, monitor == nil else { return }
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
-            guard let self, event.window === self.window else { return event }
+        guard unsafe window != nil, unsafe monitor == nil else { return }
+        unsafe monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+            guard let self, unsafe event.window === self.window else { return event }
             return self.handleScrollEvent(event) ? nil : event
         }
     }
@@ -77,7 +77,7 @@ public final class LoomSectionView: NSView {
         attached.insert(index)
         if parked { parkedIndex = index }
         let selected = pages[selectedIndex]
-        if index != selectedIndex, selected.superview === self {
+        if index != selectedIndex, unsafe selected.superview === self {
             addSubview(view, positioned: .below, relativeTo: selected)
         } else {
             addSubview(view)
@@ -154,7 +154,7 @@ public final class LoomSectionView: NSView {
     }
 
     private func canBeginPaging(towards delta: CGFloat) -> Bool {
-        guard let window else { return false }
+        guard let window = unsafe window else { return false }
         let neighbor = delta > 0 ? selectedIndex - 1 : selectedIndex + 1
         guard pages.indices.contains(neighbor) else { return false }
         let p = convert(window.mouseLocationOutsideOfEventStream, from: nil)

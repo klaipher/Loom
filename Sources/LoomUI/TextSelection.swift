@@ -61,7 +61,7 @@ extension TextBox {
         let origin = origins[i]
         let x = point.x - origin.x
         var ascent: CGFloat = 0, descent: CGFloat = 0, leading: CGFloat = 0
-        let width = CGFloat(CTLineGetTypographicBounds(line, &ascent, &descent, &leading))
+        let width = unsafe CGFloat(CTLineGetTypographicBounds(line, &ascent, &descent, &leading))
         guard x >= 0, x < width else { return nil }
         let index = min(max(0, CTLineGetStringIndexForPosition(line, CGPoint(x: x, y: point.y))), string.length - 1)
         guard let link = links.first(where: { NSLocationInRange(index, $0.range) }) else { return nil }
@@ -184,7 +184,7 @@ extension TextBox {
             rest.location += length
             let end = min(begin + length, r.location + r.length)
             var ascent: CGFloat = 0, descent: CGFloat = 0, leading: CGFloat = 0
-            CTLineGetTypographicBounds(line, &ascent, &descent, &leading)
+            unsafe CTLineGetTypographicBounds(line, &ascent, &descent, &leading)
             let startOffset = CTLineGetOffsetForStringIndex(line, begin, nil)
             var endOffset = CTLineGetOffsetForStringIndex(line, end, nil)
             if begin < end {
@@ -258,7 +258,7 @@ extension LoomView {
     }
 
     func selectionColor(for element: Element) -> CGColor {
-        if window?.isKeyWindow == false { return NSColor.lightGray.cgColor }
+        if unsafe window?.isKeyWindow == false { return NSColor.lightGray.cgColor }
         return textSelectionColor?(element) ?? theme.colorOrNil(.token("selection")) ?? theme.color(.token("accent"), default: "accent").copy(alpha: 0.3) ?? NSColor.selectedTextBackgroundColor.cgColor
     }
 
@@ -354,7 +354,7 @@ extension LoomView {
               !usesNativeParagraphTextInteraction || !e.style.disabled else { return false }
         let line = box.findIndex(local)
         guard line != -1, !box.isOutsideText(local, line: line, nativeParagraph: usesNativeParagraphTextInteraction) else { return false }
-        if !usesNativeParagraphTextInteraction || !shift { window?.makeFirstResponder(self) }
+        if !usesNativeParagraphTextInteraction || !shift { unsafe window?.makeFirstResponder(self) }
         if shift { return true }
         textSelection.anchorElement = e
         textSelection.anchor = local
@@ -412,7 +412,7 @@ extension LoomView {
     }
 
     func refreshSpoilerPlayback() {
-        renderer.dustFrozen = !(window.map { $0.isKeyWindow || !$0.canBecomeKey } ?? false)
+        renderer.dustFrozen = unsafe !(window.map { $0.isKeyWindow || !$0.canBecomeKey } ?? false)
         refreshInlinePlayback()
     }
 
@@ -420,7 +420,7 @@ extension LoomView {
         inlinePlaybackRuns &+= 1
         if renderer.tracksHostedGlass { refreshHostedGlass() }
         guard renderer.hasPlayableMedia else { return }
-        guard let window, !isHiddenOrHasHiddenAncestor, let layer else {
+        guard let window = unsafe window, !isHiddenOrHasHiddenAncestor, let layer else {
             stopInlinePlayback()
             return
         }
@@ -469,7 +469,7 @@ extension LoomView {
             var leaves = false
             if let visible {
                 let view = control.view
-                if view.window != nil, !view.isHidden, view.superview != nil {
+                if unsafe view.window != nil, !view.isHidden, unsafe view.superview != nil {
                     let rect = view.convert(view.bounds, to: self)
                     let area = slot.playing && dwell == 0 ? visible.insetBy(dx: -visible.width * 0.5, dy: -max(200, visible.height * 0.5)) : visible
                     playable = rect.intersects(area)
@@ -517,7 +517,7 @@ extension LoomView {
     public static var nativeEmojiPlayback = ProcessInfo.processInfo.environment["TG_LOOM_NATIVE_EMOJI"] != "0"
 
     func refreshHostedGlass() {
-        guard window != nil, !isHiddenOrHasHiddenAncestor, let layer else { return }
+        guard unsafe window != nil, !isHiddenOrHasHiddenAncestor, let layer else { return }
         let visible = visibleRect
         guard !visible.isEmpty else { return }
         renderer.updateHostedGlass(visible: layer.convert(visible, to: content))

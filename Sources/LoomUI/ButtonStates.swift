@@ -91,7 +91,7 @@ extension LoomView {
     private static func systemCursor(_ selector: String) -> NSCursor? {
         let sel = NSSelectorFromString(selector)
         guard NSCursor.responds(to: sel) else { return nil }
-        return NSCursor.perform(sel)?.takeUnretainedValue() as? NSCursor
+        return unsafe NSCursor.perform(sel)?.takeUnretainedValue() as? NSCursor
     }
 
     func elementCursor(at p: CGPoint) -> NSCursor? {

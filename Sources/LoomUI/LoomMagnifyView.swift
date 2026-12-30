@@ -44,11 +44,11 @@ public final class LoomMagnifyView: NSView {
     }
 
     public var mouseInContent: Bool {
-        guard let window = window else { return false }
+        guard let window = unsafe window else { return false }
         return contentView.frame.contains(convert(window.mouseLocationOutsideOfEventStream, from: nil))
     }
 
-    private var scale: CGFloat { window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2 }
+    private var scale: CGFloat { unsafe window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2 }
 
     private var magnifiedSize: NSSize {
         let s = scale
