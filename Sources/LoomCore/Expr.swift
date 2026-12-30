@@ -1086,31 +1086,31 @@ public enum VM {
 
             func number(_ from: Int) -> (value: Int, end: Int)? {
                 var j = from, n = 0
-                while j < bytes.count, j - from < 3, bytes[j] >= 48, bytes[j] <= 57 {
-                    n = n * 10 + Int(bytes[j] - 48)
+                while j < bytes.count, j - from < 3, unsafe bytes[j] >= 48, unsafe bytes[j] <= 57 {
+                    n = unsafe n * 10 + Int(bytes[j] - 48)
                     j += 1
                 }
                 return j > from ? (n, j) : nil
             }
 
             func isConversion(_ j: Int) -> Bool {
-                j < bytes.count && (bytes[j] == UInt8(ascii: "@") || bytes[j] == UInt8(ascii: "d"))
+                unsafe j < bytes.count && (bytes[j] == UInt8(ascii: "@") || bytes[j] == UInt8(ascii: "d"))
             }
 
             func replacement(at i: Int) -> (text: String, end: Int)? {
-                if bytes[i] == UInt8(ascii: "%"), i + 1 < bytes.count {
-                    if bytes[i + 1] == UInt8(ascii: "%") { return ("%", i + 2) }
+                if unsafe bytes[i] == UInt8(ascii: "%"), i + 1 < bytes.count {
+                    if unsafe bytes[i + 1] == UInt8(ascii: "%") { return ("%", i + 2) }
                     if isConversion(i + 1), next < values.count {
                         let value = values[next]
                         next += 1
                         return (value, i + 2)
                     }
-                    if let (n, end) = number(i + 1), end < bytes.count, bytes[end] == UInt8(ascii: "$"),
+                    if let (n, end) = number(i + 1), end < bytes.count, unsafe bytes[end] == UInt8(ascii: "$"),
                        isConversion(end + 1), n >= 1, n <= values.count {
                         return (values[n - 1], end + 2)
                     }
-                } else if bytes[i] == UInt8(ascii: "{"), let (n, end) = number(i + 1),
-                          end < bytes.count, bytes[end] == UInt8(ascii: "}"), n < values.count {
+                } else if unsafe bytes[i] == UInt8(ascii: "{"), let (n, end) = number(i + 1),
+                          end < bytes.count, unsafe bytes[end] == UInt8(ascii: "}"), n < values.count {
                     return (values[n], end + 1)
                 }
                 return nil
@@ -1120,18 +1120,18 @@ public enum VM {
             var i = 0
             while i < bytes.count {
                 guard let match = replacement(at: i) else { i += 1; continue }
-                let literal = bytes[literalStart..<i]
+                let literal = unsafe bytes[literalStart..<i]
                 let text = match.text.utf8
-                guard out.count + literal.count + text.count <= stringLimit else { return nil }
-                out.append(contentsOf: literal)
+                guard unsafe out.count + literal.count + text.count <= stringLimit else { return nil }
+                unsafe out.append(contentsOf: literal)
                 out.append(contentsOf: text)
                 i = match.end
                 literalStart = i
             }
             if literalStart == 0 { return format }
-            let tail = bytes[literalStart...]
-            guard out.count + tail.count <= stringLimit else { return nil }
-            out.append(contentsOf: tail)
+            let tail = unsafe bytes[literalStart...]
+            guard unsafe out.count + tail.count <= stringLimit else { return nil }
+            unsafe out.append(contentsOf: tail)
             return String(decoding: out, as: UTF8.self)
         }
     }
@@ -1170,7 +1170,7 @@ public enum VM {
         case .ceil: return a0.asDouble.map { toInt($0.rounded(.up)) } ?? .null
         case .fixed:
             let digits = Swift.max(0, Swift.min(10, a1.asInt ?? 0))
-            return .string(String(format: "%.\(digits)f", a0.asDouble ?? 0))
+            return unsafe .string(String(format: "%.\(digits)f", a0.asDouble ?? 0))
         case .contains:
             switch a0 {
             case let .list(l): return .bool(l.contains { equal($0, a1) })
@@ -1277,9 +1277,9 @@ public enum VM {
         case .compact:
             let n = a0.asDouble ?? 0
             let absn = Swift.abs(n)
-            if absn >= 1_000_000_000 { return .string(String(format: "%.1fB", n / 1_000_000_000)) }
-            if absn >= 1_000_000 { return .string(String(format: "%.1fM", n / 1_000_000)) }
-            if absn >= 10_000 { return .string(String(format: "%.1fK", n / 1000)) }
+            if absn >= 1_000_000_000 { return unsafe .string(String(format: "%.1fB", n / 1_000_000_000)) }
+            if absn >= 1_000_000 { return unsafe .string(String(format: "%.1fM", n / 1_000_000)) }
+            if absn >= 10_000 { return unsafe .string(String(format: "%.1fK", n / 1000)) }
             return .string(Value.double(n).text)
         case .color:
             return colorValue(args)

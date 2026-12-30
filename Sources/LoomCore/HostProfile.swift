@@ -148,15 +148,15 @@ public struct LoomHostTooling: Sendable {
     }
 }
 
-public struct LoomHostProfile {
+public struct LoomHostProfile: Sendable {
     public let name: String
     public let tooling: LoomHostTooling
-    private let loadPrelude: () -> String?
-    private let loadPreludeDocs: () -> String?
-    private let makeLibraries: () -> LoomLibraries
-    public let docs: [String: () -> String?]
+    private let loadPrelude: @Sendable () -> String?
+    private let loadPreludeDocs: @Sendable () -> String?
+    private let makeLibraries: @Sendable () -> LoomLibraries
+    public let docs: [String: @Sendable () -> String?]
 
-    public init(name: String, prelude: @escaping () -> String?, preludeDocs: @escaping () -> String? = { nil }, docs: [String: () -> String?] = [:], libraries: @escaping () -> LoomLibraries, tooling: LoomHostTooling = .engine) {
+    public init(name: String, prelude: @escaping @Sendable () -> String?, preludeDocs: @escaping @Sendable () -> String? = { nil }, docs: [String: @Sendable () -> String?] = [:], libraries: @escaping @Sendable () -> LoomLibraries, tooling: LoomHostTooling = .engine) {
         self.name = name
         self.tooling = tooling
         self.loadPrelude = prelude
@@ -177,19 +177,10 @@ public struct LoomHostProfile {
 
     public static let engine = LoomHostProfile(name: "Loom", prelude: { nil }, libraries: { LoomLibraries.standard.merged(with: LoomLibraries()) })
 
-    private static let lock = NSLock()
-    private static var installed = engine
+    private static let installed = loomLocked(engine)
 
     public static var current: LoomHostProfile {
-        get {
-            lock.lock()
-            defer { lock.unlock() }
-            return installed
-        }
-        set {
-            lock.lock()
-            installed = newValue
-            lock.unlock()
-        }
+        get { installed.read { $0 } }
+        set { installed.update { $0 = newValue } }
     }
 }

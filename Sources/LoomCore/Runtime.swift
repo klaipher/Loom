@@ -1004,7 +1004,8 @@ public final class LoomRuntime {
                 return true
             },
             send: { [weak self] name, values in
-                DispatchQueue.main.async { [weak self] in self?.handle(name, values) }
+                let runtime = LoomMainWeak(self)
+                DispatchQueue.main.async { runtime.value?.handle(name, values) }
             }
         )
         let cancel = subscribe(args, call) { [weak self] value in
@@ -2051,13 +2052,15 @@ public final class LoomRuntime {
     private func publishOffMain(slot: Int, _ value: Value, notifyChange: Bool, token: SourceToken? = nil) {
         guard slot >= 0, slot < document.state.count else { return }
         guard LoomListOps.enabled, LoomListOps.offMain, let targets = offMainHub().targetsBySlot[slot], !targets.isEmpty else {
-            DispatchQueue.main.async { [self] in
-                if token?.live == false { return }
-                if let successor {
-                    if !notifyChange { successor.set(document.state[slot].name, value) }
+            let me = LoomMainOnly((runtime: self, token: token))
+            DispatchQueue.main.async {
+                let runtime = me.value.runtime
+                if me.value.token?.live == false { return }
+                if let successor = runtime.successor {
+                    if !notifyChange { successor.set(runtime.document.state[slot].name, value) }
                     return
                 }
-                if notifyChange { deliver(slot, value) } else { set(slot: slot, value) }
+                if notifyChange { runtime.deliver(slot, value) } else { runtime.set(slot: slot, value) }
             }
             return
         }
@@ -2084,8 +2087,9 @@ public final class LoomRuntime {
         state.inFlight += 1
         state.lock.unlock()
         _ = dropValue
-        DispatchQueue.main.async { [self, delivery] in
-            applyOffMain(slot: slot, state: state, delivery: delivery, value: value, expected: expected, ticket: ticket, notifyChange: notifyChange, token: token)
+        let me = LoomMainOnly((runtime: self, state: state, delivery: delivery, token: token))
+        DispatchQueue.main.async {
+            me.value.runtime.applyOffMain(slot: slot, state: me.value.state, delivery: me.value.delivery, value: value, expected: expected, ticket: ticket, notifyChange: notifyChange, token: me.value.token)
         }
     }
 
@@ -3136,7 +3140,8 @@ public final class LoomRuntime {
     }
 
     private lazy var callSend: (String, [Value]) -> Void = { [weak self] name, values in
-        DispatchQueue.main.async { [weak self] in self?.handle(name, values) }
+        let runtime = LoomMainWeak(self)
+        DispatchQueue.main.async { runtime.value?.handle(name, values) }
     }
 
     private func listCount(_ slot: Int) -> Int? {
@@ -3648,9 +3653,10 @@ public final class LoomRuntime {
         for index in bodies.indices {
             let branchToken = group?.tokens[index] ?? token
             let call = LoomCall(id: callId, origin: delegate, trust: trust, token: branchToken, send: { [weak self] name, values in
-                DispatchQueue.main.async { [weak self] in
-                    guard !branchToken.isCancelled else { return }
-                    self?.handle(name, values)
+                let runtime = LoomMainWeak(self), branch = LoomMainOnly(branchToken)
+                DispatchQueue.main.async {
+                    guard !branch.value.isCancelled else { return }
+                    runtime.value?.handle(name, values)
                 }
             })
             bodies[index](arguments[index], call)
@@ -3664,9 +3670,8 @@ public final class LoomRuntime {
         if immediateOnMain && Thread.isMainThread {
             drainAsyncCompletions()
         } else if shouldSchedule {
-            DispatchQueue.main.async { [weak self] in
-                self?.drainAsyncCompletions()
-            }
+            let runtime = LoomMainWeak(self)
+            DispatchQueue.main.async { runtime.value?.drainAsyncCompletions() }
         }
     }
 
@@ -3714,7 +3719,8 @@ public final class LoomRuntime {
         if more && !state.drainScheduled {
             state.drainScheduled = true
             state.queueLock.unlock()
-            DispatchQueue.main.async { [weak self] in self?.drainAsyncCompletions() }
+            let runtime = LoomMainWeak(self)
+            DispatchQueue.main.async { runtime.value?.drainAsyncCompletions() }
         } else {
             state.queueLock.unlock()
         }

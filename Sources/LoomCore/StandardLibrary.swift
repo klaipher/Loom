@@ -57,13 +57,13 @@ extension VM {
                 return input.withUTF8 { bytes in
                     var parts: [Value] = []
                     var start = 0
-                    for index in bytes.indices where bytes[index] == delimiter {
+                    for index in bytes.indices where unsafe bytes[index] == delimiter {
                         guard parts.count < collectionLimit - 1 else { return .null }
-                        parts.append(.string(String(decoding: bytes[start..<index], as: UTF8.self)))
+                        unsafe parts.append(.string(String(decoding: bytes[start..<index], as: UTF8.self)))
                         start = index + 1
                     }
                     if start == 0 { return .list([first]) }
-                    parts.append(.string(String(decoding: bytes[start...], as: UTF8.self)))
+                    unsafe parts.append(.string(String(decoding: bytes[start...], as: UTF8.self)))
                     return .list(parts)
                 }
             }
@@ -300,7 +300,7 @@ extension VM {
         var digest = [UInt8](repeating: 0, count: Int(CC_SHA256_DIGEST_LENGTH))
         copy.withUTF8 { input in
             digest.withUnsafeMutableBufferPointer { output in
-                _ = CC_SHA256(input.baseAddress, CC_LONG(input.count), output.baseAddress)
+                _ = unsafe CC_SHA256(input.baseAddress, CC_LONG(input.count), output.baseAddress)
             }
         }
         return digest

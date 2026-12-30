@@ -160,10 +160,27 @@ public enum LoomStandardLibrary {
         LoomFunction("pattern", ["steps"], parameterTypes: ["[any]"], kind: .action, example: "haptic.pattern([\"generic\", 60, \"generic\", 120, \"levelChange\"])", summary: "Plays a short rhythm: each string is a tap of that kind, each number a pause in milliseconds before the next tap (taps are at least 20 ms apart). At most 8 taps within 1 s for untrusted and user documents (16 within 2 s for app documents); later steps are dropped. A new pattern replaces the one still playing, and a tap is skipped when the view is hidden by then."),
     ])
 
-    public static var pluginActions: [String: ([Value], LoomCall) -> Void] = [:]
-    public static var pluginQueries: [String: ([Value]) -> Value] = [:]
-    public static var scopedPluginQueries: [String: ([Value], AnyObject?) -> Value] = [:]
-    public static var pluginSources: [String: ([Value], LoomCall, @escaping (Value) -> Void) -> () -> Void] = [:]
+    private static let plugins = LoomPluginRegistry()
+
+    public static var pluginActions: [String: ([Value], LoomCall) -> Void] {
+        get { plugins.actions }
+        _modify { yield &plugins.actions }
+    }
+
+    public static var pluginQueries: [String: ([Value]) -> Value] {
+        get { plugins.queries }
+        _modify { yield &plugins.queries }
+    }
+
+    public static var scopedPluginQueries: [String: ([Value], AnyObject?) -> Value] {
+        get { plugins.scopedQueries }
+        _modify { yield &plugins.scopedQueries }
+    }
+
+    public static var pluginSources: [String: ([Value], LoomCall, @escaping (Value) -> Void) -> () -> Void] {
+        get { plugins.sources }
+        _modify { yield &plugins.sources }
+    }
 
     private static let motionOverride = loomLocked(Bool?.none)
 
@@ -408,7 +425,7 @@ public enum LoomStandardLibrary {
             return frac == 0 ? "\(whole) \(byteUnits[i])" : "\(whole).\(frac) \(byteUnits[i])"
         }
         let rounded = tenths / 10
-        return (rounded == rounded.rounded() ? String(format: "%.0f", rounded) : String(format: "%.1f", rounded)) + " " + byteUnits[i]
+        return unsafe (rounded == rounded.rounded() ? String(format: "%.0f", rounded) : String(format: "%.1f", rounded)) + " " + byteUnits[i]
     }
 
     private static func formatDuration(_ n: Double) -> String {
@@ -440,7 +457,7 @@ public enum LoomStandardLibrary {
             if integer == 0 && rounded.sign == .minus { return "-0%" }
             return "\(integer)%"
         }
-        return String(format: percentFormats[digits], pct)
+        return unsafe String(format: percentFormats[digits], pct)
     }
 
     private static func digitsOnly(_ text: String) -> String {
@@ -558,8 +575,9 @@ public enum LoomStandardLibrary {
             emit(.bool(reduceMotion))
             #if canImport(AppKit)
             let center = NSWorkspace.shared.notificationCenter
+            let emit = LoomMainOnly(emit)
             let token = center.addObserver(forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main) { _ in
-                emit(.bool(reduceMotion))
+                emit.value(.bool(reduceMotion))
             }
             return { center.removeObserver(token) }
             #else
@@ -644,4 +662,51 @@ public enum LoomStandardLibrary {
             return .string(formatPercent(f, digits: digits))
         }
     }
+}
+
+/// What plugins installed, shared by every library table. One recursive lock guards all four dictionaries; an install holds it
+/// for the whole read-modify-write, so two modules installing at once cannot lose or tear an entry.
+private final class LoomPluginRegistry: @unchecked Sendable {
+    typealias Action = ([Value], LoomCall) -> Void
+    typealias Query = ([Value]) -> Value
+    typealias ScopedQuery = ([Value], AnyObject?) -> Value
+    typealias Source = ([Value], LoomCall, @escaping (Value) -> Void) -> () -> Void
+
+    private let lock = NSRecursiveLock()
+    private var storedActions: [String: Action] = [:]
+    private var storedQueries: [String: Query] = [:]
+    private var storedScopedQueries: [String: ScopedQuery] = [:]
+    private var storedSources: [String: Source] = [:]
+
+    var actions: [String: Action] {
+        get { lock.lock(); defer { lock.unlock() }; return storedActions }
+        _modify { lock.lock(); defer { lock.unlock() }; yield &storedActions }
+    }
+
+    var queries: [String: Query] {
+        get { lock.lock(); defer { lock.unlock() }; return storedQueries }
+        _modify { lock.lock(); defer { lock.unlock() }; yield &storedQueries }
+    }
+
+    var scopedQueries: [String: ScopedQuery] {
+        get { lock.lock(); defer { lock.unlock() }; return storedScopedQueries }
+        _modify { lock.lock(); defer { lock.unlock() }; yield &storedScopedQueries }
+    }
+
+    var sources: [String: Source] {
+        get { lock.lock(); defer { lock.unlock() }; return storedSources }
+        _modify { lock.lock(); defer { lock.unlock() }; yield &storedSources }
+    }
+}
+
+/// Something that is only ever used on the main queue, carried through an API whose closure has to be `@Sendable`.
+struct LoomMainOnly<Value>: @unchecked Sendable {
+    let value: Value
+    init(_ value: Value) { self.value = value }
+}
+
+/// The same for a weak reference: taken anywhere, read on the main queue.
+struct LoomMainWeak<Value: AnyObject>: @unchecked Sendable {
+    weak var value: Value?
+    init(_ value: Value?) { self.value = value }
 }

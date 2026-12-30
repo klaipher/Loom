@@ -548,7 +548,7 @@ public enum LoomRichMarkdown {
         var source = text
         let hasMarker = source.withUTF8 { bytes in
             guard let start = bytes.baseAddress else { return false }
-            return markers.contains { memchr(start, Int32($0), bytes.count) != nil }
+            return markers.contains { unsafe memchr(start, Int32($0), bytes.count) != nil }
         }
         if !hasMarker {
             let runs = text.isEmpty ? [] : [LoomRun(location: 0, length: text.utf16.count)]
@@ -645,6 +645,6 @@ public enum LoomRichMarkdown {
             emit(s[i..<j], style())
             i = j
         }
-        return LoomRichText(string: String(utf16CodeUnits: out, count: out.count), runs: runs)
+        return unsafe LoomRichText(string: String(utf16CodeUnits: out, count: out.count), runs: runs)
     }
 }

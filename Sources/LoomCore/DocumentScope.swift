@@ -1,6 +1,7 @@
 import Foundation
 
-public final class LoomDocumentScope {
+/// `lock` guards the messages and the journal; destinations change on the main thread only, under the lock.
+public final class LoomDocumentScope: @unchecked Sendable {
     public static let events = LoomLibrary(name: "events", summary: "Messages scoped to one document group.", functions: [
         LoomFunction("send", ["topic", "payload"], kind: .action, summary: "Queues a topic and a value for on message(topic, payload) in the same scope."),
     ])

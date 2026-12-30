@@ -279,7 +279,7 @@ public enum ChartMath {
                 y.withUnsafeBufferPointer { yb in
                     var i = lo
                     while i < hi {
-                        out.append(ChartPoint(x: xb[i], y: yb[i]))
+                        unsafe out.append(ChartPoint(x: xb[i], y: yb[i]))
                         i += 1
                     }
                 }
@@ -309,30 +309,30 @@ public enum ChartMath {
                     guard currentBucket >= 0 else { return }
                     var indices = (firstIdx, minIdx, maxIdx, lastIdx)
                     if indices.1 > indices.2 { swap(&indices.1, &indices.2) }
-                    out.append(ChartPoint(x: xb[indices.0], y: yb[indices.0]))
+                    unsafe out.append(ChartPoint(x: xb[indices.0], y: yb[indices.0]))
                     var prev = indices.0
                     if indices.1 != prev {
-                        out.append(ChartPoint(x: xb[indices.1], y: yb[indices.1]))
+                        unsafe out.append(ChartPoint(x: xb[indices.1], y: yb[indices.1]))
                         prev = indices.1
                     }
                     if indices.2 != prev {
-                        out.append(ChartPoint(x: xb[indices.2], y: yb[indices.2]))
+                        unsafe out.append(ChartPoint(x: xb[indices.2], y: yb[indices.2]))
                         prev = indices.2
                     }
                     if indices.3 != prev {
-                        out.append(ChartPoint(x: xb[indices.3], y: yb[indices.3]))
+                        unsafe out.append(ChartPoint(x: xb[indices.3], y: yb[indices.3]))
                     }
                 }
 
                 while i < hi {
                     let b: Int
                     if useXAxis {
-                        let fraction = Swift.max(0, Swift.min(1, (xb[i] - xStart) / span))
+                        let fraction = unsafe Swift.max(0, Swift.min(1, (xb[i] - xStart) / span))
                         b = Swift.min(buckets - 1, Int(fraction * Double(buckets)))
                     } else {
                         b = ((i - lo) * buckets) / count
                     }
-                    let v = yb[i]
+                    let v = unsafe yb[i]
                     if b != currentBucket {
                         flushBucket()
                         currentBucket = b
@@ -565,7 +565,7 @@ public enum ChartMath {
     }
 
     private static func formatUsdAmount(_ converted: Double) -> String {
-        "~$" + String(format: converted > 1 ? "%.1f" : "%.3f", converted)
+        unsafe "~$" + String(format: converted > 1 ? "%.1f" : "%.3f", converted)
     }
 
     public static func verticalTicks(
@@ -667,10 +667,10 @@ public enum ChartMath {
     private static func trimFraction(_ value: Double, digits: Int) -> String {
         let formatted: String
         switch digits {
-        case 1: formatted = String(format: "%.1f", value)
-        case 2: formatted = String(format: "%.2f", value)
-        case 9: formatted = String(format: "%.9f", value)
-        default: formatted = String(format: "%.\(digits)f", value)
+        case 1: formatted = unsafe String(format: "%.1f", value)
+        case 2: formatted = unsafe String(format: "%.2f", value)
+        case 9: formatted = unsafe String(format: "%.9f", value)
+        default: formatted = unsafe String(format: "%.\(digits)f", value)
         }
         let utf8 = formatted.utf8
         guard utf8.contains(46) else { return formatted }

@@ -287,14 +287,14 @@ public struct LoomKeyframes: Hashable {
     public static func parse(_ v: Value) -> LoomKeyframes? {
         guard case .record = v else { return nil }
         memoLock.lock()
-        if let memo, memo.0 == v {
+        if let memo = unsafe memo, memo.0 == v {
             memoLock.unlock()
             return memo.1
         }
         memoLock.unlock()
         let parsed = parseRecord(v)
         memoLock.lock()
-        memo = (v, parsed)
+        unsafe memo = (v, parsed)
         memoLock.unlock()
         return parsed
     }

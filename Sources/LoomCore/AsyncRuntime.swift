@@ -110,7 +110,8 @@ final class LoomAsyncState {
     }
 }
 
-final class LoomAsyncGroup {
+/// Confined to the main queue: made by the runtime there, and every completion hops there before it touches the state.
+final class LoomAsyncGroup: @unchecked Sendable {
     private weak var parent: LoomCallToken?
     private let race: Bool
     private var results: [Value]

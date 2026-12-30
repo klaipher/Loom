@@ -261,11 +261,11 @@ public final class LoomProfiler {
         public var rows: [Row]
 
         public func text(top: Int = 20) -> String {
-            var lines = [String(format: "%@: %d evaluations, %d function calls, %.3f ms evaluating", label, evaluations, functionCalls, evaluationMs)]
+            var lines = unsafe [String(format: "%@: %d evaluations, %d function calls, %.3f ms evaluating", label, evaluations, functionCalls, evaluationMs)]
             guard !rows.isEmpty else { return lines[0] }
             lines.append("      self ms   total ms    calls  evals  name")
             for row in rows.prefix(top) {
-                var line = String(format: "  %9.3f  %9.3f  %7d  %5d  ", row.selfMs, row.totalMs, row.calls, row.evaluations) + row.name
+                var line = unsafe String(format: "  %9.3f  %9.3f  %7d  %5d  ", row.selfMs, row.totalMs, row.calls, row.evaluations) + row.name
                 if let site = row.site { line += "  \(site)" }
                 if let owner = row.owner { line += "  [\(owner)]" }
                 lines.append(line)

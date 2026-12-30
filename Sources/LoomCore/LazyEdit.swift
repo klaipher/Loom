@@ -18,19 +18,19 @@ struct LazyEdit: Equatable {
 
     @inline(__always)
     static func identical(_ a: Value, _ b: Value) -> Bool {
-        withUnsafeBytes(of: a) { pa in withUnsafeBytes(of: b) { pb in memcmp(pa.baseAddress!, pb.baseAddress!, MemoryLayout<Value>.size) == 0 } }
+        withUnsafeBytes(of: a) { pa in withUnsafeBytes(of: b) { pb in unsafe memcmp(pa.baseAddress!, pb.baseAddress!, MemoryLayout<Value>.size) == 0 } }
     }
 
     @inline(__always)
     static func sameListStorage(_ a: [Value], _ b: [Value]) -> Bool {
         if MemoryLayout<[Value]>.size == MemoryLayout<UInt>.size {
-            if unsafeBitCast(a, to: UInt.self) == unsafeBitCast(b, to: UInt.self) { return true }
+            if unsafe unsafeBitCast(a, to: UInt.self) == unsafeBitCast(b, to: UInt.self) { return true }
             return a.isEmpty && b.isEmpty
         }
         guard a.count == b.count else { return false }
         if a.isEmpty { return true }
         return a.withUnsafeBufferPointer { pa in
-            b.withUnsafeBufferPointer { pb in pa.baseAddress == pb.baseAddress }
+            b.withUnsafeBufferPointer { pb in unsafe pa.baseAddress == pb.baseAddress }
         }
     }
 

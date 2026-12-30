@@ -366,7 +366,7 @@ public final class LayoutEngine {
             let children = e.layoutChildren
             guard !children.isEmpty else { return .zero }
             return withUnsafeTemporaryAllocation(of: CGSize.self, capacity: children.count) { sizes in
-                overlay(e, children, inner, place: place, origin: origin, sizes: sizes)
+                unsafe overlay(e, children, inner, place: place, origin: origin, sizes: sizes)
             }
         case .fits:
             let children = e.layoutChildren
@@ -556,9 +556,9 @@ public final class LayoutEngine {
         var i = 0
         Element.withEach(children) { c in
             defer { i += 1 }
-            if c.storedStyle.maskContent { sizes[i] = .zero; return }
+            if c.storedStyle.maskContent { unsafe sizes[i] = .zero; return }
             let cs = self.size(c, inner)
-            sizes[i] = cs
+            unsafe sizes[i] = cs
             size.width = max(size.width, cs.width)
             size.height = max(size.height, cs.height)
         }
@@ -568,7 +568,7 @@ public final class LayoutEngine {
             let box = CGSize(width: inner.width.isFinite ? inner.width : size.width, height: inner.height.isFinite ? inner.height : size.height)
             let round = e.storedStyle.pixelCenter && e.storedStyle.roundCenter
             let roundX = e.storedStyle.pixelCenter && e.storedStyle.roundCenterX
-            for (c, cs) in zip(children, sizes) {
+            for unsafe (c, cs) in unsafe zip(children, sizes) {
                 if c.storedStyle.maskContent {
                     _ = self.size(c, box)
                     self.place(c, CGRect(origin: origin, size: box))
@@ -710,9 +710,9 @@ public final class LayoutEngine {
         let children = e.layoutChildren
         guard !children.isEmpty else { return .zero }
         return withUnsafeTemporaryAllocation(of: CGSize.self, capacity: children.count) { sizes in
-            sizes.initialize(repeating: .zero)
+            unsafe sizes.initialize(repeating: .zero)
             return withUnsafeTemporaryAllocation(of: Int.self, capacity: children.count) { indices in
-                stack(e, children, inner, vertical: vertical, spacing: spacing, place: place, origin: origin, sizes: sizes, indices: indices)
+                unsafe stack(e, children, inner, vertical: vertical, spacing: spacing, place: place, origin: origin, sizes: sizes, indices: indices)
             }
         }
     }
@@ -735,28 +735,28 @@ public final class LayoutEngine {
             var i = 0
             Element.withEach(children) { c in
                 defer { i += 1 }
-                if isFlexible(c, vertical: vertical) && mainAvail.isFinite { indices[flexCount] = i; flexCount += 1; return }
+                if isFlexible(c, vertical: vertical) && mainAvail.isFinite { unsafe indices[flexCount] = i; flexCount += 1; return }
                 let pm = percentMain(c, vertical: vertical, mainAvail)
                 if pm.isFinite { percentFill = true }
-                sizes[i] = size(c, proposal(main: pm))
-                if c.kind == .spacer && !isFixedSpacer(c, vertical: vertical) { indices[flexCount] = i; flexCount += 1 }
-                used += main(sizes[i])
+                unsafe sizes[i] = size(c, proposal(main: pm))
+                if c.kind == .spacer && !isFixedSpacer(c, vertical: vertical) { unsafe indices[flexCount] = i; flexCount += 1 }
+                unsafe used += main(sizes[i])
             }
         } else {
             var shrinkCount = 0
-            func shrinkable(_ k: Int) -> Int { indices[count - 1 - k] }
+            func shrinkable(_ k: Int) -> Int { unsafe indices[count - 1 - k] }
             var i = 0
             while i < count {
                 let c = children[i]
                 defer { i += 1 }
-                if isFlexible(c, vertical: false) { indices[flexCount] = i; flexCount += 1; continue }
+                if isFlexible(c, vertical: false) { unsafe indices[flexCount] = i; flexCount += 1; continue }
                 if isRigid(c) {
                     let pm = percentMain(c, vertical: false, mainAvail)
                     if pm.isFinite { percentFill = true }
-                    sizes[i] = size(c, proposal(main: pm))
-                    used += sizes[i].width
+                    unsafe sizes[i] = size(c, proposal(main: pm))
+                    unsafe used += sizes[i].width
                 } else {
-                    indices[count - 1 - shrinkCount] = i
+                    unsafe indices[count - 1 - shrinkCount] = i
                     shrinkCount += 1
                 }
             }
@@ -764,25 +764,25 @@ public final class LayoutEngine {
             for k in 0..<shrinkCount {
                 let i = shrinkable(k)
                 let w = size(children[i], proposal(main: .infinity)).width
-                sizes[i].width = w
+                unsafe sizes[i].width = w
                 idealSum += w
             }
             let left = max(0, mainAvail - used)
             if idealSum <= left {
                 for k in 0..<shrinkCount {
                     let i = shrinkable(k)
-                    sizes[i] = size(children[i], proposal(main: sizes[i].width))
-                    used += sizes[i].width
+                    unsafe sizes[i] = unsafe size(children[i], proposal(main: sizes[i].width))
+                    unsafe used += sizes[i].width
                 }
             } else if shrinkCount == 1 {
                 let i = shrinkable(0)
-                sizes[i] = size(children[i], proposal(main: min(sizes[i].width, left.rounded(.down))))
-                used += sizes[i].width
+                unsafe sizes[i] = unsafe size(children[i], proposal(main: min(sizes[i].width, left.rounded(.down))))
+                unsafe used += sizes[i].width
             } else {
                 var remaining = left
                 let order = (0..<shrinkCount).sorted {
                     let a = children[shrinkable($0)].storedStyle.priority, b = children[shrinkable($1)].storedStyle.priority
-                    return a != b ? a > b : sizes[shrinkable($0)].width < sizes[shrinkable($1)].width
+                    return unsafe a != b ? a > b : sizes[shrinkable($0)].width < sizes[shrinkable($1)].width
                 }
                 var count = order.count
                 func priorityAt(_ position: Int) -> CGFloat { children[shrinkable(order[position])].storedStyle.priority }
@@ -818,9 +818,9 @@ public final class LayoutEngine {
                         lowerRest = lo
                     }
                     let share = lowerRest > 0 && lowerRest == count - 1 ? remaining : (remaining / CGFloat(count)).rounded(.down)
-                    sizes[i] = size(children[i], proposal(main: min(sizes[i].width, share)))
-                    remaining -= sizes[i].width
-                    used += sizes[i].width
+                    unsafe sizes[i] = unsafe size(children[i], proposal(main: min(sizes[i].width, share)))
+                    unsafe remaining -= sizes[i].width
+                    unsafe used += sizes[i].width
                     count -= 1
                 }
             }
@@ -831,27 +831,27 @@ public final class LayoutEngine {
             var spacers: CGFloat = 0
             var total: CGFloat = 0
             for k in 0..<flexCount {
-                let c = children[indices[k]]
-                spacers += c.kind == .spacer && vertical ? main(sizes[indices[k]]) : 0
+                let c = unsafe children[indices[k]]
+                unsafe spacers += c.kind == .spacer && vertical ? main(sizes[indices[k]]) : 0
                 total += weight(c)
             }
             var free = max(0, mainAvail - used + spacers)
             let ceilShares = e.storedStyle.ceilShares
             let free0 = free, total0 = total
             for k in 0..<flexCount where total > 0 {
-                let i = indices[k]
+                let i = unsafe indices[k]
                 let w = weight(children[i])
                 let share = ceilShares ? (free0 * w / total0).rounded(.up) : (free * w / total).rounded(.down)
                 let s = size(children[i], proposal(main: share))
                 let m = children[i].kind == .spacer ? share : max(main(s), share)
-                sizes[i] = vertical ? CGSize(width: s.width, height: m) : CGSize(width: m, height: s.height)
+                unsafe sizes[i] = vertical ? CGSize(width: s.width, height: m) : CGSize(width: m, height: s.height)
                 free -= m
                 total -= w
             }
             var sum: CGFloat = 0
             var k = 0
             while k < count {
-                sum += main(sizes[k])
+                unsafe sum += main(sizes[k])
                 k += 1
             }
             used = totalSpacing + sum
@@ -860,7 +860,7 @@ public final class LayoutEngine {
         var cross: CGFloat = 0
         var j = 0
         while j < count {
-            cross = max(cross, vertical ? sizes[j].width : sizes[j].height)
+            cross = unsafe max(cross, vertical ? sizes[j].width : sizes[j].height)
             j += 1
         }
         var contentMain = used
@@ -871,9 +871,9 @@ public final class LayoutEngine {
             var b = [CGFloat](repeating: 0, count: children.count)
             var descent: CGFloat = 0
             for (i, c) in children.enumerated() {
-                b[i] = firstBaseline(c, sizes[i], depth: 0) ?? sizes[i].height
+                b[i] = unsafe firstBaseline(c, sizes[i], depth: 0) ?? sizes[i].height
                 ascent = max(ascent, b[i])
-                descent = max(descent, sizes[i].height - b[i])
+                descent = unsafe max(descent, sizes[i].height - b[i])
             }
             baselines = b
             cross = max(cross, ascent + descent)
@@ -897,7 +897,7 @@ public final class LayoutEngine {
             let roundCenter = pixel && e.storedStyle.roundCenter
             var i = 0
             Element.withEach(children) { c in
-                var s = sizes[i]
+                var s = unsafe sizes[i]
                 i += 1
                 let own = c.storedStyle.alignSelfValue.map { Align($0, axis: vertical ? 0 : 1) } ?? align
                 let fill = own == .stretch || (vertical ? c.storedStyle.maxWidth : c.storedStyle.maxHeight) == .infinity || c.kind == .divider
@@ -1236,17 +1236,17 @@ public final class LayoutEngine {
         var ext = [Double](repeating: 0, count: n + 1)
         var offsets = [CGFloat](repeating: 0, count: n)
         c.rowHeights.withUnsafeBufferPointer { hs in
-            hs.baseAddress!.withMemoryRebound(to: Double.self, capacity: n) { h in
+            unsafe hs.baseAddress!.withMemoryRebound(to: Double.self, capacity: n) { h in
                 ext.withUnsafeMutableBufferPointer { e in
-                    let x = e.baseAddress! + 1
+                    let x = unsafe e.baseAddress! + 1
                     var threshold = 0.25, one = 1.0
-                    vDSP_vthrscD(h, 1, &threshold, &one, x, 1, vDSP_Length(n))
+                    unsafe vDSP_vthrscD(h, 1, &threshold, &one, x, 1, vDSP_Length(n))
                     var scale = -0.5 * estimate, bias = 0.5 * estimate + Double(spacing)
-                    vDSP_vsmsaD(x, 1, &scale, &bias, x, 1, vDSP_Length(n))
-                    vDSP_vaddD(x, 1, h, 1, x, 1, vDSP_Length(n))
+                    unsafe vDSP_vsmsaD(x, 1, &scale, &bias, x, 1, vDSP_Length(n))
+                    unsafe vDSP_vaddD(x, 1, h, 1, x, 1, vDSP_Length(n))
                     offsets.withUnsafeMutableBufferPointer { o in
-                        o.baseAddress!.withMemoryRebound(to: Double.self, capacity: n) { out in
-                            vDSP_vrsumD(e.baseAddress!, 1, &one, out, 1, vDSP_Length(n))
+                        unsafe o.baseAddress!.withMemoryRebound(to: Double.self, capacity: n) { out in
+                            unsafe vDSP_vrsumD(e.baseAddress!, 1, &one, out, 1, vDSP_Length(n))
                         }
                     }
                 }
@@ -1256,7 +1256,7 @@ public final class LayoutEngine {
         if base != 0 {
             var b = Double(base)
             offsets.withUnsafeMutableBufferPointer { o in
-                o.baseAddress!.withMemoryRebound(to: Double.self, capacity: n) { p in vDSP_vsaddD(p, 1, &b, p, 1, vDSP_Length(n)) }
+                unsafe o.baseAddress!.withMemoryRebound(to: Double.self, capacity: n) { p in unsafe vDSP_vsaddD(p, 1, &b, p, 1, vDSP_Length(n)) }
             }
         }
         c.rowOffsets = offsets
@@ -1300,8 +1300,8 @@ public final class LayoutEngine {
                 var y = startY
                 var i = from
                 while i < end {
-                    os[i] = y
-                    let h = hs[i]
+                    unsafe os[i] = y
+                    let h = unsafe hs[i]
                     y += (h.bitPattern != 0 ? h : estimate) + spacing
                     i += 1
                 }
@@ -1309,12 +1309,12 @@ public final class LayoutEngine {
                     total = y - spacing
                     return
                 }
-                var shift = Double(y - os[end])
+                var shift = unsafe Double(y - os[end])
                 guard shift != 0 else { return }
                 shifted = true
                 total += CGFloat(shift)
-                os.baseAddress!.withMemoryRebound(to: Double.self, capacity: count) { p in
-                    vDSP_vsaddD(p + end, 1, &shift, p + end, 1, vDSP_Length(count - end))
+                unsafe os.baseAddress!.withMemoryRebound(to: Double.self, capacity: count) { p in
+                    unsafe vDSP_vsaddD(p + end, 1, &shift, p + end, 1, vDSP_Length(count - end))
                 }
             }
         }

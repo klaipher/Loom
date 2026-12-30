@@ -9,7 +9,7 @@ public enum LoomBenchStyleFixture {
                 let constants = plain.prefix(plainConstants).map { Prop($0, .constant(.int(index % 3 + 1))) }
                 return Node(kind: .rect, props: constants + [Prop(.opacity, .expr(Int32(index + 1)))])
             }
-            let border: PropValue = unique ? .expr(Int32(index + 1)) : .constant(.string("#\(String(format: "%06x", index * 200_000 + 51))"))
+            let border: PropValue = unique ? .expr(Int32(index + 1)) : .constant(.string(unsafe "#\(String(format: "%06x", index * 200_000 + 51))"))
             return Node(kind: .rect, props: [
                 Prop(.borderColor, border), Prop(.borderWidth, .constant(.int(index % 3 + 1))),
                 Prop(.shadow, .constant(.double(0.25))), Prop(.padding, .constant(.int(2))),
@@ -19,7 +19,7 @@ public enum LoomBenchStyleFixture {
         let data = (0..<40).map { row -> Value in
             .record(LoomRecord(Dictionary(uniqueKeysWithValues: (0..<10).map { material in
                 let color = window * 10_000 + row * 10 + material + 50
-                return ("c\(material)", Value.string("#\(String(format: "%06x", color))"))
+                return ("c\(material)", Value.string(unsafe "#\(String(format: "%06x", color))"))
             })))
         }
         let expressions = [Expr(code: [.slot(0)])] + (0..<10).map { Expr(code: [.local(0), .field(.make("c\($0)"))]) }

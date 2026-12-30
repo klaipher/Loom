@@ -69,7 +69,7 @@ public enum ColorRef: Hashable, Sendable {
     public var string: String {
         switch self {
         case let .token(t): return t
-        case let .rgba(v): return "#" + String(format: "%08x", v)
+        case let .rgba(v): return unsafe "#" + String(format: "%08x", v)
         case let .themed(l, d): return l.string + "|" + d.string
         case let .alpha(base, o): return base.string + "@" + ColorRef.format(o)
         }

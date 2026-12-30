@@ -22,22 +22,19 @@ public struct ChartSeries: Equatable, Sendable {
             let count = (values.count + bs - 1) / bs
             var mins = [Double](repeating: .infinity, count: count)
             var maxs = [Double](repeating: -.infinity, count: count)
-            values.withUnsafeBufferPointer { buf in
-                for b in 0..<count {
-                    let lo = b * bs
-                    let hi = Swift.min(values.count, lo + bs)
-                    var mn = Double.infinity
-                    var mx = -Double.infinity
-                    var i = lo
-                    while i < hi {
-                        let v = buf[i]
-                        if v < mn { mn = v }
-                        if v > mx { mx = v }
-                        i += 1
-                    }
-                    mins[b] = mn
-                    maxs[b] = mx
+            let samples = values.span
+            for b in 0..<count {
+                let lo = b * bs
+                let block = samples.extracting(lo ..< Swift.min(values.count, lo + bs))
+                var mn = Double.infinity
+                var mx = -Double.infinity
+                for i in block.indices {
+                    let v = block[i]
+                    if v < mn { mn = v }
+                    if v > mx { mx = v }
                 }
+                mins[b] = mn
+                maxs[b] = mx
             }
             self.blockMins = mins
             self.blockMaxs = maxs
@@ -58,52 +55,30 @@ public struct ChartSeries: Equatable, Sendable {
             let firstBlock = (lo + bs - 1) / bs
             let lastBlock = hi / bs
             let headEnd = Swift.min(hi, firstBlock * bs)
-            values.withUnsafeBufferPointer { buf in
-                var i = lo
-                while i < headEnd {
-                    let v = buf[i]
-                    if v < mn { mn = v }
-                    if v > mx { mx = v }
-                    i += 1
-                }
-            }
+            Self.widen(&mn, &mx, values.span.extracting(lo ..< headEnd))
             if firstBlock < lastBlock {
-                blockMins.withUnsafeBufferPointer { bMin in
-                    blockMaxs.withUnsafeBufferPointer { bMax in
-                        var b = firstBlock
-                        while b < lastBlock {
-                            let loB = bMin[b]
-                            let hiB = bMax[b]
-                            if loB < mn { mn = loB }
-                            if hiB > mx { mx = hiB }
-                            b += 1
-                        }
-                    }
+                let lows = blockMins.span.extracting(firstBlock ..< lastBlock)
+                let highs = blockMaxs.span.extracting(firstBlock ..< lastBlock)
+                for b in lows.indices {
+                    if lows[b] < mn { mn = lows[b] }
+                    if highs[b] > mx { mx = highs[b] }
                 }
             }
             let tailStart = Swift.max(headEnd, lastBlock * bs)
-            values.withUnsafeBufferPointer { buf in
-                var i = tailStart
-                while i < hi {
-                    let v = buf[i]
-                    if v < mn { mn = v }
-                    if v > mx { mx = v }
-                    i += 1
-                }
-            }
+            if tailStart < hi { Self.widen(&mn, &mx, values.span.extracting(tailStart ..< hi)) }
         } else {
-            values.withUnsafeBufferPointer { buf in
-                var i = lo
-                while i < hi {
-                    let v = buf[i]
-                    if v < mn { mn = v }
-                    if v > mx { mx = v }
-                    i += 1
-                }
-            }
+            Self.widen(&mn, &mx, values.span.extracting(lo ..< hi))
         }
         guard mn.isFinite && mx.isFinite else { return nil }
         return (mn, mx)
+    }
+
+    private static func widen(_ mn: inout Double, _ mx: inout Double, _ window: Span<Double>) {
+        for i in window.indices {
+            let v = window[i]
+            if v < mn { mn = v }
+            if v > mx { mx = v }
+        }
     }
 }
 

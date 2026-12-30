@@ -257,7 +257,9 @@ public protocol LoomFrameDriver: AnyObject {
     func loomFrames(maxFps: Double, _ tick: @escaping (Double) -> Void) -> () -> Void
 }
 
-public final class LoomLibraries {
+/// Declared and implemented by one thread while it is built, then read from any thread. `standard` is sealed once built: a
+/// change to it after that would race with every reader, so it traps.
+public final class LoomLibraries: @unchecked Sendable {
     private struct Implementations<Body> {
         var local: [String: Body] = [:]
         var fallback: [String: Body]?
@@ -300,6 +302,7 @@ public final class LoomLibraries {
         }
     }
 
+    private var sealed = false
     public private(set) var libraries: [String: LoomLibrary] = [:]
     private var functions: [String: LoomFunction] = [:]
     private var asyncFunctions: [String: LoomFunction] = [:]
@@ -333,7 +336,12 @@ public final class LoomLibraries {
         other.libraries.allSatisfy { libraries[$0.key] == $0.value }
     }
 
+    private func checkUnsealed() {
+        precondition(!sealed, "the shared standard libraries are read-only: change a merged copy")
+    }
+
     public func declare(_ library: LoomLibrary) {
+        checkUnsealed()
         if let old = libraries[library.name] {
             for f in old.functions {
                 if f.kind == .async {
@@ -356,21 +364,25 @@ public final class LoomLibraries {
     }
 
     public func implement(_ name: String, _ body: @escaping ([Value]) -> Value) {
+        checkUnsealed()
         precondition(function(name, kind: .pure) != nil, "\(name) is not a declared pure function")
         pure.set(name, body)
     }
 
     public func implementAction(_ name: String, _ body: @escaping ([Value], LoomCall) -> Void) {
+        checkUnsealed()
         precondition(function(name, kind: .action) != nil, "\(name) is not a declared action")
         actions.set(name, body)
     }
 
     public func implementAsync(_ name: String, _ body: @escaping ([Value], LoomCall) -> Void) {
+        checkUnsealed()
         precondition(asyncFunctions[name] != nil, "\(name) is not a declared async function")
         asyncActions.set(name, body)
     }
 
     public func implementSource(_ name: String, _ body: @escaping ([Value], LoomCall, @escaping (Value) -> Void) -> () -> Void) {
+        checkUnsealed()
         precondition(function(name, kind: .source) != nil, "\(name) is not a declared source")
         sources.set(name, body)
     }
@@ -615,6 +627,7 @@ public final class LoomLibraries {
         LoomStandardLibrary.implement(l)
         l.implementAction("events.send") { _, _ in }
         l.implementAction("journal.print") { _, _ in }
+        l.sealed = true
         return l
     }()
 }

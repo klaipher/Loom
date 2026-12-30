@@ -190,8 +190,8 @@ public final class LoomRecordLiteral: Hashable, Sendable {
 
 public final class LoomFieldSite: ManagedBuffer<String, UInt64>, Hashable {
     public static func make(_ name: String) -> LoomFieldSite {
-        let site = unsafeDowncast(LoomFieldSite.create(minimumCapacity: 1) { _ in name }, to: LoomFieldSite.self)
-        site.withUnsafeMutablePointerToElements { $0.initialize(to: 0) }
+        let site = unsafe unsafeDowncast(LoomFieldSite.create(minimumCapacity: 1) { _ in name }, to: LoomFieldSite.self)
+        unsafe site.withUnsafeMutablePointerToElements { unsafe $0.initialize(to: 0) }
         return site
     }
 
@@ -199,7 +199,7 @@ public final class LoomFieldSite: ManagedBuffer<String, UInt64>, Hashable {
 
     @inline(__always)
     public func read(_ r: LoomRecord) -> Value {
-        let c = withUnsafeMutablePointerToElements { loom_atomic_load_relaxed($0) }
+        let c = unsafe withUnsafeMutablePointerToElements { unsafe loom_atomic_load_relaxed($0) }
         if UInt32(truncatingIfNeeded: c >> 32) == r.shape.id {
             let i = Int(UInt32(truncatingIfNeeded: c))
             return i < r.values.count ? r.values[i] : .null
@@ -209,7 +209,7 @@ public final class LoomFieldSite: ManagedBuffer<String, UInt64>, Hashable {
 
     @inline(__always)
     func read(value: Value) -> Value? {
-        let c = withUnsafeMutablePointerToElements { loom_atomic_load_relaxed($0) }
+        let c = unsafe withUnsafeMutablePointerToElements { unsafe loom_atomic_load_relaxed($0) }
         guard let id = value.recordShapeID else { return nil }
         if UInt32(truncatingIfNeeded: c >> 32) == id { return value.recordField(Int(UInt32(truncatingIfNeeded: c))) }
         guard case let .record(r) = value else { return nil }
@@ -219,10 +219,10 @@ public final class LoomFieldSite: ManagedBuffer<String, UInt64>, Hashable {
     private func miss(_ r: LoomRecord) -> Value {
         let shape = r.shape
         guard let i = shape.index(of: header) else {
-            withUnsafeMutablePointerToElements { loom_atomic_store_relaxed($0, UInt64(shape.id) << 32 | UInt64(UInt32.max)) }
+            unsafe withUnsafeMutablePointerToElements { unsafe loom_atomic_store_relaxed($0, UInt64(shape.id) << 32 | UInt64(UInt32.max)) }
             return .null
         }
-        withUnsafeMutablePointerToElements { loom_atomic_store_relaxed($0, UInt64(shape.id) << 32 | UInt64(i)) }
+        unsafe withUnsafeMutablePointerToElements { unsafe loom_atomic_store_relaxed($0, UInt64(shape.id) << 32 | UInt64(i)) }
         return r.values[i]
     }
 
@@ -349,20 +349,20 @@ public struct LoomRecord: Hashable, Sequence, Sendable {
     public func sameStorage(as other: LoomRecord) -> Bool {
         guard shape === other.shape else { return false }
         if MemoryLayout<[Value]>.size == MemoryLayout<UInt>.size {
-            if unsafeBitCast(values, to: UInt.self) == unsafeBitCast(other.values, to: UInt.self) { return true }
+            if unsafe unsafeBitCast(values, to: UInt.self) == unsafeBitCast(other.values, to: UInt.self) { return true }
             return values.isEmpty && other.values.isEmpty
         }
         guard values.count == other.values.count else { return false }
         if values.isEmpty { return true }
         return values.withUnsafeBufferPointer { a in
-            other.values.withUnsafeBufferPointer { b in a.baseAddress == b.baseAddress }
+            other.values.withUnsafeBufferPointer { b in unsafe a.baseAddress == b.baseAddress }
         }
     }
 
     public static func == (a: LoomRecord, b: LoomRecord) -> Bool {
         if a.shape === b.shape {
             if MemoryLayout<[Value]>.size == MemoryLayout<UInt>.size,
-               unsafeBitCast(a.values, to: UInt.self) == unsafeBitCast(b.values, to: UInt.self) {
+               unsafe unsafeBitCast(a.values, to: UInt.self) == unsafeBitCast(b.values, to: UInt.self) {
                 return true
             }
             return a.values == b.values
