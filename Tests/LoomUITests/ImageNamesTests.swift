@@ -85,7 +85,7 @@ final class ImageNamesTests: XCTestCase {
         prepareImages()
         let name = "dyn.\(UUID().uuidString).plain"
         let view = try makeView("VStack { Image(\"\(name)\").frame(width: 40, height: 40).id(\"a\") }")
-        unsafe XCTAssertNil(LoomImageNames.layers[name])
+        XCTAssertNil(LoomImageNames.layers[name])
         let a = try imageLayer(view, "a")
         let shown = a.contents as AnyObject?
         let arrived = image(0.5)
@@ -101,9 +101,9 @@ final class ImageNamesTests: XCTestCase {
         watch(name)
         published[name] = image(0.4)
         _ = try makeView("VStack { Image(\"\(name)\").frame(width: 40, height: 40) }")
-        unsafe XCTAssertTrue(ImageLayer.cache.keys.contains { $0.hasPrefix(name + "|") })
+        XCTAssertTrue(ImageLayer.cache.keys.contains { $0.hasPrefix(name + "|") })
         LoomImageNames.forget([name])
-        unsafe XCTAssertFalse(ImageLayer.cache.keys.contains { $0.hasPrefix(name + "|") })
+        XCTAssertFalse(ImageLayer.cache.keys.contains { $0.hasPrefix(name + "|") })
     }
 
     func testWatchCountsAndUnwatchDropsTheLayers() throws {
@@ -112,12 +112,12 @@ final class ImageNamesTests: XCTestCase {
         LoomImageNames.watch(name)
         LoomImageNames.watch(name)
         _ = try makeView("VStack { Image(\"\(name)\").frame(width: 40, height: 40) }")
-        unsafe XCTAssertNotNil(LoomImageNames.layers[name])
+        XCTAssertNotNil(LoomImageNames.layers[name])
         LoomImageNames.unwatch(name)
         XCTAssertTrue(LoomImageNames.isWatched(name))
         LoomImageNames.unwatch(name)
         XCTAssertFalse(LoomImageNames.isWatched(name))
-        unsafe XCTAssertNil(LoomImageNames.layers[name])
+        XCTAssertNil(LoomImageNames.layers[name])
     }
 
     func testWatchedImagesKeepListRowsUnflattened() throws {

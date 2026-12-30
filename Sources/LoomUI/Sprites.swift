@@ -3,6 +3,7 @@ import SpriteKit
 import LoomCore
 
 final class LoomSpriteView: SKView {
+    // Set on the main actor; deinit, which has no actor, removes the observer.
     private nonisolated(unsafe) var observer: NSObjectProtocol?
     private var signature: Value = .null
 

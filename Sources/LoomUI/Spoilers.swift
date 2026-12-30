@@ -303,7 +303,7 @@ final class LoomMediaDustLayer: LoomEmitterLayer {
         }
         if revealed {
             SpoilerDust.fade(self, from: (presentation() ?? self).opacity, to: 0, duration: LoomMediaDustLayer.revealDuration, curve: .linear)
-            unsafe LoomMediaDustLayer.scheduleRevealFreeze(LoomMediaDustLayer.revealDuration + 0.05) { [weak self] in
+            LoomMediaDustLayer.scheduleRevealFreeze(LoomMediaDustLayer.revealDuration + 0.05) { [weak self] in
                 guard let self, self.revealed, self.generation == current else { return }
                 self.fadedOut = true
                 self.updatePlayback()
@@ -315,8 +315,12 @@ final class LoomMediaDustLayer: LoomEmitterLayer {
         }
     }
 
-    nonisolated(unsafe) static var scheduleRevealFreeze: (TimeInterval, @escaping () -> Void) -> Void = { delay, work in
+    private static let scheduleRevealFreezeState = LoomMainState<(TimeInterval, @escaping () -> Void) -> Void>({ delay, work in
         loomOnMainLater(after: delay, work)
+    })
+    static var scheduleRevealFreeze: (TimeInterval, @escaping () -> Void) -> Void {
+        get { scheduleRevealFreezeState.value }
+        _modify { yield &scheduleRevealFreezeState.value }
     }
 
     private func updatePlayback() {

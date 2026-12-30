@@ -654,7 +654,7 @@ final class HostTextTests: XCTestCase {
                 XCTAssertTrue(try drawnBox(view, id: "t2") === box)
                 let size = host.size
                 let inset = Insets()
-                let rasterizer = unsafe TextRasterizer.shared
+                let rasterizer = TextRasterizer.shared
                 let key = TextRasterizer.key(box, drawingColor, size, 1, inset, .start, drawingSpace)
                 let image = try XCTUnwrap(TextRasterizer.raster(box, color: drawingColor, size: size, scale: 1, inset: inset, align: .start, space: drawingSpace))
                 rasterizer.store(key, image, box: box)
@@ -704,7 +704,7 @@ final class HostTextTests: XCTestCase {
             let box = try XCTUnwrap(layer.box)
             firstElement = element
             firstBox = box
-            return try unsafe XCTUnwrap(TextRasterizer.shared.cached(box, color: layer.color, size: layer.bounds.size, scale: layer.contentsScale,
+            return try XCTUnwrap(TextRasterizer.shared.cached(box, color: layer.color, size: layer.bounds.size, scale: layer.contentsScale,
                                                               inset: layer.inset, align: layer.align, space: layer.rasterSpace))
         }
 
@@ -717,13 +717,13 @@ final class HostTextTests: XCTestCase {
         XCTAssertNil(firstElement)
         XCTAssertNotNil(firstBox)
 
-        let renders = unsafe TextRasterizer.shared.rendered
+        let renders = TextRasterizer.shared.rendered
         view.scroll(scroll, by: -scroll.scrollOffset.y)
         let element = try XCTUnwrap(view.element(id: "host-row"))
         let layer = try XCTUnwrap(element.renderObject as? TextLayer)
         XCTAssertTrue(layer.box === firstBox)
         XCTAssertTrue(layer.image as CFTypeRef? === firstRaster as CFTypeRef)
-        unsafe XCTAssertEqual(TextRasterizer.shared.rendered, renders)
+        XCTAssertEqual(TextRasterizer.shared.rendered, renders)
     }
 
     func testRegistrationScopedRasterIsReusedAndReleasedWithItsText() throws {
@@ -732,7 +732,7 @@ final class HostTextTests: XCTestCase {
         let host = try layout("Registered text", width: 130)
         let generation = registry.register(id, host)
         let view = try self.view(id, text: "Fallback", generation: generation, hostTextRegistry: registry)
-        let rasterizer = unsafe TextRasterizer.shared
+        let rasterizer = TextRasterizer.shared
         weak var retiredBox: TextBox?
         weak var retiredIdentity: RegisteredHostTextIdentity?
         try autoreleasepool {

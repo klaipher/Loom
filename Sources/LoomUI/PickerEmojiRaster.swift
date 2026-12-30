@@ -5,7 +5,7 @@ import LoomCore
 enum PickerEmojiRaster {
     static let size = CGSize(width: 30, height: 33)
 
-    nonisolated(unsafe) private static let verifiedFont: CTFont? = {
+    private static let verifiedFontValue = LoomHandover<CTFont?>({
         let text = NSAttributedString(string: "😀", attributes: [.font: NSFont.systemFont(ofSize: 26)])
         let line = CTLineCreateWithAttributedString(text)
         guard let run = (CTLineGetGlyphRuns(line) as? [CTRun])?.first,
@@ -14,7 +14,8 @@ enum PickerEmojiRaster {
               CTFontCopyName(font, kCTFontVersionNameKey) as String? == "22.0d3e2",
               CTFontGetGlyphCount(font) == 3844 else { return nil }
         return font
-    }()
+    }())
+    private static var verifiedFont: CTFont? { verifiedFontValue.value }
 
     private static func font(of run: CTRun) -> CTFont? {
         guard let value = unsafe CFDictionaryGetValue(CTRunGetAttributes(run), Unmanaged.passUnretained(kCTFontAttributeName).toOpaque()) else { return nil }
@@ -27,7 +28,7 @@ enum PickerEmojiRaster {
               box.key.spans.isNull, box.key.markdown.isEmpty, !box.key.underline, !box.key.strike,
               box.backgrounds.isEmpty, box.images.isEmpty, box.spoilers.isEmpty, box.quotes.isEmpty,
               box.legacyStrikes.isEmpty, box.inks.isEmpty, !box.key.smooth, box.lines.count == 1, box.origins.first == CGPoint(x: 0, y: 24),
-              !box.truncated, box.key.text.count == 1, let verifiedFont = unsafe verifiedFont else { return nil }
+              !box.truncated, box.key.text.count == 1, let verifiedFont = verifiedFont else { return nil }
 
         let runs = CTLineGetGlyphRuns(box.lines[0])
         guard CFArrayGetCount(runs) == 1 else { return nil }

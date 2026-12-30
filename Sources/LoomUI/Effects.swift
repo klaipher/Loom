@@ -142,7 +142,8 @@ struct LoomCornerRadii: Hashable {
 }
 
 struct LoomDrawnBox: Hashable {
-    nonisolated(unsafe) static let cache = LoomImageCache<LoomDrawnBox>(byteLimit: 2 << 20, countLimit: 256)
+    private static let cacheState = LoomMainState<LoomImageCache<LoomDrawnBox>>(LoomImageCache<LoomDrawnBox>(byteLimit: 2 << 20, countLimit: 256))
+    static var cache: LoomImageCache<LoomDrawnBox> { cacheState.value }
 
     var color: CGColor
     var radii: LoomCornerRadii
@@ -157,9 +158,9 @@ struct LoomDrawnBox: Hashable {
     }
 
     func image() -> CGImage? {
-        if let hit = unsafe LoomDrawnBox.cache.get(self) { return hit }
+        if let hit = LoomDrawnBox.cache.get(self) { return hit }
         let drawn = draw()
-        unsafe LoomDrawnBox.cache.set(self, drawn)
+        LoomDrawnBox.cache.set(self, drawn)
         return drawn
     }
 

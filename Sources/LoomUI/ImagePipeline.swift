@@ -20,8 +20,10 @@ public final class LoomImagePipeline: LoomImageSource {
         let options: LoomImageOptions
     }
 
-    nonisolated(unsafe) static let cache = LoomImageCache<Key>(byteLimit: 64 << 20, countLimit: 4096)
-    nonisolated(unsafe) static let partial = LoomImageCache<Key>(byteLimit: 16 << 20, countLimit: 1024)
+    private static let cacheState = LoomMainState<LoomImageCache<Key>>(LoomImageCache<Key>(byteLimit: 64 << 20, countLimit: 4096))
+    static var cache: LoomImageCache<Key> { cacheState.value }
+    private static let partialState = LoomMainState<LoomImageCache<Key>>(LoomImageCache<Key>(byteLimit: 16 << 20, countLimit: 1024))
+    static var partial: LoomImageCache<Key> { partialState.value }
     private static let work: OperationQueue = {
         let q = OperationQueue()
         q.name = "loom.images"
@@ -172,22 +174,22 @@ public final class LoomImagePipeline: LoomImageSource {
         "\(name)|\(size.width)x\(size.height)@\(scale)|\(options.key)"
     }
 
-    public static var cachedBytes: Int { unsafe cache.bytes + partial.bytes }
+    public static var cachedBytes: Int { cache.bytes + partial.bytes }
 
     public static func purge() {
-        unsafe cache.removeAll()
-        unsafe partial.removeAll()
+        cache.removeAll()
+        partial.removeAll()
     }
 
     public func loadImage(_ name: String, size: CGSize, scale: CGFloat, options: LoomImageOptions, update: @escaping (CGImage?, Bool) -> Void) -> LoomImageRequest? {
         let key = Key(name: name, width: size.width, height: size.height, scale: scale, options: options)
-        if let done = unsafe LoomImagePipeline.cache.get(key) {
+        if let done = LoomImagePipeline.cache.get(key) {
             update(done, false)
             return nil
         }
         guard let loader = loaders.first(where: { name.hasPrefix($0.prefix) })?.loader else { return nil }
         var shown = false
-        if let stage = unsafe LoomImagePipeline.partial.get(key), let image = stage {
+        if let stage = LoomImagePipeline.partial.get(key), let image = stage {
             update(image, false)
             shown = true
         }
@@ -344,12 +346,12 @@ public final class LoomImagePipeline: LoomImageSource {
     private func deliver(_ job: Job, _ image: CGImage?, final: Bool) {
         guard jobs[job.key] === job else { return }
         if final {
-            unsafe LoomImagePipeline.cache.set(job.key, image)
-            unsafe LoomImagePipeline.partial.set(job.key, nil)
+            LoomImagePipeline.cache.set(job.key, image)
+            LoomImagePipeline.partial.set(job.key, nil)
             jobs[job.key] = nil
             job.cancelLoad = nil
         } else if image != nil {
-            unsafe LoomImagePipeline.partial.set(job.key, image)
+            LoomImagePipeline.partial.set(job.key, image)
         }
         guard image != nil || final else { return }
         for s in job.subscribers.values {

@@ -210,10 +210,10 @@ final class ShaderTests: XCTestCase {
     func testAnimatedShadersOnlyTickWhileVisible() throws {
         let (view, window) = try render("Text(\"x\").shader(\"shimmer\", animated: true).id(\"v\")")
         XCTAssertNotNil(try layer(view, id: "v").shader)
-        unsafe XCTAssertFalse(LoomShaderTicker.shared.isRunning)
+        XCTAssertFalse(LoomShaderTicker.shared.isRunning)
         let (still, window2) = try render("Text(\"x\").shader(\"grayscale\", 1).id(\"v\")")
         XCTAssertNotNil(try layer(still, id: "v").shader)
-        unsafe XCTAssertFalse(LoomShaderTicker.shared.isRunning)
+        XCTAssertFalse(LoomShaderTicker.shared.isRunning)
         _ = (window, window2)
     }
 }

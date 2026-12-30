@@ -838,19 +838,23 @@ enum PieChartText {
     }
 
     private static let baseFont = Style().font
-    nonisolated(unsafe) private static var fonts: [CGFloat: NSFont] = [:]
+    private static let fontsState = LoomMainState<[CGFloat: NSFont]>([:])
+    private static var fonts: [CGFloat: NSFont] {
+        get { fontsState.value }
+        _modify { yield &fontsState.value }
+    }
     private static let digitWidths = loomLocked([CGFloat: CGFloat]())
 
     static func font(_ size: CGFloat) -> NSFont {
-        if let f = unsafe fonts[size] { return f }
+        if let f = fonts[size] { return f }
         let f: NSFont
         if let rounded = NSFont.boldSystemFont(ofSize: size).loomRounded(size: size) {
             f = rounded
         } else {
             f = NSFont(name: ".SFCompactRounded-Semibold", size: size) ?? .systemFont(ofSize: size, weight: .heavy)
         }
-        if unsafe fonts.count > 64 { unsafe fonts.removeAll() }
-        unsafe fonts[size] = f
+        if fonts.count > 64 { fonts.removeAll() }
+        fonts[size] = f
         return f
     }
 

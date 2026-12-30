@@ -15,8 +15,10 @@ struct LoomCubeState {
 }
 
 extension Renderer {
-    nonisolated(unsafe) static let cubeSettleCurve = CAMediaTimingFunction(name: .easeInEaseOut)
-    nonisolated(unsafe) static let cubeFadeCurve = CAMediaTimingFunction(name: .easeOut)
+    private static let cubeSettleCurveValue = LoomHandover<CAMediaTimingFunction>(CAMediaTimingFunction(name: .easeInEaseOut))
+    static var cubeSettleCurve: CAMediaTimingFunction { cubeSettleCurveValue.value }
+    private static let cubeFadeCurveValue = LoomHandover<CAMediaTimingFunction>(CAMediaTimingFunction(name: .easeOut))
+    static var cubeFadeCurve: CAMediaTimingFunction { cubeFadeCurveValue.value }
     static let cubePerspective: CATransform3D = {
         var t = CATransform3DIdentity
         t.m34 = 1.0 / -3500
@@ -66,7 +68,7 @@ extension Renderer {
             settle.fromValue = NSValue(caTransform3D: start)
             settle.toValue = NSValue(caTransform3D: sublayer)
             settle.duration = 0.25
-            settle.timingFunction = unsafe Renderer.cubeSettleCurve
+            settle.timingFunction = Renderer.cubeSettleCurve
             l.add(settle, forKey: "cube")
         } else if !state.settle {
             l.removeAnimation(forKey: "cube")
@@ -100,7 +102,7 @@ extension Renderer {
             fade.fromValue = from
             fade.toValue = opacity
             fade.duration = 0.25
-            fade.timingFunction = unsafe Renderer.cubeFadeCurve
+            fade.timingFunction = Renderer.cubeFadeCurve
             l.add(fade, forKey: "cubeFade")
         }
     }

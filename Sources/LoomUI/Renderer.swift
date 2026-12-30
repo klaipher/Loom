@@ -723,8 +723,8 @@ final class Renderer {
     @MainActor func respace(_ rootElement: Element) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        unsafe TextRasterizer.shared.beginSync()
-        unsafe FlatRasterizer.shared.beginSync()
+        TextRasterizer.shared.beginSync()
+        FlatRasterizer.shared.beginSync()
         func visit(_ e: Element) {
             let l = e.renderObject as? LoomLayer
             if let l, l.rasterSpace !== space {
@@ -746,9 +746,9 @@ final class Renderer {
             if let l, e.style.mask == LoomRasterSpace.group { applyGroup(e, l) }
         }
         visit(rootElement)
-        unsafe FlatRasterizer.shared.endSync()
-        unsafe TextRasterizer.shared.endSync()
-        unsafe TextRasterizer.shared.flushBatch()
+        FlatRasterizer.shared.endSync()
+        TextRasterizer.shared.endSync()
+        TextRasterizer.shared.flushBatch()
         CATransaction.commit()
     }
 
@@ -1323,7 +1323,11 @@ final class Renderer {
     }
 
     var scrollPath: [Element] = []
-    nonisolated(unsafe) private(set) static var glassMotionRecording: (layer: ObjectIdentifier, clock: () -> CFTimeInterval)?
+    private static let glassMotionRecordingState = LoomMainState<(layer: ObjectIdentifier, clock: () -> CFTimeInterval)?>(nil)
+    private(set) static var glassMotionRecording: (layer: ObjectIdentifier, clock: () -> CFTimeInterval)? {
+        get { glassMotionRecordingState.value }
+        _modify { yield &glassMotionRecordingState.value }
+    }
     var glassMotionPassStart: CFTimeInterval?
     var pendingBlendingGlass: [(layer: LoomLayer, slot: LoomHostedGlassSlot, spec: LoomGlassSpec)] = []
     var glassPlacementClock: () -> CFTimeInterval = CACurrentMediaTime
@@ -1399,7 +1403,7 @@ final class Renderer {
 
     @MainActor
     func scopedScrollHost(_ scroll: Element) -> CALayer? {
-        guard !initial, lifted == nil, !pagers, activePresentation == nil, unsafe LoomShaders.live == 0,
+        guard !initial, lifted == nil, !pagers, activePresentation == nil, LoomShaders.live == 0,
               let layer = scroll.renderObject as? ScrollLayer, layer.owner === scroll, let host = layer.superlayer else { return nil }
         var node = scroll.parent
         while let x = node {
@@ -1437,20 +1441,20 @@ final class Renderer {
         animatesEverything = false
         activeCreateMargin = asyncText ? keepMargin : createMargin
         prefetchWanted = false
-        unsafe TextRasterizer.shared.asyncEnabled = asyncText
-        defer { unsafe TextRasterizer.shared.asyncEnabled = false }
+        TextRasterizer.shared.asyncEnabled = asyncText
+        defer { TextRasterizer.shared.asyncEnabled = false }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         collectMatched(removed, retiring: false, exitsRetire: true)
         for e in removed { Renderer.ownFade(e) != nil || Renderer.hasExit(e) ? retire(e) : detach(e) }
-        unsafe TextRasterizer.shared.beginSync()
-        unsafe FlatRasterizer.shared.beginSync()
+        TextRasterizer.shared.beginSync()
+        FlatRasterizer.shared.beginSync()
         glassMotionPassStart = glassPlacementClock()
         walk(scroll, host: host, offset: .zero, forced: false, visible: nil)
-        unsafe FlatRasterizer.shared.endSync()
-        unsafe TextRasterizer.shared.endSync()
-        unsafe TextRasterizer.shared.flushBatch()
-        unsafe FlatRasterizer.shared.flush()
+        FlatRasterizer.shared.endSync()
+        TextRasterizer.shared.endSync()
+        TextRasterizer.shared.flushBatch()
+        FlatRasterizer.shared.flush()
         if mediaDust.count > 0 { cutMediaDust() }
         if !liveGlassGroups.isEmpty || !pendingBlendingGlass.isEmpty { placeGlassGroups() }
         if gradientSpaces.hasBindings { gradientSpaces.resample(in: root) }
@@ -1467,7 +1471,7 @@ final class Renderer {
     private func coveredLayerOnlyList(_ list: Element, viewport: CGRect, reach: CGRect?, padding: CGFloat, margin: CGFloat, keep lazyKeep: CGFloat) -> Bool? {
         guard !list.children.isEmpty, lifted == nil, !routesRaised, viewportImages.isEmpty, !gradientSpaces.hasBindings,
               liveGlassGroups.isEmpty, pendingBlendingGlass.isEmpty, !hasPendingImagePriorities,
-              mediaDust.count == 0, unsafe LoomShaders.live == 0 else { return nil }
+              mediaDust.count == 0, LoomShaders.live == 0 else { return nil }
         let top = viewport.minY - list.style.padding.top
         let bottom = top + viewport.height
         let extra = viewport.height * max(padding, margin)
@@ -1535,8 +1539,8 @@ final class Renderer {
         animatesEverything = explicit
         activeCreateMargin = asyncText ? keepMargin : createMargin
         prefetchWanted = false
-        unsafe TextRasterizer.shared.asyncEnabled = asyncText
-        defer { unsafe TextRasterizer.shared.asyncEnabled = false }
+        TextRasterizer.shared.asyncEnabled = asyncText
+        defer { TextRasterizer.shared.asyncEnabled = false }
         CATransaction.begin()
         if let rootFrame, root.frame != rootFrame {
             CATransaction.setDisableActions(true)
@@ -1583,16 +1587,16 @@ final class Renderer {
                 (animation > 0 || Renderer.ownFade(e) != nil || Renderer.hasExit(e)) && !initial ? retire(e) : detach(e)
             }
         }
-        unsafe TextRasterizer.shared.beginSync()
-        unsafe FlatRasterizer.shared.beginSync()
+        TextRasterizer.shared.beginSync()
+        FlatRasterizer.shared.beginSync()
         glassMotionPassStart = glassPlacementClock()
         presentationRoutesChanged = false
         walk(rootElement, host: root, offset: .zero, forced: false, visible: nil)
-        unsafe FlatRasterizer.shared.endSync()
-        unsafe TextRasterizer.shared.endSync()
-        unsafe TextRasterizer.shared.flushBatch()
-        unsafe FlatRasterizer.shared.flush()
-        if unsafe LoomShaders.live > 0 { LoomShaders.refresh() }
+        FlatRasterizer.shared.endSync()
+        TextRasterizer.shared.endSync()
+        TextRasterizer.shared.flushBatch()
+        FlatRasterizer.shared.flush()
+        if LoomShaders.live > 0 { LoomShaders.refresh() }
         for (layer, transition) in swaps { layer.add(transition, forKey: kCATransition) }
         for (l, image) in flips {
             let radius = l.cornerRadius > 0 ? l.cornerRadius : (l.owner?.style.cornerRadius ?? 0)
@@ -1613,7 +1617,7 @@ final class Renderer {
 
     @MainActor
     func renderMotion(_ changed: [Element], root element: Element) -> Bool {
-        guard !initial, !presentationRoutesChanged, lifted == nil, unsafe LoomShaders.live == 0 else { return false }
+        guard !initial, !presentationRoutesChanged, lifted == nil, LoomShaders.live == 0 else { return false }
         if changed.isEmpty {
             return !element.touched && !hasPendingImagePriorities && liveGlassGroups.isEmpty && mediaDust.count == 0
         }
@@ -2270,7 +2274,7 @@ final class Renderer {
             if implicit { l.mayMove = true } else if !animate && l.mayMove { Renderer.convertImplicit(l) }
             l.curve = animate ? (s.animationCurve ?? LoomCurve(kind: .timing("default"), duration: min(s.animation, limits.duration), delay: 0)) : (structural && !slide && !additive && !implicit ? structuralCurve : nil)
             l.geometryOnly = structural && !animatesEverything
-            unsafe LoomLayer.actionShift = animate && moved ? shift : 0
+            LoomLayer.actionShift = animate && moved ? shift : 0
             let recolor = !created && !tracking ? s.colorCurve : nil
             l.colorCurve = recolor
             l.animating = animate || (structural && !slide && !additive && !implicit) || recolor != nil
@@ -2289,8 +2293,8 @@ final class Renderer {
             let oldSize = l.bounds.size
             let sizeChanged = oldSize != box.size
             let recordsGlassMotion = l.curve != nil && !rowMotion && blendingGlassGroupCount > 0
-            let previousGlassMotionRecording = unsafe recordsGlassMotion ? Renderer.glassMotionRecording : nil
-            if recordsGlassMotion { unsafe Renderer.glassMotionRecording = (ObjectIdentifier(l), glassPlacementClock) }
+            let previousGlassMotionRecording = recordsGlassMotion ? Renderer.glassMotionRecording : nil
+            if recordsGlassMotion { Renderer.glassMotionRecording = (ObjectIdentifier(l), glassPlacementClock) }
             if sizeChanged {
                 l.bounds = CGRect(origin: .zero, size: box.size)
                 LoomLayer.geometryGeneration &+= 1
@@ -2325,8 +2329,8 @@ final class Renderer {
                 l.position = center
                 if e.hitFlags & LoomView.hitPosed != 0 { LoomView.noteEscape(e) }
             }
-            if recordsGlassMotion { unsafe Renderer.glassMotionRecording = previousGlassMotionRecording }
-            unsafe LoomLayer.actionShift = 0
+            if recordsGlassMotion { Renderer.glassMotionRecording = previousGlassMotionRecording }
+            LoomLayer.actionShift = 0
             l.animatesFromModel = false
             let revealBox = l.keyframes?.values["reveal"] != nil ? (l as? TextLayer)?.box : nil
             if created || sizeChanged || (forced && !shallow) || !e.dirty.isSubset(of: Dirty.unpainted) {
@@ -3131,8 +3135,8 @@ final class Renderer {
         var result = LoomRecolorResult()
         if deadBindings > 0 && deadBindings * 2 > themeBindings.count { compactBindings() }
         guard !themeBindings.isEmpty else { return result }
-        unsafe TextRasterizer.shared.beginSync()
-        unsafe FlatRasterizer.shared.beginSync()
+        TextRasterizer.shared.beginSync()
+        FlatRasterizer.shared.beginSync()
         for i in themeBindings.indices {
             guard let layer = themeBindings[i], !layer.themeBits.isEmpty, let element = layer.owner else { continue }
             let bits = layer.themeBits
@@ -3140,10 +3144,10 @@ final class Renderer {
             result.properties += bits.rawValue.nonzeroBitCount
             if !recolor(element, layer, bits) { result.reshaped += 1 }
         }
-        unsafe FlatRasterizer.shared.endThemeSync()
-        unsafe TextRasterizer.shared.endThemeSync()
-        unsafe TextRasterizer.shared.flushBatch()
-        unsafe FlatRasterizer.shared.flush()
+        FlatRasterizer.shared.endThemeSync()
+        TextRasterizer.shared.endThemeSync()
+        TextRasterizer.shared.flushBatch()
+        FlatRasterizer.shared.flush()
         return result
     }
 
@@ -3362,7 +3366,7 @@ final class Renderer {
     private func frameInRoot(_ frame: CGRect, in layer: CALayer) -> CGRect {
         if !raised.isEmpty || !lowered.isEmpty, let r = raisedFrame(layer, frame: frame) { return r }
         if !scrollRaised.isEmpty, let r = scrollRaisedFrame(layer, frame: frame) { return r }
-        if unsafe LoomShaders.live > 0, let r = shadedFrameInRoot(layer, frame: frame) { return r }
+        if LoomShaders.live > 0, let r = shadedFrameInRoot(layer, frame: frame) { return r }
         return layer.convert(frame, to: root)
     }
 }

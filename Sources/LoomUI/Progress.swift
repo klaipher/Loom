@@ -509,7 +509,8 @@ enum RadialRaster {
         let part: Part
     }
 
-    nonisolated(unsafe) static let cache = LoomImageCache<Key>(byteLimit: 4 << 20, countLimit: 256)
+    private static let cacheState = LoomMainState<LoomImageCache<Key>>(LoomImageCache<Key>(byteLimit: 4 << 20, countLimit: 256))
+    static var cache: LoomImageCache<Key> { cacheState.value }
 
     static func make(_ p: RadialPaint, _ draw: (CGContext) -> Void) -> CGImage? {
         let d = p.diameter
@@ -542,9 +543,9 @@ enum RadialRaster {
 
     static func image(_ p: RadialPaint, _ part: Part, cached: Bool, icon: (String) -> CGImage?) -> CGImage? {
         let key = Key(paint: p, part: part)
-        if cached, let hit = unsafe cache.get(key) { return hit }
+        if cached, let hit = cache.get(key) { return hit }
         let made = isEmpty(p, part) ? nil : make(p) { draw($0, p, part, icon: icon) }
-        if cached { unsafe cache.set(key, made) }
+        if cached { cache.set(key, made) }
         return made
     }
 
@@ -629,7 +630,11 @@ enum RadialRaster {
         ctx.restoreGState()
     }
 
-    nonisolated(unsafe) private static var flowPaths: [[CGFloat]: RadialFlowPath] = [:]
+    private static let flowPathsState = LoomMainState<[[CGFloat]: RadialFlowPath]>([:])
+    private static var flowPaths: [[CGFloat]: RadialFlowPath] {
+        get { flowPathsState.value }
+        _modify { yield &flowPathsState.value }
+    }
 
     static func flowPath(_ p: RadialPaint) -> RadialFlowPath {
         flowPath(diameter: p.diameter, center: CGPoint(x: p.diameter / 2, y: floor(p.diameter / 2 * p.scale) / p.scale), radius: RadialGlyphGeometry.ringPathDiameter(p.diameter, lineWidth: p.lineWidth, twist: p.twist) / 2)
@@ -637,10 +642,10 @@ enum RadialRaster {
 
     static func flowPath(diameter: CGFloat, center: CGPoint, radius: CGFloat) -> RadialFlowPath {
         let key = [diameter, center.y, radius]
-        if let hit = unsafe flowPaths[key] { return hit }
+        if let hit = flowPaths[key] { return hit }
         let made = RadialFlowPath.make(diameter: diameter, center: center, radius: radius)
-        if unsafe flowPaths.count >= 8 { unsafe flowPaths.removeAll() }
-        unsafe flowPaths[key] = made
+        if flowPaths.count >= 8 { flowPaths.removeAll() }
+        flowPaths[key] = made
         return made
     }
 
@@ -774,6 +779,7 @@ final class RadialPartLayer: CALayer {
 }
 
 final class RadialTicker {
+    // Only its address is used, as the key of an associated object.
     nonisolated(unsafe) private static var key = 0
     private let layers = NSHashTable<RadialProgressLayer>.weakObjects()
     private var cancel: (() -> Void)?
@@ -1098,7 +1104,8 @@ final class RadialProgressLayer: LoomLayer {
 
 final class InfiniteProgressLayer: LoomLayer {
     static let noActions: [String: CAAction & Sendable] = ["position": NSNull(), "bounds": NSNull(), "path": NSNull(), "opacity": NSNull(), "transform": NSNull(), "strokeEnd": NSNull(), "strokeStart": NSNull(), "lineWidth": NSNull(), "strokeColor": NSNull(), "fillColor": NSNull(), "contentsScale": NSNull(), "hidden": NSNull(), "frame": NSNull(), "onOrderIn": NSNull(), "onOrderOut": NSNull()]
-    nonisolated(unsafe) static let ease = CAMediaTimingFunction(name: .easeInEaseOut)
+    private static let easeValue = LoomHandover<CAMediaTimingFunction>(CAMediaTimingFunction(name: .easeInEaseOut))
+    static var ease: CAMediaTimingFunction { easeValue.value }
     let shape = CAShapeLayer()
     var progress: CGFloat?
     var started = false
@@ -1199,7 +1206,7 @@ final class InfiniteProgressLayer: LoomLayer {
             a.fromValue = current
             a.toValue = progress
             a.duration = duration
-            a.timingFunction = unsafe InfiniteProgressLayer.ease
+            a.timingFunction = InfiniteProgressLayer.ease
             shape.add(a, forKey: "progressDeterminate")
             determinate = (current, progress, convertTime(CACurrentMediaTime(), from: nil), duration)
         } else {

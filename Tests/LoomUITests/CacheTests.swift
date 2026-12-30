@@ -72,7 +72,7 @@ final class CacheTests: XCTestCase {
     }
 
     func testPurgeEmptiesSharedCaches() {
-        unsafe ImageLayer.cache.set("x", image(8, 8))
+        ImageLayer.cache.set("x", image(8, 8))
         LoomCaches.purge()
         XCTAssertEqual(LoomCaches.imageBytes, 0)
         XCTAssertEqual(LoomCaches.textBytes, 0)

@@ -13,6 +13,23 @@ struct LoomWeakHandover<Value: AnyObject>: @unchecked Sendable {
     init(_ value: Value) { self.value = value }
 }
 
+/// Shared state of the layers and the renderer: main thread only, and debug builds check that at every use.
+final class LoomMainState<Value>: @unchecked Sendable {
+    private var stored: Value
+    init(_ value: Value) { stored = value }
+
+    var value: Value {
+        @inline(__always) get {
+            assert(Thread.isMainThread, "state of the layers used off the main thread")
+            return stored
+        }
+        @inline(__always) _modify {
+            assert(Thread.isMainThread, "state of the layers used off the main thread")
+            yield &stored
+        }
+    }
+}
+
 @inline(__always)
 func loomOnMainLater(_ body: @escaping () -> Void) {
     let body = LoomHandover(body)

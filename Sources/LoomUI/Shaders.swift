@@ -2,10 +2,16 @@ import AppKit
 import Metal
 import QuartzCore
 import LoomCore
+import Synchronization
 
 public final class LoomShaders {
-    nonisolated(unsafe) static var live = 0
-    nonisolated(unsafe) private static var refreshScheduled = false
+    fileprivate static let liveCount = Atomic<Int>(0)
+    static var live: Int { liveCount.load(ordering: .relaxed) }
+    private static let refreshScheduledState = LoomMainState<Bool>(false)
+    private static var refreshScheduled: Bool {
+        get { refreshScheduledState.value }
+        _modify { yield &refreshScheduledState.value }
+    }
     @MainActor public static var ignoresVisibility = false
     private static let allowsDocumentProgramsState = loomLocked(true)
     public static var allowsDocumentPrograms: Bool {
@@ -13,13 +19,21 @@ public final class LoomShaders {
         set { allowsDocumentProgramsState.update { $0 = newValue } }
     }
     @MainActor public internal(set) static var drawCount = 0
-    nonisolated(unsafe) private static var instance: LoomShaders?
-    nonisolated(unsafe) private static var pendingBundles: [Bundle] = []
+    private static let instanceState = LoomMainState<LoomShaders?>(nil)
+    private static var instance: LoomShaders? {
+        get { instanceState.value }
+        _modify { yield &instanceState.value }
+    }
+    private static let pendingBundlesState = LoomMainState<[Bundle]>([])
+    private static var pendingBundles: [Bundle] {
+        get { pendingBundlesState.value }
+        _modify { yield &pendingBundlesState.value }
+    }
 
     static var shared: LoomShaders {
-        if let s = unsafe instance { return s }
+        if let s = instance { return s }
         let s = LoomShaders()
-        unsafe instance = s
+        instance = s
         return s
     }
 
@@ -51,14 +65,14 @@ public final class LoomShaders {
         queue = device?.makeCommandQueue()
         if let bundle = LoomShaders.builtinBundle() { load(bundle) }
         vertex = libraries.lazy.compactMap { $0.makeFunction(name: "loom_shader_vertex") }.first
-        for b in unsafe LoomShaders.pendingBundles { load(b) }
-        unsafe LoomShaders.pendingBundles = []
+        for b in LoomShaders.pendingBundles { load(b) }
+        LoomShaders.pendingBundles = []
     }
 
     public static var isAvailable: Bool { shared.device != nil && shared.vertex != nil }
 
     public static func register(bundle: Bundle) {
-        if let s = unsafe instance { s.load(bundle) } else { unsafe pendingBundles.append(bundle) }
+        if let s = instance { s.load(bundle) } else { pendingBundles.append(bundle) }
     }
 
     private func load(_ bundle: Bundle) {
@@ -195,7 +209,7 @@ public final class LoomShaders {
     }
 
     @MainActor static func refresh() {
-        guard let s = unsafe instance else { return }
+        guard let s = instance else { return }
         autoreleasepool {
             for state in s.states.all { state.refresh() }
         }
@@ -208,7 +222,7 @@ public final class LoomShaders {
         captureScheduled = true
         DispatchQueue.main.async {
             captureScheduled = false
-            guard let s = unsafe instance else { return }
+            guard let s = instance else { return }
             autoreleasepool {
                 let states = s.states.all
                 for state in states { state.prepareCapture() }
@@ -222,10 +236,10 @@ public final class LoomShaders {
     }
 
     static func contentsChanged() {
-        guard unsafe !refreshScheduled else { return }
-        unsafe refreshScheduled = true
+        guard !refreshScheduled else { return }
+        refreshScheduled = true
         DispatchQueue.main.async {
-            unsafe refreshScheduled = false
+            refreshScheduled = false
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             refresh()
@@ -343,14 +357,14 @@ final class LoomShaderState {
         metal.colorspace = LoomRasterSpace.sRGB
         metal.device = LoomShaders.shared.device
         metal.isHidden = true
-        unsafe LoomShaders.live += 1
+        LoomShaders.liveCount.wrappingAdd(1, ordering: .relaxed)
         LoomShaders.shared.states.add(self)
     }
 
     deinit {
-        unsafe LoomShaders.live -= 1
+        LoomShaders.liveCount.wrappingSubtract(1, ordering: .relaxed)
         LoomShaders.shared.states.remove(self)
-        unsafe LoomShaderTicker.shared.remove(self)
+        LoomShaderTicker.shared.remove(self)
     }
 
     static func context(_ w: Int, _ h: Int) -> CGContext? {
@@ -435,7 +449,7 @@ final class LoomShaderState {
         }
         if animated != self.animated {
             self.animated = animated
-            if animated { unsafe LoomShaderTicker.shared.add(self) } else { unsafe LoomShaderTicker.shared.remove(self) }
+            if animated { LoomShaderTicker.shared.add(self) } else { LoomShaderTicker.shared.remove(self) }
         }
     }
 
@@ -677,34 +691,46 @@ final class LoomShaderState {
 }
 
 enum LoomLayerRedirects {
-    nonisolated(unsafe) private static var subclasses: [ObjectIdentifier: AnyClass] = [:]
-    nonisolated(unsafe) private static var bases: [ObjectIdentifier: AnyClass] = [:]
+    private static let subclassesState = LoomMainState<[ObjectIdentifier: AnyClass]>([:])
+    private static var subclasses: [ObjectIdentifier: AnyClass] {
+        get { subclassesState.value }
+        _modify { yield &subclassesState.value }
+    }
+    private static let basesState = LoomMainState<[ObjectIdentifier: AnyClass]>([:])
+    private static var bases: [ObjectIdentifier: AnyClass] {
+        get { basesState.value }
+        _modify { yield &basesState.value }
+    }
 
     @inline(__always)
     static func isClass(_ l: CALayer, _ cls: AnyClass) -> Bool {
         let t = ObjectIdentifier(type(of: l))
-        return unsafe t == ObjectIdentifier(cls) || (shadedAny && baseIs(t, cls))
+        return t == ObjectIdentifier(cls) || (shadedAny && baseIs(t, cls))
     }
 
-    nonisolated(unsafe) private(set) static var shadedAny = false
+    private static let shadedAnyState = LoomMainState<Bool>(false)
+    private(set) static var shadedAny: Bool {
+        get { shadedAnyState.value }
+        _modify { yield &shadedAnyState.value }
+    }
 
     private static func baseIs(_ t: ObjectIdentifier, _ cls: AnyClass) -> Bool {
-        guard let base = unsafe bases[t] else { return false }
+        guard let base = bases[t] else { return false }
         return ObjectIdentifier(base) == ObjectIdentifier(cls)
     }
 
     static func shade(_ layer: LoomLayer) {
-        guard let cls = object_getClass(layer), unsafe bases[ObjectIdentifier(cls)] == nil, let sub = subclass(of: cls) else { return }
+        guard let cls = object_getClass(layer), bases[ObjectIdentifier(cls)] == nil, let sub = subclass(of: cls) else { return }
         object_setClass(layer, sub)
     }
 
     static func unshade(_ layer: LoomLayer) {
-        guard let isa = object_getClass(layer), let base = unsafe bases[ObjectIdentifier(isa)] else { return }
+        guard let isa = object_getClass(layer), let base = bases[ObjectIdentifier(isa)] else { return }
         object_setClass(layer, base)
     }
 
     private static func subclass(of cls: AnyClass) -> AnyClass? {
-        if let sub = unsafe subclasses[ObjectIdentifier(cls)] { return sub }
+        if let sub = subclasses[ObjectIdentifier(cls)] { return sub }
         typealias SetObject = @convention(c) (AnyObject, Selector, AnyObject?) -> Void
         typealias SetColor = @convention(c) (AnyObject, Selector, CGColor?) -> Void
         typealias SetFloat = @convention(c) (AnyObject, Selector, CGFloat) -> Void
@@ -745,9 +771,9 @@ enum LoomLayerRedirects {
             unsafe class_addMethod(sub, selector, imp_implementationWithBlock(block), method_getTypeEncoding(method))
         }
         objc_registerClassPair(sub)
-        unsafe subclasses[ObjectIdentifier(cls)] = sub
-        unsafe bases[ObjectIdentifier(sub)] = cls
-        unsafe shadedAny = true
+        subclasses[ObjectIdentifier(cls)] = sub
+        bases[ObjectIdentifier(sub)] = cls
+        shadedAny = true
         return sub
     }
 }
@@ -784,7 +810,7 @@ extension LoomLayer {
         super.contents = s.contents
         super.backgroundColor = s.background
         super.borderWidth = s.borderWidth
-        unsafe LoomShaderTicker.shared.remove(s)
+        LoomShaderTicker.shared.remove(s)
     }
 }
 
@@ -821,7 +847,8 @@ extension Renderer {
 }
 
 final class LoomShaderTicker: NSObject {
-    nonisolated(unsafe) static let shared = LoomShaderTicker()
+    private static let sharedState = LoomMainState<LoomShaderTicker>(LoomShaderTicker())
+    static var shared: LoomShaderTicker { sharedState.value }
     private let states = LoomShaderSet()
     private var timer: Timer?
     private var link: AnyObject?

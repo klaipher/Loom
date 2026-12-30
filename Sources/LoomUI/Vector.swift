@@ -90,7 +90,8 @@ struct VectorRasterKey: Hashable {
 }
 
 enum LoomVectorRender {
-    nonisolated(unsafe) static let cache = LoomImageCache<VectorRasterKey>(byteLimit: 32 << 20, countLimit: 512)
+    private static let cacheState = LoomMainState<LoomImageCache<VectorRasterKey>>(LoomImageCache<VectorRasterKey>(byteLimit: 32 << 20, countLimit: 512))
+    static var cache: LoomImageCache<VectorRasterKey> { cacheState.value }
     static let srgb = LoomRasterSpace.sRGB
     static let layerBudget = 24
 
@@ -174,7 +175,7 @@ enum LoomVectorRender {
         let pw = Int((size.width * scale).rounded(.up)), ph = Int((size.height * scale).rounded(.up))
         guard pw > 0, ph > 0, pw <= 8192, ph <= 8192 else { return nil }
         let key = VectorRasterKey(digest: v.digest, width: pw, height: ph, current: rgba(current), tint: tint.map(rgba) ?? 1)
-        if let hit = unsafe cache.get(key) { return hit }
+        if let hit = cache.get(key) { return hit }
         guard let bitmap = LoomBitmap(width: pw, height: ph, space: LoomRasterSpace.sRGB) else { return nil }
         let ctx = bitmap.context
         ctx.scaleBy(x: CGFloat(pw) / size.width, y: CGFloat(ph) / size.height)
@@ -182,7 +183,7 @@ enum LoomVectorRender {
         ctx.scaleBy(x: 1, y: -1)
         draw(v, prepared(v), in: ctx, rect: CGRect(origin: .zero, size: size), current: current, tint: tint)
         let image = bitmap.makeImage()
-        unsafe cache.set(key, image)
+        cache.set(key, image)
         return image
     }
 

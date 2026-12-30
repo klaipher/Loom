@@ -137,6 +137,7 @@ public final class LoomNavigationView: NSView {
 
     private(set) var pageViews: [Page] = []
     private var swipe: Swipe?
+    // Set on the main actor; deinit, which has no actor, takes the monitor away.
     private nonisolated(unsafe) var monitor: Any?
     private var moving = 0
 

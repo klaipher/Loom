@@ -5,6 +5,7 @@ final class LoomCardFlip {
     static let minimumScale: CGFloat = 0.9
     static let maximumShade: CGFloat = 0.55
     static let shadeColor = NSColor(red: 0, green: 0x3a / 255.0, blue: 0x80 / 255.0, alpha: 1).cgColor
+    // Only its address is used, as the key of an associated object.
     nonisolated(unsafe) private static var key = 0
 
     static func continuousCorners(_ layer: CALayer) -> Bool {

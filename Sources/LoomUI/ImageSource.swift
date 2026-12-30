@@ -36,19 +36,27 @@ public final class LoomImageRequest {
 }
 
 public enum LoomImageLoad {
-    nonisolated(unsafe) static weak var loading: ImageLayer?
-    nonisolated(unsafe) static var offered: CGImage?
+    private static let loadingState = LoomMainState<LoomWeakHandover<ImageLayer>?>(nil)
+    static var loading: ImageLayer? {
+        get { loadingState.value?.value }
+        set { loadingState.value = newValue.map { LoomWeakHandover($0) } }
+    }
+    private static let offeredState = LoomMainState<CGImage?>(nil)
+    static var offered: CGImage? {
+        get { offeredState.value }
+        _modify { yield &offeredState.value }
+    }
 
     public static var rasterSpace: CGColorSpace? {
-        unsafe loading?.rasterSpace
+        loading?.rasterSpace
     }
 
     public static var shownImage: CGImage? {
-        guard let layer = unsafe loading, let contents = layer.contents else { return nil }
+        guard let layer = loading, let contents = layer.contents else { return nil }
         let object = contents as AnyObject
         guard CFGetTypeID(object) == CGImage.typeID else { return nil }
         let image = unsafe unsafeDowncast(object, to: CGImage.self)
-        unsafe offered = image
+        offered = image
         return image
     }
 }

@@ -1,6 +1,7 @@
 import AppKit
 import CoreText
 import LoomCore
+import Synchronization
 
 enum TextMorphDiff {
     static let tokenCells = 40_000
@@ -308,8 +309,10 @@ final class TextMorph {
     static let maxGlyphs = 600
     static let maxBands = 160
     static let duration = 0.32
-    nonisolated(unsafe) static let timing = CAMediaTimingFunction(controlPoints: 0.22, 1, 0.36, 1)
-    nonisolated(unsafe) static let easeOut = CAMediaTimingFunction(name: .easeOut)
+    private static let timingValue = LoomHandover<CAMediaTimingFunction>(CAMediaTimingFunction(controlPoints: 0.22, 1, 0.36, 1))
+    static var timing: CAMediaTimingFunction { timingValue.value }
+    private static let easeOutValue = LoomHandover<CAMediaTimingFunction>(CAMediaTimingFunction(name: .easeOut))
+    static var easeOut: CAMediaTimingFunction { easeOutValue.value }
 
     let container: CALayer
     let target: UInt64
@@ -320,7 +323,8 @@ final class TextMorph {
     private(set) var ended = false
 
     #if DEBUG
-    nonisolated(unsafe) static var live = 0
+    private static let liveCount = Atomic<Int>(0)
+    static var live: Int { liveCount.load(ordering: .relaxed) }
     #endif
 
     struct Side {
@@ -345,13 +349,13 @@ final class TextMorph {
         self.total = total
         self.counts = counts
         #if DEBUG
-        unsafe TextMorph.live += 1
+        TextMorph.liveCount.wrappingAdd(1, ordering: .relaxed)
         #endif
     }
 
     deinit {
         #if DEBUG
-        unsafe TextMorph.live -= 1
+        TextMorph.liveCount.wrappingSubtract(1, ordering: .relaxed)
         #endif
     }
 
@@ -418,7 +422,7 @@ final class TextMorph {
             basic.fromValue = NSValue(point: from)
             basic.toValue = NSValue(point: l.position)
             basic.duration = duration
-            basic.timingFunction = unsafe TextMorph.timing
+            basic.timingFunction = TextMorph.timing
             anim = basic
         }
         l.add(anim, forKey: "morph.position")
@@ -452,7 +456,7 @@ final class TextMorph {
         o.fromValue = from
         o.toValue = to
         o.duration = d
-        o.timingFunction = unsafe easeOut
+        o.timingFunction = easeOut
         l.add(delayed(o, delay), forKey: "morph.opacity")
     }
 
@@ -462,13 +466,13 @@ final class TextMorph {
         t.fromValue = NSValue(caTransform3D: from)
         t.toValue = NSValue(caTransform3D: to)
         t.duration = d
-        t.timingFunction = unsafe timing
+        t.timingFunction = timing
         l.add(delayed(t, delay), forKey: "morph.transform")
     }
 
     private static func blur(_ l: CALayer, from: CGFloat, to: CGFloat, duration: Double) {
         l.filters = [LoomBlur.filter(to)]
-        unsafe l.add(LoomBlur.basic(from: from, to: to, duration: duration, timing: easeOut), forKey: LoomBlur.animationKey)
+        l.add(LoomBlur.basic(from: from, to: to, duration: duration, timing: easeOut), forKey: LoomBlur.animationKey)
     }
 
     static func glyphs(from old: Side, to new: Side, shift: CGPoint, scale rawScale: CGFloat, space: CGColorSpace, curve: LoomCurve?) -> TextMorph? {

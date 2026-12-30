@@ -102,22 +102,22 @@ public enum LoomCaches {
         return source
     }()
 
-    public static var textBytes: Int { unsafe TextRasterizer.shared.cacheBytes }
-    public static var imageBytes: Int { unsafe ImageLayer.cache.bytes + LoomDrawnBox.cache.bytes + FlatImageKey.cache.bytes + LoomImagePipeline.cachedBytes }
-    public static var vectorBytes: Int { unsafe LoomVectorRender.cache.bytes }
+    public static var textBytes: Int { TextRasterizer.shared.cacheBytes }
+    public static var imageBytes: Int { ImageLayer.cache.bytes + LoomDrawnBox.cache.bytes + FlatImageKey.cache.bytes + LoomImagePipeline.cachedBytes }
+    public static var vectorBytes: Int { LoomVectorRender.cache.bytes }
 
     public static func purge() {
-        unsafe TextRasterizer.shared.purge()
+        TextRasterizer.shared.purge()
         LoomSharedTextBoxes.shared.removeAll()
         LoomGlyphInk.shared.purge()
-        unsafe ImageLayer.cache.removeAll()
-        unsafe LoomDrawnBox.cache.removeAll()
-        unsafe FlatImageKey.cache.removeAll()
+        ImageLayer.cache.removeAll()
+        LoomDrawnBox.cache.removeAll()
+        FlatImageKey.cache.removeAll()
         LoomImagePipeline.purge()
-        unsafe LoomVectorRender.cache.removeAll()
+        LoomVectorRender.cache.removeAll()
         SpinnerLayer.purgeFrames()
         LoomWallpaperGradient.purgeImages()
-        unsafe FireTimerPainter.masks.removeAll()
+        FireTimerPainter.masks.removeAll()
     }
 
     private static let reliefGeneration = loomLocked(0)

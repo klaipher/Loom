@@ -425,14 +425,14 @@ final class DrawnTextBoxTests: XCTestCase {
     }
 
     func testDrawnTextBoxIsOneSharedBitmap() throws {
-        unsafe FlatImageKey.cache.removeAll()
+        FlatImageKey.cache.removeAll()
         let view = try make()
         let a = try XCTUnwrap(view.element(id: "a")?.renderObject as? FlatLayer)
         let b = try XCTUnwrap(view.element(id: "b")?.renderObject as? FlatLayer)
         let image = try XCTUnwrap(a.contents)
         XCTAssertTrue(image as AnyObject === b.contents as AnyObject)
         XCTAssertNil(view.element(id: "a")?.children.first?.renderObject)
-        unsafe XCTAssertEqual(FlatImageKey.cache.count, 1)
+        XCTAssertEqual(FlatImageKey.cache.count, 1)
         view.runtime.set("count", .string("128"))
         view.updateNow()
         let wider = try XCTUnwrap(view.element(id: "a")?.renderObject as? FlatLayer)

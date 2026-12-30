@@ -71,11 +71,12 @@ final class LoomVariableBlur {
         0.7909407665505227, 1.0,
     ]
 
-    nonisolated(unsafe) static let gradient: CGGradient? = {
+    private static let gradientValue = LoomHandover<CGGradient?>({
         let norm = alphas.max() ?? 1
         let colors = alphas.map { CGColor(gray: 0, alpha: $0 / norm) } as CFArray
         return unsafe CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: locations)
-    }()
+    }())
+    static var gradient: CGGradient? { gradientValue.value }
 
     private static let backdropClass: CALayer.Type? = NSClassFromString("CABackdropLayer") as? CALayer.Type
 
@@ -113,7 +114,7 @@ final class LoomVariableBlur {
         }
         ctx.setFillColor(CGColor(gray: 0, alpha: 1))
         ctx.fill(solidFrame)
-        if let gradient = unsafe gradient, gradientFrame.height > 0 {
+        if let gradient = gradient, gradientFrame.height > 0 {
             let inverted = fade == .top
             ctx.saveGState()
             ctx.clip(to: gradientFrame)

@@ -73,20 +73,24 @@ extension LoomLayer {
 
     static let colorKeys: Set<String> = ["backgroundColor", "borderColor"]
 
-    nonisolated(unsafe) static var actionShift: CGFloat = 0
+    private static let actionShiftState = LoomMainState<CGFloat>(0)
+    static var actionShift: CGFloat {
+        get { actionShiftState.value }
+        _modify { yield &actionShiftState.value }
+    }
 
     func curvedAction(forKey event: String, curve: LoomCurve) -> CAAction? {
         guard LoomLayer.animatableKeys.contains(event) else { return NSNull() }
         var from = (animatesFromModel ? self : presentation() ?? self).value(forKey: event)
-        if event == "position", unsafe LoomLayer.actionShift != 0, let p = (from as? NSValue)?.pointValue {
-            from = unsafe NSValue(point: CGPoint(x: p.x, y: p.y + LoomLayer.actionShift))
+        if event == "position", LoomLayer.actionShift != 0, let p = (from as? NSValue)?.pointValue {
+            from = NSValue(point: CGPoint(x: p.x, y: p.y + LoomLayer.actionShift))
         }
         if event == "transform", let a = (from as? NSValue)?.caTransform3DValue {
             return LoomTransformAction(curve: curve, from: a)
         }
         let animation = curve.animation(keyPath: event, from: from)
         if event == "position" || event == "bounds",
-           let recording = unsafe Renderer.glassMotionRecording, recording.layer == ObjectIdentifier(self) {
+           let recording = Renderer.glassMotionRecording, recording.layer == ObjectIdentifier(self) {
             LoomGlassPlacementMotion.recordInstallation(of: animation, at: recording.clock())
         }
         if event == "bounds", animatedImageMask != nil { return LoomBoundsAction(animation) }
@@ -506,15 +510,19 @@ final class LoomPixelStepAction: NSObject, CAAction {
         let curve: LoomCurve
     }
 
-    nonisolated(unsafe) static var tracks: [TrackKey: CAAnimation] = [:]
+    private static let tracksState = LoomMainState<[TrackKey: CAAnimation]>([:])
+    static var tracks: [TrackKey: CAAnimation] {
+        get { tracksState.value }
+        _modify { yield &tracksState.value }
+    }
 
     static func track(keyPath: String, from: Double, to: Double, scale: CGFloat, curve: LoomCurve) -> CAAnimation? {
         let key = TrackKey(keyPath: keyPath, from: from, to: to, scale: scale, curve: curve)
-        if let cached = unsafe tracks[key] { return cached }
+        if let cached = tracks[key] { return cached }
         let made = makeTrack(keyPath: keyPath, from: from, to: to, scale: scale, curve: curve)
         if let made = made {
-            if unsafe tracks.count >= 64 { unsafe tracks.removeAll(keepingCapacity: true) }
-            unsafe tracks[key] = made
+            if tracks.count >= 64 { tracks.removeAll(keepingCapacity: true) }
+            tracks[key] = made
         }
         return made
     }

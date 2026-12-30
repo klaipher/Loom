@@ -327,7 +327,7 @@ final class LiveResizeTests: XCTestCase {
         addTeardownBlock { window2.close() }
         view2.updateNow()
 
-        let rendered0 = unsafe TextRasterizer.shared.rendered
+        let rendered0 = TextRasterizer.shared.rendered
         view2.viewWillStartLiveResize()
         for w in stride(from: CGFloat(421), through: 460, by: 1) {
             view2.setFrameSize(NSSize(width: w, height: 600))
@@ -337,7 +337,7 @@ final class LiveResizeTests: XCTestCase {
         }
         view2.viewDidEndLiveResize()
 
-        unsafe XCTAssertEqual(TextRasterizer.shared.rendered, rendered0)
+        XCTAssertEqual(TextRasterizer.shared.rendered, rendered0)
     }
 
     func testVisibleOnlyLiveResizeSkipsOffscreenRowsAndPreservesAnchorOnEnd() throws {

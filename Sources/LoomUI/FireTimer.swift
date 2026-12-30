@@ -14,7 +14,7 @@ final class FireTimerLayer: LoomLayer {
         return ctx.makeImage()
     }()
 
-    nonisolated(unsafe) static let cell: CAEmitterCell = {
+    private static let cellState = LoomMainState<CAEmitterCell>({
         let cell = CAEmitterCell()
         cell.name = "spark"
         cell.contents = FireTimerLayer.spark
@@ -26,7 +26,8 @@ final class FireTimerLayer: LoomLayer {
         cell.emissionRange = 140 * .pi / 180
         cell.alphaSpeed = -1.12
         return cell
-    }()
+    }())
+    static var cell: CAEmitterCell { cellState.value }
 
     struct Key: Equatable {
         var deadline: Double
@@ -337,7 +338,7 @@ final class FireTimerLayer: LoomLayer {
         if em.frame != box { em.frame = box }
         if em.contentsScale != k.scale { em.contentsScale = k.scale }
         if cellWidth != k.lineWidth {
-            let cell = unsafe FireTimerLayer.cell.copy() as! CAEmitterCell
+            let cell = FireTimerLayer.cell.copy() as! CAEmitterCell
             cell.color = color
             cell.scale = (k.lineWidth / 2 + 0.15) / FireTimerLayer.sparkSide
             em.emitterCells = [cell]
@@ -558,7 +559,8 @@ final class FireTimerPainter {
         var flush: DispatchSourceTimer?
     }
     private static let requests = LoomLocked(Queue())
-    nonisolated(unsafe) static let masks = LoomImageCache<Mask>(byteLimit: 1 << 20, countLimit: 64)
+    private static let masksState = LoomMainState<LoomImageCache<Mask>>(LoomImageCache<Mask>(byteLimit: 1 << 20, countLimit: 64))
+    static var masks: LoomImageCache<Mask> { masksState.value }
 
     private let lock = LoomLocked(())
     private var stroke: CALayer?
@@ -801,9 +803,9 @@ final class FireTimerPainter {
     static func shared(_ plan: Plan, share: CGFloat) -> CGImage? {
         let g = plan.geometry
         let key = Mask(side: g.side, radius: g.radius, lineWidth: plan.lineWidth, scale: plan.scale, share: share)
-        if let hit = unsafe masks.get(key) { return hit }
+        if let hit = masks.get(key) { return hit }
         let image = FireTimerPainter.mask(plan, fraction: 1 - share)
-        unsafe masks.set(key, image)
+        masks.set(key, image)
         return image
     }
 

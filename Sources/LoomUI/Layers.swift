@@ -245,7 +245,8 @@ final class FieldLayer: LoomLayer {
 }
 
 final class TextRasterizer {
-    nonisolated(unsafe) static let shared = TextRasterizer()
+    private static let sharedState = LoomMainState<TextRasterizer>(TextRasterizer())
+    static var shared: TextRasterizer { sharedState.value }
     private let queue = DispatchQueue(label: "loom.text", qos: .userInitiated, attributes: .concurrent)
     struct Key: Hashable {
         let box: UInt64
@@ -1073,12 +1074,12 @@ final class TextLayer: LoomLayer {
         guard plan.key != renderedKey else { return }
         renderedKey = plan.key
         generation += 1
-        if let hit = unsafe TextRasterizer.shared.hit(plan.key, box: box) {
+        if let hit = TextRasterizer.shared.hit(plan.key, box: box) {
             image = hit
             return
         }
         let g = generation
-        unsafe TextRasterizer.shared.miss(plan, box: box, color: color, scale: contentsScale, async: TextRasterizer.shared.asyncEnabled && !sync && !leavesLive) { image in
+        TextRasterizer.shared.miss(plan, box: box, color: color, scale: contentsScale, async: TextRasterizer.shared.asyncEnabled && !sync && !leavesLive) { image in
             guard self.generation == g else { return }
             self.image = image
         }
@@ -1377,7 +1378,8 @@ final class ImageLayer: LoomLayer {
         request?.setViewportPriority(visible) == true
     }
 
-    nonisolated(unsafe) static let cache = LoomImageCache<String>(byteLimit: 16 << 20, countLimit: 512)
+    private static let cacheState = LoomMainState<LoomImageCache<String>>(LoomImageCache<String>(byteLimit: 16 << 20, countLimit: 512))
+    static var cache: LoomImageCache<String> { cacheState.value }
 
     static func colorKey(_ c: CGColor) -> UInt64 {
         var v: UInt64 = 0
@@ -1416,11 +1418,15 @@ final class ImageLayer: LoomLayer {
         let space: CGColorSpace?
     }
     private var fixed: Fixed?
-    nonisolated(unsafe) static var themedNames: [String: Bool] = [:]
+    private static let themedNamesState = LoomMainState<[String: Bool]>([:])
+    static var themedNames: [String: Bool] {
+        get { themedNamesState.value }
+        _modify { yield &themedNamesState.value }
+    }
 
     static func noteThemed(_ name: String, _ themed: Bool) {
-        if unsafe themedNames.count >= 1024 { unsafe themedNames.removeAll(keepingCapacity: true) }
-        unsafe themedNames[name] = themed
+        if themedNames.count >= 1024 { themedNames.removeAll(keepingCapacity: true) }
+        themedNames[name] = themed
     }
     weak var source: LoomImageSource?
     private var request: LoomImageRequest?
@@ -1585,10 +1591,10 @@ final class ImageLayer: LoomLayer {
         deliveredNow = false
         let deliver: (CGImage?, Bool) -> Void = { [weak self] image, animated in
             guard let self = self, self.generation == g else { return }
-            let loading = unsafe LoomImageLoad.loading === self
+            let loading = LoomImageLoad.loading === self
             if loading {
                 self.deliveredNow = true
-                if let image, unsafe image === LoomImageLoad.offered { return }
+                if let image, image === LoomImageLoad.offered { return }
             }
             let image = space.flatMap { space in image.map { LoomRasterSpace.drawn($0, space: space) } } ?? image
             guard !loading, LoomFrameCommit.queuesHostWork else {
@@ -1600,11 +1606,11 @@ final class ImageLayer: LoomLayer {
                 self.applyLoaded(image, animated: animated)
             }
         }
-        let outer = unsafe (LoomImageLoad.loading, LoomImageLoad.offered)
-        unsafe LoomImageLoad.loading = self
-        unsafe LoomImageLoad.offered = nil
+        let outer = (LoomImageLoad.loading, LoomImageLoad.offered)
+        LoomImageLoad.loading = self
+        LoomImageLoad.offered = nil
         request = transforms ? source.loadImage(name, size: size, scale: scale, options: options, update: deliver) : source.loadImage(name, size: size, scale: scale, update: deliver)
-        unsafe (LoomImageLoad.loading, LoomImageLoad.offered) = outer
+        (LoomImageLoad.loading, LoomImageLoad.offered) = outer
         if request?.tracksViewportPriority == true { imageRenderer?.trackImagePriority(self) }
         if !deliveredNow, handedOff == nil, !sameContent, generation == g, contents != nil { contents = nil }
     }
@@ -1626,15 +1632,15 @@ final class ImageLayer: LoomLayer {
         } else {
             contents = image
         }
-        if unsafe LoomShaders.live > 0 { LoomShaders.contentsChanged() }
+        if LoomShaders.live > 0 { LoomShaders.contentsChanged() }
     }
 
     static func image(for e: Element, size: CGSize, theme: LoomTheme, scale: CGFloat) -> CGImage? {
         let color = theme.color(e.effectiveForeground, default: "accent")
         let k = "\(e.style.image)|\(size.width)x\(size.height)|\(colorKey(color))|\(scale)|i\(theme.resolvedImageScale(fallback: scale))" + (theme.symbolsOnly ? "|symbol" : "")
-        if let c = unsafe cache.get(k) { return c }
+        if let c = cache.get(k) { return c }
         let img = theme.images?(e.style.image) ?? (!theme.symbolsOnly && LoomImageNames.isWatched(e.style.image) ? nil : render(e.style.image, size: size, color: color, scale: scale, weight: e.effectiveFont.weight, symbolsOnly: theme.symbolsOnly))
-        unsafe cache.set(k, img)
+        cache.set(k, img)
         return img
     }
 
@@ -1655,7 +1661,7 @@ final class ImageLayer: LoomLayer {
         if appliedGravity != gravity { contentsGravity = gravity }
         if ImageLayer.clips(mode), !masksToBounds { masksToBounds = true }
         let name = stateImage ?? e.style.image
-        if !theme.symbolsOnly, unsafe !LoomImageNames.watched.isEmpty, unsafe LoomImageNames.watched[name] != nil { LoomImageNames.note(self, name: name, theme: theme) }
+        if !theme.symbolsOnly, !LoomImageNames.watched.isEmpty, LoomImageNames.watched[name] != nil { LoomImageNames.note(self, name: name, theme: theme) }
         guard !name.isEmpty else {
             if !key.isEmpty, contents != nil, e.style.crossfade > 0 { crossfade(e.style.crossfade) }
             key = "-"
@@ -1680,26 +1686,26 @@ final class ImageLayer: LoomLayer {
         let hadImage = contents != nil
         key = k
         let image: CGImage?
-        if let cached = unsafe ImageLayer.cache.get(k) {
+        if let cached = ImageLayer.cache.get(k) {
             image = cached
         } else {
             let plain: CGImage?
-            if tintKey != nil, let c = unsafe ImageLayer.cache.get(base) {
+            if tintKey != nil, let c = ImageLayer.cache.get(base) {
                 plain = c
             } else {
                 let themed = theme.images?(name)
                 ImageLayer.noteThemed(name, themed != nil)
                 plain = (themed ?? (!theme.symbolsOnly && LoomImageNames.isWatched(name) ? nil : ImageLayer.render(name, size: size, color: color, scale: scale, weight: e.effectiveFont.weight, symbolsOnly: theme.symbolsOnly))).map { image in space.map { LoomRasterSpace.drawn(image, space: $0) } ?? image }.map { image in LoomImageTransform.nine(mode).flatMap { ImageLayer.nine(image, insets: $0, size: size, scale: scale) } ?? image }
-                unsafe ImageLayer.cache.set(base, plain)
+                ImageLayer.cache.set(base, plain)
             }
             image = stateTint.flatMap { tint in plain.flatMap { ImageLayer.tinted($0, tint) } } ?? plain
-            if stateTint != nil { unsafe ImageLayer.cache.set(k, image) }
+            if stateTint != nil { ImageLayer.cache.set(k, image) }
         }
         if changed, e.style.crossfade > 0, image != nil {
             if hadImage { crossfade(e.style.crossfade) } else { fadeIn(e.style.crossfade) }
         }
         contents = image
-        if image != nil, tintKey == nil, LoomImageTransform.nine(mode) == nil, unsafe ImageLayer.themedNames[name] == true {
+        if image != nil, tintKey == nil, LoomImageTransform.nine(mode) == nil, ImageLayer.themedNames[name] == true {
             fixed = Fixed(name: name, mode: mode, color: colorKey, scale: scale, imageScale: imageScale, space: space)
         }
         let center = LoomImageTransform.slice(mode).flatMap { insets in image.map { LoomImageTransform.contentsCenter(insets, imageSize: CGSize(width: CGFloat($0.width) / imageScale, height: CGFloat($0.height) / imageScale)) } } ?? CGRect(x: 0, y: 0, width: 1, height: 1)
@@ -2044,7 +2050,8 @@ final class BarLayer: LoomLayer {
     private var plainShape: (size: CGSize, knob: Bool, fill: CGFloat)?
     private var fillPainted: CGColor?
     private var trackPainted: CGColor?
-    nonisolated(unsafe) static let knobs = LoomImageCache<String>(byteLimit: 1 << 20, countLimit: 32)
+    private static let knobsState = LoomMainState<LoomImageCache<String>>(LoomImageCache<String>(byteLimit: 1 << 20, countLimit: 32))
+    static var knobs: LoomImageCache<String> { knobsState.value }
 
     override func commonInit() {
         super.commonInit()
@@ -2263,7 +2270,7 @@ final class BarLayer: LoomLayer {
 
     static func shadowedKnobImage(_ d: CGFloat, shift: CGFloat, scale: CGFloat, clipLeft: CGFloat = 0, clipRight: CGFloat = 0) -> CGImage? {
         let key = "s|\(d)|\(shift)|\(scale)|\(clipLeft)|\(clipRight)"
-        if let hit = unsafe knobs.get(key), let image = hit { return image }
+        if let hit = knobs.get(key), let image = hit { return image }
         let side = d + knobPad * 2
         let w = Int(((side + 1 / scale) * scale).rounded(.up)), h = Int((side * scale).rounded(.up))
         guard w > 0, w < 1024, h < 1024, let bitmap = LoomBitmap(width: w, height: h, space: LoomRasterSpace.sRGB) else { return nil }
@@ -2276,7 +2283,7 @@ final class BarLayer: LoomLayer {
         ctx.setFillColor(LoomTheme.rgb(0xffffff))
         ctx.fillEllipse(in: CGRect(x: knobPad + shift / scale, y: knobPad, width: d, height: d))
         let image = bitmap.makeImage()
-        unsafe knobs.set(key, image)
+        knobs.set(key, image)
         return image
     }
 
@@ -2370,7 +2377,7 @@ final class BarLayer: LoomLayer {
 
     static func knobImage(_ d: CGFloat, scale: CGFloat, ring: CGColor, disc: CGColor) -> CGImage? {
         let key = "\(d)|\(scale)|\(ImageLayer.colorKey(ring))|\(ImageLayer.colorKey(disc))"
-        if let hit = unsafe knobs.get(key), let image = hit { return image }
+        if let hit = knobs.get(key), let image = hit { return image }
         let px = Int((d * scale).rounded(.up))
         guard px > 0, px < 1024, let bitmap = LoomBitmap(width: px, height: px, space: LoomRasterSpace.sRGB) else { return nil }
         let ctx = bitmap.context
@@ -2381,7 +2388,7 @@ final class BarLayer: LoomLayer {
         ctx.setFillColor(disc)
         ctx.fillEllipse(in: rect.insetBy(dx: 1, dy: 1))
         let image = bitmap.makeImage()
-        unsafe knobs.set(key, image)
+        knobs.set(key, image)
         return image
     }
 
@@ -2393,7 +2400,11 @@ final class BarLayer: LoomLayer {
 final class SpinnerLayer: LoomLayer {
     static let fins = 12
     static let step: CFTimeInterval = 0.04
-    nonisolated(unsafe) private static var frameCache: [SpinnerKey: [CGImage]] = [:]
+    private static let frameCacheState = LoomMainState<[SpinnerKey: [CGImage]]>([:])
+    private static var frameCache: [SpinnerKey: [CGImage]] {
+        get { frameCacheState.value }
+        _modify { yield &frameCacheState.value }
+    }
     @MainActor private static var phases: [ObjectIdentifier: CFTimeInterval] = [:]
     private var color: CGColor?
     private var phaseStart: CFTimeInterval = 0
@@ -2454,18 +2465,18 @@ final class SpinnerLayer: LoomLayer {
     }
 
     static func purgeFrames() {
-        unsafe frameCache.removeAll()
+        frameCache.removeAll()
     }
 
     static func frames(_ k: SpinnerKey, color: CGColor) -> [CGImage]? {
-        if let cached = unsafe frameCache[k] { return cached }
+        if let cached = frameCache[k] { return cached }
         var result: [CGImage] = []
         for phase in 0..<fins {
             guard let image = drawFins(width: k.width, height: k.height, scale: k.scale, color: color, phase: phase) else { return nil }
             result.append(image)
         }
-        if unsafe frameCache.count >= 16 { unsafe frameCache.removeAll() }
-        unsafe frameCache[k] = result
+        if frameCache.count >= 16 { frameCache.removeAll() }
+        frameCache[k] = result
         return result
     }
 

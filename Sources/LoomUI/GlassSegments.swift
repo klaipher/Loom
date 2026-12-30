@@ -148,6 +148,7 @@ enum LoomSegmentsTransition: Equatable {
 }
 
 public enum LoomSegmentsLens {
+    // Read on the main thread; a host that replaces it does so there.
     nonisolated(unsafe) public static var enabled: () -> Bool = { !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency }
 }
 
@@ -212,7 +213,7 @@ final class LoomSelectionLens {
             layers.root.removeFromSuperlayer()
             self.layers = nil
         }
-        if enabled, let runtime = unsafe LoomLensRuntime.shared {
+        if enabled, let runtime = LoomLensRuntime.shared {
             let lens = LoomLensLayers(runtime: runtime)
             layers = lens
             host.addSublayer(lens.root)

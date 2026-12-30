@@ -86,7 +86,7 @@ final class FlatLayer: LoomLayer {
     }
 
     func paint(_ plan: FlatPlan, size: CGSize, scale: CGFloat, async: Bool, repaint: Bool = false) {
-        unsafe FlatRasterizer.shared.render(self, ops: plan.ops, size: size, scale: scale, async: async, repaint: repaint)
+        FlatRasterizer.shared.render(self, ops: plan.ops, size: size, scale: scale, async: async, repaint: repaint)
         if plan.overlays.isEmpty && overlays.isEmpty { return }
         var overlays: [FlatLayer?] = []
         swap(&overlays, &self.overlays)
@@ -116,7 +116,7 @@ final class FlatLayer: LoomLayer {
                 let image = key.image(local, size: box.size, scale: scale)
                 if o.contents as CFTypeRef? !== image as CFTypeRef? { o.contents = image }
             } else {
-                unsafe FlatRasterizer.shared.render(o, ops: local, size: box.size, scale: scale, async: async, repaint: repaint)
+                FlatRasterizer.shared.render(o, ops: local, size: box.size, scale: scale, async: async, repaint: repaint)
             }
         }
         while overlays.count > plan.overlays.count {
@@ -316,7 +316,8 @@ enum Flattener {
 }
 
 struct FlatImageKey: Hashable {
-    nonisolated(unsafe) static let cache = LoomImageCache<FlatImageKey>(byteLimit: 2 << 20, countLimit: 256)
+    private static let cacheState = LoomMainState<LoomImageCache<FlatImageKey>>(LoomImageCache<FlatImageKey>(byteLimit: 2 << 20, countLimit: 256))
+    static var cache: LoomImageCache<FlatImageKey> { cacheState.value }
 
     private var numbers: [CGFloat] = []
     private var colors: [CGColor] = []
@@ -354,15 +355,16 @@ struct FlatImageKey: Hashable {
     }
 
     func image(_ ops: [DrawOp], size: CGSize, scale: CGFloat) -> CGImage? {
-        if let hit = unsafe FlatImageKey.cache.get(self) { return hit }
+        if let hit = FlatImageKey.cache.get(self) { return hit }
         let image = Flattener.draw(ops, size: size, scale: scale, space: space)
-        unsafe FlatImageKey.cache.set(self, image)
+        FlatImageKey.cache.set(self, image)
         return image
     }
 }
 
 final class FlatRasterizer {
-    nonisolated(unsafe) static let shared = FlatRasterizer()
+    private static let sharedState = LoomMainState<FlatRasterizer>(FlatRasterizer())
+    static var shared: FlatRasterizer { sharedState.value }
     private let queue: DispatchQueue
 
     init(queue: DispatchQueue = DispatchQueue(label: "loom.flat", qos: .userInitiated, attributes: .concurrent)) {

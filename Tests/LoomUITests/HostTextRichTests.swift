@@ -315,7 +315,7 @@ final class HostTextRichTests: XCTestCase {
         let space = CGColorSpace(name: CGColorSpace.sRGB)!
         let plan = TextRasterizer.plan(box, color: CGColor(gray: 0, alpha: 1), size: host.size, scale: 1, inset: Insets(), align: .start, space: space)
         var delivered = false
-        unsafe TextRasterizer.shared.miss(plan, box: box, color: CGColor(gray: 0, alpha: 1), scale: 1, async: true) { image in
+        TextRasterizer.shared.miss(plan, box: box, color: CGColor(gray: 0, alpha: 1), scale: 1, async: true) { image in
             XCTAssertTrue(Thread.isMainThread)
             XCTAssertNotNil(image)
             delivered = true

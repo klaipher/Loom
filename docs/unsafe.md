@@ -32,7 +32,7 @@ Lines of Swift in `Sources/` that use an unsafe API or touch a raw base address,
 | Module | Lines | What they are |
 |---|---:|---|
 | `Loom3DPhysics` | 74 | Solver, collision and broad-phase loops over engine buffers ([below](#physics-2d-game-and-3d)) |
-| `LoomUI` | 84 | System API interop and pixel loops over bitmaps the engine allocates ([below](#loomui)) |
+| `LoomUI` | 76 | System API interop and pixel loops over bitmaps the engine allocates ([below](#loomui)) |
 | `Loom2D` | 60 | Solver, collision and particle loops over engine buffers |
 | `LoomCore` | 39 | The field-access cache word, identity tests, layout scratch and `vDSP`, SHA-256 ([below](#document-execution)) |
 | `LoomGame` | 23 | Tile collider loops and the A* path heap |
@@ -91,9 +91,9 @@ Untrusted values reach these loops only through admission points that check or c
 | Glyph buffers | `TextSystem` glyph ink, `PickerEmojiRaster` | Temporary buffers are sized by `CTRunGetGlyphCount` of the same run; the ink cache is 256 slots per font indexed by `glyph & 255`, created, read and purged under one lock |
 | Text comparison | `TextMorph` prefix and suffix | 256-unit scratch filled by `getCharacters` with ranges inside both strings |
 | Parallel rasterisation | `Flatten`, `Layers` | A buffer of exactly the job count, initialised before `concurrentPerform` writes each index once, then copied out and freed |
-| Colour formatting | `ColorHex` | `withUnsafeBytes(of:)` reads a local nine-byte tuple (`#` and eight hex digits) as UTF-8; each digit comes from a checked array lookup of a value in 0…15 |
 | Objective-C and CF interop | `Glass`, `Spoilers`, `Shaders`, `ImageSource`, `ModalMorph`, `LoomView` | `IMP`s are cast to their declared C signatures; the shader subclass's methods downcast to `LoomLayer` because only `LoomLayer` instances are given that subclass; CF values are cast after their type is known (`CFGetTypeID`, `CTRun` attributes); `sortSubviews` gets a pointer to a local that outlives the call |
-| Ownership and locks | `LoomBitmap`, `ThemeImages`, `HostText`, `SwipeActions` | `calloc` backing is released once, by the `CGDataProvider` callback; `os_unfair_lock` storage lives as long as its object; a swipe track index is checked against the track count |
+| Ownership | `LoomBitmap`, `SwipeActions` | `calloc` backing is released once, by the `CGDataProvider` callback; a swipe track index is checked against the track count |
+| State without an actor | `Compilation`, `ScreenResolver`, `Plugins`, `GlassSegments`; the event monitors in `Navigation`, `Sections`, `Sprites`; two associated-object keys | Installed at launch or used on the main thread only, as the comment at each declaration says. All other shared state of the layers is in `LoomMainState`, which debug builds check for the main thread at every use |
 | Signatures required by AppKit | `Tooltips`, `TokenizedInput` | The `userData` pointer parameter is unused |
 
 ## Parsers and helper processes

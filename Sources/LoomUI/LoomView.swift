@@ -1172,7 +1172,7 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
 
     isolated deinit {
         imageReleaseTimer?.invalidate()
-        DispatchQueue.main.async { unsafe TextRasterizer.shared.removeOrphans() }
+        DispatchQueue.main.async { TextRasterizer.shared.removeOrphans() }
         pendingReveal?.takePlacementCompletion()?()
         guard textSystem.requiresMainThreadHostText else { return }
         if runtime.endLazyRowResources(detach: { renderer.detach($0) }) {
@@ -1475,7 +1475,7 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
             let images = pendingImages
             let shaped = LoomHandover(images)
             DispatchQueue.main.async {
-                for i in shaped.value { unsafe TextRasterizer.shared.store(i.key, i.image, box: i.box) }
+                for i in shaped.value { TextRasterizer.shared.store(i.key, i.image, box: i.box) }
                 guard let self = owner.value else { return }
                 self.shapingInFlight = false
                 if self.heldUpdate != nil || self.runtime.hasPendingChanges { self.update(force: false) }
@@ -3756,8 +3756,8 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
     public func waitForBackgroundWork() {
         warmQueue.sync {}
         LoomView.shapingQueue.sync {}
-        unsafe FlatRasterizer.shared.waitForPending()
-        unsafe TextRasterizer.shared.waitForPending()
+        FlatRasterizer.shared.waitForPending()
+        TextRasterizer.shared.waitForPending()
     }
 
     private func forgetWarmRanges() {

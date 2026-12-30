@@ -3,7 +3,8 @@ import ObjectiveC
 import QuartzCore
 
 final class LoomLensRuntime {
-    nonisolated(unsafe) static let shared = LoomLensRuntime()
+    private static let sharedState = LoomMainState<LoomLensRuntime?>(LoomLensRuntime())
+    static var shared: LoomLensRuntime? { sharedState.value }
 
     static var portalType: CALayer.Type? {
         guard #available(macOS 26.0, *), LoomGlassTemplates.available else { return nil }

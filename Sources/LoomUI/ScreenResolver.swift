@@ -64,6 +64,7 @@ public enum LoomModules {
 
 public struct LoomScreenResolver {
     #if DEBUG
+    // Installed at launch by a development host, only read after that.
     nonisolated(unsafe) public static var developmentPrelude: (() -> String?)?
     #endif
     private static let lockedScreenCheck = loomLocked(Optional<@Sendable (String) -> Bool>.none)

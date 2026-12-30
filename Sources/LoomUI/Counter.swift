@@ -161,7 +161,8 @@ extension TextSystem {
 }
 
 final class CounterSweeper {
-    nonisolated(unsafe) static let shared = CounterSweeper()
+    private static let sharedState = LoomMainState<CounterSweeper>(CounterSweeper())
+    static var shared: CounterSweeper { sharedState.value }
     private struct Entry { weak var layer: CounterLayer? }
     private var entries: [Entry] = []
     private var due = CFTimeInterval.infinity
@@ -227,7 +228,8 @@ final class CounterLayer: LoomLayer {
     }
 
     static let duration: Double = 0.42
-    nonisolated(unsafe) static let curve = CAMediaTimingFunction(controlPoints: 0.3, 0.0, 0.2, 1.0)
+    private static let curveValue = LoomHandover<CAMediaTimingFunction>(CAMediaTimingFunction(controlPoints: 0.3, 0.0, 0.2, 1.0))
+    static var curve: CAMediaTimingFunction { curveValue.value }
     static let pad: CGFloat = 4
     static let sweepSlack: CFTimeInterval = 1.0 / 30
     #if DEBUG
@@ -295,7 +297,7 @@ final class CounterLayer: LoomLayer {
     private func scheduleSweep(_ at: CFTimeInterval) {
         guard sweepAt == 0 else { return }
         sweepAt = at
-        unsafe CounterSweeper.shared.add(self, at: at)
+        CounterSweeper.shared.add(self, at: at)
     }
 
     func sweepIfDue(_ now: CFTimeInterval) -> CFTimeInterval? {
@@ -415,11 +417,11 @@ final class CounterLayer: LoomLayer {
         if let r = g.rendered, r.0 == b.serial, r.1 == color, r.2 == frac { return }
         g.rendered = (b.serial, color, frac)
         let inset = Insets(top: p, leading: p + frac, bottom: p, trailing: p + 1 - frac)
-        if let image = unsafe TextRasterizer.shared.cached(b, color: color, size: size, scale: cs, inset: inset, align: .start, space: rasterSpace) {
+        if let image = TextRasterizer.shared.cached(b, color: color, size: size, scale: cs, inset: inset, align: .start, space: rasterSpace) {
             g.contents = image
             return
         }
-        unsafe TextRasterizer.shared.render(b, color: color, size: size, scale: cs, inset: inset, align: .start, space: rasterSpace, async: false) { image in
+        TextRasterizer.shared.render(b, color: color, size: size, scale: cs, inset: inset, align: .start, space: rasterSpace, async: false) { image in
             g.contents = image
         }
     }
@@ -530,8 +532,8 @@ final class CounterLayer: LoomLayer {
         g.opacity = opacity
         g.morphFrom = (fromTransform, fromOpacity)
         g.morphTo = (transform, opacity)
-        unsafe g.add(CounterLayer.basic(CounterLayer.transformTemplate, from: NSValue(caTransform3D: fromTransform), to: NSValue(caTransform3D: transform)), forKey: "transform")
-        unsafe g.add(CounterLayer.basic(CounterLayer.opacityTemplate, from: fromOpacity, to: opacity), forKey: "opacity")
+        g.add(CounterLayer.basic(CounterLayer.transformTemplate, from: NSValue(caTransform3D: fromTransform), to: NSValue(caTransform3D: transform)), forKey: "transform")
+        g.add(CounterLayer.basic(CounterLayer.opacityTemplate, from: fromOpacity, to: opacity), forKey: "opacity")
     }
 
     static func current(_ g: Glyph, now: CFTimeInterval = clock()) -> (CATransform3D, Float) {
@@ -578,13 +580,15 @@ final class CounterLayer: LoomLayer {
         return by(t)
     }
 
-    nonisolated(unsafe) private static let transformTemplate = template("transform")
-    nonisolated(unsafe) private static let opacityTemplate = template("opacity")
+    private static let transformTemplateState = LoomMainState<CABasicAnimation>(template("transform"))
+    private static var transformTemplate: CABasicAnimation { transformTemplateState.value }
+    private static let opacityTemplateState = LoomMainState<CABasicAnimation>(template("opacity"))
+    private static var opacityTemplate: CABasicAnimation { opacityTemplateState.value }
 
     private static func template(_ keyPath: String) -> CABasicAnimation {
         let a = CABasicAnimation(keyPath: keyPath)
         a.duration = duration
-        a.timingFunction = unsafe curve
+        a.timingFunction = curve
         return a
     }
 
@@ -599,7 +603,7 @@ final class CounterLayer: LoomLayer {
         a.fromValue = from
         a.toValue = to
         a.duration = duration
-        a.timingFunction = unsafe curve
+        a.timingFunction = curve
         return a
     }
 

@@ -138,7 +138,7 @@ final class TabGroupElasticSelectionTests: XCTestCase {
     @MainActor
     func testNativeTwoAxisTrackingAndLensCompensationWithStableSlots() throws {
         prepareTabGroupElasticSelection()
-        guard unsafe LoomLensRuntime.shared != nil else {
+        guard LoomLensRuntime.shared != nil else {
             if ProcessInfo.processInfo.environment["LOOM_REQUIRE_NATIVE_LENS"] == "1" { XCTFail("Native lens runtime required") }
             throw XCTSkip("Native lens runtime unavailable")
         }
