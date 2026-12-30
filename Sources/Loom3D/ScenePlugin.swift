@@ -185,7 +185,7 @@ public final class LoomScenePlugin: @MainActor LoomViewPlugin {
     private(set) var extras: [LoomScenePlugin] = []
     private weak var group: LoomScenePlugin?
     private weak var pressedScene: LoomScenePlugin?
-    public static let maxScenes = 4
+    nonisolated public static let maxScenes = 4
     var placements: [ObjectIdentifier: PanelPlacement] = [:]
     var panelTextures: [ObjectIdentifier: PanelTexture] = [:]
     var panelRastersDeferred = false
@@ -251,7 +251,7 @@ public final class LoomScenePlugin: @MainActor LoomViewPlugin {
         for extra in extras { extra.windowChanged(view) }
     }
 
-    public static func hostsSeveralScenes(_ document: Document) -> Bool {
+    nonisolated public static func hostsSeveralScenes(_ document: Document) -> Bool {
         var parents = [Int](repeating: -1, count: document.nodes.count)
         var scenes: [Int] = []
         for (i, n) in document.nodes.enumerated() {
@@ -269,10 +269,10 @@ public final class LoomScenePlugin: @MainActor LoomViewPlugin {
         return false
     }
 
-    public static let pluginEngine190 = "1.9.0"
-    public static let legacyParticleSystems = 16
+    nonisolated public static let pluginEngine190 = "1.9.0"
+    nonisolated public static let legacyParticleSystems = 16
 
-    public static func pluginEngine190Feature(_ document: Document) -> String? {
+    nonisolated public static func pluginEngine190Feature(_ document: Document) -> String? {
         var particleSystems = 0
         func unicode(_ v: Value?) -> Bool {
             guard let s = v?.asString else { return false }
