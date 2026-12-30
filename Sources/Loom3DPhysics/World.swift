@@ -291,14 +291,14 @@ public final class P3World {
     }
 
     deinit {
-        states.free(); sims.free(); freeBodies.free(); shapes.free(); freeShapes.free()
-        polys.free(); polyLocalBox.free(); polyVerts.free(); polyPlanes.free(); polyFaces.free(); polyFaceVerts.free(); polyEdges.free()
-        contacts.free(); pairs.free(); staticTree.free(); dynamicTree.free(); moveBuffer.free(); awake.free(); fast.free()
-        collideResults.free(); finalizeResults.free(); sweepResults.free(); stageClaims.free(); stageDone.free()
-        for o in pairOut { o.free() }
-        bundles.free(); bundlePoints.free(); bundleMeta.free(); colorBits.free(); colorCounts.free(); colorStart.free(); slots.free()
-        joints.free(); freeJoints.free(); activeJoints.free(); islandParent.free(); islandMin.free(); islandAwake.free()
-        beginEvents.free(); endEvents.free(); sensorBeginEvents.free(); sensorEndEvents.free()
+        unsafe states.free(); unsafe sims.free(); unsafe freeBodies.free(); unsafe shapes.free(); unsafe freeShapes.free()
+        unsafe polys.free(); unsafe polyLocalBox.free(); unsafe polyVerts.free(); unsafe polyPlanes.free(); unsafe polyFaces.free(); unsafe polyFaceVerts.free(); unsafe polyEdges.free()
+        unsafe contacts.free(); unsafe pairs.free(); unsafe staticTree.free(); unsafe dynamicTree.free(); unsafe moveBuffer.free(); unsafe awake.free(); unsafe fast.free()
+        unsafe collideResults.free(); unsafe finalizeResults.free(); unsafe sweepResults.free(); unsafe stageClaims.free(); unsafe stageDone.free()
+        for o in pairOut { unsafe o.free() }
+        unsafe bundles.free(); unsafe bundlePoints.free(); unsafe bundleMeta.free(); unsafe colorBits.free(); unsafe colorCounts.free(); unsafe colorStart.free(); unsafe slots.free()
+        unsafe joints.free(); unsafe freeJoints.free(); unsafe activeJoints.free(); unsafe islandParent.free(); unsafe islandMin.free(); unsafe islandAwake.free()
+        unsafe beginEvents.free(); unsafe endEvents.free(); unsafe sensorBeginEvents.free(); unsafe sensorEndEvents.free()
     }
 
     public var memoryReport: [(String, Int)] {
@@ -329,13 +329,13 @@ public final class P3World {
             stageClaims.resize(stages, 0)
             stageDone.resize(stages, 0)
         }
-        return P3StageSync(claim: stageClaims.base, done: stageDone.base)
+        return unsafe P3StageSync(claim: stageClaims.base, done: stageDone.base)
     }
 
     func resetStages(_ n: Int) {
         guard n > 0 else { return }
-        stageClaims.base.update(repeating: 0, count: n)
-        stageDone.base.update(repeating: 0, count: n)
+        unsafe stageClaims.base.update(repeating: 0, count: n)
+        unsafe stageDone.base.update(repeating: 0, count: n)
     }
 
     public var contactCount: Int { contacts.count }
@@ -846,19 +846,19 @@ public final class P3World {
     }
 
     @inline(__always) func shapeAABB(_ s: Int32, _ bodyXf: P3Transform) -> P3AABB {
-        let sh = shapes.base + Int(s)
-        let xf = bodyXf.mul(sh.pointee.local)
-        switch sh.pointee.kind {
+        let sh = unsafe shapes.base + Int(s)
+        let xf = unsafe bodyXf.mul(sh.pointee.local)
+        switch unsafe sh.pointee.kind {
         case .sphere:
-            let r = V3(repeating: sh.pointee.radius)
+            let r = unsafe V3(repeating: sh.pointee.radius)
             return P3AABB(lower: xf.p - r, upper: xf.p + r)
         case .capsule:
-            let axis = rotate(xf.q, V3(0, sh.pointee.halfHeight, 0))
+            let axis = unsafe rotate(xf.q, V3(0, sh.pointee.halfHeight, 0))
             let a = xf.p + axis, b = xf.p - axis
-            let r = V3(repeating: sh.pointee.radius)
+            let r = unsafe V3(repeating: sh.pointee.radius)
             return P3AABB(lower: vmin3(a, b) - r, upper: vmax3(a, b) + r)
         case .poly, .triangle, .heightfield:
-            let box = localBounds(kind: sh.pointee.kind, poly: sh.pointee.poly)
+            let box = unsafe localBounds(kind: sh.pointee.kind, poly: sh.pointee.poly)
             let c = xf.apply(box.center)
             let e = box.extents
             let m = M3(xf.q)
@@ -869,7 +869,7 @@ public final class P3World {
 
     @inline(__always) func polyView(_ p: Int32) -> P3PolyView {
         let d = polys[p]
-        return P3PolyView(verts: UnsafePointer(polyVerts.base + Int(d.vStart)), planes: UnsafePointer(polyPlanes.base + Int(d.planeStart)),
+        return unsafe P3PolyView(verts: UnsafePointer(polyVerts.base + Int(d.vStart)), planes: UnsafePointer(polyPlanes.base + Int(d.planeStart)),
                           faces: UnsafePointer(polyFaces.base + Int(d.faceStart)), faceVerts: UnsafePointer(polyFaceVerts.base),
                           edges: UnsafePointer(polyEdges.base + Int(d.eStart)), vCount: Int(d.vCount), fCount: Int(d.fCount), eCount: Int(d.eCount), flat: d.flat, centroid: d.centroid)
     }
@@ -935,10 +935,10 @@ public final class P3World {
         }
     }
 
-    public var beginContactEvents: [P3ContactEvent] { Array(UnsafeBufferPointer(start: beginEvents.base, count: beginEvents.count)) }
-    public var endContactEvents: [P3ContactEvent] { Array(UnsafeBufferPointer(start: endEvents.base, count: endEvents.count)) }
-    public var sensorBeginEventsList: [P3ContactEvent] { Array(UnsafeBufferPointer(start: sensorBeginEvents.base, count: sensorBeginEvents.count)) }
-    public var sensorEndEventsList: [P3ContactEvent] { Array(UnsafeBufferPointer(start: sensorEndEvents.base, count: sensorEndEvents.count)) }
+    public var beginContactEvents: [P3ContactEvent] { beginEvents.elements }
+    public var endContactEvents: [P3ContactEvent] { endEvents.elements }
+    public var sensorBeginEventsList: [P3ContactEvent] { sensorBeginEvents.elements }
+    public var sensorEndEventsList: [P3ContactEvent] { sensorEndEvents.elements }
 
     // MARK: step
 
@@ -1006,28 +1006,28 @@ public final class P3World {
         let workers = n >= 256 ? max(1, min(def.workers, P3WorkerPool.shared.maxWorkers)) : 1
         let blocks = workers
         while pairOut.count < blocks { pairOut.append(P3Buffer<SIMD2<Int32>>(capacity: 64)) }
-        let moves = moveBuffer.base
-        let sh = shapes.base
-        let sm = sims.base
+        let moves = unsafe moveBuffer.base
+        let sh = unsafe shapes.base
+        let sm = unsafe sims.base
         let blockSize = (n + blocks - 1) / blocks
         pairOut.withUnsafeMutableBufferPointer { outs in
             let out = outs.baseAddress!
-            for b in 0..<blocks { out[b].removeAll() }
+            for b in 0..<blocks { unsafe out[b].removeAll() }
             @inline(__always) func find(_ lo: Int, _ hi: Int) {
-                let o = out + lo / blockSize
+                let o = unsafe out + lo / blockSize
                 for m in lo..<hi {
-                    let s = moves[m]
-                    guard sh[Int(s)].flags & P3ShapeFlags.alive != 0 else { continue }
-                    let box = sh[Int(s)].fat
+                    let s = unsafe moves[m]
+                    guard unsafe sh[Int(s)].flags & P3ShapeFlags.alive != 0 else { continue }
+                    let box = unsafe sh[Int(s)].fat
                     @inline(__always) func candidate(_ t: Int32) {
                         if t == s { return }
-                        if sh[Int(t)].flags & P3ShapeFlags.moved != 0 && t < s && sh[Int(t)].tree == 1 { return }
+                        if unsafe sh[Int(t)].flags & P3ShapeFlags.moved != 0 && t < s && sh[Int(t)].tree == 1 { return }
                         if self.pairs.find(pairKey(s, t)) != -1 { return }
                         guard self.shouldCollide(s, t) else { return }
-                        o.pointee.append(SIMD2(s, t), limit: p3MaxContacts)
+                        unsafe o.pointee.append(SIMD2(s, t), limit: p3MaxContacts)
                     }
                     dynamicTree.visit(box) { candidate($0) }
-                    if sh[Int(s)].tree != 0 && sm[Int(sh[Int(s)].body)].type != .static { staticTree.visit(box) { candidate($0) } }
+                    if unsafe sh[Int(s)].tree != 0 && sm[Int(sh[Int(s)].body)].type != .static { staticTree.visit(box) { candidate($0) } }
                 }
             }
             if workers > 1 {
@@ -1041,7 +1041,7 @@ public final class P3World {
                 find(0, n)
             }
         }
-        for m in 0..<n { shapes[moves[m]].flags &= ~P3ShapeFlags.moved }
+        for m in 0..<n { unsafe shapes[moves[m]].flags &= ~P3ShapeFlags.moved }
         for b in 0..<blocks {
             let o = pairOut[b]
             for k in 0..<o.count {
@@ -1083,47 +1083,47 @@ public final class P3World {
     }
 
     func localManifold(_ a: Int32, _ xfA: P3Transform, _ b: Int32, _ xfB: P3Transform, _ scratch: P3Scratch, _ cache: UnsafeMutablePointer<P3SatCache>) -> P3LocalManifold {
-        let sa = shapes.base + Int(a), sb = shapes.base + Int(b)
+        let sa = unsafe shapes.base + Int(a), sb = unsafe shapes.base + Int(b)
         let xf = xfA.invMul(xfB)
-        switch (sa.pointee.kind, sb.pointee.kind) {
+        switch unsafe (sa.pointee.kind, sb.pointee.kind) {
         case (_, .heightfield):
-            guard let patch = heightfieldPatch(sb.pointee.poly) else { return P3LocalManifold() }
+            guard let patch = unsafe heightfieldPatch(sb.pointee.poly) else { return P3LocalManifold() }
             return heightfieldManifold(a, patch, xf, xfB.invMul(xfA), scratch)
         case (.sphere, .sphere):
-            return P3Collide.spheres(sa.pointee.radius, xf.p, sb.pointee.radius)
+            return unsafe P3Collide.spheres(sa.pointee.radius, xf.p, sb.pointee.radius)
         case (.sphere, .capsule):
-            let axis = rotate(xf.q, V3(0, sb.pointee.halfHeight, 0))
-            return P3Collide.sphereSegment(sa.pointee.radius, xf.p + axis, xf.p - axis, sb.pointee.radius)
+            let axis = unsafe rotate(xf.q, V3(0, sb.pointee.halfHeight, 0))
+            return unsafe P3Collide.sphereSegment(sa.pointee.radius, xf.p + axis, xf.p - axis, sb.pointee.radius)
         case (.sphere, .poly), (.sphere, .triangle):
-            return P3Collide.spherePoly(sa.pointee.radius, polyView(sb.pointee.poly), xf)
+            return unsafe P3Collide.spherePoly(sa.pointee.radius, polyView(sb.pointee.poly), xf)
         case (.capsule, .capsule):
-            let axis = rotate(xf.q, V3(0, sb.pointee.halfHeight, 0))
-            let ha = V3(0, sa.pointee.halfHeight, 0)
-            return P3Collide.segments(ha, -ha, sa.pointee.radius, xf.p + axis, xf.p - axis, sb.pointee.radius)
+            let axis = unsafe rotate(xf.q, V3(0, sb.pointee.halfHeight, 0))
+            let ha = unsafe V3(0, sa.pointee.halfHeight, 0)
+            return unsafe P3Collide.segments(ha, -ha, sa.pointee.radius, xf.p + axis, xf.p - axis, sb.pointee.radius)
         case (.capsule, .poly), (.capsule, .triangle):
-            let ha = V3(0, sa.pointee.halfHeight, 0)
-            return P3Collide.segmentPoly(ha, -ha, sa.pointee.radius, polyView(sb.pointee.poly), xf, scratch)
+            let ha = unsafe V3(0, sa.pointee.halfHeight, 0)
+            return unsafe P3Collide.segmentPoly(ha, -ha, sa.pointee.radius, polyView(sb.pointee.poly), xf, scratch)
         case (.poly, .poly), (.poly, .triangle):
-            return P3Collide.polys(polyView(sa.pointee.poly), polyView(sb.pointee.poly), xf, scratch, cache)
+            return unsafe P3Collide.polys(polyView(sa.pointee.poly), polyView(sb.pointee.poly), xf, scratch, cache)
         default:
             return P3LocalManifold()
         }
     }
 
     func updateContact(_ i: Int, _ scratch: P3Scratch) -> UInt8 {
-        let cp = contacts.base + i
-        let c = cp.pointee
-        let st = states.base
-        if (st[Int(c.bodyA)].flags | st[Int(c.bodyB)].flags) & P3BodyFlags.awake == 0 { return 0 }
-        let sh = shapes.base
-        if !sh[Int(c.shapeA)].fat.overlaps(sh[Int(c.shapeB)].fat) { return P3Collided.processed | P3Collided.disjoint }
-        let sm = sims.base
-        let near = sh[Int(c.shapeA)].tight.inflated(p3SpeculativeDistance).overlaps(sh[Int(c.shapeB)].tight)
+        let cp = unsafe contacts.base + i
+        let c = unsafe cp.pointee
+        let st = unsafe states.base
+        if unsafe (st[Int(c.bodyA)].flags | st[Int(c.bodyB)].flags) & P3BodyFlags.awake == 0 { return 0 }
+        let sh = unsafe shapes.base
+        if unsafe !sh[Int(c.shapeA)].fat.overlaps(sh[Int(c.shapeB)].fat) { return P3Collided.processed | P3Collided.disjoint }
+        let sm = unsafe sims.base
+        let near = unsafe sh[Int(c.shapeA)].tight.inflated(p3SpeculativeDistance).overlaps(sh[Int(c.shapeB)].tight)
         let xfA: P3Transform, lm: P3LocalManifold
         if near {
-            xfA = sm[Int(c.bodyA)].transform.mul(sh[Int(c.shapeA)].local)
-            let xfB = sm[Int(c.bodyB)].transform.mul(sh[Int(c.shapeB)].local)
-            lm = localManifold(c.shapeA, xfA, c.shapeB, xfB, scratch, &cp.pointee.sat)
+            xfA = unsafe sm[Int(c.bodyA)].transform.mul(sh[Int(c.shapeA)].local)
+            let xfB = unsafe sm[Int(c.bodyB)].transform.mul(sh[Int(c.shapeB)].local)
+            lm = unsafe localManifold(c.shapeA, xfA, c.shapeB, xfB, scratch, &cp.pointee.sat)
         } else {
             xfA = P3Transform()
             lm = P3LocalManifold()
@@ -1133,7 +1133,7 @@ public final class P3World {
             for k in 0..<lm.count where lm.point(k).separation <= 0 { touching = true }
             return P3Collided.processed | (touching ? P3Collided.touching : 0)
         }
-        let cA = sm[Int(c.bodyA)].c, cB = sm[Int(c.bodyB)].c
+        let cA = unsafe sm[Int(c.bodyA)].c, cB = unsafe sm[Int(c.bodyB)].c
         let old = c.manifold
         var m = P3Manifold()
         m.count = Int32(lm.count)
@@ -1168,14 +1168,14 @@ public final class P3World {
                 m.twistImpulse = old.twistImpulse
             }
         }
-        cp.pointee.manifold = m
+        unsafe cp.pointee.manifold = m
         return P3Collided.processed | (m.count > 0 ? P3Collided.touching : 0)
     }
 
     func collide() {
         let count = contacts.count
         collideResults.resizeUninitialized(count)
-        let results = collideResults.base
+        let results = unsafe collideResults.base
         let workers = count >= 256 ? max(1, min(def.workers, P3WorkerPool.shared.maxWorkers)) : 1
         if workers > 1 {
             let sync = stageSync(1)
@@ -1185,19 +1185,19 @@ public final class P3World {
                 let sc = scratches[worker]
                 var r = P3StageRunner(sync: sync, worker: worker, workers: workers)
                 r.parallel(count, block: 32) { lo, hi in
-                    for i in lo..<hi { results[i] = self.updateContact(i, sc) }
+                    for i in lo..<hi { unsafe results[i] = self.updateContact(i, sc) }
                 }
             }
             resetStages(1)
         } else {
             dynamicTree.rebuild()
             let sc = scratch[0]
-            for i in 0..<count { results[i] = updateContact(i, sc) }
+            for i in 0..<count { unsafe results[i] = updateContact(i, sc) }
         }
         var i = count - 1
         while i >= 0 {
             defer { i -= 1 }
-            let result = results[i]
+            let result = unsafe results[i]
             guard result & P3Collided.processed != 0 else { continue }
             if result & P3Collided.disjoint != 0 {
                 destroyContact(i, report: true)
@@ -1237,47 +1237,47 @@ public final class P3World {
     // MARK: finalize, continuous, sleep
 
     func finalize(_ dt: Float) {
-        let st = states.base
-        let sm = sims.base
-        let sh = shapes.base
+        let st = unsafe states.base
+        let sm = unsafe sims.base
+        let sh = unsafe shapes.base
         let threshold = def.sleepThreshold
         let continuousOn = def.enableContinuous
-        let awakeList = awake.base
+        let awakeList = unsafe awake.base
         let count = awake.count
         finalizeResults.resizeUninitialized(count)
-        let results = finalizeResults.base
+        let results = unsafe finalizeResults.base
         @inline(__always) func run(_ lo: Int, _ hi: Int) {
             for k in lo..<hi {
-                let i = Int(awakeList[k])
-                let state = st[i]
-                sm[i].c = sm[i].c0 + state.dp
-                sm[i].q = simd_normalize(state.dqQuat * sm[i].q0)
-                sm[i].force = .zero
-                sm[i].torque = .zero
+                let i = unsafe Int(awakeList[k])
+                let state = unsafe st[i]
+                unsafe sm[i].c = unsafe sm[i].c0 + state.dp
+                unsafe sm[i].q = unsafe simd_normalize(state.dqQuat * sm[i].q0)
+                unsafe sm[i].force = .zero
+                unsafe sm[i].torque = .zero
                 let v = state.v, w = state.w
-                let maxExtent = sm[i].maxExtent
+                let maxExtent = unsafe sm[i].maxExtent
                 if state.flags & P3BodyFlags.sleepEnabled == 0 || lenSq3(v) > threshold * threshold || lenSq3(w) * maxExtent * maxExtent > threshold * threshold {
-                    sm[i].sleepTime = 0
+                    unsafe sm[i].sleepTime = 0
                 } else {
-                    sm[i].sleepTime += dt
+                    unsafe sm[i].sleepTime += dt
                 }
                 if continuousOn && state.flags & P3BodyFlags.dynamic != 0 {
                     let travel = len3(state.dp) + len3(w) * dt * maxExtent
-                    if sm[i].minExtent * 0.5 < travel || (state.flags & P3BodyFlags.bullet != 0 && sm[i].minExtent < travel * 2) {
-                        results[k] = 2
+                    if unsafe sm[i].minExtent * 0.5 < travel || (state.flags & P3BodyFlags.bullet != 0 && sm[i].minExtent < travel * 2) {
+                        unsafe results[k] = 2
                         continue
                     }
                 }
-                let xf = sm[i].transform
+                let xf = unsafe sm[i].transform
                 var moved: UInt8 = 0
-                var s = sm[i].firstShape
+                var s = unsafe sm[i].firstShape
                 while s != -1 {
                     let box = shapeAABB(s, xf)
-                    sh[Int(s)].tight = box
-                    if !sh[Int(s)].fat.contains(box) { moved = 1 }
-                    s = sh[Int(s)].next
+                    unsafe sh[Int(s)].tight = box
+                    if unsafe !sh[Int(s)].fat.contains(box) { moved = 1 }
+                    s = unsafe sh[Int(s)].next
                 }
-                results[k] = moved
+                unsafe results[k] = moved
             }
         }
         let workers = count >= 4096 ? max(1, min(def.workers, P3WorkerPool.shared.maxWorkers)) : 1
@@ -1293,11 +1293,11 @@ public final class P3World {
         }
         fast.removeAll()
         for k in 0..<count {
-            let result = results[k]
+            let result = unsafe results[k]
             if result == 2 {
-                fast.append(awakeList[k])
+                unsafe fast.append(awakeList[k])
             } else if result == 1 {
-                updateBodyAABBs(awakeList[k], dt: dt, reuseTight: true)
+                unsafe updateBodyAABBs(awakeList[k], dt: dt, reuseTight: true)
             }
         }
     }
@@ -1335,7 +1335,7 @@ public final class P3World {
         case .capsule: return P3Proxy(segment: V3(0, sh.halfHeight, 0), V3(0, -sh.halfHeight, 0), radius: sh.radius)
         case .poly, .triangle:
             let p = polys[sh.poly]
-            return P3Proxy(verts: UnsafePointer(polyVerts.base + Int(p.vStart)), count: Int(p.vCount), radius: 0)
+            return unsafe P3Proxy(verts: UnsafePointer(polyVerts.base + Int(p.vStart)), count: Int(p.vCount), radius: 0)
         }
     }
 
@@ -1379,24 +1379,24 @@ public final class P3World {
     func continuous() {
         let count = fast.count
         sweepResults.resizeUninitialized(count)
-        let results = sweepResults.base
-        let list = fast.base
+        let results = unsafe sweepResults.base
+        let list = unsafe fast.base
         let workers = count >= 32 ? max(1, min(def.workers, P3WorkerPool.shared.maxWorkers)) : 1
         if workers > 1 {
             let sync = stageSync(1)
             P3WorkerPool.shared.run(workers: workers) { worker in
                 var r = P3StageRunner(sync: sync, worker: worker, workers: workers)
                 r.parallel(count, block: 8) { lo, hi in
-                    for k in lo..<hi { results[k] = self.sweep(list[k]) }
+                    for k in lo..<hi { unsafe results[k] = unsafe self.sweep(list[k]) }
                 }
             }
             resetStages(1)
         } else {
-            for k in 0..<count { results[k] = sweep(list[k]) }
+            for k in 0..<count { unsafe results[k] = unsafe sweep(list[k]) }
         }
         for k in 0..<count {
-            let body = list[k]
-            let tMin = results[k]
+            let body = unsafe list[k]
+            let tMin = unsafe results[k]
             if tMin < 1 {
                 let s0 = sims[body]
                 sims[body].q = simd_slerp(s0.q0, s0.q, tMin)
@@ -1452,17 +1452,17 @@ public final class P3World {
         islandMin.resize(n, Float.infinity)
         islandAwake.removeAll()
         islandAwake.resize(n, 0)
-        let st = states.base
-        let sm = sims.base
-        let parent = islandParent.base
-        for i in 0..<n where st[i].flags & (P3BodyFlags.alive | P3BodyFlags.dynamic) == (P3BodyFlags.alive | P3BodyFlags.dynamic) { parent[i] = Int32(i) }
+        let st = unsafe states.base
+        let sm = unsafe sims.base
+        let parent = unsafe islandParent.base
+        for i in 0..<n where unsafe st[i].flags & (P3BodyFlags.alive | P3BodyFlags.dynamic) == (P3BodyFlags.alive | P3BodyFlags.dynamic) { unsafe parent[i] = Int32(i) }
         @inline(__always) func find(_ x: Int32) -> Int32 {
             var r = x
-            while parent[Int(r)] != r { r = parent[Int(r)] }
+            while unsafe parent[Int(r)] != r { r = unsafe parent[Int(r)] }
             var y = x
-            while parent[Int(y)] != r {
-                let next = parent[Int(y)]
-                parent[Int(y)] = r
+            while unsafe parent[Int(y)] != r {
+                let next = unsafe parent[Int(y)]
+                unsafe parent[Int(y)] = r
                 y = next
             }
             return r
@@ -1470,60 +1470,60 @@ public final class P3World {
         @inline(__always) func union(_ a: Int32, _ b: Int32) {
             let ra = find(a), rb = find(b)
             if ra != rb {
-                if ra < rb { parent[Int(rb)] = ra } else { parent[Int(ra)] = rb }
+                if ra < rb { unsafe parent[Int(rb)] = ra } else { unsafe parent[Int(ra)] = rb }
             }
         }
         for i in 0..<contacts.count {
             let c = contacts[i]
             guard c.flags & (P3ContactFlags.touching | P3ContactFlags.sensor) == P3ContactFlags.touching else { continue }
             let a = c.bodyA, b = c.bodyB
-            let fa = st[Int(a)].flags, fb = st[Int(b)].flags
+            let fa = unsafe st[Int(a)].flags, fb = unsafe st[Int(b)].flags
             if fa & P3BodyFlags.dynamic != 0 && fb & P3BodyFlags.dynamic != 0 {
                 union(a, b)
             } else if fa & P3BodyFlags.kinematic != 0 && fb & P3BodyFlags.dynamic != 0 {
-                if lenSq3(st[Int(a)].v) > 0 || lenSq3(st[Int(a)].w) > 0 { sm[Int(b)].sleepTime = 0 }
+                if unsafe lenSq3(st[Int(a)].v) > 0 || lenSq3(st[Int(a)].w) > 0 { unsafe sm[Int(b)].sleepTime = 0 }
             } else if fb & P3BodyFlags.kinematic != 0 && fa & P3BodyFlags.dynamic != 0 {
-                if lenSq3(st[Int(b)].v) > 0 || lenSq3(st[Int(b)].w) > 0 { sm[Int(a)].sleepTime = 0 }
+                if unsafe lenSq3(st[Int(b)].v) > 0 || lenSq3(st[Int(b)].w) > 0 { unsafe sm[Int(a)].sleepTime = 0 }
             }
         }
         for j in 0..<joints.count {
             let jt = joints[j]
             guard jt.alive else { continue }
-            if st[Int(jt.bodyA)].flags & P3BodyFlags.dynamic != 0 && st[Int(jt.bodyB)].flags & P3BodyFlags.dynamic != 0 { union(jt.bodyA, jt.bodyB) }
+            if unsafe st[Int(jt.bodyA)].flags & P3BodyFlags.dynamic != 0 && st[Int(jt.bodyB)].flags & P3BodyFlags.dynamic != 0 { union(jt.bodyA, jt.bodyB) }
             if jt.motorEnabled && jt.maxMotorForce > 0 && jt.motorSpeed != 0 {
-                if st[Int(jt.bodyA)].flags & P3BodyFlags.dynamic != 0 { sm[Int(jt.bodyA)].sleepTime = 0 }
-                if st[Int(jt.bodyB)].flags & P3BodyFlags.dynamic != 0 { sm[Int(jt.bodyB)].sleepTime = 0 }
+                if unsafe st[Int(jt.bodyA)].flags & P3BodyFlags.dynamic != 0 { unsafe sm[Int(jt.bodyA)].sleepTime = 0 }
+                if unsafe st[Int(jt.bodyB)].flags & P3BodyFlags.dynamic != 0 { unsafe sm[Int(jt.bodyB)].sleepTime = 0 }
             }
         }
-        for i in 0..<n where parent[i] >= 0 {
+        for i in 0..<n where unsafe parent[i] >= 0 {
             let r = Int(find(Int32(i)))
-            if st[i].flags & P3BodyFlags.awake != 0 {
+            if unsafe st[i].flags & P3BodyFlags.awake != 0 {
                 islandAwake[r] = 1
-                islandMin[r] = min(islandMin[r], sm[i].sleepTime)
+                islandMin[r] = unsafe min(islandMin[r], sm[i].sleepTime)
             }
         }
         let timeToSleep = def.timeToSleep
         var awakeCount = 0
         for i in 0..<n {
-            let f = st[i].flags
+            let f = unsafe st[i].flags
             if f & P3BodyFlags.alive == 0 { continue }
             if f & P3BodyFlags.kinematic != 0 {
                 if f & P3BodyFlags.awake != 0 {
-                    if sm[i].sleepTime >= timeToSleep { sleep(Int32(i)) } else { awakeCount += 1 }
+                    if unsafe sm[i].sleepTime >= timeToSleep { sleep(Int32(i)) } else { awakeCount += 1 }
                 }
                 continue
             }
-            guard parent[i] >= 0 else { continue }
+            guard unsafe parent[i] >= 0 else { continue }
             let r = Int(find(Int32(i)))
             guard islandAwake[r] != 0 else { continue }
             if islandMin[r] >= timeToSleep {
-                st[i].flags &= ~P3BodyFlags.awake
-                st[i].v = .zero
-                st[i].w = .zero
+                unsafe st[i].flags &= ~P3BodyFlags.awake
+                unsafe st[i].v = .zero
+                unsafe st[i].w = .zero
             } else {
                 if f & P3BodyFlags.awake == 0 {
-                    st[i].flags |= P3BodyFlags.awake
-                    sm[i].sleepTime = 0
+                    unsafe st[i].flags |= P3BodyFlags.awake
+                    unsafe sm[i].sleepTime = 0
                 }
                 awakeCount += 1
             }

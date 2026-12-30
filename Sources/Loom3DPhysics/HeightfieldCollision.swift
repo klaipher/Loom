@@ -90,7 +90,7 @@ extension P3World {
         var count = 0
         func reduce() {
             var m = P3LocalManifold()
-            P3Collide.reduce(&points, count, best.normal, &m)
+            unsafe P3Collide.reduce(&points, count, best.normal, &m)
             count = m.count
             for i in 0..<count {
                 let p = m.point(i)
@@ -106,14 +106,14 @@ extension P3World {
                 let reach = shape.radius + min(deepest, p3SpeculativeDistance)
                 if lenSq3(nearest - center) > reach * reach { return }
             }
-            let verts = scratch.triVerts, planes = scratch.triPlanes
-            verts[0] = a
-            verts[1] = b
-            verts[2] = c
+            let verts = unsafe scratch.triVerts, planes = unsafe scratch.triPlanes
+            unsafe verts[0] = a
+            unsafe verts[1] = b
+            unsafe verts[2] = c
             let n = norm3(cross3(b - a, c - a))
-            planes[0] = SIMD4(n, dot3(n, a))
-            planes[1] = -planes[0]
-            let tri = P3PolyView(verts: UnsafePointer(verts), planes: UnsafePointer(planes), faces: UnsafePointer(polyFaces.base + Int(triangleFaceStart)),
+            unsafe planes[0] = SIMD4(n, dot3(n, a))
+            unsafe planes[1] = unsafe -planes[0]
+            let tri = unsafe P3PolyView(verts: UnsafePointer(verts), planes: UnsafePointer(planes), faces: UnsafePointer(polyFaces.base + Int(triangleFaceStart)),
                                  faceVerts: UnsafePointer(polyFaceVerts.base), edges: UnsafePointer(polyEdges.base + Int(triangleEdgeStart)),
                                  vCount: 3, fCount: 2, eCount: 3, flat: true, centroid: (a + b + c) / 3)
             let m: P3LocalManifold
@@ -124,7 +124,7 @@ extension P3World {
                 m = P3Collide.segmentPoly(h, -h, shape.radius, tri, xf, scratch)
             case .poly:
                 var cache = P3SatCache()
-                m = P3Collide.polys(polyView(shape.poly), tri, xf, scratch, &cache, terrainHull: polys[shape.poly])
+                m = unsafe P3Collide.polys(polyView(shape.poly), tri, xf, scratch, &cache, terrainHull: polys[shape.poly])
             default: return
             }
             for i in 0..<m.count {
@@ -148,7 +148,7 @@ extension P3World {
                 }
             }
         }
-        if count > 0 { P3Collide.reduce(&points, count, best.normal, &best) }
+        if count > 0 { unsafe P3Collide.reduce(&points, count, best.normal, &best) }
         return best
     }
 }
@@ -182,8 +182,8 @@ extension P3Collide {
         let radius = geometry.interiorRadius - 1e-4 * (1 + len3(center) + len3(p) + len3(q) + len3(r) + geometry.interiorRadius)
         for step in 0..<(geometry.isBox ? 3 : hull.eCount) {
             let i = geometry.isBox ? P3HullBuilder.boxEdgeDirections[step] : step
-            let e = hull.edges[i]
-            let d = hull.verts[Int(e.v2)] - hull.verts[Int(e.v1)]
+            let e = unsafe hull.edges[i]
+            let d = unsafe hull.verts[Int(e.v2)] - hull.verts[Int(e.v1)]
             let a = cross3(d, d0), b = cross3(d, d1), c = cross3(d, d2)
             let l = V3(len3(a), len3(b), len3(c))
             let valid = l .>= lengths * (1e-5 * len3(d)) + 1e-9
@@ -197,9 +197,9 @@ extension P3Collide {
             let origin = project(hull.centroid)
             let bound = vmax3(loB - origin, origin - hiB) - radius
             if !any(bound .> V3(repeating: max(best, threshold))) { continue }
-            var lo = project(hull.verts[0]), hi = lo
+            var lo = unsafe project(hull.verts[0]), hi = lo
             for k in 1..<hull.vCount {
-                let v = project(hull.verts[k])
+                let v = unsafe project(hull.verts[k])
                 lo = vmin3(lo, v)
                 hi = vmax3(hi, v)
             }

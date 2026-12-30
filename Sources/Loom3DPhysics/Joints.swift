@@ -225,39 +225,40 @@ extension P3World {
             activeJoints.append(Int32(j))
             let sa = sims[a], sb = sims[b]
             let dynA = sa.type == .dynamic, dynB = sb.type == .dynamic
-            let jp = joints.base + j
-            jp.pointee.mA = dynA ? sa.invMass : 0
-            jp.pointee.mB = dynB ? sb.invMass : 0
-            jp.pointee.IA = dynA ? worldInertia(sa.q, sa.invInertiaLocal) : M3(0)
-            jp.pointee.IB = dynB ? worldInertia(sb.q, sb.invInertiaLocal) : M3(0)
-            jp.pointee.qA0 = sa.q
-            jp.pointee.qB0 = sb.q
-            jp.pointee.rA0 = rotate(sa.q, jp.pointee.localA)
-            jp.pointee.rB0 = rotate(sb.q, jp.pointee.localB)
-            jp.pointee.axisA0 = rotate(sa.q, jp.pointee.localAxisA)
-            jp.pointee.axisB0 = rotate(sb.q, jp.pointee.localAxisB)
-            jp.pointee.dCenter = sb.c - sa.c
-            jp.pointee.soft = soft
-            jp.pointee.springSoft = P3Softness(hertz: jp.pointee.hertz, zeta: jp.pointee.dampingRatio, h: h)
-            if !jp.pointee.motorEnabled { jp.pointee.axialImp = 0 }
-            if !jp.pointee.enableLimit { jp.pointee.lowerImp = 0; jp.pointee.upperImp = 0 }
-            if !jp.pointee.enableSpring { jp.pointee.springImp = 0 }
+            let jp = unsafe joints.base + j
+            unsafe jp.pointee.mA = dynA ? sa.invMass : 0
+            unsafe jp.pointee.mB = dynB ? sb.invMass : 0
+            unsafe jp.pointee.IA = dynA ? worldInertia(sa.q, sa.invInertiaLocal) : M3(0)
+            unsafe jp.pointee.IB = dynB ? worldInertia(sb.q, sb.invInertiaLocal) : M3(0)
+            unsafe jp.pointee.qA0 = sa.q
+            unsafe jp.pointee.qB0 = sb.q
+            unsafe jp.pointee.rA0 = unsafe rotate(sa.q, jp.pointee.localA)
+            unsafe jp.pointee.rB0 = unsafe rotate(sb.q, jp.pointee.localB)
+            unsafe jp.pointee.axisA0 = unsafe rotate(sa.q, jp.pointee.localAxisA)
+            unsafe jp.pointee.axisB0 = unsafe rotate(sb.q, jp.pointee.localAxisB)
+            unsafe jp.pointee.dCenter = sb.c - sa.c
+            unsafe jp.pointee.soft = soft
+            unsafe jp.pointee.springSoft = unsafe P3Softness(hertz: jp.pointee.hertz, zeta: jp.pointee.dampingRatio, h: h)
+            if unsafe !jp.pointee.motorEnabled { unsafe jp.pointee.axialImp = 0 }
+            if unsafe !jp.pointee.enableLimit { unsafe jp.pointee.lowerImp = 0; unsafe jp.pointee.upperImp = 0 }
+            if unsafe !jp.pointee.enableSpring { unsafe jp.pointee.springImp = 0 }
         }
     }
 
+    // Body indices of an active joint were checked by `prepareJoints` in this step.
     @inline(__always) func loadFrame(_ jt: P3Joint) -> P3JointFrame {
-        let a = states[jt.bodyA], b = states[jt.bodyB]
+        let a = unsafe states[unchecked: jt.bodyA], b = unsafe states[unchecked: jt.bodyB]
         return P3JointFrame(vA: a.v, wA: a.w, vB: b.v, wB: b.w)
     }
 
     @inline(__always) func storeFrame(_ jt: P3Joint, _ f: P3JointFrame) {
         if jt.mA > 0 || sims[jt.bodyA].type == .dynamic {
-            states[jt.bodyA].v = f.vA
-            states[jt.bodyA].w = f.wA
+            unsafe states[unchecked: jt.bodyA].v = f.vA
+            unsafe states[unchecked: jt.bodyA].w = f.wA
         }
         if jt.mB > 0 || sims[jt.bodyB].type == .dynamic {
-            states[jt.bodyB].v = f.vB
-            states[jt.bodyB].w = f.wB
+            unsafe states[unchecked: jt.bodyB].v = f.vB
+            unsafe states[unchecked: jt.bodyB].w = f.wB
         }
     }
 
@@ -277,7 +278,7 @@ extension P3World {
             case .slider:
                 P = jt.linImp.x * u1 + jt.linImp.y * u2 + (jt.axialImp + jt.lowerImp - jt.upperImp + jt.springImp) * axis
             case .distance:
-                let d = jt.dCenter + states[jt.bodyB].dp - states[jt.bodyA].dp + rB - rA
+                let d = unsafe jt.dCenter + states[unchecked: jt.bodyB].dp - states[unchecked: jt.bodyA].dp + rB - rA
                 let n = norm3(d)
                 P = (jt.linImp.x + jt.lowerImp - jt.upperImp + jt.springImp) * n
             }
@@ -287,7 +288,7 @@ extension P3World {
             case .hinge: L = jt.angImp.x * u1 + jt.angImp.y * u2 + (jt.axialImp + jt.lowerImp - jt.upperImp + jt.springImp) * axis
             default: break
             }
-            let dA = jt.type == .slider || jt.type == .wheel ? (jt.dCenter + states[jt.bodyB].dp - states[jt.bodyA].dp + rB) : rA
+            let dA = unsafe jt.type == .slider || jt.type == .wheel ? (jt.dCenter + states[unchecked: jt.bodyB].dp - states[unchecked: jt.bodyA].dp + rB) : rA
             f.vA -= jt.mA * P
             f.wA -= jt.IA * (cross3(dA, P) + L)
             f.vB += jt.mB * P
@@ -297,7 +298,7 @@ extension P3World {
     }
 
     @inline(__always) func currentGeometry(_ jt: P3Joint) -> (V3, V3, V3, V3) {
-        let qa = states[jt.bodyA].dqQuat, qb = states[jt.bodyB].dqQuat
+        let qa = unsafe states[unchecked: jt.bodyA].dqQuat, qb = unsafe states[unchecked: jt.bodyB].dqQuat
         return (rotate(qa, jt.rA0), rotate(qb, jt.rB0), rotate(qa, jt.axisA0), rotate(qb, jt.axisB0))
     }
 
@@ -328,13 +329,13 @@ extension P3World {
     func solveJoints(h: Float, useBias: Bool) {
         let inf = Float.infinity
         for k in 0..<activeJoints.count {
-            let jp = joints.base + Int(activeJoints[k])
-            let jt = jp.pointee
+            let jp = unsafe joints.base + Int(activeJoints[k])
+            let jt = unsafe jp.pointee
             var f = loadFrame(jt)
             let (rA, rB, axisA, axisB) = currentGeometry(jt)
-            let d = jt.dCenter + states[jt.bodyB].dp - states[jt.bodyA].dp + rB - rA
+            let d = unsafe jt.dCenter + states[unchecked: jt.bodyB].dp - states[unchecked: jt.bodyA].dp + rB - rA
             let soft = jt.soft
-            let qA = states[jt.bodyA].dqQuat * jt.qA0, qB = states[jt.bodyB].dqQuat * jt.qB0
+            let qA = unsafe states[unchecked: jt.bodyA].dqQuat * jt.qA0, qB = unsafe states[unchecked: jt.bodyB].dqQuat * jt.qB0
             switch jt.type {
             case .distance:
                 let len = len3(d)
@@ -344,52 +345,52 @@ extension P3World {
                 if jt.enableSpring && jt.hertz > 0 {
                     var imp = jt.springImp
                     solveRow(jt, &f, lin: n, angA: angA, angB: angB, C: C, soft: jt.springSoft, useBias: true, h: h, speculative: false, imp: &imp, lo: -inf, hi: inf)
-                    jp.pointee.springImp = imp
+                    unsafe jp.pointee.springImp = imp
                 } else if !jt.enableLimit {
-                    var imp = jp.pointee.linImp.x
+                    var imp = unsafe jp.pointee.linImp.x
                     solveRow(jt, &f, lin: n, angA: angA, angB: angB, C: C, soft: soft, useBias: useBias, h: h, speculative: false, imp: &imp, lo: -inf, hi: inf)
-                    jp.pointee.linImp.x = imp
+                    unsafe jp.pointee.linImp.x = imp
                 }
                 if jt.enableLimit {
-                    var lo = jp.pointee.lowerImp
+                    var lo = unsafe jp.pointee.lowerImp
                     solveRow(jt, &f, lin: n, angA: angA, angB: angB, C: len - jt.lower, soft: soft, useBias: useBias, h: h, speculative: true, imp: &lo, lo: 0, hi: inf)
-                    jp.pointee.lowerImp = lo
-                    var up = jp.pointee.upperImp
+                    unsafe jp.pointee.lowerImp = lo
+                    var up = unsafe jp.pointee.upperImp
                     solveRow(jt, &f, lin: -n, angA: -angA, angB: -angB, C: jt.upper - len, soft: soft, useBias: useBias, h: h, speculative: true, imp: &up, lo: 0, hi: inf)
-                    jp.pointee.upperImp = up
+                    unsafe jp.pointee.upperImp = up
                 }
             case .ball, .hinge, .fixed:
                 if jt.type == .hinge {
                     let angle = twistAngle(jt, qA, qB)
                     if jt.motorEnabled {
-                        var imp = jp.pointee.axialImp
+                        var imp = unsafe jp.pointee.axialImp
                         let maxImp = jt.maxMotorForce * h
                         solveRow(jt, &f, lin: .zero, angA: axisA, angB: axisA, C: 0, soft: soft, useBias: false, h: h, speculative: false, imp: &imp, lo: -maxImp, hi: maxImp, target: jt.motorSpeed)
-                        jp.pointee.axialImp = imp
+                        unsafe jp.pointee.axialImp = imp
                     }
                     if jt.enableSpring && jt.hertz > 0 {
-                        var imp = jp.pointee.springImp
+                        var imp = unsafe jp.pointee.springImp
                         solveRow(jt, &f, lin: .zero, angA: axisA, angB: axisA, C: angle, soft: jt.springSoft, useBias: true, h: h, speculative: false, imp: &imp, lo: -inf, hi: inf)
-                        jp.pointee.springImp = imp
+                        unsafe jp.pointee.springImp = imp
                     }
                     if jt.enableLimit {
-                        var lo = jp.pointee.lowerImp
+                        var lo = unsafe jp.pointee.lowerImp
                         solveRow(jt, &f, lin: .zero, angA: axisA, angB: axisA, C: angle - jt.lower, soft: soft, useBias: useBias, h: h, speculative: true, imp: &lo, lo: 0, hi: inf)
-                        jp.pointee.lowerImp = lo
-                        var up = jp.pointee.upperImp
+                        unsafe jp.pointee.lowerImp = lo
+                        var up = unsafe jp.pointee.upperImp
                         solveRow(jt, &f, lin: .zero, angA: -axisA, angB: -axisA, C: jt.upper - angle, soft: soft, useBias: useBias, h: h, speculative: true, imp: &up, lo: 0, hi: inf)
-                        jp.pointee.upperImp = up
+                        unsafe jp.pointee.upperImp = up
                     }
                     let (u1, u2) = tangentBasis(axisA)
                     let e = cross3(axisA, axisB)
-                    var i1 = jp.pointee.angImp.x, i2 = jp.pointee.angImp.y
+                    var i1 = unsafe jp.pointee.angImp.x, i2 = unsafe jp.pointee.angImp.y
                     solveRow(jt, &f, lin: .zero, angA: u1, angB: u1, C: dot3(u1, e), soft: soft, useBias: useBias, h: h, speculative: false, imp: &i1, lo: -inf, hi: inf)
                     solveRow(jt, &f, lin: .zero, angA: u2, angB: u2, C: dot3(u2, e), soft: soft, useBias: useBias, h: h, speculative: false, imp: &i2, lo: -inf, hi: inf)
-                    jp.pointee.angImp = V3(i1, i2, 0)
+                    unsafe jp.pointee.angImp = V3(i1, i2, 0)
                 } else if jt.type == .fixed {
                     let err = qA.conjugate * qB * jt.refQ.conjugate
                     let e = rotate(qA, quatAxisAngle(err))
-                    var ang = jp.pointee.angImp
+                    var ang = unsafe jp.pointee.angImp
                     for axis in 0..<3 {
                         var u = V3.zero
                         u[axis] = 1
@@ -397,9 +398,9 @@ extension P3World {
                         solveRow(jt, &f, lin: .zero, angA: u, angB: u, C: e[axis], soft: soft, useBias: useBias, h: h, speculative: false, imp: &imp, lo: -inf, hi: inf)
                         ang[axis] = imp
                     }
-                    jp.pointee.angImp = ang
+                    unsafe jp.pointee.angImp = ang
                 }
-                var lin = jp.pointee.linImp
+                var lin = unsafe jp.pointee.linImp
                 for axis in 0..<3 {
                     var u = V3.zero
                     u[axis] = 1
@@ -407,7 +408,7 @@ extension P3World {
                     solveRow(jt, &f, lin: u, angA: cross3(rA, u), angB: cross3(rB, u), C: d[axis], soft: soft, useBias: useBias, h: h, speculative: false, imp: &imp, lo: -inf, hi: inf)
                     lin[axis] = imp
                 }
-                jp.pointee.linImp = lin
+                unsafe jp.pointee.linImp = lin
             case .slider, .wheel:
                 let wheel = jt.type == .wheel
                 let axis = axisA
@@ -415,38 +416,38 @@ extension P3World {
                 let dA = d + rA
                 let translation = dot3(axis, d)
                 if jt.motorEnabled {
-                    var imp = jp.pointee.axialImp
+                    var imp = unsafe jp.pointee.axialImp
                     let maxImp = jt.maxMotorForce * h
                     if wheel {
                         solveRow(jt, &f, lin: .zero, angA: axis, angB: axis, C: 0, soft: soft, useBias: false, h: h, speculative: false, imp: &imp, lo: -maxImp, hi: maxImp, target: jt.motorSpeed)
                     } else {
                         solveRow(jt, &f, lin: axis, angA: cross3(dA, axis), angB: cross3(rB, axis), C: 0, soft: soft, useBias: false, h: h, speculative: false, imp: &imp, lo: -maxImp, hi: maxImp, target: jt.motorSpeed)
                     }
-                    jp.pointee.axialImp = imp
+                    unsafe jp.pointee.axialImp = imp
                 }
                 if jt.enableSpring && jt.hertz > 0 {
-                    var imp = jp.pointee.springImp
+                    var imp = unsafe jp.pointee.springImp
                     solveRow(jt, &f, lin: axis, angA: cross3(dA, axis), angB: cross3(rB, axis), C: translation, soft: jt.springSoft, useBias: true, h: h, speculative: false, imp: &imp, lo: -inf, hi: inf)
-                    jp.pointee.springImp = imp
+                    unsafe jp.pointee.springImp = imp
                 }
                 if jt.enableLimit {
-                    var lo = jp.pointee.lowerImp
+                    var lo = unsafe jp.pointee.lowerImp
                     solveRow(jt, &f, lin: axis, angA: cross3(dA, axis), angB: cross3(rB, axis), C: translation - jt.lower, soft: soft, useBias: useBias, h: h, speculative: true, imp: &lo, lo: 0, hi: inf)
-                    jp.pointee.lowerImp = lo
-                    var up = jp.pointee.upperImp
+                    unsafe jp.pointee.lowerImp = lo
+                    var up = unsafe jp.pointee.upperImp
                     solveRow(jt, &f, lin: -axis, angA: -cross3(dA, axis), angB: -cross3(rB, axis), C: jt.upper - translation, soft: soft, useBias: useBias, h: h, speculative: true, imp: &up, lo: 0, hi: inf)
-                    jp.pointee.upperImp = up
+                    unsafe jp.pointee.upperImp = up
                 }
                 if wheel {
                     let alignment = cross3(axisA, axisB)
-                    var first = jp.pointee.angImp.x, second = jp.pointee.angImp.y
+                    var first = unsafe jp.pointee.angImp.x, second = unsafe jp.pointee.angImp.y
                     solveRow(jt, &f, lin: .zero, angA: u1, angB: u1, C: dot3(u1, alignment), soft: soft, useBias: useBias, h: h, speculative: false, imp: &first, lo: -inf, hi: inf)
                     solveRow(jt, &f, lin: .zero, angA: u2, angB: u2, C: dot3(u2, alignment), soft: soft, useBias: useBias, h: h, speculative: false, imp: &second, lo: -inf, hi: inf)
-                    jp.pointee.angImp = V3(first, second, 0)
+                    unsafe jp.pointee.angImp = V3(first, second, 0)
                 } else {
                     let err = qA.conjugate * qB * jt.refQ.conjugate
                     let e = rotate(qA, quatAxisAngle(err))
-                    var ang = jp.pointee.angImp
+                    var ang = unsafe jp.pointee.angImp
                     for a in 0..<3 {
                         var u = V3.zero
                         u[a] = 1
@@ -454,12 +455,12 @@ extension P3World {
                         solveRow(jt, &f, lin: .zero, angA: u, angB: u, C: e[a], soft: soft, useBias: useBias, h: h, speculative: false, imp: &imp, lo: -inf, hi: inf)
                         ang[a] = imp
                     }
-                    jp.pointee.angImp = ang
+                    unsafe jp.pointee.angImp = ang
                 }
-                var i1 = jp.pointee.linImp.x, i2 = jp.pointee.linImp.y
+                var i1 = unsafe jp.pointee.linImp.x, i2 = unsafe jp.pointee.linImp.y
                 solveRow(jt, &f, lin: u1, angA: cross3(dA, u1), angB: cross3(rB, u1), C: dot3(u1, d), soft: soft, useBias: useBias, h: h, speculative: false, imp: &i1, lo: -inf, hi: inf)
                 solveRow(jt, &f, lin: u2, angA: cross3(dA, u2), angB: cross3(rB, u2), C: dot3(u2, d), soft: soft, useBias: useBias, h: h, speculative: false, imp: &i2, lo: -inf, hi: inf)
-                jp.pointee.linImp = V3(i1, i2, 0)
+                unsafe jp.pointee.linImp = V3(i1, i2, 0)
             }
             storeFrame(jt, f)
         }

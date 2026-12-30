@@ -1,7 +1,7 @@
 import Foundation
 import simd
 
-struct P3Proxy {
+@safe struct P3Proxy {
     var verts: UnsafePointer<V3>?
     private let vertexCount: Int32
     let radius: Float
@@ -12,15 +12,15 @@ struct P3Proxy {
     var count: Int { Int(vertexCount) }
 
     init(point: V3, radius: Float) {
-        verts = nil; vertexCount = 1; p0 = point; p1 = point; p2 = point; self.radius = radius
+        unsafe verts = nil; vertexCount = 1; p0 = point; p1 = point; p2 = point; self.radius = radius
     }
 
     init(segment a: V3, _ b: V3, radius: Float) {
-        verts = nil; vertexCount = 2; p0 = a; p1 = b; p2 = b; self.radius = radius
+        unsafe verts = nil; vertexCount = 2; p0 = a; p1 = b; p2 = b; self.radius = radius
     }
 
     init(triangle a: V3, _ b: V3, _ c: V3) {
-        verts = nil
+        unsafe verts = nil
         vertexCount = 3
         p0 = a
         p1 = b
@@ -29,7 +29,7 @@ struct P3Proxy {
     }
 
     init(verts: UnsafePointer<V3>, count: Int, radius: Float) {
-        self.verts = verts
+        unsafe self.verts = unsafe verts
         vertexCount = Int32(count)
         self.radius = radius
         p0 = .zero
@@ -38,7 +38,7 @@ struct P3Proxy {
     }
 
     @inline(__always) func vertex(_ i: Int) -> V3 {
-        if let v = verts { return v[i] }
+        if let v = unsafe verts { return unsafe v[i] }
         switch i {
         case 0: return p0
         case 2: return p2
@@ -47,11 +47,11 @@ struct P3Proxy {
     }
 
     @inline(__always) func support(_ d: V3) -> Int {
-        if let v = verts {
+        if let v = unsafe verts {
             var best = 0
-            var bestValue = dot3(v[0], d)
+            var bestValue = unsafe dot3(v[0], d)
             for i in 1..<count {
-                let s = dot3(v[i], d)
+                let s = unsafe dot3(v[i], d)
                 if s > bestValue { best = i; bestValue = s }
             }
             return best

@@ -1,37 +1,39 @@
 import Foundation
 import Loom2DAtomics
+import Synchronization
 
-final class P3WorkerPool {
+final class P3WorkerPool: Sendable {
     static let shared = P3WorkerPool(maxWorkers: max(1, min(6, ProcessInfo.processInfo.activeProcessorCount / 2)))
 
+    /// The running step's closure: written by the caller of `run` (under `gate`) before it wakes the workers, read by them after
+    /// the wake, and cleared after all of them have counted themselves out. The semaphores and `exited` order every access.
+    private final class Job: @unchecked Sendable { var body: ((Int) -> Void)? }
+
     let maxWorkers: Int
-    private let lock = NSLock()
-    private var wake: [DispatchSemaphore] = []
-    private var threads: [Thread] = []
-    private var job: ((Int) -> Void)?
-    private let exited = UnsafeMutablePointer<Int32>.allocate(capacity: 1)
+    /// The workers' wake semaphores; held for a whole `run`, so one step drives the team at a time.
+    private let gate = Mutex<[DispatchSemaphore]>([])
+    private let job = Job()
+    private let exited = Atomic<Int32>(0)
 
     init(maxWorkers: Int) {
         self.maxWorkers = maxWorkers
-        exited.initialize(to: 0)
     }
 
-    private func startIfNeeded() {
-        guard threads.isEmpty, maxWorkers > 1 else { return }
+    private func startIfNeeded(_ wake: inout [DispatchSemaphore]) {
+        guard wake.isEmpty, maxWorkers > 1 else { return }
         for i in 1..<maxWorkers {
             let semaphore = DispatchSemaphore(value: 0)
             wake.append(semaphore)
             let thread = Thread { [unowned self] in
                 while true {
                     semaphore.wait()
-                    self.job?(i)
-                    l2d_fetch_add(self.exited, 1)
+                    self.job.body?(i)
+                    self.exited.add(1, ordering: .acquiringAndReleasing)
                 }
             }
             thread.name = "Loom3DPhysics worker \(i)"
             thread.qualityOfService = .userInteractive
             thread.stackSize = 1 << 20
-            threads.append(thread)
             thread.start()
         }
     }
@@ -42,25 +44,25 @@ final class P3WorkerPool {
             body(0)
             return
         }
-        lock.lock()
-        defer { lock.unlock() }
-        startIfNeeded()
         withoutActuallyEscaping(body) { b in
-            job = b
-            l2d_store(exited, 0)
-            for i in 1..<workers { wake[i - 1].signal() }
-            b(0)
-            var spins = 0
-            while l2d_load(exited) < Int32(workers - 1) {
-                spins += 1
-                if spins < 256 { l2d_pause() } else { sched_yield() }
+            gate.withLock { wake in
+                startIfNeeded(&wake)
+                job.body = b
+                exited.store(0, ordering: .releasing)
+                for i in 1..<workers { wake[i - 1].signal() }
+                b(0)
+                var spins = 0
+                while exited.load(ordering: .acquiring) < Int32(workers - 1) {
+                    spins += 1
+                    if spins < 256 { l2d_pause() } else { sched_yield() }
+                }
+                job.body = nil
             }
-            job = nil
         }
     }
 }
 
-struct P3StageSync {
+@safe struct P3StageSync {
     let claim: UnsafeMutablePointer<Int32>
     let done: UnsafeMutablePointer<Int32>
 }
@@ -80,7 +82,7 @@ struct P3StageRunner {
         index += 1
         let blocks = (n + block - 1) / block
         while true {
-            let b = Int(l2d_fetch_add(sync.claim + s, 1))
+            let b = unsafe Int(l2d_fetch_add(sync.claim + s, 1))
             if b >= blocks { break }
             work(b * block, min(n, (b + 1) * block))
         }
@@ -99,10 +101,10 @@ struct P3StageRunner {
     }
 
     @inline(__always) func barrier(_ s: Int) {
-        l2d_fetch_add(sync.done + s, 1)
+        unsafe l2d_fetch_add(sync.done + s, 1)
         var spins = 0
         let target = Int32(workers)
-        while l2d_load(sync.done + s) < target {
+        while unsafe l2d_load(sync.done + s) < target {
             spins += 1
             if spins < 256 { l2d_pause() } else { sched_yield() }
         }

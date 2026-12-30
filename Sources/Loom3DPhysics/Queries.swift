@@ -109,7 +109,7 @@ extension P3World {
             var normal = V3.zero
             var inside = true
             for f in 0..<p.fCount {
-                let pl = p.planes[f]
+                let pl = unsafe p.planes[f]
                 let n = V3(pl.x, pl.y, pl.z)
                 let num = pl.w - dot3(n, a)
                 let den = dot3(n, d)
@@ -130,7 +130,7 @@ extension P3World {
             }
         case .triangle:
             let p = polyView(sh.poly)
-            let v0 = p.verts[0], v1 = p.verts[1], v2 = p.verts[2]
+            let v0 = unsafe p.verts[0], v1 = unsafe p.verts[1], v2 = unsafe p.verts[2]
             triangle(v0, v1, v2)
         case .heightfield:
             if let patch = heightfieldPatch(sh.poly) {
@@ -153,8 +153,8 @@ extension P3World {
         case let .capsule(hh, r): return P3Proxy(segment: V3(0, hh, 0), V3(0, -hh, 0), radius: max(0, r))
         case let .box(h):
             var k = 0
-            for x in [-h.x, h.x] { for y in [-h.y, h.y] { for z in [-h.z, h.z] { storage[k] = V3(x, y, z); k += 1 } } }
-            return P3Proxy(verts: UnsafePointer(storage), count: 8, radius: 0)
+            for x in [-h.x, h.x] { for y in [-h.y, h.y] { for z in [-h.z, h.z] { unsafe storage[k] = V3(x, y, z); k += 1 } } }
+            return unsafe P3Proxy(verts: UnsafePointer(storage), count: 8, radius: 0)
         }
     }
 
@@ -162,7 +162,7 @@ extension P3World {
         results.removeAll(keepingCapacity: true)
         guard shape.isValid, p3Valid(xf.p), p3Valid(xf.q) else { return }
         withUnsafeTemporaryAllocation(of: V3.self, capacity: 8) { storage in
-            let proxy = queryProxy(shape, storage.baseAddress!)
+            let proxy = unsafe queryProxy(shape, storage.baseAddress!)
             let box = proxy.bounds(in: xf)
             @inline(__always) func visit(_ s: Int32) {
                 guard shapes[s].category & mask != 0 else { return }
@@ -188,7 +188,7 @@ extension P3World {
     package func shapeCast(_ shape: P3QueryShape, from xf: P3Transform, translation: V3, mask: UInt32, ignoringSeparatingInitialHits: Bool) -> P3ShapeCastHit? {
         guard p3Valid(translation), p3Valid(xf.p), p3Valid(xf.q), shape.isValid else { return nil }
         return withUnsafeTemporaryAllocation(of: V3.self, capacity: 8) { storage in
-            let proxy = queryProxy(shape, storage.baseAddress!)
+            let proxy = unsafe queryProxy(shape, storage.baseAddress!)
             let start = proxy.bounds(in: xf)
             let box = start.union(P3AABB(lower: start.lower + translation, upper: start.upper + translation))
             var best: P3ShapeCastHit?
