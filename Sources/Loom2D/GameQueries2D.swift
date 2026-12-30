@@ -36,7 +36,7 @@ extension P2World {
                 cast.v.1 = c + V2(halfSize.x, -halfSize.y)
                 cast.v.2 = c + V2(halfSize.x, halfSize.y)
                 cast.v.3 = c + V2(-halfSize.x, halfSize.y)
-                let r = withLocal(&cast) { av, _ in withLocal(&obstacle) { bv, _ in P2Distance.distance(av, 4, bv, count) } }
+                let r = unsafe withLocal(&cast) { av, _ in unsafe withLocal(&obstacle) { bv, _ in unsafe P2Distance.distance(av, 4, bv, count) } }
                 let gap = r.distance - radius - sh.radius
                 if gap <= p2LinearSlop {
                     if iteration == 0 && isOneWay { break }

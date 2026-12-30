@@ -91,31 +91,35 @@ struct P2Softness {
     }
 }
 
-struct P2Buffer<T> {
+@safe struct P2Buffer<T> {
     private(set) var base: UnsafeMutablePointer<T>
     private(set) var count: Int = 0
     private(set) var capacity: Int
 
     init(capacity: Int = 16) {
         self.capacity = max(capacity, 4)
-        base = UnsafeMutablePointer<T>.allocate(capacity: self.capacity)
+        unsafe base = UnsafeMutablePointer<T>.allocate(capacity: self.capacity)
     }
 
-    func free() { base.deallocate() }
+    @unsafe func free() { unsafe base.deallocate() }
 
+    /// Unchecked: every index is one the engine made itself. The public entry points of `P2World` reject foreign ids
+    /// before they reach a buffer (`isValid`, `inRange`, `isLiveShape`, `isJointAlive`).
     subscript(i: Int) -> T {
-        @inline(__always) unsafeAddress { UnsafePointer(base + i) }
-        @inline(__always) nonmutating unsafeMutableAddress { base + i }
+        @inline(__always) unsafeAddress { unsafe UnsafePointer(base + i) }
+        @inline(__always) nonmutating unsafeMutableAddress { unsafe base + i }
     }
 
     subscript(i: Int32) -> T {
-        @inline(__always) unsafeAddress { UnsafePointer(base + Int(i)) }
-        @inline(__always) nonmutating unsafeMutableAddress { base + Int(i) }
+        @inline(__always) unsafeAddress { unsafe UnsafePointer(base + Int(i)) }
+        @inline(__always) nonmutating unsafeMutableAddress { unsafe base + Int(i) }
     }
+
+    var elements: [T] { unsafe Array(UnsafeBufferPointer(start: base, count: count)) }
 
     @inline(__always) mutating func append(_ x: T) {
         if count == capacity { grow(capacity * 2) }
-        (base + count).initialize(to: x)
+        unsafe (base + count).initialize(to: x)
         count += 1
     }
 
@@ -124,7 +128,7 @@ struct P2Buffer<T> {
             guard count < limit else { return }
             grow(min(limit, capacity * 2))
         }
-        (base + count).initialize(to: x)
+        unsafe (base + count).initialize(to: x)
         count += 1
     }
 
@@ -132,7 +136,7 @@ struct P2Buffer<T> {
 
     mutating func resize(_ n: Int, _ fill: T) {
         reserve(n)
-        if n > count { (base + count).initialize(repeating: fill, count: n - count) }
+        if n > count { unsafe (base + count).initialize(repeating: fill, count: n - count) }
         count = n
     }
 
@@ -143,25 +147,30 @@ struct P2Buffer<T> {
         count = n
     }
 
-    @inline(__always) mutating func removeLast() { count -= 1 }
+    @inline(__always) mutating func removeLast() {
+        precondition(count > 0)
+        count -= 1
+    }
 
     @inline(__always) mutating func swapRemove(_ i: Int) {
+        precondition(UInt(bitPattern: i) < UInt(bitPattern: count))
         count -= 1
-        if i != count { base[i] = base[count] }
+        if i != count { unsafe base[i] = unsafe base[count] }
     }
 
     private mutating func grow(_ n: Int) {
         let p = UnsafeMutablePointer<T>.allocate(capacity: n)
-        p.moveInitialize(from: base, count: count)
-        base.deallocate()
-        base = p
+        unsafe p.moveInitialize(from: base, count: count)
+        unsafe base.deallocate()
+        unsafe base = unsafe p
         capacity = n
     }
 
     var bytes: Int { capacity * MemoryLayout<T>.stride }
 }
 
-struct P2PairMap {
+/// Open-addressing table of contact pairs. Every slot index is `& mask`, so it stays inside the two buffers it owns.
+@safe struct P2PairMap {
     private var keys: UnsafeMutablePointer<UInt64>
     private var values: UnsafeMutablePointer<Int32>
     private var mask: Int
@@ -171,14 +180,14 @@ struct P2PairMap {
     init(capacity: Int = 256) {
         var n = 16
         while n < capacity * 2 { n <<= 1 }
-        keys = .allocate(capacity: n)
-        keys.initialize(repeating: P2PairMap.empty, count: n)
-        values = .allocate(capacity: n)
-        values.initialize(repeating: -1, count: n)
+        unsafe keys = .allocate(capacity: n)
+        unsafe keys.initialize(repeating: P2PairMap.empty, count: n)
+        unsafe values = .allocate(capacity: n)
+        unsafe values.initialize(repeating: -1, count: n)
         mask = n - 1
     }
 
-    func free() { keys.deallocate(); values.deallocate() }
+    @unsafe func free() { unsafe keys.deallocate(); unsafe values.deallocate() }
 
     var bytes: Int { (mask + 1) * 12 }
 
@@ -191,8 +200,8 @@ struct P2PairMap {
     @inline(__always) func find(_ k: UInt64) -> Int32 {
         var i = P2PairMap.hash(k) & mask
         while true {
-            let s = keys[i]
-            if s == k { return values[i] }
+            let s = unsafe keys[i]
+            if s == k { return unsafe values[i] }
             if s == P2PairMap.empty { return -1 }
             i = (i + 1) & mask
         }
@@ -201,41 +210,41 @@ struct P2PairMap {
     mutating func insert(_ k: UInt64, _ v: Int32) {
         if (count + 1) * 2 > mask + 1 { rehash((mask + 1) * 2) }
         var i = P2PairMap.hash(k) & mask
-        while keys[i] != P2PairMap.empty && keys[i] != k { i = (i + 1) & mask }
-        if keys[i] == P2PairMap.empty { count += 1 }
-        keys[i] = k
-        values[i] = v
+        while unsafe keys[i] != P2PairMap.empty && keys[i] != k { i = (i + 1) & mask }
+        if unsafe keys[i] == P2PairMap.empty { count += 1 }
+        unsafe keys[i] = k
+        unsafe values[i] = v
     }
 
     @inline(__always) func update(_ k: UInt64, _ v: Int32) {
         var i = P2PairMap.hash(k) & mask
-        while keys[i] != k {
-            if keys[i] == P2PairMap.empty { return }
+        while unsafe keys[i] != k {
+            if unsafe keys[i] == P2PairMap.empty { return }
             i = (i + 1) & mask
         }
-        values[i] = v
+        unsafe values[i] = v
     }
 
     mutating func remove(_ k: UInt64) {
         var i = P2PairMap.hash(k) & mask
-        while keys[i] != k {
-            if keys[i] == P2PairMap.empty { return }
+        while unsafe keys[i] != k {
+            if unsafe keys[i] == P2PairMap.empty { return }
             i = (i + 1) & mask
         }
         count -= 1
         var j = i
         while true {
             j = (j + 1) & mask
-            if keys[j] == P2PairMap.empty { break }
-            let home = P2PairMap.hash(keys[j]) & mask
+            if unsafe keys[j] == P2PairMap.empty { break }
+            let home = unsafe P2PairMap.hash(keys[j]) & mask
             let between = i <= j ? (i < home && home <= j) : (i < home || home <= j)
             if between { continue }
-            keys[i] = keys[j]
-            values[i] = values[j]
+            unsafe keys[i] = unsafe keys[j]
+            unsafe values[i] = unsafe values[j]
             i = j
         }
-        keys[i] = P2PairMap.empty
-        values[i] = -1
+        unsafe keys[i] = P2PairMap.empty
+        unsafe values[i] = -1
     }
 
     mutating func reserve(_ n: Int) {
@@ -245,16 +254,16 @@ struct P2PairMap {
     }
 
     private mutating func rehash(_ n: Int) {
-        let oldKeys = keys, oldValues = values, oldSize = mask + 1
-        keys = .allocate(capacity: n)
-        keys.initialize(repeating: P2PairMap.empty, count: n)
-        values = .allocate(capacity: n)
-        values.initialize(repeating: -1, count: n)
+        let oldKeys = unsafe keys, oldValues = unsafe values, oldSize = mask + 1
+        unsafe keys = .allocate(capacity: n)
+        unsafe keys.initialize(repeating: P2PairMap.empty, count: n)
+        unsafe values = .allocate(capacity: n)
+        unsafe values.initialize(repeating: -1, count: n)
         mask = n - 1
         count = 0
-        for i in 0..<oldSize where oldKeys[i] != P2PairMap.empty { insert(oldKeys[i], oldValues[i]) }
-        oldKeys.deallocate()
-        oldValues.deallocate()
+        for i in 0..<oldSize where unsafe oldKeys[i] != P2PairMap.empty { unsafe insert(oldKeys[i], oldValues[i]) }
+        unsafe oldKeys.deallocate()
+        unsafe oldValues.deallocate()
     }
 }
 

@@ -19,7 +19,7 @@ struct P2Tree {
     var units = P2Buffer<Int32>(capacity: 16)
     var leafCount = 0
 
-    func free() { nodes.free(); stack.free(); units.free() }
+    func free() { unsafe nodes.free(); unsafe stack.free(); unsafe units.free() }
 
     private mutating func allocate() -> Int32 {
         if freeList != -1 {
@@ -89,14 +89,14 @@ struct P2Tree {
     }
 
     private mutating func build(_ lo: Int, _ hi: Int, _ parent: Int32) -> Int32 {
-        let u = units.base
+        let u = unsafe units.base
         if hi - lo == 1 {
-            nodes[u[lo]].parent = parent
-            return u[lo]
+            unsafe nodes[u[lo]].parent = parent
+            return unsafe u[lo]
         }
-        var cMin = nodes[u[lo]].box.lower + nodes[u[lo]].box.upper, cMax = cMin
+        var cMin = unsafe nodes[u[lo]].box.lower + nodes[u[lo]].box.upper, cMax = cMin
         for k in (lo + 1)..<hi {
-            let c = nodes[u[k]].box.lower + nodes[u[k]].box.upper
+            let c = unsafe nodes[u[k]].box.lower + nodes[u[k]].box.upper
             cMin = vmin(cMin, c)
             cMax = vmax(cMax, c)
         }
@@ -104,13 +104,13 @@ struct P2Tree {
         let split = (cMin[axis] + cMax[axis]) * 0.5
         var i = lo, j = hi - 1
         while i <= j {
-            let b = nodes[u[i]].box
+            let b = unsafe nodes[u[i]].box
             if (b.lower + b.upper)[axis] < split {
                 i += 1
             } else {
-                let t = u[i]
-                u[i] = u[j]
-                u[j] = t
+                let t = unsafe u[i]
+                unsafe u[i] = unsafe u[j]
+                unsafe u[j] = t
                 j -= 1
             }
         }
@@ -262,18 +262,18 @@ struct P2Tree {
         guard root != -1 else { return }
         withUnsafeTemporaryAllocation(of: Int32.self, capacity: 256) { stack in
             var top = 0
-            stack[0] = root
+            unsafe stack[0] = root
             top = 1
-            let nodes = self.nodes.base
+            let nodes = unsafe self.nodes.base
             while top > 0 {
                 top -= 1
-                let i = Int(stack[top])
-                guard nodes[i].box.overlaps(box) else { continue }
-                if nodes[i].child1 == -1 {
-                    body(nodes[i].data)
+                let i = unsafe Int(stack[top])
+                guard unsafe nodes[i].box.overlaps(box) else { continue }
+                if unsafe nodes[i].child1 == -1 {
+                    unsafe body(nodes[i].data)
                 } else if top + 2 <= 256 {
-                    stack[top] = nodes[i].child1
-                    stack[top + 1] = nodes[i].child2
+                    unsafe stack[top] = nodes[i].child1
+                    unsafe stack[top + 1] = nodes[i].child2
                     top += 2
                 }
             }

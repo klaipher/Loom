@@ -249,11 +249,11 @@ public final class P2World {
     }
 
     deinit {
-        states.free(); sims.free(); freeBodies.free(); shapes.free(); freeShapes.free(); verts.free(); norms.free()
-        contacts.free(); pairs.free(); staticTree.free(); dynamicTree.free(); moveBuffer.free(); queryResults.free()
-        awake.free(); fast.free(); bundles.free(); bundlePoints.free(); bundleMeta.free(); colorBits.free(); colorCounts.free(); colorStart.free(); slots.free(); stageClaims.free(); stageDone.free(); collideResults.free(); finalizeResults.free(); sweepResults.free(); for b in pairOut { b.free() }; joints.free(); freeJoints.free(); activeJoints.free()
-        islandParent.free(); islandMin.free(); islandAwake.free()
-        beginEvents.free(); endEvents.free(); sensorBeginEvents.free(); sensorEndEvents.free()
+        unsafe states.free(); unsafe sims.free(); unsafe freeBodies.free(); unsafe shapes.free(); unsafe freeShapes.free(); unsafe verts.free(); unsafe norms.free()
+        unsafe contacts.free(); unsafe pairs.free(); staticTree.free(); dynamicTree.free(); unsafe moveBuffer.free(); unsafe queryResults.free()
+        unsafe awake.free(); unsafe fast.free(); unsafe bundles.free(); unsafe bundlePoints.free(); unsafe bundleMeta.free(); unsafe colorBits.free(); unsafe colorCounts.free(); unsafe colorStart.free(); unsafe slots.free(); unsafe stageClaims.free(); unsafe stageDone.free(); unsafe collideResults.free(); unsafe finalizeResults.free(); unsafe sweepResults.free(); for b in pairOut { unsafe b.free() }; unsafe joints.free(); unsafe freeJoints.free(); unsafe activeJoints.free()
+        unsafe islandParent.free(); unsafe islandMin.free(); unsafe islandAwake.free()
+        unsafe beginEvents.free(); unsafe endEvents.free(); unsafe sensorBeginEvents.free(); unsafe sensorEndEvents.free()
     }
 
     public var memoryReport: [(String, Int)] {
@@ -306,7 +306,7 @@ public final class P2World {
             stageClaims.resize(stages, 0)
             stageDone.resize(stages, 0)
         }
-        return P2StageSync(claim: stageClaims.base, done: stageDone.base, capacity: stageClaims.count)
+        return unsafe P2StageSync(claim: stageClaims.base, done: stageDone.base, capacity: stageClaims.count)
     }
 
     public var contactCount: Int { contacts.count }
@@ -636,15 +636,15 @@ public final class P2World {
 
     @inline(__always) func poly(_ s: Int32) -> P2Poly {
         let sh = shapes[s]
-        return P2Poly(v: UnsafePointer(verts.base + Int(sh.vStart)), n: UnsafePointer(norms.base + Int(sh.vStart)), count: Int(sh.count), radius: sh.radius)
+        return unsafe P2Poly(v: UnsafePointer(verts.base + Int(sh.vStart)), n: UnsafePointer(norms.base + Int(sh.vStart)), count: Int(sh.count), radius: sh.radius)
     }
 
     @inline(__always) func shapeAABB(_ s: Int32, _ xf: P2Transform) -> P2AABB {
         let sh = shapes[s]
-        let v = verts.base + Int(sh.vStart)
-        var lo = xf.apply(v[0]), hi = lo
+        let v = unsafe verts.base + Int(sh.vStart)
+        var lo = unsafe xf.apply(v[0]), hi = lo
         for i in 1..<Int(max(sh.count, 1)) where i < Int(sh.count) {
-            let p = xf.apply(v[i])
+            let p = unsafe xf.apply(v[i])
             lo = vmin(lo, p)
             hi = vmax(hi, p)
         }
@@ -662,7 +662,7 @@ public final class P2World {
 
     // MARK: events
 
-    public var contactBeginEvents: [P2ContactEvent] { Array(UnsafeBufferPointer(start: beginEvents.base, count: beginEvents.count)) }
+    public var contactBeginEvents: [P2ContactEvent] { unsafe Array(UnsafeBufferPointer(start: beginEvents.base, count: beginEvents.count)) }
     public func contactImpulse(_ event: P2ContactEvent) -> Float {
         guard isLiveShape(event.shapeA), isLiveShape(event.shapeB) else { return 0 }
         let index = pairs.find(pairKey(event.shapeA, event.shapeB))
@@ -701,9 +701,9 @@ public final class P2World {
         return result.sorted()
     }
 
-    public var contactEndEvents: [P2ContactEvent] { Array(UnsafeBufferPointer(start: endEvents.base, count: endEvents.count)) }
-    public var sensorBeginEventsList: [P2ContactEvent] { Array(UnsafeBufferPointer(start: sensorBeginEvents.base, count: sensorBeginEvents.count)) }
-    public var sensorEndEventsList: [P2ContactEvent] { Array(UnsafeBufferPointer(start: sensorEndEvents.base, count: sensorEndEvents.count)) }
+    public var contactEndEvents: [P2ContactEvent] { unsafe Array(UnsafeBufferPointer(start: endEvents.base, count: endEvents.count)) }
+    public var sensorBeginEventsList: [P2ContactEvent] { unsafe Array(UnsafeBufferPointer(start: sensorBeginEvents.base, count: sensorBeginEvents.count)) }
+    public var sensorEndEventsList: [P2ContactEvent] { unsafe Array(UnsafeBufferPointer(start: sensorEndEvents.base, count: sensorEndEvents.count)) }
 
     // MARK: step
 
@@ -768,27 +768,27 @@ public final class P2World {
         let workers = n >= 256 ? max(1, min(def.workers, P2WorkerPool.shared.maxWorkers)) : 1
         let blocks = workers
         while pairOut.count < blocks { pairOut.append(P2Buffer<SIMD2<Int32>>(capacity: 64)) }
-        let moves = moveBuffer.base
-        let sh = shapes.base
-        let sm = sims.base
+        let moves = unsafe moveBuffer.base
+        let sh = unsafe shapes.base
+        let sm = unsafe sims.base
         pairOut.withUnsafeMutableBufferPointer { outs in
             let out = outs.baseAddress!
-            for b in 0..<blocks { out[b].removeAll() }
+            for b in 0..<blocks { unsafe out[b].removeAll() }
             let blockSize = (n + blocks - 1) / blocks
             @inline(__always) func find(_ lo: Int, _ hi: Int) {
-                let o = out + lo / blockSize
+                let o = unsafe out + lo / blockSize
                 for m in lo..<hi {
-                    let s = moves[m]
-                    guard sh[Int(s)].flags & ShapeFlags.alive != 0 else { continue }
-                    let box = sh[Int(s)].fat
+                    let s = unsafe moves[m]
+                    guard unsafe sh[Int(s)].flags & ShapeFlags.alive != 0 else { continue }
+                    let box = unsafe sh[Int(s)].fat
                     @inline(__always) func candidate(_ t: Int32) {
                         if t == s { return }
                         if self.pairs.find(pairKey(s, t)) != -1 { return }
                         guard self.shouldCollide(s, t) else { return }
-                        o.pointee.append(SIMD2(s, t), limit: p2MaxContacts)
+                        unsafe o.pointee.append(SIMD2(s, t), limit: p2MaxContacts)
                     }
                     dynamicTree.visit(box) { candidate($0) }
-                    if sh[Int(s)].tree != 0 && sm[Int(sh[Int(s)].body)].type != .static { staticTree.visit(box) { candidate($0) } }
+                    if unsafe sh[Int(s)].tree != 0 && sm[Int(sh[Int(s)].body)].type != .static { staticTree.visit(box) { candidate($0) } }
                 }
             }
             if workers > 1 {
@@ -797,13 +797,13 @@ public final class P2World {
                     var r = P2StageRunner(sync: sync, worker: worker, workers: workers)
                     r.parallel(n, block: blockSize) { lo, hi in find(lo, hi) }
                 }
-                stageClaims.base.update(repeating: 0, count: 1)
-                stageDone.base.update(repeating: 0, count: 1)
+                unsafe stageClaims.base.update(repeating: 0, count: 1)
+                unsafe stageDone.base.update(repeating: 0, count: 1)
             } else {
                 find(0, n)
             }
         }
-        for m in 0..<n { shapes[moves[m]].flags &= ~ShapeFlags.moved }
+        for m in 0..<n { unsafe shapes[moves[m]].flags &= ~ShapeFlags.moved }
         for b in 0..<blocks {
             let o = pairOut[b]
             for k in 0..<o.count {
@@ -845,19 +845,19 @@ public final class P2World {
     }
 
     func updateContact(_ i: Int) -> UInt8 {
-        let cp = contacts.base + i
-        let c = cp.pointee
-        let st = states.base
-        if (st[Int(c.bodyA)].flags | st[Int(c.bodyB)].flags) & BodyFlags.awake == 0 { return 0 }
-        let sh = shapes.base
-        if !sh[Int(c.shapeA)].fat.overlaps(sh[Int(c.shapeB)].fat) { return CollideResult.processed | CollideResult.disjoint }
-        let sm = sims.base
-        let xfA = sm[Int(c.bodyA)].transform, xfB = sm[Int(c.bodyB)].transform
+        let cp = unsafe contacts.base + i
+        let c = unsafe cp.pointee
+        let st = unsafe states.base
+        if unsafe (st[Int(c.bodyA)].flags | st[Int(c.bodyB)].flags) & BodyFlags.awake == 0 { return 0 }
+        let sh = unsafe shapes.base
+        if unsafe !sh[Int(c.shapeA)].fat.overlaps(sh[Int(c.shapeB)].fat) { return CollideResult.processed | CollideResult.disjoint }
+        let sm = unsafe sims.base
+        let xfA = unsafe sm[Int(c.bodyA)].transform, xfB = unsafe sm[Int(c.bodyB)].transform
         if c.flags & ContactFlags.sensor != 0 {
             return CollideResult.processed | (sensorOverlap(c.shapeA, xfA, c.shapeB, xfB) ? CollideResult.touching : 0)
         }
-        if (sh[Int(c.shapeA)].flags | sh[Int(c.shapeB)].flags) & ShapeFlags.oneWay != 0 {
-            let first = sh[Int(c.shapeA)].flags & ShapeFlags.oneWay != 0
+        if unsafe (sh[Int(c.shapeA)].flags | sh[Int(c.shapeB)].flags) & ShapeFlags.oneWay != 0 {
+            let first = unsafe sh[Int(c.shapeA)].flags & ShapeFlags.oneWay != 0
             let platform = first ? c.shapeA : c.shapeB
             let other = first ? c.shapeB : c.shapeA
             let otherBody = first ? c.bodyB : c.bodyA
@@ -866,7 +866,7 @@ public final class P2World {
             let oldTransform = P2Transform(p: previous.c0 - rotate(previous.q0, previous.localCenter), q: previous.q0)
             if c.flags & ContactFlags.touching == 0,
                shapeAABB(other, oldTransform).upper.y > top + 2 * p2LinearSlop || states[otherBody].v.y < 0 {
-                cp.pointee.manifold = P2Manifold()
+                unsafe cp.pointee.manifold = P2Manifold()
                 return CollideResult.processed
             }
         }
@@ -879,7 +879,7 @@ public final class P2World {
         } else {
             m = P2Collide.polygons(pa, xfA, pb, xfB)
         }
-        let cA = sm[Int(c.bodyA)].c, cB = sm[Int(c.bodyB)].c
+        let cA = unsafe sm[Int(c.bodyA)].c, cB = unsafe sm[Int(c.bodyB)].c
         let old = c.manifold
         if m.count > 0 {
             m.p0.anchorB = m.p0.worldPoint - cB
@@ -891,14 +891,14 @@ public final class P2World {
                 matchImpulse(&m.p1, old)
             }
         }
-        cp.pointee.manifold = m
+        unsafe cp.pointee.manifold = m
         return CollideResult.processed | (m.count > 0 ? CollideResult.touching : 0)
     }
 
     func collide() {
         let count = contacts.count
         collideResults.resizeUninitialized(count)
-        let results = collideResults.base
+        let results = unsafe collideResults.base
         let workers = count >= 2048 ? max(1, min(def.workers, P2WorkerPool.shared.maxWorkers)) : 1
         if workers > 1 {
             let sync = stageSync(1)
@@ -906,20 +906,20 @@ public final class P2World {
                 if worker == workers - 1 { self.dynamicTree.rebuild() }
                 var r = P2StageRunner(sync: sync, worker: worker, workers: workers)
                 r.parallel(count, block: 64) { lo, hi in
-                    for i in lo..<hi { results[i] = self.updateContact(i) }
+                    for i in lo..<hi { unsafe results[i] = self.updateContact(i) }
                 }
             }
-            stageClaims.base.update(repeating: 0, count: 1)
-            stageDone.base.update(repeating: 0, count: 1)
+            unsafe stageClaims.base.update(repeating: 0, count: 1)
+            unsafe stageDone.base.update(repeating: 0, count: 1)
         } else {
             dynamicTree.rebuild()
-            for i in 0..<count { results[i] = updateContact(i) }
+            for i in 0..<count { unsafe results[i] = updateContact(i) }
         }
         var i = count - 1
         let awakeMask = BodyFlags.awake
         while i >= 0 {
             defer { i -= 1 }
-            let result = results[i]
+            let result = unsafe results[i]
             guard result & CollideResult.processed != 0 else { continue }
             if result & CollideResult.disjoint != 0 {
                 destroyContact(i, report: true)
@@ -973,10 +973,10 @@ public final class P2World {
         var out = P2LocalPoly()
         out.count = Int(sh.count)
         out.radius = sh.radius
-        let v = verts.base + Int(sh.vStart)
+        let v = unsafe verts.base + Int(sh.vStart)
         withUnsafeMutablePointer(to: &out.v) { vp in
-            vp.withMemoryRebound(to: V2.self, capacity: p2MaxPolygonVertices) { vertices in
-                for i in 0..<Int(sh.count) { vertices[i] = xf.apply(v[i]) }
+            unsafe vp.withMemoryRebound(to: V2.self, capacity: p2MaxPolygonVertices) { vertices in
+                for i in 0..<Int(sh.count) { unsafe vertices[i] = unsafe xf.apply(v[i]) }
             }
         }
         return out
@@ -985,7 +985,7 @@ public final class P2World {
     func shapeDistance(_ a: Int32, _ xfA: P2Transform, _ b: Int32, _ xfB: P2Transform) -> (pA: V2, pB: V2, distance: Float) {
         var pa = worldPoly(a, xfA), pb = worldPoly(b, xfB)
         let ca = pa.count, cb = pb.count
-        return withLocal(&pa) { av, _ in withLocal(&pb) { bv, _ in P2Distance.distance(av, ca, bv, cb) } }
+        return unsafe withLocal(&pa) { av, _ in unsafe withLocal(&pb) { bv, _ in unsafe P2Distance.distance(av, ca, bv, cb) } }
     }
 
     func sensorOverlap(_ a: Int32, _ xfA: P2Transform, _ b: Int32, _ xfB: P2Transform) -> Bool {
@@ -1002,14 +1002,14 @@ public final class P2World {
         let staticSoft = P2Softness(hertz: 2 * contactHertz, zeta: def.contactDampingRatio, h: h)
         let jointSoft = P2Softness(hertz: 2 * def.contactHertz, zeta: def.jointDampingRatio, h: h)
 
-        let st = states.base
-        let sm = sims.base
+        let st = unsafe states.base
+        let sm = unsafe sims.base
         for k in 0..<awake.count {
             let i = Int(awake[k])
-            sm[i].c0 = sm[i].c
-            sm[i].q0 = sm[i].q
-            st[i].dp = .zero
-            st[i].dq = V2(1, 0)
+            unsafe sm[i].c0 = unsafe sm[i].c
+            unsafe sm[i].q0 = unsafe sm[i].q
+            unsafe st[i].dp = .zero
+            unsafe st[i].dq = V2(1, 0)
         }
 
         prepareJoints(dt: dt, h: h, soft: jointSoft)
@@ -1018,15 +1018,15 @@ public final class P2World {
         let awakeCount = awake.count
         let workers = bundleCount >= 512 ? max(1, min(def.workers, P2WorkerPool.shared.maxWorkers)) : 1
         let sync = stageSync(workers > 1 ? p2MaxStages : 0)
-        let kernels = P2ContactKernels(st: st, bundles: bundles.base, points: bundlePoints.base)
-        let awakeList = awake.base
+        let kernels = unsafe P2ContactKernels(st: st, bundles: bundles.base, points: bundlePoints.base)
+        let awakeList = unsafe awake.base
         let g = def.gravity
         let maxAngular = 0.25 * Float.pi * invH
         let maxLinear = def.maxLinearSpeed
         let maxBias = def.contactPushMaxVelocity
         let threshold = def.restitutionThreshold
-        let starts = colorStart.base
-        let overflowStart = Int(starts[2 * p2OverflowColor]), overflowEnd = Int(starts[2 * p2OverflowColor + 2])
+        let starts = unsafe colorStart.base
+        let overflowStart = unsafe Int(starts[2 * p2OverflowColor]), overflowEnd = unsafe Int(starts[2 * p2OverflowColor + 2])
         var usedStages = 0
         P2WorkerPool.shared.run(workers: workers) { worker in
             var r = P2StageRunner(sync: sync, worker: worker, workers: workers)
@@ -1036,7 +1036,7 @@ public final class P2World {
                     for k in overflowStart..<overflowEnd { body(k) }
                 }
                 for c in 0..<p2ColorCount {
-                    let lo = Int(starts[2 * c]), hi = Int(starts[2 * c + 2])
+                    let lo = unsafe Int(starts[2 * c]), hi = unsafe Int(starts[2 * c + 2])
                     guard hi > lo else { continue }
                     r.parallel(hi - lo, block: max(4, (hi - lo) / (workers * 4))) { a, b in
                         for k in (lo + a)..<(lo + b) { body(k) }
@@ -1049,27 +1049,27 @@ public final class P2World {
             for _ in 0..<substeps {
                 r.parallel(awakeCount, block: 256) { lo, hi in
                     for k in lo..<hi {
-                        let i = Int(awakeList[k])
-                        guard st[i].flags & BodyFlags.dynamic != 0 else { continue }
-                        let s = sm[i]
+                        let i = unsafe Int(awakeList[k])
+                        guard unsafe st[i].flags & BodyFlags.dynamic != 0 else { continue }
+                        let s = unsafe sm[i]
                         let linDamp = 1 / (1 + h * s.linearDamping)
                         let angDamp = 1 / (1 + h * s.angularDamping)
-                        var v = st[i].v * linDamp + h * s.invMass * (s.mass * s.gravityScale * g + s.force)
-                        var w = st[i].w * angDamp + h * s.invI * s.torque
+                        var v = unsafe st[i].v * linDamp + h * s.invMass * (s.mass * s.gravityScale * g + s.force)
+                        var w = unsafe st[i].w * angDamp + h * s.invI * s.torque
                         if w * w > maxAngular * maxAngular { w = w > 0 ? maxAngular : -maxAngular }
                         let vv = lengthSquared(v)
                         if vv > maxLinear * maxLinear { v *= maxLinear / vv.squareRoot() }
-                        st[i].v = v
-                        st[i].w = w
+                        unsafe st[i].v = v
+                        unsafe st[i].w = w
                     }
                 }
                 colors({ self.warmStartJoints() }) { kernels.warmStart($0) }
                 colors({ self.solveJoints(useBias: true) }) { kernels.solve($0, invH: invH, maxBias: maxBias, useBias: true) }
                 r.parallel(awakeCount, block: 256) { lo, hi in
                     for k in lo..<hi {
-                        let i = Int(awakeList[k])
-                        st[i].dq = integrateRotation(st[i].dq, h * st[i].w)
-                        st[i].dp += h * st[i].v
+                        let i = unsafe Int(awakeList[k])
+                        unsafe st[i].dq = unsafe integrateRotation(st[i].dq, h * st[i].w)
+                        unsafe st[i].dp += h * st[i].v
                     }
                 }
                 colors({ self.solveJoints(useBias: false) }) { kernels.solve($0, invH: invH, maxBias: maxBias, useBias: false) }
@@ -1081,8 +1081,8 @@ public final class P2World {
             if worker == 0 { usedStages = r.index }
         }
         if usedStages > 0 {
-            stageClaims.base.update(repeating: 0, count: usedStages)
-            stageDone.base.update(repeating: 0, count: usedStages)
+            unsafe stageClaims.base.update(repeating: 0, count: usedStages)
+            unsafe stageDone.base.update(repeating: 0, count: usedStages)
         }
         storeJointImpulses()
     }
@@ -1090,45 +1090,45 @@ public final class P2World {
     // MARK: finalize, continuous, sleep
 
     func finalize(_ dt: Float) {
-        let st = states.base
-        let sm = sims.base
-        let sh = shapes.base
+        let st = unsafe states.base
+        let sm = unsafe sims.base
+        let sh = unsafe shapes.base
         let threshold = def.sleepThreshold
         let continuousOn = def.enableContinuous
-        let awakeList = awake.base
+        let awakeList = unsafe awake.base
         let count = awake.count
         finalizeResults.resizeUninitialized(count)
-        let results = finalizeResults.base
+        let results = unsafe finalizeResults.base
         @inline(__always) func run(_ lo: Int, _ hi: Int) {
             for k in lo..<hi {
-                let i = Int(awakeList[k])
-                let state = st[i]
-                sm[i].c = sm[i].c0 + state.dp
-                sm[i].q = normalize(mulRot(state.dq, sm[i].q0))
-                sm[i].force = .zero
-                sm[i].torque = 0
+                let i = unsafe Int(awakeList[k])
+                let state = unsafe st[i]
+                unsafe sm[i].c = unsafe sm[i].c0 + state.dp
+                unsafe sm[i].q = unsafe normalize(mulRot(state.dq, sm[i].q0))
+                unsafe sm[i].force = .zero
+                unsafe sm[i].torque = 0
                 let v = state.v, w = state.w
-                let maxExtent = sm[i].maxExtent
+                let maxExtent = unsafe sm[i].maxExtent
                 if state.flags & BodyFlags.sleepEnabled == 0 || lengthSquared(v) > threshold * threshold || w * w * maxExtent * maxExtent > threshold * threshold {
-                    sm[i].sleepTime = 0
+                    unsafe sm[i].sleepTime = 0
                 } else {
-                    sm[i].sleepTime += dt
+                    unsafe sm[i].sleepTime += dt
                 }
                 if continuousOn && state.flags & BodyFlags.dynamic != 0 {
                     let maxVelocity = length(v) * dt + abs(w) * dt * maxExtent
-                    if sm[i].minExtent * 0.5 < maxVelocity || (state.flags & BodyFlags.bullet != 0 && sm[i].minExtent < maxVelocity) {
-                        results[k] = 2
+                    if unsafe sm[i].minExtent * 0.5 < maxVelocity || (state.flags & BodyFlags.bullet != 0 && sm[i].minExtent < maxVelocity) {
+                        unsafe results[k] = 2
                         continue
                     }
                 }
-                let xf = sm[i].transform
+                let xf = unsafe sm[i].transform
                 var moved: UInt8 = 0
-                var s = sm[i].firstShape
+                var s = unsafe sm[i].firstShape
                 while s != -1 {
-                    if !sh[Int(s)].fat.contains(shapeAABB(s, xf)) { moved = 1; break }
-                    s = sh[Int(s)].next
+                    if unsafe !sh[Int(s)].fat.contains(shapeAABB(s, xf)) { moved = 1; break }
+                    s = unsafe sh[Int(s)].next
                 }
-                results[k] = moved
+                unsafe results[k] = moved
             }
         }
         let workers = count >= 1024 ? max(1, min(def.workers, P2WorkerPool.shared.maxWorkers)) : 1
@@ -1138,18 +1138,18 @@ public final class P2World {
                 var r = P2StageRunner(sync: sync, worker: worker, workers: workers)
                 r.parallel(count, block: 256) { lo, hi in run(lo, hi) }
             }
-            stageClaims.base.update(repeating: 0, count: 1)
-            stageDone.base.update(repeating: 0, count: 1)
+            unsafe stageClaims.base.update(repeating: 0, count: 1)
+            unsafe stageDone.base.update(repeating: 0, count: 1)
         } else {
             run(0, count)
         }
         fast.removeAll()
         for k in 0..<count {
-            let result = results[k]
+            let result = unsafe results[k]
             if result == 2 {
-                fast.append(awakeList[k])
+                unsafe fast.append(awakeList[k])
             } else if result == 1 {
-                updateBodyAABBs(awakeList[k], dt: dt)
+                unsafe updateBodyAABBs(awakeList[k], dt: dt)
             }
         }
     }
@@ -1215,25 +1215,25 @@ public final class P2World {
     func continuous() {
         let count = fast.count
         sweepResults.resizeUninitialized(count)
-        let results = sweepResults.base
-        let list = fast.base
+        let results = unsafe sweepResults.base
+        let list = unsafe fast.base
         let workers = count >= 64 ? max(1, min(def.workers, P2WorkerPool.shared.maxWorkers)) : 1
         if workers > 1 {
             let sync = stageSync(1)
             P2WorkerPool.shared.run(workers: workers) { worker in
                 var r = P2StageRunner(sync: sync, worker: worker, workers: workers)
                 r.parallel(count, block: 16) { lo, hi in
-                    for k in lo..<hi { results[k] = self.sweep(list[k]) }
+                    for k in lo..<hi { unsafe results[k] = unsafe self.sweep(list[k]) }
                 }
             }
-            stageClaims.base.update(repeating: 0, count: 1)
-            stageDone.base.update(repeating: 0, count: 1)
+            unsafe stageClaims.base.update(repeating: 0, count: 1)
+            unsafe stageDone.base.update(repeating: 0, count: 1)
         } else {
-            for k in 0..<count { results[k] = sweep(list[k]) }
+            for k in 0..<count { unsafe results[k] = unsafe sweep(list[k]) }
         }
         for k in 0..<count {
-            let body = list[k]
-            let tMin = results[k]
+            let body = unsafe list[k]
+            let tMin = unsafe results[k]
             if tMin < 1 {
                 let s0 = sims[body]
                 sims[body].q = nlerpRotation(s0.q0, s0.q, tMin)
@@ -1250,8 +1250,8 @@ public final class P2World {
         let dAngle = abs(relativeAngle(sim.q, sim.q0))
         let dCenter = length(sim.c - sim.c0)
         var extent: Float = 0
-        let v = verts.base + Int(shapes[s].vStart)
-        for i in 0..<Int(shapes[s].count) { extent = max(extent, length(v[i] - sim.localCenter)) }
+        let v = unsafe verts.base + Int(shapes[s].vStart)
+        for i in 0..<Int(shapes[s].count) { extent = unsafe max(extent, length(v[i] - sim.localCenter)) }
         let bound = dCenter + dAngle * (extent + rA)
         guard bound > 1e-9 else { return 1 }
         var t: Float = 0
@@ -1278,17 +1278,17 @@ public final class P2World {
         islandMin.resize(n, Float.infinity)
         islandAwake.removeAll()
         islandAwake.resize(n, 0)
-        let st = states.base
-        let sm = sims.base
-        let parent = islandParent.base
-        for i in 0..<n where st[i].flags & (BodyFlags.alive | BodyFlags.dynamic) == (BodyFlags.alive | BodyFlags.dynamic) { parent[i] = Int32(i) }
+        let st = unsafe states.base
+        let sm = unsafe sims.base
+        let parent = unsafe islandParent.base
+        for i in 0..<n where unsafe st[i].flags & (BodyFlags.alive | BodyFlags.dynamic) == (BodyFlags.alive | BodyFlags.dynamic) { unsafe parent[i] = Int32(i) }
         @inline(__always) func find(_ x: Int32) -> Int32 {
             var r = x
-            while parent[Int(r)] != r { r = parent[Int(r)] }
+            while unsafe parent[Int(r)] != r { r = unsafe parent[Int(r)] }
             var y = x
-            while parent[Int(y)] != r {
-                let next = parent[Int(y)]
-                parent[Int(y)] = r
+            while unsafe parent[Int(y)] != r {
+                let next = unsafe parent[Int(y)]
+                unsafe parent[Int(y)] = r
                 y = next
             }
             return r
@@ -1296,57 +1296,57 @@ public final class P2World {
         @inline(__always) func union(_ a: Int32, _ b: Int32) {
             let ra = find(a), rb = find(b)
             if ra != rb {
-                if ra < rb { parent[Int(rb)] = ra } else { parent[Int(ra)] = rb }
+                if ra < rb { unsafe parent[Int(rb)] = ra } else { unsafe parent[Int(ra)] = rb }
             }
         }
         for i in 0..<contacts.count {
             let c = contacts[i]
             guard c.flags & (ContactFlags.touching | ContactFlags.sensor) == ContactFlags.touching else { continue }
             let a = c.bodyA, b = c.bodyB
-            let fa = st[Int(a)].flags, fb = st[Int(b)].flags
+            let fa = unsafe st[Int(a)].flags, fb = unsafe st[Int(b)].flags
             if fa & BodyFlags.dynamic != 0 && fb & BodyFlags.dynamic != 0 {
                 union(a, b)
             } else if fa & BodyFlags.kinematic != 0 && fb & BodyFlags.dynamic != 0 {
-                if lengthSquared(st[Int(a)].v) > 0 || st[Int(a)].w != 0 { sm[Int(b)].sleepTime = 0 }
+                if unsafe lengthSquared(st[Int(a)].v) > 0 || st[Int(a)].w != 0 { unsafe sm[Int(b)].sleepTime = 0 }
             } else if fb & BodyFlags.kinematic != 0 && fa & BodyFlags.dynamic != 0 {
-                if lengthSquared(st[Int(b)].v) > 0 || st[Int(b)].w != 0 { sm[Int(a)].sleepTime = 0 }
+                if unsafe lengthSquared(st[Int(b)].v) > 0 || st[Int(b)].w != 0 { unsafe sm[Int(a)].sleepTime = 0 }
             }
         }
         for j in 0..<joints.count {
             let jt = joints[j]
             guard jt.alive else { continue }
-            if st[Int(jt.bodyA)].flags & BodyFlags.dynamic != 0 && st[Int(jt.bodyB)].flags & BodyFlags.dynamic != 0 { union(jt.bodyA, jt.bodyB) }
-            if jt.type == .mouse || jt.type == .motor, jt.bodyB >= 0 { sm[Int(jt.bodyB)].sleepTime = 0 }
+            if unsafe st[Int(jt.bodyA)].flags & BodyFlags.dynamic != 0 && st[Int(jt.bodyB)].flags & BodyFlags.dynamic != 0 { union(jt.bodyA, jt.bodyB) }
+            if jt.type == .mouse || jt.type == .motor, jt.bodyB >= 0 { unsafe sm[Int(jt.bodyB)].sleepTime = 0 }
         }
-        for i in 0..<n where parent[i] >= 0 {
+        for i in 0..<n where unsafe parent[i] >= 0 {
             let r = Int(find(Int32(i)))
-            if st[i].flags & BodyFlags.awake != 0 {
+            if unsafe st[i].flags & BodyFlags.awake != 0 {
                 islandAwake[r] = 1
-                islandMin[r] = min(islandMin[r], sm[i].sleepTime)
+                islandMin[r] = unsafe min(islandMin[r], sm[i].sleepTime)
             }
         }
         let timeToSleep = def.timeToSleep
         var awakeCount = 0
         for i in 0..<n {
-            let f = st[i].flags
+            let f = unsafe st[i].flags
             if f & BodyFlags.alive == 0 { continue }
             if f & BodyFlags.kinematic != 0 {
                 if f & BodyFlags.awake != 0 {
-                    if sm[i].sleepTime >= timeToSleep { sleep(Int32(i)) } else { awakeCount += 1 }
+                    if unsafe sm[i].sleepTime >= timeToSleep { sleep(Int32(i)) } else { awakeCount += 1 }
                 }
                 continue
             }
-            guard parent[i] >= 0 else { continue }
+            guard unsafe parent[i] >= 0 else { continue }
             let r = Int(find(Int32(i)))
             guard islandAwake[r] != 0 else { continue }
             if islandMin[r] >= timeToSleep {
-                st[i].flags &= ~BodyFlags.awake
-                st[i].v = .zero
-                st[i].w = 0
+                unsafe st[i].flags &= ~BodyFlags.awake
+                unsafe st[i].v = .zero
+                unsafe st[i].w = 0
             } else {
                 if f & BodyFlags.awake == 0 {
-                    st[i].flags |= BodyFlags.awake
-                    sm[i].sleepTime = 0
+                    unsafe st[i].flags |= BodyFlags.awake
+                    unsafe sm[i].sleepTime = 0
                 }
                 awakeCount += 1
             }
@@ -1379,7 +1379,7 @@ public final class P2World {
         let xf = sims[sh.body].transform
         let a = xf.invApply(p1), b = xf.invApply(p2)
         let d = b - a
-        let v = verts.base + Int(sh.vStart), nrm = norms.base + Int(sh.vStart)
+        let v = unsafe verts.base + Int(sh.vStart), nrm = unsafe norms.base + Int(sh.vStart)
         let r = sh.radius
         var bestT = maxF
         var bestN = V2.zero
@@ -1400,13 +1400,13 @@ public final class P2World {
             }
         }
         if sh.count == 1 {
-            circle(v[0], r)
+            unsafe circle(v[0], r)
         } else if r == 0 && sh.count >= 3 {
             var lower: Float = 0, upper = maxF
             var index = -1
             for i in 0..<Int(sh.count) {
-                let num = dot(nrm[i], v[i] - a)
-                let den = dot(nrm[i], d)
+                let num = unsafe dot(nrm[i], v[i] - a)
+                let den = unsafe dot(nrm[i], d)
                 if den == 0 {
                     if num < 0 { return nil }
                 } else if den < 0 && num < lower * den {
@@ -1419,16 +1419,16 @@ public final class P2World {
             }
             if index >= 0 && lower < bestT {
                 bestT = lower
-                bestN = nrm[index]
+                bestN = unsafe nrm[index]
                 hit = true
             }
         } else {
             let c = Int(sh.count)
-            for i in 0..<c { circle(v[i], r) }
+            for i in 0..<c { unsafe circle(v[i], r) }
             let edges = c == 2 ? 2 : c
             for i in 0..<edges {
-                let n = nrm[i]
-                let e1 = v[i] + r * n, e2 = v[(i + 1) % c] + r * n
+                let n = unsafe nrm[i]
+                let e1 = unsafe v[i] + r * n, e2 = unsafe v[(i + 1) % c] + r * n
                 let den = dot(n, d)
                 guard den < 0 else { continue }
                 let t = dot(n, e1 - a) / den
@@ -1464,7 +1464,7 @@ public final class P2World {
             pt.v.0 = p
             var wp = worldPoly(s, xf)
             let wc = wp.count
-            let d = withLocal(&wp) { av, _ in withLocal(&pt) { bv, _ in P2Distance.distance(av, wc, bv, 1) } }
+            let d = unsafe withLocal(&wp) { av, _ in unsafe withLocal(&pt) { bv, _ in unsafe P2Distance.distance(av, wc, bv, 1) } }
             if d.distance <= sh.radius {
                 if best == nil || sims[sh.body].type == .dynamic { best = sh.body }
             }
@@ -1501,12 +1501,12 @@ public final class P2World {
                 cast.count = hull.points.count
                 let cur = P2Transform(p: xf.p + translation * t, q: xf.q)
                 withUnsafeMutablePointer(to: &cast.v) { vp in
-                    vp.withMemoryRebound(to: V2.self, capacity: p2MaxPolygonVertices) { vertices in
-                        for i in hull.points.indices { vertices[i] = cur.apply(hull.points[i]) }
+                    unsafe vp.withMemoryRebound(to: V2.self, capacity: p2MaxPolygonVertices) { vertices in
+                        for i in hull.points.indices { unsafe vertices[i] = cur.apply(hull.points[i]) }
                     }
                 }
                 let cc = cast.count
-                let d = withLocal(&cast) { av, _ in withLocal(&ob) { bv, _ in P2Distance.distance(av, cc, bv, oc) } }.distance - hull.radius - shapes[s].radius
+                let d = unsafe withLocal(&cast) { av, _ in unsafe withLocal(&ob) { bv, _ in unsafe P2Distance.distance(av, cc, bv, oc) } }.distance - hull.radius - shapes[s].radius
                 if d <= p2LinearSlop { found = true; break }
                 t += d / move
                 if t >= limit { break }

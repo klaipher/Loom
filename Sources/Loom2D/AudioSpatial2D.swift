@@ -2,7 +2,7 @@ import LoomCore
 import LoomUI
 import simd
 
-extension LoomPhysicsPlugin: LoomSpatialAudioSource {
+extension LoomPhysicsPlugin: @MainActor LoomSpatialAudioSource {
     public var spatialIs3D: Bool { false }
 
     public var spatialPaused: Bool {

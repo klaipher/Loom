@@ -225,22 +225,22 @@ extension P2World {
     func prepareJoints(dt: Float, h: Float, soft: P2Softness) {
         activeJoints.removeAll()
         guard joints.count > 0 else { return }
-        let st = states.base
-        let sm = sims.base
+        let st = unsafe states.base
+        let sm = unsafe sims.base
         for i in 0..<joints.count {
             guard joints[i].alive else { continue }
             let a = Int(joints[i].bodyA), b = Int(joints[i].bodyB)
-            guard (st[a].flags | st[b].flags) & BodyFlags.awake != 0 else { continue }
+            guard unsafe (st[a].flags | st[b].flags) & BodyFlags.awake != 0 else { continue }
             activeJoints.append(Int32(i))
             var j = joints[i]
             j.h = h
-            j.mA = sm[a].invMass; j.iA = sm[a].invI
-            j.mB = sm[b].invMass; j.iB = sm[b].invI
-            let qA = sm[a].q, qB = sm[b].q
-            j.anchorA = rotate(qA, j.localA - sm[a].localCenter)
-            j.anchorB = rotate(qB, j.localB - sm[b].localCenter)
+            j.mA = unsafe sm[a].invMass; j.iA = unsafe sm[a].invI
+            j.mB = unsafe sm[b].invMass; j.iB = unsafe sm[b].invI
+            let qA = unsafe sm[a].q, qB = unsafe sm[b].q
+            j.anchorA = unsafe rotate(qA, j.localA - sm[a].localCenter)
+            j.anchorB = unsafe rotate(qB, j.localB - sm[b].localCenter)
             j.axisA = rotate(qA, j.localAxisA)
-            j.deltaCenter = sm[b].c - sm[a].c
+            j.deltaCenter = unsafe sm[b].c - sm[a].c
             j.deltaAngle = relativeAngle(qB, qA) - j.referenceAngle
             j.deltaAngle = atan2(sin(j.deltaAngle), cos(j.deltaAngle))
             let k = j.iA + j.iB
@@ -249,7 +249,7 @@ extension P2World {
             j.springSoftness = P2Softness(hertz: j.hertz, zeta: j.dampingRatio, h: h)
             switch j.type {
             case .mouse:
-                j.deltaCenter = sm[b].c - j.target
+                j.deltaCenter = unsafe sm[b].c - j.target
                 j.springSoftness = P2Softness(hertz: j.hertz > 0 ? j.hertz : 5, zeta: j.dampingRatio > 0 ? j.dampingRatio : 0.7, h: h)
                 j.angularSoftness = P2Softness(hertz: 0.5, zeta: 0.1, h: h)
             case .weld:
@@ -266,12 +266,12 @@ extension P2World {
     }
 
     func warmStartJoints() {
-        let st = states.base
+        let st = unsafe states.base
         for k in 0..<activeJoints.count {
             let i = Int(activeJoints[k])
             let j = joints[i]
             let a = Int(j.bodyA), b = Int(j.bodyB)
-            let rA = rotate(st[a].dq, j.anchorA), rB = rotate(st[b].dq, j.anchorB)
+            let rA = unsafe rotate(st[a].dq, j.anchorA), rB = unsafe rotate(st[b].dq, j.anchorB)
             var P = j.linearImpulse
             var axialA: Float = 0, axialB: Float = 0
             switch j.type {
@@ -279,15 +279,15 @@ extension P2World {
                 let axial = j.motorImpulse + j.lowerImpulse - j.upperImpulse
                 axialA = axial; axialB = axial
             case .distance:
-                let d = st[b].dp - st[a].dp + j.deltaCenter + rB - rA
+                let d = unsafe st[b].dp - st[a].dp + j.deltaCenter + rB - rA
                 let axis = normalize(d)
                 P = (j.linearImpulse.x + j.springImpulse + j.lowerImpulse - j.upperImpulse) * axis
             case .weld, .motor, .mouse:
                 axialA = j.angularImpulse; axialB = j.angularImpulse
             case .prismatic, .wheel:
-                let axis = rotate(st[a].dq, j.axisA)
+                let axis = unsafe rotate(st[a].dq, j.axisA)
                 let perp = leftPerp(axis)
-                let d = st[b].dp - st[a].dp + j.deltaCenter + rB - rA
+                let d = unsafe st[b].dp - st[a].dp + j.deltaCenter + rB - rA
                 let axialImpulse = j.springImpulse + j.motorImpulse * (j.type == .prismatic ? 1 : 0) + j.lowerImpulse - j.upperImpulse
                 let perpImpulse = j.linearImpulse.x
                 P = axialImpulse * axis + perpImpulse * perp
@@ -296,18 +296,18 @@ extension P2World {
                 let angular = j.type == .prismatic ? j.angularImpulse : j.motorImpulse
                 axialA = axialImpulse * a1 + perpImpulse * s1 + angular
                 axialB = axialImpulse * a2 + perpImpulse * s2 + angular
-                st[a].v -= j.mA * P
-                st[a].w -= j.iA * axialA
-                st[b].v += j.mB * P
-                st[b].w += j.iB * axialB
+                unsafe st[a].v -= j.mA * P
+                unsafe st[a].w -= j.iA * axialA
+                unsafe st[b].v += j.mB * P
+                unsafe st[b].w += j.iB * axialB
                 continue
             }
             if j.type != .mouse {
-                st[a].v -= j.mA * P
-                st[a].w -= j.iA * (cross(rA, P) + axialA)
+                unsafe st[a].v -= j.mA * P
+                unsafe st[a].w -= j.iA * (cross(rA, P) + axialA)
             }
-            st[b].v += j.mB * P
-            st[b].w += j.iB * (cross(rB, P) + axialB)
+            unsafe st[b].v += j.mB * P
+            unsafe st[b].w += j.iB * (cross(rB, P) + axialB)
         }
     }
 
@@ -351,10 +351,10 @@ extension P2World {
     }
 
     private func solveRevolute(_ i: Int, _ useBias: Bool) {
-        let st = states.base
+        let st = unsafe states.base
         var j = joints[i]
         let a = Int(j.bodyA), b = Int(j.bodyB)
-        var vA = st[a].v, wA = st[a].w, vB = st[b].v, wB = st[b].w
+        var vA = unsafe st[a].v, wA = unsafe st[a].w, vB = unsafe st[b].v, wB = unsafe st[b].w
         let fixedRotation = j.iA + j.iB == 0
         if j.enableMotor && !fixedRotation {
             let cdot = wB - wA - j.motorSpeed
@@ -367,7 +367,7 @@ extension P2World {
             wB += j.iB * impulse
         }
         if j.enableLimit && !fixedRotation {
-            let jointAngle = j.deltaAngle + relativeAngle(st[b].dq, st[a].dq)
+            let jointAngle = unsafe j.deltaAngle + relativeAngle(st[b].dq, st[a].dq)
             do {
                 let C = jointAngle - j.lower
                 var bias: Float = 0, massScale: Float = 1, impulseScale: Float = 0
@@ -393,21 +393,21 @@ extension P2World {
                 wB -= j.iB * impulse
             }
         }
-        let rA = rotate(st[a].dq, j.anchorA), rB = rotate(st[b].dq, j.anchorB)
-        pointConstraint(&j, &vA, &wA, &vB, &wB, rA, rB, st[a].dp, st[b].dp, j.softness, useBias)
+        let rA = unsafe rotate(st[a].dq, j.anchorA), rB = unsafe rotate(st[b].dq, j.anchorB)
+        unsafe pointConstraint(&j, &vA, &wA, &vB, &wB, rA, rB, st[a].dp, st[b].dp, j.softness, useBias)
         joints[i] = j
-        st[a].v = vA; st[a].w = wA; st[b].v = vB; st[b].w = wB
+        unsafe st[a].v = vA; unsafe st[a].w = wA; unsafe st[b].v = vB; unsafe st[b].w = wB
     }
 
     private func solveWeld(_ i: Int, _ useBias: Bool) {
-        let st = states.base
+        let st = unsafe states.base
         var j = joints[i]
         let a = Int(j.bodyA), b = Int(j.bodyB)
-        var vA = st[a].v, wA = st[a].w, vB = st[b].v, wB = st[b].w
+        var vA = unsafe st[a].v, wA = unsafe st[a].w, vB = unsafe st[b].v, wB = unsafe st[b].w
         do {
             var bias: Float = 0, massScale: Float = 1, impulseScale: Float = 0
             if useBias || j.angularHertz > 0 {
-                let C = relativeAngle(st[b].dq, st[a].dq) + j.deltaAngle
+                let C = unsafe relativeAngle(st[b].dq, st[a].dq) + j.deltaAngle
                 bias = j.angularSoftness.biasRate * C
                 massScale = j.angularSoftness.massScale
                 impulseScale = j.angularSoftness.impulseScale
@@ -418,19 +418,19 @@ extension P2World {
             wA -= j.iA * impulse
             wB += j.iB * impulse
         }
-        let rA = rotate(st[a].dq, j.anchorA), rB = rotate(st[b].dq, j.anchorB)
-        pointConstraint(&j, &vA, &wA, &vB, &wB, rA, rB, st[a].dp, st[b].dp, j.springSoftness, useBias || j.linearHertz > 0)
+        let rA = unsafe rotate(st[a].dq, j.anchorA), rB = unsafe rotate(st[b].dq, j.anchorB)
+        unsafe pointConstraint(&j, &vA, &wA, &vB, &wB, rA, rB, st[a].dp, st[b].dp, j.springSoftness, useBias || j.linearHertz > 0)
         joints[i] = j
-        st[a].v = vA; st[a].w = wA; st[b].v = vB; st[b].w = wB
+        unsafe st[a].v = vA; unsafe st[a].w = wA; unsafe st[b].v = vB; unsafe st[b].w = wB
     }
 
     private func solveDistance(_ i: Int, _ useBias: Bool) {
-        let st = states.base
+        let st = unsafe states.base
         var j = joints[i]
         let a = Int(j.bodyA), b = Int(j.bodyB)
-        var vA = st[a].v, wA = st[a].w, vB = st[b].v, wB = st[b].w
-        let rA = rotate(st[a].dq, j.anchorA), rB = rotate(st[b].dq, j.anchorB)
-        let d = st[b].dp - st[a].dp + j.deltaCenter + rB - rA
+        var vA = unsafe st[a].v, wA = unsafe st[a].w, vB = unsafe st[b].v, wB = unsafe st[b].w
+        let rA = unsafe rotate(st[a].dq, j.anchorA), rB = unsafe rotate(st[b].dq, j.anchorB)
+        let d = unsafe st[b].dp - st[a].dp + j.deltaCenter + rB - rA
         let len = length(d)
         let axis = normalize(d)
         let crA = cross(rA, axis), crB = cross(rB, axis)
@@ -484,14 +484,14 @@ extension P2World {
             apply(impulse)
         }
         joints[i] = j
-        st[a].v = vA; st[a].w = wA; st[b].v = vB; st[b].w = wB
+        unsafe st[a].v = vA; unsafe st[a].w = wA; unsafe st[b].v = vB; unsafe st[b].w = wB
     }
 
     private func solveMouse(_ i: Int) {
-        let st = states.base
+        let st = unsafe states.base
         var j = joints[i]
         let b = Int(j.bodyB)
-        var vB = st[b].v, wB = st[b].w
+        var vB = unsafe st[b].v, wB = unsafe st[b].w
         let maxImpulse = j.maxForce * j.h
         if j.iB > 0 {
             let s = j.angularSoftness
@@ -501,9 +501,9 @@ extension P2World {
             impulse = j.angularImpulse - old
             wB += j.iB * impulse
         }
-        let rB = rotate(st[b].dq, j.anchorB)
+        let rB = unsafe rotate(st[b].dq, j.anchorB)
         let cdot = vB + cross(wB, rB)
-        let sep = st[b].dp + rB + j.deltaCenter
+        let sep = unsafe st[b].dp + rB + j.deltaCenter
         let s = j.springSoftness
         let bias = s.biasRate * sep
         let mB = j.mB, iB = j.iB
@@ -520,16 +520,16 @@ extension P2World {
         vB += mB * impulse
         wB += iB * cross(rB, impulse)
         joints[i] = j
-        st[b].v = vB; st[b].w = wB
+        unsafe st[b].v = vB; unsafe st[b].w = wB
     }
 
     private func solveMotor(_ i: Int) {
-        let st = states.base
+        let st = unsafe states.base
         var j = joints[i]
         let a = Int(j.bodyA), b = Int(j.bodyB)
-        var vA = st[a].v, wA = st[a].w, vB = st[b].v, wB = st[b].w
+        var vA = unsafe st[a].v, wA = unsafe st[a].w, vB = unsafe st[b].v, wB = unsafe st[b].w
         do {
-            let C = relativeAngle(st[b].dq, st[a].dq) + j.deltaAngle - j.angularOffset
+            let C = unsafe relativeAngle(st[b].dq, st[a].dq) + j.deltaAngle - j.angularOffset
             let s = j.angularSoftness
             let cdot = wB - wA
             var impulse = -j.axialMass * s.massScale * (cdot + s.biasRate * C) - s.impulseScale * j.angularImpulse
@@ -541,8 +541,8 @@ extension P2World {
             wB += j.iB * impulse
         }
         do {
-            let rA = rotate(st[a].dq, j.anchorA), rB = rotate(st[b].dq, j.anchorB)
-            let sep = st[b].dp - st[a].dp + rB - rA + j.deltaCenter - rotate(st[a].dq, j.linearOffset)
+            let rA = unsafe rotate(st[a].dq, j.anchorA), rB = unsafe rotate(st[b].dq, j.anchorB)
+            let sep = unsafe st[b].dp - st[a].dp + rB - rA + j.deltaCenter - rotate(st[a].dq, j.linearOffset)
             let s = j.springSoftness
             let cdot = vB + cross(wB, rB) - vA - cross(wA, rA)
             let mA = j.mA, mB = j.mB, iA = j.iA, iB = j.iB
@@ -563,18 +563,18 @@ extension P2World {
             wB += iB * cross(rB, impulse)
         }
         joints[i] = j
-        st[a].v = vA; st[a].w = wA; st[b].v = vB; st[b].w = wB
+        unsafe st[a].v = vA; unsafe st[a].w = wA; unsafe st[b].v = vB; unsafe st[b].w = wB
     }
 
     private func solveAxis(_ i: Int, _ useBias: Bool) {
-        let st = states.base
+        let st = unsafe states.base
         var j = joints[i]
         let a = Int(j.bodyA), b = Int(j.bodyB)
-        var vA = st[a].v, wA = st[a].w, vB = st[b].v, wB = st[b].w
+        var vA = unsafe st[a].v, wA = unsafe st[a].w, vB = unsafe st[b].v, wB = unsafe st[b].w
         let mA = j.mA, mB = j.mB, iA = j.iA, iB = j.iB
-        let rA = rotate(st[a].dq, j.anchorA), rB = rotate(st[b].dq, j.anchorB)
-        let d = st[b].dp - st[a].dp + j.deltaCenter + rB - rA
-        let axis = rotate(st[a].dq, j.axisA)
+        let rA = unsafe rotate(st[a].dq, j.anchorA), rB = unsafe rotate(st[b].dq, j.anchorB)
+        let d = unsafe st[b].dp - st[a].dp + j.deltaCenter + rB - rA
+        let axis = unsafe rotate(st[a].dq, j.axisA)
         let translation = dot(axis, d)
         let a1 = cross(d + rA, axis), a2 = cross(rB, axis)
         let kAxial = mA + mB + iA * a1 * a1 + iB * a2 * a2
@@ -644,7 +644,7 @@ extension P2World {
             let cdot = V2(dot(perp, vB - vA) + s2 * wB - s1 * wA, wB - wA)
             var bias = V2.zero, massScale: Float = 1, impulseScale: Float = 0
             if useBias {
-                let C = V2(dot(perp, d), relativeAngle(st[b].dq, st[a].dq) + j.deltaAngle)
+                let C = unsafe V2(dot(perp, d), relativeAngle(st[b].dq, st[a].dq) + j.deltaAngle)
                 bias = j.softness.biasRate * C
                 massScale = j.softness.massScale
                 impulseScale = j.softness.impulseScale
@@ -684,6 +684,6 @@ extension P2World {
             wB += iB * impulse * s2
         }
         joints[i] = j
-        st[a].v = vA; st[a].w = wA; st[b].v = vB; st[b].w = wB
+        unsafe st[a].v = vA; unsafe st[a].w = wA; unsafe st[b].v = vB; unsafe st[b].w = wB
     }
 }

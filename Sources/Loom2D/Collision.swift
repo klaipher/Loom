@@ -4,7 +4,7 @@ let p2LinearSlop: Float = 0.005
 let p2SpeculativeDistance: Float = 4 * p2LinearSlop
 let p2AABBMargin: Float = 0.1
 
-struct P2Poly {
+@safe struct P2Poly {
     var v: UnsafePointer<V2>
     var n: UnsafePointer<V2>
     var count: Int
@@ -44,7 +44,7 @@ struct P2Manifold {
 @inline(__always) func withLocal<R>(_ p: inout P2LocalPoly, _ body: (UnsafePointer<V2>, UnsafePointer<V2>) -> R) -> R {
     withUnsafePointer(to: &p.v) { vp in
         withUnsafePointer(to: &p.n) { np in
-            body(UnsafeRawPointer(vp).assumingMemoryBound(to: V2.self), UnsafeRawPointer(np).assumingMemoryBound(to: V2.self))
+            unsafe body(UnsafeRawPointer(vp).assumingMemoryBound(to: V2.self), UnsafeRawPointer(np).assumingMemoryBound(to: V2.self))
         }
     }
 }
@@ -52,7 +52,7 @@ struct P2Manifold {
 enum P2Collide {
     static func circles(_ a: P2Poly, _ xfA: P2Transform, _ b: P2Poly, _ xfB: P2Transform) -> P2Manifold {
         var m = P2Manifold()
-        let cA = xfA.apply(a.v[0]), cB = xfB.apply(b.v[0])
+        let cA = unsafe xfA.apply(a.v[0]), cB = unsafe xfB.apply(b.v[0])
         let d = cB - cA
         let dist = length(d)
         let sep = dist - a.radius - b.radius
@@ -68,16 +68,16 @@ enum P2Collide {
 
     static func polygonCircle(_ a: P2Poly, _ xfA: P2Transform, _ b: P2Poly, _ xfB: P2Transform) -> P2Manifold {
         var m = P2Manifold()
-        let c = xfA.invApply(xfB.apply(b.v[0]))
+        let c = unsafe xfA.invApply(xfB.apply(b.v[0]))
         let rA = a.radius, rB = b.radius
         var sep = -Float.infinity
         var ni = 0
         for i in 0..<a.count {
-            let s = dot(a.n[i], c - a.v[i])
+            let s = unsafe dot(a.n[i], c - a.v[i])
             if s > sep { sep = s; ni = i }
         }
         guard sep - rA - rB <= p2SpeculativeDistance else { return m }
-        let v1 = a.v[ni], v2 = a.v[ni + 1 < a.count ? ni + 1 : 0]
+        let v1 = unsafe a.v[ni], v2 = unsafe a.v[ni + 1 < a.count ? ni + 1 : 0]
         let u1 = dot(c - v1, v2 - v1), u2 = dot(c - v2, v1 - v2)
         var normal: V2
         var cA: V2
@@ -92,7 +92,7 @@ enum P2Collide {
             guard sep - rA - rB <= p2SpeculativeDistance else { return m }
             cA = v2 + rA * normal
         } else {
-            normal = a.n[ni]
+            normal = unsafe a.n[ni]
             cA = c + (rA - dot(c - v1, normal)) * normal
         }
         let cB = c - rB * normal
@@ -107,9 +107,9 @@ enum P2Collide {
         var best = 0
         var maxSep = -Float.infinity
         for i in 0..<c1 {
-            let n = n1[i], p = v1[i]
+            let n = unsafe n1[i], p = unsafe v1[i]
             var si = Float.infinity
-            for j in 0..<c2 { si = min(si, dot(n, v2[j] - p)) }
+            for j in 0..<c2 { si = unsafe min(si, dot(n, v2[j] - p)) }
             if si > maxSep { maxSep = si; best = i }
         }
         return (best, maxSep)
@@ -122,23 +122,23 @@ enum P2Collide {
         lb.radius = b.radius
         withUnsafeMutablePointer(to: &lb.v) { vp in
             withUnsafeMutablePointer(to: &lb.n) { np in
-                let lv = UnsafeMutableRawPointer(vp).assumingMemoryBound(to: V2.self)
-                let ln = UnsafeMutableRawPointer(np).assumingMemoryBound(to: V2.self)
+                let lv = unsafe UnsafeMutableRawPointer(vp).assumingMemoryBound(to: V2.self)
+                let ln = unsafe UnsafeMutableRawPointer(np).assumingMemoryBound(to: V2.self)
                 for i in 0..<b.count {
-                    lv[i] = xf.apply(b.v[i])
-                    ln[i] = rotate(xf.q, b.n[i])
+                    unsafe lv[i] = unsafe xf.apply(b.v[i])
+                    unsafe ln[i] = unsafe rotate(xf.q, b.n[i])
                 }
             }
         }
-        return withLocal(&lb) { bv, bn in
-            polygonsLocal(a.v, a.n, a.count, a.radius, bv, bn, b.count, b.radius, xfA)
+        return unsafe withLocal(&lb) { bv, bn in
+            unsafe polygonsLocal(a.v, a.n, a.count, a.radius, bv, bn, b.count, b.radius, xfA)
         }
     }
 
     @inline(__always) static func polygonsLocal(_ av: UnsafePointer<V2>, _ an: UnsafePointer<V2>, _ ac: Int, _ ar: Float, _ bv: UnsafePointer<V2>, _ bn: UnsafePointer<V2>, _ bc: Int, _ br: Float, _ xfA: P2Transform) -> P2Manifold {
         var m = P2Manifold()
-        let (edgeA, sepA) = maxSeparation(av, an, ac, bv, bc)
-        let (edgeB, sepB) = maxSeparation(bv, bn, bc, av, ac)
+        let (edgeA, sepA) = unsafe maxSeparation(av, an, ac, bv, bc)
+        let (edgeB, sepB) = unsafe maxSeparation(bv, bn, bc, av, ac)
         let radius = ar + br
         if sepA > p2SpeculativeDistance + radius || sepB > p2SpeculativeDistance + radius { return m }
         let flip: Bool
@@ -147,23 +147,23 @@ enum P2Collide {
         let edge1: Int
         if sepB > 0.1 * p2LinearSlop + sepA {
             flip = true
-            v1 = bv; n1 = bn; c1 = bc; r1 = br; v2 = av; n2 = an; c2 = ac; r2 = ar; edge1 = edgeB
+            unsafe v1 = unsafe bv; unsafe n1 = unsafe bn; c1 = bc; r1 = br; unsafe v2 = unsafe av; unsafe n2 = unsafe an; c2 = ac; r2 = ar; edge1 = edgeB
         } else {
             flip = false
-            v1 = av; n1 = an; c1 = ac; r1 = ar; v2 = bv; n2 = bn; c2 = bc; r2 = br; edge1 = edgeA
+            unsafe v1 = unsafe av; unsafe n1 = unsafe an; c1 = ac; r1 = ar; unsafe v2 = unsafe bv; unsafe n2 = unsafe bn; c2 = bc; r2 = br; edge1 = edgeA
         }
-        let refN = n1[edge1]
+        let refN = unsafe n1[edge1]
         var edge2 = 0
         var minDot = Float.infinity
         for i in 0..<c2 {
-            let d = dot(refN, n2[i])
+            let d = unsafe dot(refN, n2[i])
             if d < minDot { minDot = d; edge2 = i }
         }
         let separation = max(sepA, sepB)
         if separation > 0.1 * p2LinearSlop && radius > 0 {
             let i11 = edge1, i12 = edge1 + 1 < c1 ? edge1 + 1 : 0
             let i21 = edge2, i22 = edge2 + 1 < c2 ? edge2 + 1 : 0
-            let v11 = v1[i11], v12 = v1[i12], v21 = v2[i21], v22 = v2[i22]
+            let v11 = unsafe v1[i11], v12 = unsafe v1[i12], v21 = unsafe v2[i21], v22 = unsafe v2[i22]
             let r = segmentDistance(v11, v12, v21, v22)
             let corner1: V2?, corner2: V2?
             var ids = (0, 0)
@@ -187,15 +187,15 @@ enum P2Collide {
                 return m
             }
         }
-        return clip(v1, n1, c1, r1, v2, c2, r2, edge1, edge2, flip, xfA)
+        return unsafe clip(v1, n1, c1, r1, v2, c2, r2, edge1, edge2, flip, xfA)
     }
 
     @inline(__always) static func clip(_ v1: UnsafePointer<V2>, _ n1: UnsafePointer<V2>, _ c1: Int, _ r1: Float, _ v2: UnsafePointer<V2>, _ c2: Int, _ r2: Float, _ edge1: Int, _ edge2: Int, _ flip: Bool, _ xfA: P2Transform) -> P2Manifold {
         var m = P2Manifold()
         let i11 = edge1, i12 = edge1 + 1 < c1 ? edge1 + 1 : 0
         let i21 = edge2, i22 = edge2 + 1 < c2 ? edge2 + 1 : 0
-        let v11 = v1[i11], v12 = v1[i12], v21 = v2[i21], v22 = v2[i22]
-        let normal = n1[i11]
+        let v11 = unsafe v1[i11], v12 = unsafe v1[i12], v21 = unsafe v2[i21], v22 = unsafe v2[i22]
+        let normal = unsafe n1[i11]
         let tangent = leftPerp(normal)
         let lower1: Float = 0, upper1 = dot(v12 - v11, tangent)
         let upper2 = dot(v21 - v11, tangent), lower2 = dot(v22 - v11, tangent)
@@ -285,9 +285,9 @@ struct P2SimplexVertex {
 enum P2Distance {
     @inline(__always) static func support(_ v: UnsafePointer<V2>, _ c: Int, _ d: V2) -> Int {
         var best = 0
-        var bestValue = dot(v[0], d)
+        var bestValue = unsafe dot(v[0], d)
         for i in 1..<max(c, 1) where i < c {
-            let x = dot(v[i], d)
+            let x = unsafe dot(v[i], d)
             if x > bestValue { best = i; bestValue = x }
         }
         return best
@@ -295,7 +295,7 @@ enum P2Distance {
 
     static func distance(_ a: UnsafePointer<V2>, _ ac: Int, _ b: UnsafePointer<V2>, _ bc: Int) -> (pA: V2, pB: V2, distance: Float) {
         var s0 = P2SimplexVertex(), s1 = P2SimplexVertex(), s2 = P2SimplexVertex()
-        s0.wA = a[0]; s0.wB = b[0]; s0.w = s0.wB - s0.wA; s0.a = 1
+        s0.wA = unsafe a[0]; s0.wB = unsafe b[0]; s0.w = s0.wB - s0.wA; s0.a = 1
         var count = 1
         var saveA = (0, 0, 0), saveB = (0, 0, 0)
         for _ in 0..<20 {
@@ -317,10 +317,10 @@ enum P2Distance {
             }
             if lengthSquared(d) < Float.ulpOfOne * Float.ulpOfOne { break }
             var nv = P2SimplexVertex()
-            nv.iA = support(a, ac, -d)
-            nv.wA = a[nv.iA]
-            nv.iB = support(b, bc, d)
-            nv.wB = b[nv.iB]
+            nv.iA = unsafe support(a, ac, -d)
+            nv.wA = unsafe a[nv.iA]
+            nv.iB = unsafe support(b, bc, d)
+            nv.wB = unsafe b[nv.iB]
             nv.w = nv.wB - nv.wA
             var dup = false
             for k in 0..<saveCount {

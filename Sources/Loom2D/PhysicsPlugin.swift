@@ -5,11 +5,11 @@ import simd
 import LoomUI
 
 public enum Loom2D {
-    public static func install() {
+    @MainActor public static func install() {
         _ = installOnce
     }
 
-    private static let installOnce: Void = {
+    @MainActor private static let installOnce: Void = {
         LoomPlugins.register { view, document in
             LoomPhysicsPlugin.applies(to: document) ? LoomPhysicsPlugin(view: view) : nil
         }
@@ -76,7 +76,8 @@ public struct LoomPhysicsStats {
     public var worlds = 1
 }
 
-public final class LoomPhysicsPlugin: LoomViewPlugin {
+@MainActor
+public final class LoomPhysicsPlugin: @MainActor LoomViewPlugin {
     struct Config: Equatable {
         var scale: Float = 50
         var gravity = V2(0, 1500)
@@ -265,7 +266,7 @@ public final class LoomPhysicsPlugin: LoomViewPlugin {
     var run = BoundedRun()
     var live = ContinuousRun()
     var focusObservers: [NSObjectProtocol] = []
-    @_spi(Benchmark) public var isFocused: (LoomView) -> Bool = LoomPhysicsPlugin.focused
+    @_spi(Benchmark) public var isFocused: @MainActor (LoomView) -> Bool = LoomPhysicsPlugin.focused
     var movingCount = 0
     var steerCount = 0
     weak var owner: LoomPhysicsPlugin?
@@ -330,7 +331,7 @@ public final class LoomPhysicsPlugin: LoomViewPlugin {
         while !deformables.isEmpty { removeDeformable(deformables.count - 1) }
     }
 
-    deinit {
+    isolated deinit {
         stopFrames?()
         focusObservers.forEach { NotificationCenter.default.removeObserver($0) }
         for set in letterSets { set.letters.end() }
@@ -884,13 +885,13 @@ public final class LoomPhysicsPlugin: LoomViewPlugin {
     }
 
     static func focused(_ view: LoomView) -> Bool {
-        guard NSApp?.isActive == true, let window = view.window else { return false }
+        guard NSApp?.isActive == true, let window = unsafe view.window else { return false }
         return window.isKeyWindow
     }
 
     func admitContinuous(_ view: LoomView, fromFrame: Bool) -> Bool {
         observeFocus(view)
-        guard isFocused(view) || !fromFrame && view.window == nil else {
+        guard unsafe isFocused(view) || !fromFrame && view.window == nil else {
             pauseContinuous(.focus)
             return false
         }
@@ -927,13 +928,18 @@ public final class LoomPhysicsPlugin: LoomViewPlugin {
     func observeFocus(_ view: LoomView) {
         guard focusObservers.isEmpty else { return }
         let center = NotificationCenter.default
-        let wake: (Notification) -> Void = { [weak self] _ in
-            guard let self, self.live.paused == .focus, self.stopFrames == nil else { return }
-            self.startIfNeeded()
+        // Delivered on the main queue (every observer below asks for it).
+        let wake: @Sendable (Notification) -> Void = { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.live.paused == .focus, self.stopFrames == nil else { return }
+                self.startIfNeeded()
+            }
         }
-        let sleep: (Notification) -> Void = { [weak self] _ in
-            guard let self, let view = self.view, view.window != nil, self.config.continuous, self.stopFrames != nil, !self.isFocused(view) else { return }
-            self.pauseContinuous(.focus)
+        let sleep: @Sendable (Notification) -> Void = { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let view = self.view, unsafe view.window != nil, self.config.continuous, self.stopFrames != nil, !self.isFocused(view) else { return }
+                self.pauseContinuous(.focus)
+            }
         }
         focusObservers.append(center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main, using: wake))
         focusObservers.append(center.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main, using: sleep))
@@ -1281,7 +1287,7 @@ public final class LoomPhysicsPlugin: LoomViewPlugin {
 
     @MainActor func mouseDownHere(_ view: LoomView, at p: CGPoint, event: NSEvent) -> Bool {
         guard let q = local(p, view) else { return false }
-        if handlers.contains("key") || handlers.contains("keyUp") || drivesKeys, view.window?.firstResponder !== view { view.window?.makeFirstResponder(view) }
+        if handlers.contains("key") || handlers.contains("keyUp") || drivesKeys, unsafe view.window?.firstResponder !== view { unsafe view.window?.makeFirstResponder(view) }
         let wp = V2(Float(q.x), Float(q.y)) / config.scale
         pointerActions &+= 1
         dragSamples = (q, CACurrentMediaTime(), q, CACurrentMediaTime())

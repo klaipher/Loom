@@ -259,7 +259,7 @@ extension LoomPhysicsPlugin {
         }
         guard let center = cameraCenter(alpha) else { return }
         let z = CGFloat(cam.zoom)
-        let scale = view?.window?.backingScaleFactor ?? 2
+        let scale = unsafe view?.window?.backingScaleFactor ?? 2
         let snapped = CGPoint(x: (center.x * z * scale).rounded() / (z * scale), y: (center.y * z * scale).rounded() / (z * scale))
         guard snapped != game.cameraShown || z != game.cameraZoomShown else { return }
         game.cameraShown = snapped
@@ -570,7 +570,7 @@ extension LoomPhysicsPlugin {
     static func image(_ art: LoomPixelArt) -> CGImage? {
         let bytes = art.premultipliedRGBA()
         guard let provider = CGDataProvider(data: Data(bytes) as CFData) else { return nil }
-        return CGImage(width: art.width, height: art.height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: art.width * 4,
+        return unsafe CGImage(width: art.width, height: art.height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: art.width * 4,
                        space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
                        bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue), provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
     }
@@ -839,7 +839,7 @@ extension LoomPhysicsPlugin {
         let tw = t.map.tileWidth, th = t.map.tileHeight
         let w = n * tw, h = n * th
         guard w > 0, h > 0, w <= 16_384, h <= 16_384,
-              let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
+              let ctx = unsafe CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         ctx.interpolationQuality = .none
         var any = false

@@ -30,8 +30,8 @@ final class P2Particles {
     }
 
     deinit {
-        for b in [px, py, vx, vy, angle, spin, phase, flipSpeed, life, maxLife, halfW, halfH] { b.free() }
-        color.free(); shape.free()
+        for b in [px, py, vx, vy, angle, spin, phase, flipSpeed, life, maxLife, halfW, halfH] { unsafe b.free() }
+        unsafe color.free(); unsafe shape.free()
     }
 
     private func reserve(_ n: Int) {
@@ -254,12 +254,12 @@ final class P2MetalParticleRenderer: P2ParticleRenderer {
         if n > 0, let encoder = commands.makeRenderCommandEncoder(descriptor: pass) {
             let buffer = buffers[frame % buffers.count]
             frame += 1
-            let out = buffer.contents().bindMemory(to: P2ParticleInstance.self, capacity: n)
-            for i in 0..<n { out[i] = particles.instance(i) }
+            let out = unsafe buffer.contents().bindMemory(to: P2ParticleInstance.self, capacity: n)
+            for i in 0..<n { unsafe out[i] = particles.instance(i) }
             var viewport = SIMD2<Float>(Float(size.width), Float(size.height))
             encoder.setRenderPipelineState(shared.pipeline)
             encoder.setVertexBuffer(buffer, offset: 0, index: 0)
-            encoder.setVertexBytes(&viewport, length: MemoryLayout<SIMD2<Float>>.stride, index: 1)
+            unsafe encoder.setVertexBytes(&viewport, length: MemoryLayout<SIMD2<Float>>.stride, index: 1)
             encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: n)
             encoder.endEncoding()
         } else if let encoder = commands.makeRenderCommandEncoder(descriptor: pass) {
