@@ -333,6 +333,12 @@ struct Codegen {
         CompileError(message: m, line: l?.line ?? 0, column: l?.column ?? 0)
     }
 
+    @inline(never)
+    func argumentCount(_ args: [ExprAST], _ name: String, _ l: Location) throws -> UInt8 {
+        guard let count = UInt8(exactly: args.count) else { throw error("\(name) takes at most \(UInt8.max) arguments", l) }
+        return count
+    }
+
     mutating func run() throws -> Document {
         var state: [StateSlot] = []
         let global = Scope(parent: nil)
@@ -724,8 +730,9 @@ struct Codegen {
             }
             return [add(Node(kind: .conditional, props: [Prop(.condition, try propValue(cond, scope))], children: children))]
         case let .forEach(item, index, items, key, body, modifiers, loc):
-            let inner = Scope(parent: scope)
             let base = scope.localCount
+            guard let locals = UInt8(exactly: base) else { throw error("more than \(Self.maxLocals) locals in scope", loc) }
+            let inner = Scope(parent: scope)
             inner.locals[item] = base
             if checksTypes { inner.localTypes[item] = typeOf(items, scope).element }
             inner.locals[index ?? "@index"] = base + 1
@@ -748,7 +755,7 @@ struct Codegen {
                 props.append(Prop(.onMove, .action(try action(stmts, actionScope(.onMove, scope), exclusive: moveExclusive))))
             }
             let children = try views(body, inner)
-            let node = add(Node(kind: .forEach, props: props, children: children, locals: UInt8(clamping: base)))
+            let node = add(Node(kind: .forEach, props: props, children: children, locals: locals))
             if lintEagerRepeats {
                 let importedFile = scope.module == 0 ? nil : modules?.sources[scope.module]
                 if loc.offset < LoomCompiler.preludeBase || importedFile != nil {
@@ -2297,7 +2304,7 @@ struct Codegen {
         if fn == .indexOf, !(2...3).contains(args.count) { throw error("indexOf takes a text or a list, the part to find and an optional start index", l) }
         if fn == .removeAt, args.count != 2 { throw error("removeAt takes a list and an index", l) }
         for a in args { try emit(a, scope, &code) }
-        code.append(.call(fn, UInt8(clamping: args.count)))
+        code.append(.call(fn, try argumentCount(args, name, l)))
     }
 
     mutating func emitMatch(_ args: [ExprAST], _ scope: Scope, _ code: inout [Instr], loc: Location) throws {

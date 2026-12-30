@@ -83,4 +83,15 @@ final class CodegenSafetyTests: XCTestCase {
             XCTAssertTrue("\(error)".contains("async"), "\(error)")
         }
     }
+
+    func testCallTakesNoMoreArgumentsThanItsInstructionHolds() throws {
+        func source(_ count: Int) -> String {
+            "state n = 7\nText(str(min(" + Array(repeating: "n", count: count).joined(separator: ", ") + ")))"
+        }
+        let runtime = LoomRuntime(document: try LoomCompiler.compile(source(255)))
+        XCTAssertEqual(collectText(runtime), ["7"])
+        XCTAssertThrowsError(try LoomCompiler.compile(source(256))) { error in
+            XCTAssertEqual((error as? CompileError)?.message, "min takes at most 255 arguments")
+        }
+    }
 }
