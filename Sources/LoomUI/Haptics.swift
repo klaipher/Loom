@@ -162,13 +162,13 @@ public enum LoomHaptics {
     public static var presentedOverride: Bool?
 
     static let installed: Void = {
-        unsafe LoomStandardLibrary.pluginActions["haptic.tap"] = { args, call in
+        LoomStandardLibrary.pluginActions["haptic.tap"] = { args, call in
             guard let view = call.origin as? LoomView else { return }
             let kind = LoomHapticKind(name: args.first?.asString)
             let timing = (args.count > 1 ? args[1].asString : nil).flatMap(LoomHapticTiming.init(rawValue:)) ?? .now
             view.playHaptic(kind, timing: timing)
         }
-        unsafe LoomStandardLibrary.pluginActions["haptic.pattern"] = { args, call in
+        LoomStandardLibrary.pluginActions["haptic.pattern"] = { args, call in
             guard let view = call.origin as? LoomView, let steps = args.first else { return }
             view.playHapticPattern(steps)
         }
