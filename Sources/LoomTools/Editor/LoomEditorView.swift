@@ -1797,10 +1797,8 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         let modules = config.moduleResolver
         let sourceID = config.sourceID
         let isolatedCompiler = config.isolatedCompiler
-        let job = EditorCompileJob {
-            if let isolatedCompiler { return try EditorCompilation(text, compile: isolatedCompiler) }
-            return try EditorCompilation(text, prelude: prelude, libraries: libraries, trust: trust, modules: modules, sourceID: sourceID)
-        }
+        let job = EditorCompileJob(text, isolatedCompiler: isolatedCompiler, prelude: prelude, libraries: libraries, trust: trust,
+                                   modules: modules, sourceID: sourceID)
         let finish: @MainActor @Sendable (Result<EditorCompilation, Error>) -> Void = { [weak self] result in
             guard let self, self.compileRevision == revision else { return }
             self.pendingCompile = nil

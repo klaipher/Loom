@@ -34,7 +34,17 @@ public struct LoomPreviewTreeRow: Equatable {
 /// configuration's host hooks (compiler, module resolver, libraries), which the editor has always called off the main thread.
 struct EditorCompileJob: @unchecked Sendable {
     let run: () -> Result<EditorCompilation, any Error>
-    init(_ run: @escaping () throws -> EditorCompilation) { self.run = { Result { try run() } } }
+
+    /// Nonisolated, so the closure is too: one formed in a view's method would be the main actor's.
+    nonisolated init(_ text: String, isolatedCompiler: ((String) throws -> Document)?, prelude: String?, libraries: LoomLibraries,
+                     trust: LoomTrust, modules: LoomModuleResolver?, sourceID: String?) {
+        run = {
+            Result {
+                if let isolatedCompiler { return try EditorCompilation(text, compile: isolatedCompiler) }
+                return try EditorCompilation(text, prelude: prelude, libraries: libraries, trust: trust, modules: modules, sourceID: sourceID)
+            }
+        }
+    }
 }
 
 public final class LoomPreviewPane: NSView, @unsafe @MainActor LoomConsentSubject {
@@ -96,10 +106,8 @@ public final class LoomPreviewPane: NSView, @unsafe @MainActor LoomConsentSubjec
         revision += 1
         let ticket = revision
         let config = configuration
-        let job = EditorCompileJob {
-                if let isolated = config.isolatedCompiler { return try EditorCompilation(text, compile: isolated) }
-                return try EditorCompilation(text, prelude: config.prelude, libraries: config.context.libraries, trust: config.trust, modules: config.moduleResolver, sourceID: config.sourceID)
-        }
+        let job = EditorCompileJob(text, isolatedCompiler: config.isolatedCompiler, prelude: config.prelude, libraries: config.context.libraries,
+                                   trust: config.trust, modules: config.moduleResolver, sourceID: config.sourceID)
         let work = DispatchWorkItem { [weak self] in
             let done = DispatchSemaphore(value: 0)
             let thread = Thread { [weak self] in
