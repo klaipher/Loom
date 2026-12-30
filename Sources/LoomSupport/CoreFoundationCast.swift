@@ -2,7 +2,7 @@ public import CoreGraphics
 public import CoreText
 import Foundation
 
-// `value as? CTRun` does not compile (Swift does not look at the type of a Core Foundation object), and `value as! CTRun` accepts
+// `value as? CTFont` does not compile (Swift does not look at the type of a Core Foundation object), and `value as! CTFont` accepts
 // any object or ends the process. These functions compare the type identifier and give nil for another type; after that check
 // the cast through a generic parameter succeeds.
 
@@ -15,10 +15,6 @@ private func cast<T: AnyObject>(_ value: Any?, _ id: CFTypeID, _ type: T.Type) -
         return nil
     }
     return object as? T
-}
-
-public func cfCast(_ value: Any?, to type: CTRun.Type) -> CTRun? {
-    return cast(value, CTRunGetTypeID(), type)
 }
 
 public func cfCast(_ value: Any?, to type: CTFont.Type) -> CTFont? {
@@ -38,8 +34,9 @@ public func cfCast(_ value: Any?, to type: CGPath.Type) -> CGPath? {
 }
 
 extension CTLine {
-    /// The glyph runs of the line, in visual order.
+    /// The glyph runs of the line, in visual order. Core Text puts nothing else into this array, and a checked cast of each
+    /// element costs several times the enumeration itself.
     public var loomGlyphRuns: [CTRun] {
-        return (CTLineGetGlyphRuns(self) as [AnyObject]).compactMap { cfCast($0, to: CTRun.self) }
+        return CTLineGetGlyphRuns(self) as! [CTRun]
     }
 }
