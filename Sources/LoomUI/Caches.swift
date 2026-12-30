@@ -109,7 +109,7 @@ public enum LoomCaches {
     public static func purge() {
         unsafe TextRasterizer.shared.purge()
         LoomSharedTextBoxes.shared.removeAll()
-        unsafe LoomGlyphInk.shared.purge()
+        LoomGlyphInk.shared.purge()
         unsafe ImageLayer.cache.removeAll()
         unsafe LoomDrawnBox.cache.removeAll()
         unsafe FlatImageKey.cache.removeAll()

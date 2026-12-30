@@ -79,4 +79,34 @@ final class SharedTextBoxTests: XCTestCase {
         box = nil
         XCTAssertNil(pool.get(key))
     }
+
+    // One box serves several views, so a theme switch can recolour it while another queue draws it.
+    func testABoxRecolouredWhileOthersDrawItNeverMixesPalettes() throws {
+        let key = TextKey(text: "", font: FontSpec(), lineLimit: 0, align: .start, strike: false, underline: false, spans: .list([.record(["text": "a "]), .record(["text": "red", "color": .string("red")]), .record(["text": " link", "link": .string("u")])]))
+        let box = try XCTUnwrap(TextSystem(theme: .light).layout(key, width: 300, generation: nil))
+        XCTAssertGreaterThan(box.inks.count, 1)
+        let light = box.inks.map { LoomTheme.light.color($0.ref, default: $0.fallback) }
+        let dark = box.inks.map { LoomTheme.dark.color($0.ref, default: $0.fallback) }
+        XCTAssertNotEqual(light, dark)
+        let mixed = loomLocked(0)
+        DispatchQueue.concurrentPerform(iterations: 8) { worker in
+            for i in 0 ..< 400 {
+                if worker < 2 {
+                    box.recolor((i + worker) % 2 == 0 ? .dark : .light)
+                } else if worker < 4 {
+                    guard let ctx = LoomRasterSpace.context(width: 100, height: 20) else { continue }
+                    box.draw(in: ctx, color: CGColor(gray: 0, alpha: 1), height: 20)
+                } else {
+                    _ = box.singleInk
+                    _ = box.ink()
+                    if let colors = box.inkColors, colors != light, colors != dark { mixed.update { $0 += 1 } }
+                }
+            }
+        }
+        XCTAssertEqual(mixed.read { $0 }, 0)
+        box.recolor(.light)
+        box.recolor(.dark)
+        XCTAssertEqual(box.inkColors, dark)
+        XCTAssertEqual(box.paletteIdentity, LoomTheme.dark.identity)
+    }
 }

@@ -45,8 +45,7 @@ struct LoomLegacyStrike: Equatable {
 }
 
 extension TextBox {
-    func drawLegacyStrikes(color: CGColor, in ctx: CGContext) {
-        let colors = inkColors
+    func drawLegacyStrikes(color: CGColor, _ colors: [CGColor]?, in ctx: CGContext) {
         for (line, o) in zip(lines, origins) {
             let r = CTLineGetStringRange(line)
             let lineRange = NSRange(location: r.location, length: r.length)

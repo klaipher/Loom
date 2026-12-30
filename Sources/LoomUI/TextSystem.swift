@@ -1,6 +1,7 @@
 import AppKit
 import CoreText
 import LoomCore
+import Synchronization
 
 class HostTextIdentity: NSObject {
     let id: String
@@ -83,7 +84,7 @@ public struct TextKey: Hashable {
     }
 }
 
-final class LoomGlyphInk {
+final class LoomGlyphInk: Sendable {
     private struct Slot {
         var glyph: UInt32 = .max
         var minX: Float = 0
@@ -92,7 +93,7 @@ final class LoomGlyphInk {
         var maxY: Float = 0
     }
 
-    nonisolated(unsafe) static let shared = LoomGlyphInk()
+    static let shared = LoomGlyphInk()
     private static let slots = 256
     private static let fontLimit = 64
     private final class Table {
@@ -169,8 +170,30 @@ struct TextInk: Equatable {
     let fallback: String
 }
 
-// Filled by the thread that shapes it before it reaches a cache; read only after that.
+// Filled by the thread that shapes it before it reaches a cache. After that a theme switch or a warm-up can
+// recolour it while another queue draws it, so what changes then is in `painted`. `rasterized`, `liveLayer` and
+// the host callbacks are used on the main thread only.
 final class TextBox: @unchecked Sendable {
+    typealias Background = (range: NSRange, color: CGColor, ascent: CGFloat, descent: CGFloat, badge: Bool, block: Bool, pad: CGFloat)
+    private struct Painted {
+        var paletteIdentity = 0
+        var inkColors: [CGColor]?
+        var inkVersion = 0
+        var backgrounds: [Background] = []
+        var images: [(range: NSRange, image: CGImage)] = []
+        var glyphInk: CGColor?? = .none
+        var inkResolved = false
+        var hostInk: CGRect?
+    }
+    private let painted = Mutex(Painted())
+
+    private func read<T>(_ body: (Painted) -> T) -> T { painted.withLock { LoomHandover(body($0)) }.value }
+
+    private func write<T>(_ value: T, _ body: (inout Painted, T) -> Void) {
+        let value = LoomHandover(value)
+        painted.withLock { body(&$0, value.value) }
+    }
+
     private static let nextSerial = loomLocked(UInt64(0))
     let serial: UInt64 = TextBox.nextSerial.update { current in
         current &+= 1
@@ -183,19 +206,28 @@ final class TextBox: @unchecked Sendable {
     let origins: [CGPoint]
     let size: CGSize
     var links: [(range: NSRange, target: String)] = []
-    var backgrounds: [(range: NSRange, color: CGColor, ascent: CGFloat, descent: CGFloat, badge: Bool, block: Bool, pad: CGFloat)] = []
+    var backgrounds: [Background] {
+        get { read { $0.backgrounds } }
+        set { write(newValue) { $0.backgrounds = $1 } }
+    }
     var string: NSString = ""
     var lineHeight: CGFloat = 0
     var spoilers: [NSRange] = []
     var emojis: [(range: NSRange, id: String)] = []
-    var images: [(range: NSRange, image: CGImage)] = []
+    var images: [(range: NSRange, image: CGImage)] {
+        get { read { $0.images } }
+        set { write(newValue) { $0.images = $1 } }
+    }
     var imageScale: CGFloat = 2
     var inks: [TextInk] = []
     var backgroundInks: [ColorRef] = []
     var imageNames: [String] = []
-    var paletteIdentity = 0
-    private(set) var inkColors: [CGColor]?
-    private(set) var inkVersion = 0
+    var paletteIdentity: Int {
+        get { read { $0.paletteIdentity } }
+        set { write(newValue) { $0.paletteIdentity = $1 } }
+    }
+    var inkColors: [CGColor]? { read { $0.inkColors } }
+    var inkVersion: Int { read { $0.inkVersion } }
     var hasStrike = false
     var legacyStrikes: [LoomLegacyStrike] = []
     var hiddenBackground = false
@@ -221,26 +253,32 @@ final class TextBox: @unchecked Sendable {
     var recolorable: Bool { ((!hasStrike && !usesNativeFont) || inks.isEmpty) && !hiddenBackground && quotes.isEmpty }
 
     func recolor(_ theme: LoomTheme) {
-        guard paletteIdentity != theme.identity else { return }
-        paletteIdentity = theme.identity
-        guard themed else { return }
-        if !inks.isEmpty { inkColors = inks.map { theme.color($0.ref, default: $0.fallback) } }
-        if !backgroundInks.isEmpty {
-            for i in 0..<min(backgrounds.count, backgroundInks.count) {
-                backgrounds[i].color = theme.colorOrNil(backgroundInks[i]) ?? backgrounds[i].color
-            }
+        let identity = theme.identity
+        guard paletteIdentity != identity else { return }
+        guard themed else {
+            paletteIdentity = identity
+            return
         }
-        if !imageNames.isEmpty {
-            for i in 0..<min(images.count, imageNames.count) {
-                if let image = theme.images?(imageNames[i]) { images[i].image = image }
+        let colors = inks.map { theme.color($0.ref, default: $0.fallback) }
+        let fills = backgroundInks.map { theme.colorOrNil($0) }
+        let pictures = imageNames.map { theme.images?($0) }
+        write((colors, fills, pictures)) { painted, new in
+            painted.paletteIdentity = identity
+            if !new.0.isEmpty { painted.inkColors = new.0 }
+            for (i, color) in zip(painted.backgrounds.indices, new.1) {
+                if let color { painted.backgrounds[i].color = color }
             }
+            for (i, image) in zip(painted.images.indices, new.2) {
+                if let image { painted.images[i].image = image }
+            }
+            painted.inkVersion &+= 1
+            painted.inkResolved = false
         }
-        inkVersion &+= 1
-        inkResolved = false
     }
 
-    func runInk(_ attributes: NSDictionary) -> CGColor? {
-        if let colors = inkColors, let i = attributes[TextBox.inkKey.rawValue as NSString] as? Int, i < colors.count { return colors[i] }
+    /// `colors`: `inkColors`, read once per pass so that one drawing never mixes two palettes.
+    func runInk(_ attributes: NSDictionary, _ colors: [CGColor]?) -> CGColor? {
+        if let colors, let i = attributes[TextBox.inkKey.rawValue as NSString] as? Int, i < colors.count { return colors[i] }
         guard let value = attributes[NSAttributedString.Key.foregroundColor.rawValue as NSString] ?? attributes[kCTForegroundColorAttributeName as NSString] else { return nil }
         if let value = value as? NSColor { return value.cgColor }
         if CFGetTypeID(value as CFTypeRef) == CGColor.typeID { return (value as! CGColor) }
@@ -258,9 +296,6 @@ final class TextBox: @unchecked Sendable {
     var rasterized = false
     weak var liveLayer: TextLayer?
 
-    private var glyphInk: CGColor?? = .none
-    private var inkResolved = false
-
     static let inkPad = 3
 
     static func inkBounds(lines: [CTLine], origins: [CGPoint]) -> CGRect {
@@ -277,11 +312,10 @@ final class TextBox: @unchecked Sendable {
     }
 
     var hostGlyphInk: CGRect?
-    private var hostInk: CGRect?
 
     func ink() -> CGRect? {
         if key.host != nil {
-            if let hostInk { return hostInk }
+            if let known = read({ $0.hostInk }) { return known }
             var out = hostGlyphInk ?? TextBox.inkBounds(lines: lines, origins: origins)
             for fill in backgroundFills where !fill.rect.isEmpty { out = out.union(fill.rect) }
             for fill in fills where !fill.rect.isEmpty { out = out.union(fill.rect) }
@@ -290,7 +324,7 @@ final class TextBox: @unchecked Sendable {
             }
             if let bounds = hostDecoration?.bounds, !bounds.isEmpty { out = out.union(bounds) }
             let resolved = out.isNull ? .zero : out
-            hostInk = resolved
+            write(resolved) { $0.hostInk = $1 }
             return resolved
         }
         guard backgrounds.isEmpty, images.isEmpty, spoilers.isEmpty, quotes.isEmpty else { return nil }
@@ -298,7 +332,7 @@ final class TextBox: @unchecked Sendable {
         var out = CGRect.null
         for (line, o) in zip(lines, origins) {
             var b = (minX: CGFloat.infinity, minY: CGFloat.infinity, maxX: -CGFloat.infinity, maxY: -CGFloat.infinity)
-            guard unsafe LoomGlyphInk.shared.bounds(line, into: &b) else { return nil }
+            guard LoomGlyphInk.shared.bounds(line, into: &b) else { return nil }
             if decorated {
                 let t = CTLineGetBoundsWithOptions(line, [])
                 b = (min(b.minX, t.minX), min(b.minY, t.minY), max(b.maxX, t.maxX), max(b.maxY, t.maxY))
@@ -310,20 +344,25 @@ final class TextBox: @unchecked Sendable {
     }
 
     var singleInk: CGColor?? {
-        if inkResolved { return glyphInk }
-        inkResolved = true
-        glyphInk = singleInk(lines)
-        return glyphInk
+        let known = read { $0 }
+        if known.inkResolved { return known.glyphInk }
+        let ink = singleInk(lines, known.inkColors)
+        write(ink) { painted, ink in
+            guard painted.inkVersion == known.inkVersion else { return }
+            painted.glyphInk = ink
+            painted.inkResolved = true
+        }
+        return ink
     }
 
-    private func singleInk(_ lines: [CTLine]) -> CGColor?? {
+    private func singleInk(_ lines: [CTLine], _ colors: [CGColor]?) -> CGColor?? {
         let fontKey = kCTFontAttributeName as NSString
         var first: CGColor?
         var seen = false
         for line in lines {
             for run in CTLineGetGlyphRuns(line) as? [CTRun] ?? [] {
                 let attributes = CTRunGetAttributes(run) as NSDictionary
-                let color = runInk(attributes)
+                let color = runInk(attributes, colors)
                 if let color, color.alpha == 0 { continue }
                 if let font = attributes[fontKey], CFGetTypeID(font as CFTypeRef) == CTFontGetTypeID(), CTFontGetSymbolicTraits(font as! CTFont).contains(.traitColorGlyphs) { return .none }
                 if !seen {
@@ -429,11 +468,11 @@ final class TextBox: @unchecked Sendable {
         configureGlyphDrawing(in: ctx, smooth: smoothFonts(at: backingScale))
         ctx.setFillColor(color)
         ctx.setStrokeColor(color)
-        let recolored = inkColors != nil
+        let colors = inkColors
         for (line, o) in zip(lines, origins) {
             ctx.textPosition = o
-            if recolored {
-                drawRuns(line, at: o, color: color, in: ctx)
+            if let colors {
+                drawRuns(line, at: o, color: color, colors, in: ctx)
             } else if usesNativeFont, !inks.isEmpty {
                 for run in CTLineGetGlyphRuns(line) as! [CTRun] {
                     ctx.textPosition = o
@@ -443,11 +482,11 @@ final class TextBox: @unchecked Sendable {
                 CTLineDraw(line, ctx)
             }
         }
-        if !legacyStrikes.isEmpty { drawLegacyStrikes(color: color, in: ctx) }
+        if !legacyStrikes.isEmpty { drawLegacyStrikes(color: color, colors, in: ctx) }
         if underlined {
             ctx.translateBy(x: 0, y: height)
             ctx.scaleBy(x: 1, y: -1)
-            for (line, o) in zip(lines, origins) { drawUnderlines(line, at: o, height: height, color: color, in: ctx) }
+            for (line, o) in zip(lines, origins) { drawUnderlines(line, at: o, height: height, color: color, colors, in: ctx) }
         }
         ctx.restoreGState()
         if !images.isEmpty { drawImages(in: ctx) }
@@ -568,7 +607,7 @@ final class TextBox: @unchecked Sendable {
         return out
     }
 
-    private func drawRuns(_ line: CTLine, at origin: CGPoint, color: CGColor, in ctx: CGContext) {
+    private func drawRuns(_ line: CTLine, at origin: CGPoint, color: CGColor, _ colors: [CGColor], in ctx: CGContext) {
         let fontKey = kCTFontAttributeName as NSString
         var glyphs: [CGGlyph] = []
         var positions: [CGPoint] = []
@@ -580,7 +619,7 @@ final class TextBox: @unchecked Sendable {
                 CTRunDraw(run, ctx, CFRange(location: 0, length: 0))
                 continue
             }
-            let fill = runInk(attributes) ?? color
+            let fill = runInk(attributes, colors) ?? color
             if fill.alpha == 0 { continue }
             if glyphs.count < count {
                 glyphs = [CGGlyph](repeating: 0, count: count)
@@ -600,7 +639,7 @@ final class TextBox: @unchecked Sendable {
         return !key.spans.isNull && LoomSpans.hasUnderline(key.spans)
     }
 
-    private func drawUnderlines(_ line: CTLine, at o: CGPoint, height: CGFloat, color: CGColor, in ctx: CGContext) {
+    private func drawUnderlines(_ line: CTLine, at o: CGPoint, height: CGFloat, color: CGColor, _ colors: [CGColor]?, in ctx: CGContext) {
         let runs = CTLineGetGlyphRuns(line) as! [CTRun]
         for run in runs {
             let attributes = CTRunGetAttributes(run) as NSDictionary
@@ -608,7 +647,7 @@ final class TextBox: @unchecked Sendable {
             let range = CTRunGetStringRange(run)
             let lower = floor(CTLineGetOffsetForStringIndex(line, range.location, nil))
             let upper = ceil(CTLineGetOffsetForStringIndex(line, range.location + range.length, nil))
-            let fill = runInk(attributes) ?? color
+            let fill = runInk(attributes, colors) ?? color
             ctx.setFillColor(fill)
             ctx.fill(CGRect(x: o.x + min(lower, upper), y: height - o.y - 2, width: abs(upper - lower), height: 1))
         }
@@ -617,6 +656,7 @@ final class TextBox: @unchecked Sendable {
 
     func drawImages(in ctx: CGContext) {
         let scale = max(1, abs(ctx.ctm.a))
+        let images = images
         let rects = embeddedRects(images.map { $0.range })
         for (image, rect) in zip(images.map { $0.image }, rects) {
             guard let rect = rect else { continue }

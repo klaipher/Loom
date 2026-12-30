@@ -90,7 +90,7 @@ final class NativeTextFontTests: XCTestCase {
                 unsafe CTRunGetGlyphs(run, CFRange(location: 0, length: 1), &glyph)
                 return glyph == expectedGlyph
             })
-            let ink = try XCTUnwrap(caption.runInk(CTRunGetAttributes(token) as NSDictionary))
+            let ink = try XCTUnwrap(caption.runInk(CTRunGetAttributes(token) as NSDictionary, caption.inkColors))
             return try XCTUnwrap(NSColor(cgColor: ink)?.usingColorSpace(.sRGB))
         }
 

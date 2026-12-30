@@ -90,6 +90,7 @@ extension TextBox {
             if clipped.length > 0 { excluded.insert(integersIn: clipped.location..<NSMaxRange(clipped)) }
         }
         var result: [LoomFindGlyph] = []
+        let colors = inkColors
         for (lineIndex, line) in lines.enumerated() {
             guard origins.indices.contains(lineIndex) else { continue }
             let origin = origins[lineIndex]
@@ -99,7 +100,7 @@ extension TextBox {
                 guard count <= budget else { budget = -1; return result }
                 budget -= count
                 let attributes = CTRunGetAttributes(run) as NSDictionary
-                guard attributes[Self.truncationTokenKey.rawValue as NSString] == nil, (runInk(attributes) ?? color).alpha > 0 else { continue }
+                guard attributes[Self.truncationTokenKey.rawValue as NSString] == nil, (runInk(attributes, colors) ?? color).alpha > 0 else { continue }
                 var indices = [CFIndex](repeating: 0, count: count)
                 var positions = [CGPoint](repeating: .zero, count: count)
                 var advances = [CGSize](repeating: .zero, count: count)
