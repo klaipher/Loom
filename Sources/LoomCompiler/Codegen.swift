@@ -59,7 +59,7 @@ public enum LoomCompiler {
     }
 
     package static func compileWithSourceMap(_ source: String, prelude: String?, preludeCache: PreludeCache, libraries: LoomLibraries?, trust: LoomTrust, resources: ((String) -> String?)? = nil, modules: LoomModuleResolver?, sourceID: String?, moduleParseCache: ModuleParseCache?, warnings: ((CompileError) -> Void)?) throws -> (document: Document, sourceMap: [Int32: Range<Int>]) {
-        try compileDocument(source, preparePrelude: { try prelude.map(preludeCache.prepare) }, libraries: libraries, trust: trust,
+        try compileDocument(source, preparePrelude: { try prelude.map { try preludeCache.prepare($0) } }, libraries: libraries, trust: trust,
                             resources: resources, modules: modules, sourceID: sourceID, warnings: warnings, includesSourceMap: true,
                             moduleParseCache: moduleParseCache)
     }
@@ -76,7 +76,8 @@ public enum LoomCompiler {
         if !file.moduleImports.isEmpty {
             let first = file.moduleImports[0]
             let builtinOnly = file.moduleImports.allSatisfy { $0.path.hasPrefix("loom:") }
-            guard let resolver = modules ?? (builtinOnly ? LoomBuiltinModules.noFiles : nil) else { throw CompileError(message: "module imports require a resolver", line: first.loc.line, column: first.loc.column) }
+            let withoutFiles: LoomModuleResolver? = builtinOnly ? { try LoomBuiltinModules.noFiles($0, $1) } : nil
+            guard let resolver = modules ?? withoutFiles else { throw CompileError(message: "module imports require a resolver", line: first.loc.line, column: first.loc.column) }
             var linker = ModuleGraph.Linker(resolver: resolver, entry: file)
             if trust == .app, let moduleParseCache {
                 linker.parseModule = { try moduleParseCache.parse($0) }

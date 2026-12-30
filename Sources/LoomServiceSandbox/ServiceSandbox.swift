@@ -6,9 +6,9 @@ public enum LoomServiceSandbox {
         guard let task = SecTaskCreateFromSelf(nil),
               SecTaskCopyValueForEntitlement(task, "com.apple.security.app-sandbox" as CFString, nil) as? Bool == true,
               let id = ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"], !id.isEmpty,
-              let user = getpwuid(getuid()), let home = user.pointee.pw_dir else { return false }
-        guard let directory = opendir(home) else { return errno == EACCES || errno == EPERM }
-        closedir(directory)
+              let user = unsafe getpwuid(getuid()), let home = unsafe user.pointee.pw_dir else { return false }
+        guard let directory = unsafe opendir(home) else { return errno == EACCES || errno == EPERM }
+        unsafe closedir(directory)
         return false
     }()
 }

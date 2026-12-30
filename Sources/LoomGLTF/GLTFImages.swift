@@ -37,10 +37,10 @@ enum GLTFImages {
         let height = max(1, min(maxDimension, Int((Double(image.height) * scale).rounded())))
         let count = width * height * 4
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),
-              let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
-              let pointer = context.data else { return nil }
+              let context = unsafe CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+              let pointer = unsafe context.data else { return nil }
         context.interpolationQuality = .high
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-        return ModelPreviewPayload.Texture(width: width, height: height, pixels: Data(bytes: pointer, count: count))
+        return unsafe ModelPreviewPayload.Texture(width: width, height: height, pixels: Data(bytes: pointer, count: count))
     }
 }

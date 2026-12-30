@@ -418,7 +418,7 @@ public final class LoomDocIndex: Sendable {
     }
 
     public static func size(_ bytes: Int) -> String {
-        bytes < 1024 ? "\(bytes) B" : String(format: "%.1f KB", Double(bytes) / 1024)
+        bytes < 1024 ? "\(bytes) B" : unsafe String(format: "%.1f KB", Double(bytes) / 1024)
     }
 
     public func search(_ query: String, kinds: Set<String>? = nil, budget: Int = 6000, maxHits: Int = 8, read: (String) -> String) -> String? {

@@ -212,7 +212,7 @@ extension LoomDocs {
         for path in paths {
             var directory: ObjCBool = false
             let url = root.appendingPathComponent(path)
-            guard manager.fileExists(atPath: url.path, isDirectory: &directory) else { continue }
+            guard unsafe manager.fileExists(atPath: url.path, isDirectory: &directory) else { continue }
             if !directory.boolValue {
                 files.append(path)
                 continue
