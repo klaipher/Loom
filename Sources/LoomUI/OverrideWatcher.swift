@@ -10,42 +10,39 @@ public final class LoomOverrideCompileCache {
         let result: Result<Document, Error>
     }
 
-    private let lock = NSLock()
-    private var entries: [String: Entry] = [:]
-    private var locks: [String: NSLock] = [:]
-    private var compileCount = 0
+    private struct State {
+        var entries: [String: Entry] = [:]
+        var locks: [String: LoomLocked<Void>] = [:]
+        var compileCount = 0
+    }
+    private let state = LoomLocked(State())
 
     public init() {}
 
-    public var compiles: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        return compileCount
-    }
+    public var compiles: Int { state.withLock { $0.compileCount } }
 
     public func document(id: String, source: Data, prelude: String?, trust: LoomTrust, refusesSensitive: Bool = false, compile: () throws -> Document) throws -> Document {
-        lock.lock()
-        let idLock = locks[id] ?? NSLock()
-        locks[id] = idLock
-        lock.unlock()
-        idLock.lock()
-        defer { idLock.unlock() }
-        lock.lock()
-        let hit = entries[id]
-        lock.unlock()
-        if let hit, hit.trust == trust, hit.refusesSensitive == refusesSensitive, hit.prelude == prelude, hit.source == source {
-            return try hit.result.get()
+        let idLock = state.withLock { state in
+            let idLock = state.locks[id] ?? LoomLocked(())
+            state.locks[id] = idLock
+            return idLock
         }
-        let result = Result { try compile() }
-        lock.lock()
-        compileCount += 1
-        if case .failure(let failure as LoomCompilation.Failure) = result, failure.transient {
-            entries[id] = nil
-        } else {
-            entries[id] = Entry(source: source, prelude: prelude, trust: trust, refusesSensitive: refusesSensitive, result: result)
+        return try idLock.withLock { _ throws -> Document in
+            let hit = state.withLock { $0.entries[id] }
+            if let hit, hit.trust == trust, hit.refusesSensitive == refusesSensitive, hit.prelude == prelude, hit.source == source {
+                return try hit.result.get()
+            }
+            let result = Result { try compile() }
+            state.withLock { state in
+                state.compileCount += 1
+                if case .failure(let failure as LoomCompilation.Failure) = result, failure.transient {
+                    state.entries[id] = nil
+                } else {
+                    state.entries[id] = Entry(source: source, prelude: prelude, trust: trust, refusesSensitive: refusesSensitive, result: result)
+                }
+            }
+            return try result.get()
         }
-        lock.unlock()
-        return try result.get()
     }
 }
 
@@ -65,17 +62,16 @@ public final class LoomOverrideWatcher: @unchecked Sendable {
         deinit { watcher?.remove(self) }
     }
 
-    private static let registryLock = NSLock()
-    nonisolated(unsafe) private static var registry: [String: LoomOverrideWatcher] = [:]
+    private static let registry = LoomLocked([String: LoomOverrideWatcher]())
 
     public static func shared(_ directory: URL) -> LoomOverrideWatcher {
-        registryLock.lock()
-        defer { registryLock.unlock() }
-        let key = directory.standardizedFileURL.path
-        if let watcher = unsafe registry[key] { return watcher }
-        let watcher = LoomOverrideWatcher(directory: directory)
-        unsafe registry[key] = watcher
-        return watcher
+        registry.withLock { registry in
+            let key = directory.standardizedFileURL.path
+            if let watcher = registry[key] { return watcher }
+            let watcher = LoomOverrideWatcher(directory: directory)
+            registry[key] = watcher
+            return watcher
+        }
     }
 
     public static func isTemplate(_ name: String) -> Bool {
@@ -100,9 +96,8 @@ public final class LoomOverrideWatcher: @unchecked Sendable {
     public var coalescing: TimeInterval = 0.15
 
     private let queue = DispatchQueue(label: "loom.overrides", qos: .utility)
-    private let lock = NSLock()
-    private var subscriptions: [ObjectIdentifier: (id: String, handler: () -> Void)] = [:]
-    private var started = false
+    private let subscriptions = LoomLocked([ObjectIdentifier: (id: String, handler: () -> Void)]())
+    private let started = LoomLocked(false)
     private var source: DispatchSourceFileSystemObject?
     private var fileSources: [String: (inode: UInt64, source: DispatchSourceFileSystemObject)] = [:]
     private var pending: DispatchWorkItem?
@@ -121,10 +116,10 @@ public final class LoomOverrideWatcher: @unchecked Sendable {
     }
 
     public func start(warm: @escaping @Sendable (String) -> Void) {
-        lock.lock()
-        let first = !started
-        started = true
-        lock.unlock()
+        let first = started.withLock { started in
+            defer { started = true }
+            return !started
+        }
         guard first else { return }
         queue.async { [self] in
             self.warm = warm
@@ -143,9 +138,7 @@ public final class LoomOverrideWatcher: @unchecked Sendable {
     }
 
     func stop() {
-        LoomOverrideWatcher.registryLock.lock()
-        unsafe LoomOverrideWatcher.registry[directory.standardizedFileURL.path] = nil
-        LoomOverrideWatcher.registryLock.unlock()
+        LoomOverrideWatcher.registry.withLock { $0[directory.standardizedFileURL.path] = nil }
         queue.sync {
             pending?.cancel()
             pending = nil
@@ -158,42 +151,30 @@ public final class LoomOverrideWatcher: @unchecked Sendable {
 
     public func subscribe(id: String, _ handler: @escaping () -> Void) -> Subscription {
         let subscription = Subscription(watcher: self, id: id, handler: handler)
-        lock.lock()
-        subscriptions[ObjectIdentifier(subscription)] = (id, handler)
-        lock.unlock()
+        subscriptions.withLock { $0[ObjectIdentifier(subscription)] = (id, handler) }
         return subscription
     }
 
     public var subscriberCount: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        return subscriptions.count
+        subscriptions.withLock { $0.count }
     }
 
     public var subscribedIDs: Set<String> {
-        lock.lock()
-        defer { lock.unlock() }
-        return Set(subscriptions.values.map { $0.id })
+        subscriptions.withLock { Set($0.values.map { $0.id }) }
     }
 
     public func notify(_ ids: Set<String>) {
         guard !ids.isEmpty else { return }
         queue.async { [self] in
-            lock.lock()
-            let subscribed = Set(subscriptions.values.map { $0.id })
-            lock.unlock()
+            let subscribed = subscribedIDs
             let dependents = LoomScreenResolver.moduleDependents(ids, among: subscribed.subtracting(ids))
-            lock.lock()
-            let targets = subscriptions.values.filter { ids.contains($0.id) || dependents.contains($0.id) }
-            lock.unlock()
+            let targets = subscriptions.withLock { $0.values.filter { ids.contains($0.id) || dependents.contains($0.id) } }
             for target in targets { target.handler() }
         }
     }
 
     fileprivate func remove(_ subscription: Subscription) {
-        lock.lock()
-        subscriptions[ObjectIdentifier(subscription)] = nil
-        lock.unlock()
+        subscriptions.withLock { $0[ObjectIdentifier(subscription)] = nil }
     }
 
     public func flush() {
@@ -264,14 +245,10 @@ public final class LoomOverrideWatcher: @unchecked Sendable {
     private func deliver(_ changed: Set<String>) {
         guard !changed.isEmpty else { return }
         if changed.contains("components") { userPrelude.componentsChanged() }
-        lock.lock()
-        let subscribed = Set(subscriptions.values.map { $0.id })
-        lock.unlock()
+        let subscribed = subscribedIDs
         let dependents = LoomScreenResolver.moduleDependents(changed, among: subscribed.subtracting(changed))
-        lock.lock()
         let all = changed.contains("components")
-        let targets = subscriptions.values.filter { all || changed.contains($0.id) || dependents.contains($0.id) }
-        lock.unlock()
+        let targets = subscriptions.withLock { $0.values.filter { all || changed.contains($0.id) || dependents.contains($0.id) } }
         if let warm {
             let ids = Set(targets.map { $0.id })
             for id in ids { warm(id) }

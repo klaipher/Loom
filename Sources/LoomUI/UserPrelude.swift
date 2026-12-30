@@ -84,8 +84,7 @@ public final class LoomUserPrelude: @unchecked Sendable {
     }
 
     private final class ModuleRecorder {
-        private let lock = NSLock()
-        private var hashes: [String: String] = [:]
+        private let hashes = LoomLocked([String: String]())
 
         func wrap(_ base: LoomModuleResolver?) -> LoomModuleResolver? {
             guard let base else { return nil }
@@ -98,54 +97,50 @@ public final class LoomUserPrelude: @unchecked Sendable {
 
         private func record(_ module: LoomModuleSource) {
             let hash = LoomOverrideRecord.sha256(module.text)
-            lock.lock()
-            hashes[module.id] = hash
-            lock.unlock()
+            hashes.withLock { $0[module.id] = hash }
         }
 
-        var recorded: [String: String] {
-            lock.lock()
-            defer { lock.unlock() }
-            return hashes
-        }
+        var recorded: [String: String] { hashes.withLock { $0 } }
     }
 
-    private final class WorkList: @unchecked Sendable {
-        private let lock = NSLock()
-        private var screens: [Screen]
-        private var index = 0
+    private final class WorkList: Sendable {
+        private let rest: LoomLocked<(screens: [Screen], index: Int)>
 
         init(_ screens: [Screen]) {
-            self.screens = screens
+            rest = LoomLocked((screens, 0))
         }
 
         func next() -> Screen? {
-            lock.lock()
-            defer { lock.unlock() }
-            guard index < screens.count else { return nil }
-            index += 1
-            return screens[index - 1]
+            rest.withLock { rest in
+                guard rest.index < rest.screens.count else { return nil }
+                rest.index += 1
+                return rest.screens[rest.index - 1]
+            }
         }
     }
 
-    private final class Tally: @unchecked Sendable {
-        private let lock = NSLock()
-        private(set) var compiled = 0
-        private(set) var cached = 0
-        private(set) var failed = 0
-        private(set) var skipped = 0
-        private(set) var transient: Set<String> = []
+    private final class Tally: Sendable {
+        struct Counts {
+            var compiled = 0
+            var cached = 0
+            var failed = 0
+            var skipped = 0
+            var transient: Set<String> = []
+        }
+
+        private let counts = LoomLocked(Counts())
+        var total: Counts { counts.withLock { $0 } }
 
         func add(_ outcome: Outcome) {
-            lock.lock()
-            defer { lock.unlock() }
-            switch outcome {
-            case .compiled: compiled += 1
-            case .cached: cached += 1
-            case .failed: failed += 1
-            case .skipped: skipped += 1
-            case let .transient(id): transient.insert(id)
-            case .stale: break
+            counts.withLock { counts in
+                switch outcome {
+                case .compiled: counts.compiled += 1
+                case .cached: counts.cached += 1
+                case .failed: counts.failed += 1
+                case .skipped: counts.skipped += 1
+                case let .transient(id): counts.transient.insert(id)
+                case .stale: break
+                }
             }
         }
     }
@@ -156,24 +151,26 @@ public final class LoomUserPrelude: @unchecked Sendable {
     var deliver: ((Set<String>) -> Void)?
     var subscribedIDs: (() -> Set<String>)?
 
-    private let lock = NSLock()
+    private struct State {
+        var host: Host?
+        var components: URL?
+        var preludeKey: String?
+        var sourcesUnavailable = false
+        var generation = 0
+        var entries: [String: Entry] = [:]
+        var ineligible: Set<String> = []
+        var rewarming: Set<String> = []
+        var retries = 0
+        var compileCount = 0
+        var sourceRequestCount = 0
+        var pending = 0
+        var cacheSigner: LoomOverrideSigner?
+        var environment: (abi: String, cacheDirectory: URL?)?
+    }
+    private let state = LoomLocked(State())
     private let queue = DispatchQueue(label: "loom.user-prelude", qos: .utility)
-    private var host: Host?
-    private var components: URL?
-    private var preludeKey: String?
-    private var sourcesUnavailable = false
-    private var generation = 0
-    private var entries: [String: Entry] = [:]
-    private var ineligible: Set<String> = []
-    private var rewarming: Set<String> = []
-    private var retries = 0
-    private var compileCount = 0
-    private var sourceRequestCount = 0
-    private var pending = 0
     private let decoded = NSCache<NSString, Decoded>()
     private let sessionSigner: LoomOverrideSigner
-    private var cacheSigner: LoomOverrideSigner?
-    private var environment: (abi: String, cacheDirectory: URL?)?
 
     public init() {
         decoded.countLimit = Self.decodedCount
@@ -182,29 +179,27 @@ public final class LoomUserPrelude: @unchecked Sendable {
         sessionSigner = LoomOverrideSigner { key }
     }
 
-    private func locked<T>(_ body: () -> T) -> T {
-        lock.lock()
-        defer { lock.unlock() }
-        return body()
+    private func locked<T>(_ body: (inout State) -> T) -> T {
+        state.withLock(body)
     }
 
-    public var compiles: Int { locked { compileCount } }
+    public var compiles: Int { locked { state in state.compileCount } }
 
-    public var sourceRequests: Int { locked { sourceRequestCount } }
+    public var sourceRequests: Int { locked { state in state.sourceRequestCount } }
 
-    public var isActive: Bool { locked { components != nil } }
+    public var isActive: Bool { locked { state in state.components != nil } }
 
-    public var isInstalled: Bool { locked { host != nil } }
+    public var isInstalled: Bool { locked { state in state.host != nil } }
 
     var retainedScreens: Int {
-        locked { entries.count + ineligible.count + rewarming.count }
+        locked { state in state.entries.count + state.ineligible.count + state.rewarming.count }
     }
 
     public func install(resolver: LoomScreenResolver, abi: @escaping @autoclosure () -> String, cacheDirectory: @escaping @autoclosure () -> URL?, servedKey: @escaping (String) -> String, screens: @escaping (@escaping ([Screen]?) -> Void) -> Void) {
-        locked {
-            host = Host(resolver: resolver, abi: abi, cacheDirectory: cacheDirectory, servedKey: servedKey, screens: screens)
-            cacheSigner = nil
-            environment = nil
+        locked { state in
+            state.host = Host(resolver: resolver, abi: abi, cacheDirectory: cacheDirectory, servedKey: servedKey, screens: screens)
+            state.cacheSigner = nil
+            state.environment = nil
         }
         refresh()
     }
@@ -212,21 +207,21 @@ public final class LoomUserPrelude: @unchecked Sendable {
     public func refresh(ids: Set<String>? = nil) {
         if let ids {
             guard !ids.isEmpty else { return }
-            locked { pending += 1 }
+            locked { state in state.pending += 1 }
             queue.async { [weak self] in self?.begin(ids, generation: nil) }
             return
         }
-        let generation: Int = locked {
-            pending += 1
-            self.generation += 1
-            return self.generation
+        let generation: Int = locked { state in
+            state.pending += 1
+            state.generation += 1
+            return state.generation
         }
         queue.async { [weak self] in self?.begin(nil, generation: generation) }
     }
 
     public func waitUntilIdle(timeout: TimeInterval = 30) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
-        while locked({ pending }) > 0 {
+        while locked({ state in state.pending }) > 0 {
             guard Date() < deadline else { return false }
             if Thread.isMainThread {
                 RunLoop.current.run(until: Date().addingTimeInterval(0.01))
@@ -238,18 +233,15 @@ public final class LoomUserPrelude: @unchecked Sendable {
     }
 
     private func finish() {
-        locked { pending -= 1 }
+        locked { state in state.pending -= 1 }
     }
 
     public func status(id: String) -> Status {
-        lock.lock()
-        guard components != nil, let host, !ineligible.contains(id) else {
-            lock.unlock()
-            return .inactive
+        let known: (Host, Entry?, Bool)? = locked { state in
+            guard state.components != nil, let host = state.host, !state.ineligible.contains(id) else { return nil }
+            return (host, state.entries[id], state.sourcesUnavailable)
         }
-        let entry = entries[id]
-        let unavailable = sourcesUnavailable
-        lock.unlock()
+        guard let (host, entry, unavailable) = known else { return .inactive }
         if host.resolver.isLocked(id) { return .inactive }
         guard let entry else { return .waiting(unavailable ? Self.sourcesUnavailableReason : Self.waitingReason) }
         guard entry.servedKey == host.servedKey(id) else { return .waiting(Self.changedReason) }
@@ -258,14 +250,11 @@ public final class LoomUserPrelude: @unchecked Sendable {
     }
 
     func lookup(id: String, bundled: Document, resolver: LoomScreenResolver) -> (Document, LoomScreenOrigin)? {
-        lock.lock()
-        guard let url = components, let host else {
-            lock.unlock()
-            return nil
+        let known: (URL, Host, Entry?, Bool)? = locked { state in
+            guard let url = state.components, let host = state.host else { return nil }
+            return (url, host, state.entries[id], state.sourcesUnavailable)
         }
-        let entry = entries[id]
-        let unavailable = sourcesUnavailable
-        lock.unlock()
+        guard let (url, host, entry, unavailable) = known else { return nil }
         guard resolver.documentTrust == host.resolver.documentTrust, resolver.refusesSensitive == host.resolver.refusesSensitive else { return nil }
         guard resolver.changeRefusal(id: id, bundled: bundled) == nil else {
             if entry != nil { forget(id) }
@@ -292,56 +281,52 @@ public final class LoomUserPrelude: @unchecked Sendable {
     }
 
     func componentsChanged() {
-        lock.lock()
-        guard let host else {
-            lock.unlock()
-            return
+        let released: Bool? = locked { state in
+            guard let host = state.host else { return nil }
+            state.generation += 1
+            state.entries = [:]
+            state.ineligible = []
+            state.rewarming = []
+            state.retries = 0
+            state.preludeKey = nil
+            decoded.removeAllObjects()
+            let wasActive = state.components != nil
+            if let url = host.resolver.componentsURL, FileManager.default.fileExists(atPath: url.path) {
+                state.components = url
+            } else {
+                state.components = nil
+            }
+            return wasActive && state.components == nil
         }
-        generation += 1
-        entries = [:]
-        ineligible = []
-        rewarming = []
-        retries = 0
-        preludeKey = nil
-        decoded.removeAllObjects()
-        let wasActive = components != nil
-        if let url = host.resolver.componentsURL, FileManager.default.fileExists(atPath: url.path) {
-            components = url
-        } else {
-            components = nil
-        }
-        let released = wasActive && components == nil
-        lock.unlock()
+        guard let released else { return }
         if released { relieveAllocator() }
         refresh()
     }
 
     private func isCurrent(_ generation: Int) -> Bool {
-        locked { self.generation == generation }
+        locked { state in state.generation == generation }
     }
 
     func refuse(_ id: String) {
-        lock.lock()
-        let known = components != nil && entries[id] != nil
-        lock.unlock()
+        let known = locked { state in state.components != nil && state.entries[id] != nil }
         if known { forget(id) }
     }
 
     private func forget(_ id: String) {
-        locked {
-            entries[id] = nil
-            rewarming.remove(id)
-            ineligible.insert(id)
+        locked { state in
+            state.entries[id] = nil
+            state.rewarming.remove(id)
+            state.ineligible.insert(id)
         }
     }
 
     private func rewarm(_ id: String) {
-        let first: Bool = locked { rewarming.insert(id).inserted }
+        let first: Bool = locked { state in state.rewarming.insert(id).inserted }
         if first { refresh(ids: [id]) }
     }
 
     private func begin(_ requested: Set<String>?, generation requestedGeneration: Int?) {
-        guard let host = locked({ self.host }) else { return finish() }
+        guard let host = locked({ state in state.host }) else { return finish() }
         if let requestedGeneration, !isCurrent(requestedGeneration) { return finish() }
         guard let user = host.resolver.userComponents() else {
             deactivate()
@@ -349,20 +334,20 @@ public final class LoomUserPrelude: @unchecked Sendable {
         }
         let key = LoomOverrideRecord.sha256(user.prelude)
         var ids = requested
-        let generation: Int = locked {
-            if preludeKey != key || components != user.url {
-                if requestedGeneration == nil { self.generation += 1 }
-                entries = [:]
-                ineligible = []
-                        rewarming = []
-                retries = 0
+        let generation: Int = locked { state in
+            if state.preludeKey != key || state.components != user.url {
+                if requestedGeneration == nil { state.generation += 1 }
+                state.entries = [:]
+                state.ineligible = []
+                state.rewarming = []
+                state.retries = 0
                 decoded.removeAllObjects()
-                preludeKey = key
-                components = user.url
+                state.preludeKey = key
+                state.components = user.url
                 ids = nil
             }
-            sourceRequestCount += 1
-            return self.generation
+            state.sourceRequestCount += 1
+            return state.generation
         }
         let started = Date()
         let prelude = user.prelude
@@ -377,16 +362,16 @@ public final class LoomUserPrelude: @unchecked Sendable {
     }
 
     private func deactivate() {
-        let previous: Set<String> = locked {
-            let wasActive = components != nil
-            let ids = Set(entries.keys)
-            components = nil
-            preludeKey = nil
-            entries = [:]
-            ineligible = []
-                rewarming = []
-            retries = 0
-            generation += 1
+        let previous: Set<String> = locked { state in
+            let wasActive = state.components != nil
+            let ids = Set(state.entries.keys)
+            state.components = nil
+            state.preludeKey = nil
+            state.entries = [:]
+            state.ineligible = []
+            state.rewarming = []
+            state.retries = 0
+            state.generation += 1
             decoded.removeAllObjects()
             return wasActive ? ids : []
         }
@@ -403,10 +388,10 @@ public final class LoomUserPrelude: @unchecked Sendable {
     private func warm(_ list: [Screen]?, ids: Set<String>?, prelude: String, preludeKey: String, generation: Int, host: Host, started: Date) {
         guard isCurrent(generation) else { return }
         guard let list else {
-            locked { sourcesUnavailable = true }
+            locked { state in state.sourcesUnavailable = true }
             return
         }
-        locked { sourcesUnavailable = false }
+        locked { state in state.sourcesUnavailable = false }
         let open = subscribedIDs?() ?? []
         let wanted = list.filter { ids?.contains($0.id) ?? true }
         let ordered = wanted.filter { open.contains($0.id) } + wanted.filter { !open.contains($0.id) }
@@ -432,21 +417,22 @@ public final class LoomUserPrelude: @unchecked Sendable {
         }
         workers.wait()
         guard isCurrent(generation) else { return }
+        let total = tally.total
         if ids == nil { prune(host) }
-        if !tally.transient.isEmpty {
-            let again: Bool = locked {
-                guard retries < Self.maxRetries else { return false }
-                retries += 1
+        if !total.transient.isEmpty {
+            let again: Bool = locked { state in
+                guard state.retries < Self.maxRetries else { return false }
+                state.retries += 1
                 return true
             }
             if again {
-                let transient = tally.transient
-                locked { pending += 1 }
+                let transient = total.transient
+                locked { state in state.pending += 1 }
                 queue.asyncAfter(deadline: .now() + retryDelay) { [weak self] in self?.begin(transient, generation: nil) }
             }
         }
-        onWarm?(Summary(screens: ordered.count, compiled: tally.compiled, cached: tally.cached, failed: tally.failed, skipped: tally.skipped, seconds: Date().timeIntervalSince(started)))
-        if tally.compiled > 0 { relieveAllocator() }
+        onWarm?(Summary(screens: ordered.count, compiled: total.compiled, cached: total.cached, failed: total.failed, skipped: total.skipped, seconds: Date().timeIntervalSince(started)))
+        if total.compiled > 0 { relieveAllocator() }
     }
 
     private func process(_ screen: Screen, prelude: String, preludeKey: String, generation: Int, host: Host) -> Outcome {
@@ -477,12 +463,12 @@ public final class LoomUserPrelude: @unchecked Sendable {
                 compiled = .memory(bytes)
             }
         } catch let failure as LoomCompilation.Failure where failure.transient {
-            locked { compileCount += 1 }
+            locked { state in state.compileCount += 1 }
             return .transient(screen.id)
         } catch {
             compiled = .failure("\(error)")
         }
-        locked { compileCount += 1 }
+        locked { state in state.compileCount += 1 }
         let stored = store(compiled, key: key, id: screen.id, modules: recorder.recorded, host: host)
         record(screen, key: key, stored, generation: generation)
         if case .failure = stored { return .failed }
@@ -490,11 +476,11 @@ public final class LoomUserPrelude: @unchecked Sendable {
     }
 
     private func skip(_ id: String, generation: Int) -> Outcome {
-        let removed: Bool = locked {
-            guard self.generation == generation else { return false }
-            ineligible.insert(id)
-            rewarming.remove(id)
-            return entries.removeValue(forKey: id) != nil
+        let removed: Bool = locked { state in
+            guard state.generation == generation else { return false }
+            state.ineligible.insert(id)
+            state.rewarming.remove(id)
+            return state.entries.removeValue(forKey: id) != nil
         }
         if removed { deliver?([id]) }
         return .skipped
@@ -502,12 +488,12 @@ public final class LoomUserPrelude: @unchecked Sendable {
 
     private func record(_ screen: Screen, key: String, _ compiled: Compiled, generation: Int) {
         let entry = Entry(servedKey: screen.servedKey, key: key, compiled: compiled)
-        let changed: Bool = locked {
-            guard self.generation == generation, components != nil else { return false }
-            rewarming.remove(screen.id)
-            ineligible.remove(screen.id)
-            guard entries[screen.id] != entry else { return false }
-            entries[screen.id] = entry
+        let changed: Bool = locked { state in
+            guard state.generation == generation, state.components != nil else { return false }
+            state.rewarming.remove(screen.id)
+            state.ineligible.remove(screen.id)
+            guard state.entries[screen.id] != entry else { return false }
+            state.entries[screen.id] = entry
             return true
         }
         if changed { deliver?([screen.id]) }
@@ -520,16 +506,16 @@ public final class LoomUserPrelude: @unchecked Sendable {
     }
 
     private func resolved(_ host: Host) -> (abi: String, cacheDirectory: URL?) {
-        if let known = locked({ environment }) { return known }
+        if let known = locked({ state in state.environment }) { return known }
         let made = (abi: host.abi(), cacheDirectory: host.cacheDirectory())
-        locked { environment = made }
+        locked { state in state.environment = made }
         return made
     }
 
     private func signer(_ host: Host) -> LoomOverrideSigner {
-        if let chosen = locked({ cacheSigner }) { return chosen }
+        if let chosen = locked({ state in state.cacheSigner }) { return chosen }
         let chosen = host.resolver.signer.flatMap { $0.signature(fileName: Self.cacheExtension, data: Data()) == nil ? nil : $0 } ?? sessionSigner
-        locked { cacheSigner = chosen }
+        locked { state in state.cacheSigner = chosen }
         return chosen
     }
 
@@ -606,7 +592,7 @@ public final class LoomUserPrelude: @unchecked Sendable {
 
     private func prune(_ host: Host) {
         guard let directory = resolved(host).cacheDirectory else { return }
-        let keep: Set<String> = locked { Set(entries.values.map { $0.key }) }
+        let keep: Set<String> = locked { state in Set(state.entries.values.map { $0.key }) }
         let suffix = "." + Self.cacheExtension
         for name in (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? [] {
             let base = name.hasSuffix(".sig") ? String(name.dropLast(4)) : name

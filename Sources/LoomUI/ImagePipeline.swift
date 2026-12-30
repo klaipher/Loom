@@ -51,7 +51,7 @@ public final class LoomImagePipeline: LoomImageSource {
         let key: LoomImagePipeline.Key
         var subscribers: [ObjectIdentifier: Subscriber] = [:]
         var cancelLoad: (() -> Void)?
-        private let lock = NSLock()
+        private let lock = LoomLocked(())
         private var input: (() -> Void)?
         private var worker: Operation?
         private var stopped = false
@@ -61,44 +61,44 @@ public final class LoomImagePipeline: LoomImageSource {
         init(key: LoomImagePipeline.Key) { self.key = key }
 
         var isVisible: Bool {
-            lock.lock()
-            defer { lock.unlock() }
-            return visible
+            return lock.withLock { _ in
+                return visible
+            }
         }
 
         func updatePriority() {
             let visible = subscribers.values.contains { $0.visible }
-            lock.lock()
-            if self.visible != visible {
-                self.visible = visible
-                worker?.queuePriority = visible ? .veryHigh : .low
+            lock.withLock { _ in
+                if self.visible != visible {
+                    self.visible = visible
+                    worker?.queuePriority = visible ? .veryHigh : .low
+                }
             }
-            lock.unlock()
         }
 
         var cancelled: Bool {
-            lock.lock()
-            defer { lock.unlock() }
-            return stopped
+            return lock.withLock { _ in
+                return stopped
+            }
         }
 
         func cancel() {
-            lock.lock()
-            stopped = true
-            input = nil
-            worker?.cancel()
-            worker = nil
-            lock.unlock()
+            lock.withLock { _ in
+                stopped = true
+                input = nil
+                worker?.cancel()
+                worker = nil
+            }
             LoomImagePipeline.removeDelivery(for: self)
         }
 
         func submit(final: Bool, _ transform: @escaping () -> Void) {
-            lock.lock()
-            defer { lock.unlock() }
-            guard !stopped, !receivedFinal else { return }
-            receivedFinal = final
-            input = transform
-            if worker == nil { scheduleWorker() }
+            return lock.withLock { _ in
+                guard !stopped, !receivedFinal else { return }
+                receivedFinal = final
+                input = transform
+                if worker == nil { scheduleWorker() }
+            }
         }
 
         private func scheduleWorker() {
@@ -109,18 +109,19 @@ public final class LoomImagePipeline: LoomImageSource {
         }
 
         private func runWorker() {
-            lock.lock()
-            let transform = input
-            input = nil
-            lock.unlock()
-            transform?()
-            lock.lock()
-            if input != nil {
-                scheduleWorker()
-            } else {
-                worker = nil
+            let transform = lock.withLock { _ in
+                let transform = input
+                input = nil
+                return transform
             }
-            lock.unlock()
+            transform?()
+            lock.withLock { _ in
+                if input != nil {
+                    scheduleWorker()
+                } else {
+                    worker = nil
+                }
+            }
         }
     }
 
@@ -259,22 +260,27 @@ public final class LoomImagePipeline: LoomImageSource {
         return bitmap.makeImage()
     }
 
-    private static let deliveryLock = NSLock()
-    nonisolated(unsafe) private static var deliveries: [() -> Void] = []
+    private struct Deliveries {
+        var actions: [() -> Void] = []
+        var images: [ObjectIdentifier: Delivery] = [:]
+        var scheduled = false
+    }
+    private static let deliveries = LoomLocked(Deliveries())
 
     public static func onMain(_ action: @escaping () -> Void) {
-        deliveryLock.lock()
-        unsafe deliveries.append(action)
-        let first = unsafe deliveries.count == 1
-        deliveryLock.unlock()
+        let first = deliveries.withLock { deliveries in
+            deliveries.actions.append(action)
+            return deliveries.actions.count == 1
+        }
         if first { DispatchQueue.main.async { drainMain() } }
     }
 
     private static func drainMain() {
-        deliveryLock.lock()
-        let batch = unsafe deliveries
-        unsafe deliveries.removeAll(keepingCapacity: true)
-        deliveryLock.unlock()
+        let batch = deliveries.withLock { deliveries in
+            let batch = deliveries.actions
+            deliveries.actions.removeAll(keepingCapacity: true)
+            return batch
+        }
         LoomFrameCommit.deliver {
             for action in batch { action() }
         }
@@ -285,44 +291,40 @@ public final class LoomImagePipeline: LoomImageSource {
         let action: () -> Void
     }
 
-    nonisolated(unsafe) private static var imageDeliveries: [ObjectIdentifier: Delivery] = [:]
-    nonisolated(unsafe) private static var deliveryScheduled = false
-
     private static func enqueueDelivery(for job: Job, _ action: @escaping () -> Void) {
-        deliveryLock.lock()
-        defer { deliveryLock.unlock() }
-        guard !job.cancelled else { return }
-        unsafe imageDeliveries[ObjectIdentifier(job)] = Delivery(job: job, action: action)
-        if unsafe !deliveryScheduled {
-            unsafe deliveryScheduled = true
-            DispatchQueue.main.async { drainImages() }
+        deliveries.withLock { deliveries in
+            guard !job.cancelled else { return }
+            deliveries.images[ObjectIdentifier(job)] = Delivery(job: job, action: action)
+            if !deliveries.scheduled {
+                deliveries.scheduled = true
+                DispatchQueue.main.async { drainImages() }
+            }
         }
     }
 
     private static func removeDelivery(for job: Job) {
-        deliveryLock.lock()
-        unsafe imageDeliveries[ObjectIdentifier(job)] = nil
-        deliveryLock.unlock()
+        deliveries.withLock { $0.images[ObjectIdentifier(job)] = nil }
     }
 
     private static func drainImages() {
-        deliveryLock.lock()
-        var visible: [ObjectIdentifier] = []
-        var speculative: [ObjectIdentifier] = []
-        let limit = 12
-        for (id, delivery) in unsafe imageDeliveries {
-            if delivery.job.isVisible {
-                visible.append(id)
-                if visible.count == limit { break }
-            } else if speculative.count < limit {
-                speculative.append(id)
+        let batch = deliveries.withLock { deliveries in
+            var visible: [ObjectIdentifier] = []
+            var speculative: [ObjectIdentifier] = []
+            let limit = 12
+            for (id, delivery) in deliveries.images {
+                if delivery.job.isVisible {
+                    visible.append(id)
+                    if visible.count == limit { break }
+                } else if speculative.count < limit {
+                    speculative.append(id)
+                }
             }
+            visible += speculative.prefix(limit - visible.count)
+            let batch = visible.compactMap { deliveries.images.removeValue(forKey: $0) }
+            deliveries.scheduled = !deliveries.images.isEmpty
+            if deliveries.scheduled { DispatchQueue.main.async { drainImages() } }
+            return batch
         }
-        visible += speculative.prefix(limit - visible.count)
-        let batch = visible.compactMap { unsafe imageDeliveries.removeValue(forKey: $0) }
-        unsafe deliveryScheduled = unsafe !imageDeliveries.isEmpty
-        if unsafe deliveryScheduled { DispatchQueue.main.async { drainImages() } }
-        deliveryLock.unlock()
 
         LoomFrameCommit.deliver {
             for delivery in batch { delivery.action() }

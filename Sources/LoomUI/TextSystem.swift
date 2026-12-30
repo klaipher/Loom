@@ -83,7 +83,7 @@ public struct TextKey: Hashable {
     }
 }
 
-@safe final class LoomGlyphInk {
+final class LoomGlyphInk {
     private struct Slot {
         var glyph: UInt32 = .max
         var minX: Float = 0
@@ -95,31 +95,25 @@ public struct TextKey: Hashable {
     nonisolated(unsafe) static let shared = LoomGlyphInk()
     private static let slots = 256
     private static let fontLimit = 64
-    private let lock: UnsafeMutablePointer<os_unfair_lock> = {
-        let p = UnsafeMutablePointer<os_unfair_lock>.allocate(capacity: 1)
-        unsafe p.initialize(to: os_unfair_lock())
-        return unsafe p
-    }()
-    private var tables: [ObjectIdentifier: (font: CTFont, slots: UnsafeMutablePointer<Slot>)] = unsafe [:]
+    private final class Table {
+        let font: CTFont
+        var slots = InlineArray<256, Slot>(repeating: Slot())
+
+        init(_ font: CTFont) { self.font = font }
+    }
+    private let tables = LoomLocked([ObjectIdentifier: Table]())
 
     func purge() {
-        unsafe os_unfair_lock_lock(lock)
-        for unsafe t in unsafe tables.values { unsafe t.slots.deallocate() }
-        unsafe tables.removeAll()
-        unsafe os_unfair_lock_unlock(lock)
+        tables.withLock { $0.removeAll() }
     }
 
-    private func table(_ font: CTFont) -> UnsafeMutablePointer<Slot> {
+    private static func table(_ font: CTFont, in tables: inout [ObjectIdentifier: Table]) -> Table {
         let id = ObjectIdentifier(font)
-        if let t = unsafe tables[id] { return unsafe t.slots }
-        if unsafe tables.count >= LoomGlyphInk.fontLimit {
-            for unsafe t in unsafe tables.values { unsafe t.slots.deallocate() }
-            unsafe tables.removeAll()
-        }
-        let p = UnsafeMutablePointer<Slot>.allocate(capacity: LoomGlyphInk.slots)
-        unsafe p.initialize(repeating: Slot(), count: LoomGlyphInk.slots)
-        unsafe tables[id] = unsafe (font, p)
-        return unsafe p
+        if let table = tables[id] { return table }
+        if tables.count >= LoomGlyphInk.fontLimit { tables.removeAll() }
+        let table = Table(font)
+        tables[id] = table
+        return table
     }
 
     func bounds(_ line: CTLine, into b: inout (minX: CGFloat, minY: CGFloat, maxX: CGFloat, maxY: CGFloat)) -> Bool {
@@ -144,25 +138,25 @@ public struct TextKey: Hashable {
                         unsafe CTRunGetPositions(run, CFRange(location: 0, length: n), pbuf.baseAddress!)
                         unsafe positions = unsafe UnsafePointer(pbuf.baseAddress!)
                     }
-                    unsafe os_unfair_lock_lock(lock)
-                    let t = unsafe table(font)
-                    for k in 0..<n {
-                        var g = unsafe glyphs[k]
-                        let i = Int(g) & (LoomGlyphInk.slots - 1)
-                        if unsafe t[i].glyph != UInt32(g) {
-                            var rect = CGRect.zero
-                            unsafe CTFontGetBoundingRectsForGlyphs(font, .default, &g, &rect, 1)
-                            unsafe t[i] = rect.isEmpty ? Slot(glyph: UInt32(g), minX: 1, minY: 1, maxX: 0, maxY: 0) : Slot(glyph: UInt32(g), minX: Float(rect.minX), minY: Float(rect.minY), maxX: Float(rect.maxX), maxY: Float(rect.maxY))
+                    tables.withLock { tables in
+                        let table = LoomGlyphInk.table(font, in: &tables)
+                        for k in 0..<n {
+                            var g = unsafe glyphs[k]
+                            let i = Int(g) & (LoomGlyphInk.slots - 1)
+                            if table.slots[i].glyph != UInt32(g) {
+                                var rect = CGRect.zero
+                                unsafe CTFontGetBoundingRectsForGlyphs(font, .default, &g, &rect, 1)
+                                table.slots[i] = rect.isEmpty ? Slot(glyph: UInt32(g), minX: 1, minY: 1, maxX: 0, maxY: 0) : Slot(glyph: UInt32(g), minX: Float(rect.minX), minY: Float(rect.minY), maxX: Float(rect.maxX), maxY: Float(rect.maxY))
+                            }
+                            let s = table.slots[i]
+                            guard s.maxX >= s.minX else { continue }
+                            let x = unsafe positions[k].x, y = unsafe positions[k].y
+                            b.minX = min(b.minX, x + CGFloat(s.minX))
+                            b.maxX = max(b.maxX, x + CGFloat(s.maxX))
+                            b.minY = min(b.minY, y + CGFloat(s.minY))
+                            b.maxY = max(b.maxY, y + CGFloat(s.maxY))
                         }
-                        let s = unsafe t[i]
-                        guard s.maxX >= s.minX else { continue }
-                        let x = unsafe positions[k].x, y = unsafe positions[k].y
-                        b.minX = min(b.minX, x + CGFloat(s.minX))
-                        b.maxX = max(b.maxX, x + CGFloat(s.maxX))
-                        b.minY = min(b.minY, y + CGFloat(s.minY))
-                        b.maxY = max(b.maxY, y + CGFloat(s.maxY))
                     }
-                    unsafe os_unfair_lock_unlock(lock)
                 }
             }
         }
@@ -984,17 +978,18 @@ public struct LoomMarkdown {
 public final class TextSystem: TextMeasurer, @unchecked Sendable {
     public var theme: LoomTheme {
         get {
-            lock.lock()
-            defer { lock.unlock() }
-            return current
+            return lock.withLock { _ in
+                return current
+            }
         }
         set {
-            lock.lock()
             var theme = newValue
-            swap(&theme, &current)
-            paletteKey = nil
-            imageSizes.removeAll(keepingCapacity: true)
-            lock.unlock()
+            lock.withLock { _ in
+                swap(&theme, &current)
+                paletteKey = nil
+                imageSizes.removeAll(keepingCapacity: true)
+            }
+            withExtendedLifetime(theme) {}
         }
     }
     private struct ImageSizeKey: Hashable {
@@ -1016,18 +1011,14 @@ public final class TextSystem: TextMeasurer, @unchecked Sendable {
     }
 
     func clearImageSizeCache() {
-        lock.lock()
-        imageSizes.removeAll(keepingCapacity: true)
-        lock.unlock()
+        lock.withLock { _ in imageSizes.removeAll(keepingCapacity: true) }
     }
     var sharedBoxes: LoomSharedTextBoxes? = .shared
     private let hostTextRegistry: LoomHostText?
     private var hostRegistry: LoomHostText { hostTextRegistry ?? LoomHostText.shared }
     private lazy var hostBoxes = HostTextBoxCache()
     var hostBoxKeyCount: Int {
-        lock.lock()
-        let cache = hostBoxes
-        lock.unlock()
+        let cache = lock.withLock { _ in hostBoxes }
         return hostRegistry.boxKeyCount(in: cache)
     }
     var onHostLayoutInvalidated: ((Element) -> Void)?
@@ -1035,30 +1026,28 @@ public final class TextSystem: TextMeasurer, @unchecked Sendable {
     private var mainThreadHostText = false
     var hostTextTrust: LoomTrust {
         get {
-            lock.lock()
-            defer { lock.unlock() }
-            return hostTrust
+            return lock.withLock { _ in
+                return hostTrust
+            }
         }
         set {
-            lock.lock()
-            hostTrust = newValue
-            lock.unlock()
+            lock.withLock { _ in hostTrust = newValue }
         }
     }
 
     var requiresMainThreadHostText: Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return mainThreadHostText
+        return lock.withLock { _ in
+            return mainThreadHostText
+        }
     }
 
     func setRequiresMainThreadHostText(_ required: Bool) {
         precondition(Thread.isMainThread)
-        lock.lock()
-        defer { lock.unlock() }
-        guard mainThreadHostText != required else { return }
-        mainThreadHostText = required
-        generation += 1
+        lock.withLock { _ in
+            guard mainThreadHostText != required else { return }
+            mainThreadHostText = required
+            generation += 1
+        }
     }
 
     private func canResolveHostLocked() -> Bool {
@@ -1098,7 +1087,7 @@ public final class TextSystem: TextMeasurer, @unchecked Sendable {
         }
     }
     private var boxCache = BoxCache()
-    private let lock = NSLock()
+    private let lock = LoomLocked(())
     private var warmedCount = 0
     private var fonts: [FontSpec: (NSFont, [NSAttributedString.Key: Any], CGFloat, CGFloat)] = [:]
     private var cacheCount = 0
@@ -1122,21 +1111,21 @@ public final class TextSystem: TextMeasurer, @unchecked Sendable {
     public var measureMedia: LoomNativeControlMeasure?
 
     public var warmed: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        return warmedCount
+        return lock.withLock { _ in
+            return warmedCount
+        }
     }
 
     var evictions: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        return evictionCount
+        return lock.withLock { _ in
+            return evictionCount
+        }
     }
 
     public var layouts: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        return layoutCount
+        return lock.withLock { _ in
+            return layoutCount
+        }
     }
 
     public init(theme: LoomTheme) {
@@ -1321,30 +1310,30 @@ public final class TextSystem: TextMeasurer, @unchecked Sendable {
     }
 
     public func reset() {
-        lock.lock()
-        defer { lock.unlock() }
-        fonts.removeAll()
-        var fresh = BoxCache()
-        swap(&fresh, &boxCache)
-        cacheCount = 0
-        cacheUnits = 0
-        imageSizes.removeAll(keepingCapacity: true)
-        generation += 1
-        learned.removeAll()
-        learnedVersion += 1
+        lock.withLock { _ in
+            fonts.removeAll()
+            var fresh = BoxCache()
+            swap(&fresh, &boxCache)
+            cacheCount = 0
+            cacheUnits = 0
+            imageSizes.removeAll(keepingCapacity: true)
+            generation += 1
+            learned.removeAll()
+            learnedVersion += 1
+        }
     }
 
     var currentGeneration: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        return generation
+        return lock.withLock { _ in
+            return generation
+        }
     }
 
     func setLiveResizing(_ active: Bool) {
-        lock.lock()
-        liveResizing = active
-        if active { generation += 1 }
-        lock.unlock()
+        lock.withLock { _ in
+            liveResizing = active
+            if active { generation += 1 }
+        }
     }
 
     func learnedWidths(_ node: Int32) -> [CGFloat] {
@@ -1357,33 +1346,33 @@ public final class TextSystem: TextMeasurer, @unchecked Sendable {
     }
 
     func cachedWidths(_ k: TextKey) -> [CGFloat] {
-        lock.lock()
-        defer { lock.unlock() }
-        let cache = boxCache
-        guard let i = cache.index[k] else { return [] }
-        return cache.entries[Int(i)].boxes.map { $0.width }
+        return lock.withLock { _ in
+            let cache = boxCache
+            guard let i = cache.index[k] else { return [] }
+            return cache.entries[Int(i)].boxes.map { $0.width }
+        }
     }
 
     func dropSizedBoxes() {
-        lock.lock()
-        defer { lock.unlock() }
-        var c = BoxCache()
-        swap(&c, &boxCache)
-        defer { swap(&c, &boxCache) }
-        for i in c.entries.indices where c.entries[i].key != nil {
-            let boxes = c.entries[i].boxes
-            let kept = boxes.filter { $0.width == .greatestFiniteMagnitude }
-            guard kept.count != boxes.count else { continue }
-            cacheCount -= boxes.count - kept.count
-            cacheUnits -= (boxes.count - kept.count) * c.entries[i].units
-            if kept.isEmpty {
-                c.unlink(Int32(i))
-                if let k = c.entries[i].key { c.index[k] = nil }
-                c.entries[i].key = nil
-                c.entries[i].boxes = []
-                c.freeSlots.append(Int32(i))
-            } else {
-                c.entries[i].boxes = kept
+        lock.withLock { _ in
+            var c = BoxCache()
+            swap(&c, &boxCache)
+            defer { swap(&c, &boxCache) }
+            for i in c.entries.indices where c.entries[i].key != nil {
+                let boxes = c.entries[i].boxes
+                let kept = boxes.filter { $0.width == .greatestFiniteMagnitude }
+                guard kept.count != boxes.count else { continue }
+                cacheCount -= boxes.count - kept.count
+                cacheUnits -= (boxes.count - kept.count) * c.entries[i].units
+                if kept.isEmpty {
+                    c.unlink(Int32(i))
+                    if let k = c.entries[i].key { c.index[k] = nil }
+                    c.entries[i].key = nil
+                    c.entries[i].boxes = []
+                    c.freeSlots.append(Int32(i))
+                } else {
+                    c.entries[i].boxes = kept
+                }
             }
         }
     }
@@ -1402,17 +1391,17 @@ public final class TextSystem: TextMeasurer, @unchecked Sendable {
     private var secretTexts: [String: String] = [:]
 
     func setSecretText(_ text: String?, for name: String) -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        guard secretTexts[name] != text else { return false }
-        secretTexts[name] = text
-        return true
+        return lock.withLock { _ in
+            guard secretTexts[name] != text else { return false }
+            secretTexts[name] = text
+            return true
+        }
     }
 
     func secretText(for name: String) -> String? {
-        lock.lock()
-        defer { lock.unlock() }
-        return secretTexts[name]
+        return lock.withLock { _ in
+            return secretTexts[name]
+        }
     }
 
     private func key(_ e: Element, _ s: ElementStyle) -> TextKey {
@@ -1436,10 +1425,10 @@ public final class TextSystem: TextMeasurer, @unchecked Sendable {
     }
 
     private func hostSnapshot(generation g: Int? = nil) -> HostSnapshot {
-        lock.lock()
-        defer { lock.unlock() }
-        return HostSnapshot(resolves: (g == nil || g == generation) && canResolveHostLocked(),
-                            paletteIdentity: current.identity, filter: current.hostTextContentFilter)
+        return lock.withLock { _ in
+            return HostSnapshot(resolves: (g == nil || g == generation) && canResolveHostLocked(),
+                                paletteIdentity: current.identity, filter: current.hostTextContentFilter)
+        }
     }
 
     private func hostEntryLocked(_ id: String) -> HostEntry? {
@@ -1478,9 +1467,7 @@ public final class TextSystem: TextMeasurer, @unchecked Sendable {
     private func hostBox(_ k: TextKey, id: String, generation g: Int?, reusing old: TextBox?) -> TextBox? {
         let snapshot = hostSnapshot(generation: g)
         guard snapshot.resolves else { return nil }
-        lock.lock()
-        let cache = hostBoxes
-        lock.unlock()
+        let cache = lock.withLock { _ in hostBoxes }
         let filter = snapshot.filter
         return hostRegistry.cachedBox(id, cache: cache) { layout, generation in
             guard layout.supported, layout.matchesPalette(snapshot.paletteIdentity) else { return nil }
@@ -1582,9 +1569,7 @@ public final class TextSystem: TextMeasurer, @unchecked Sendable {
     }
 
     func cachedFont(_ spec: FontSpec) -> NSFont {
-        lock.lock()
-        let known = fonts[spec]?.0
-        lock.unlock()
+        let known = lock.withLock { _ in fonts[spec]?.0 }
         return known ?? theme.font(spec)
     }
 
@@ -1736,21 +1721,21 @@ public final class TextSystem: TextMeasurer, @unchecked Sendable {
     private func cached(_ k: TextKey, width: CGFloat, generation g: Int? = nil) -> TextBox? {
         let (k, hosted) = resolveHost(k, generation: g)
         if let hosted { return hosted.serves(width) ? hosted : nil }
-        lock.lock()
-        defer { lock.unlock() }
-        var c = BoxCache()
-        swap(&c, &boxCache)
-        defer { swap(&c, &boxCache) }
-        guard g == nil || g == generation, let i = c.index[k], let j = c.entries[Int(i)].boxes.firstIndex(where: { $0.serves(width) }) else { return nil }
-        let b = c.entries[Int(i)].boxes[j]
-        guard adoptLocked(b) else {
-            c.entries[Int(i)].boxes.remove(at: j)
-            cacheCount -= 1
-            cacheUnits -= c.entries[Int(i)].units
-            return nil
+        return lock.withLock { _ in
+            var c = BoxCache()
+            swap(&c, &boxCache)
+            defer { swap(&c, &boxCache) }
+            guard g == nil || g == generation, let i = c.index[k], let j = c.entries[Int(i)].boxes.firstIndex(where: { $0.serves(width) }) else { return nil }
+            let b = c.entries[Int(i)].boxes[j]
+            guard adoptLocked(b) else {
+                c.entries[Int(i)].boxes.remove(at: j)
+                cacheCount -= 1
+                cacheUnits -= c.entries[Int(i)].units
+                return nil
+            }
+            c.touch(i)
+            return b
         }
-        c.touch(i)
-        return b
     }
 
     @inline(__always) private func adoptLocked(_ b: TextBox) -> Bool {
@@ -1769,75 +1754,75 @@ public final class TextSystem: TextMeasurer, @unchecked Sendable {
     }
 
     func adopt(_ b: TextBox) -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return adoptLocked(b)
+        return lock.withLock { _ in
+            return adoptLocked(b)
+        }
     }
 
     private func insert(_ b: TextBox, generation g: Int?) {
         guard b.key.host == nil else { return }
-        lock.lock()
-        defer { lock.unlock() }
-        if let g = g, g != generation { return }
-        var c = BoxCache()
-        swap(&c, &boxCache)
-        defer { swap(&c, &boxCache) }
-        if let i = c.index[b.key] {
-            if b.width == .greatestFiniteMagnitude {
-                if c.entries[Int(i)].boxes.contains(where: { $0.width == .greatestFiniteMagnitude }) {
-                    c.touch(i)
-                    return
-                }
-            } else {
-                let finiteLimit = liveResizing ? 1 : 2
-                var finiteCount = 0
-                var oldestFinite = -1
-                for (j, existing) in c.entries[Int(i)].boxes.enumerated() where existing.width < .greatestFiniteMagnitude {
-                    if existing.width == b.width {
+        lock.withLock { _ in
+            if let g = g, g != generation { return }
+            var c = BoxCache()
+            swap(&c, &boxCache)
+            defer { swap(&c, &boxCache) }
+            if let i = c.index[b.key] {
+                if b.width == .greatestFiniteMagnitude {
+                    if c.entries[Int(i)].boxes.contains(where: { $0.width == .greatestFiniteMagnitude }) {
                         c.touch(i)
                         return
                     }
-                    if oldestFinite < 0 { oldestFinite = j }
-                    finiteCount += 1
+                } else {
+                    let finiteLimit = liveResizing ? 1 : 2
+                    var finiteCount = 0
+                    var oldestFinite = -1
+                    for (j, existing) in c.entries[Int(i)].boxes.enumerated() where existing.width < .greatestFiniteMagnitude {
+                        if existing.width == b.width {
+                            c.touch(i)
+                            return
+                        }
+                        if oldestFinite < 0 { oldestFinite = j }
+                        finiteCount += 1
+                    }
+                    while finiteCount >= finiteLimit, oldestFinite >= 0 {
+                        c.entries[Int(i)].boxes.remove(at: oldestFinite)
+                        cacheCount -= 1
+                        cacheUnits -= c.entries[Int(i)].units
+                        finiteCount -= 1
+                        oldestFinite = c.entries[Int(i)].boxes.firstIndex(where: { $0.width < .greatestFiniteMagnitude }) ?? -1
+                    }
                 }
-                while finiteCount >= finiteLimit, oldestFinite >= 0 {
-                    c.entries[Int(i)].boxes.remove(at: oldestFinite)
-                    cacheCount -= 1
-                    cacheUnits -= c.entries[Int(i)].units
-                    finiteCount -= 1
-                    oldestFinite = c.entries[Int(i)].boxes.firstIndex(where: { $0.width < .greatestFiniteMagnitude }) ?? -1
-                }
-            }
-            c.entries[Int(i)].boxes.append(b)
-            c.touch(i)
-            cacheUnits += c.entries[Int(i)].units
-        } else {
-            let i: Int32
-            let units = TextSystem.cacheUnits(b.key)
-            if let slot = c.freeSlots.popLast() {
-                i = slot
-                c.entries[Int(i)].key = b.key
-                c.entries[Int(i)].boxes = [b]
-                c.entries[Int(i)].units = units
+                c.entries[Int(i)].boxes.append(b)
+                c.touch(i)
+                cacheUnits += c.entries[Int(i)].units
             } else {
-                i = Int32(c.entries.count)
-                c.entries.append(Entry(key: b.key, boxes: [b], older: -1, newer: -1, units: units))
+                let i: Int32
+                let units = TextSystem.cacheUnits(b.key)
+                if let slot = c.freeSlots.popLast() {
+                    i = slot
+                    c.entries[Int(i)].key = b.key
+                    c.entries[Int(i)].boxes = [b]
+                    c.entries[Int(i)].units = units
+                } else {
+                    i = Int32(c.entries.count)
+                    c.entries.append(Entry(key: b.key, boxes: [b], older: -1, newer: -1, units: units))
+                }
+                c.index[b.key] = i
+                c.linkNewest(i)
+                cacheUnits += units
             }
-            c.index[b.key] = i
-            c.linkNewest(i)
-            cacheUnits += units
-        }
-        cacheCount += 1
-        while c.oldest >= 0 && (cacheCount > cacheLimit || (cacheUnits > cacheUnitLimit && c.oldest != c.newest)) {
-            let i = c.oldest
-            c.unlink(i)
-            if let k = c.entries[Int(i)].key { c.index[k] = nil }
-            cacheCount -= c.entries[Int(i)].boxes.count
-            cacheUnits -= c.entries[Int(i)].boxes.count * c.entries[Int(i)].units
-            c.entries[Int(i)].key = nil
-            c.entries[Int(i)].boxes = []
-            c.freeSlots.append(i)
-            evictionCount += 1
+            cacheCount += 1
+            while c.oldest >= 0 && (cacheCount > cacheLimit || (cacheUnits > cacheUnitLimit && c.oldest != c.newest)) {
+                let i = c.oldest
+                c.unlink(i)
+                if let k = c.entries[Int(i)].key { c.index[k] = nil }
+                cacheCount -= c.entries[Int(i)].boxes.count
+                cacheUnits -= c.entries[Int(i)].boxes.count * c.entries[Int(i)].units
+                c.entries[Int(i)].key = nil
+                c.entries[Int(i)].boxes = []
+                c.freeSlots.append(i)
+                evictionCount += 1
+            }
         }
     }
 
@@ -1937,13 +1922,13 @@ public final class TextSystem: TextMeasurer, @unchecked Sendable {
             if ideal == nil {
                 guard let b = layout(job.key, width: .greatestFiniteMagnitude, generation: g) else { return }
                 insert(b, generation: g)
-                lock.lock(); warmedCount += 1; lock.unlock()
+                lock.withLock { _ in warmedCount += 1 }
                 ideal = b
             }
             for w in job.widths where (ideal?.size.width ?? 0) > w && cached(job.key, width: w, generation: g) == nil {
                 guard let b = layout(job.key, width: w, generation: g) else { return }
                 insert(b, generation: g)
-                lock.lock(); warmedCount += 1; lock.unlock()
+                lock.withLock { _ in warmedCount += 1 }
             }
         }
     }
@@ -1951,19 +1936,16 @@ public final class TextSystem: TextMeasurer, @unchecked Sendable {
     func layout(_ k: TextKey, width: CGFloat, generation g: Int?) -> TextBox? {
         let (k, hosted) = resolveHost(k, generation: g)
         if let hosted { return hosted }
-        lock.lock()
-        if let g = g, g != generation {
-            lock.unlock()
-            return nil
+        let state: (resizing: Bool, identity: Int, palette: Int)? = lock.withLock { _ in
+            if let g = g, g != generation { return nil }
+            let palette = paletteKey ?? {
+                let key = LoomSharedTextBoxes.palette(current)
+                paletteKey = key
+                return key
+            }()
+            return (liveResizing, current.identity, palette)
         }
-        let resizing = liveResizing
-        let identity = current.identity
-        let palette = paletteKey ?? {
-            let key = LoomSharedTextBoxes.palette(current)
-            paletteKey = key
-            return key
-        }()
-        lock.unlock()
+        guard let (resizing, identity, palette) = state else { return nil }
         guard !k.secret, let pool = sharedBoxes else { return shape(k, width: width, generation: g) }
         let shared = LoomSharedTextBoxes.Key(palette: palette, text: k, width: width)
         if let b = pool.get(shared), !b.themed || b.paletteIdentity == identity { return b }
@@ -1978,15 +1960,12 @@ public final class TextSystem: TextMeasurer, @unchecked Sendable {
     }
 
     private func shape(_ k: TextKey, width: CGFloat, generation g: Int?) -> TextBox? {
-        lock.lock()
-        if let g = g, g != generation {
-            lock.unlock()
-            return nil
+        let state: (theme: LoomTheme, known: (NSFont, [NSAttributedString.Key: Any], CGFloat, CGFloat)?)? = lock.withLock { _ in
+            if let g = g, g != generation { return nil }
+            layoutCount += 1
+            return (current, fonts[k.font])
         }
-        layoutCount += 1
-        let theme = current
-        let known = fonts[k.font]
-        lock.unlock()
+        guard let (theme, known) = state else { return nil }
         let usesNativeFont = theme.nativeFont(k.font) != nil
         let nativeTruncationInk = usesNativeFont && !k.spans.isNull ? k.font.style.flatMap(theme.nativeRichTruncationInk) : nil
         let base: (NSFont, [NSAttributedString.Key: Any], CGFloat, CGFloat)
@@ -1997,9 +1976,7 @@ public final class TextSystem: TextMeasurer, @unchecked Sendable {
             let attrs: [NSAttributedString.Key: Any] = [.font: font, NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String): true]
             let lh = floor(CTFontGetAscent(font) + CTFontGetDescent(font))
             base = (font, attrs, lh, floor(lh * 0.12))
-            lock.lock()
-            if g == nil || g == generation { fonts[k.font] = base }
-            lock.unlock()
+            lock.withLock { _ in if g == nil || g == generation { fonts[k.font] = base } }
         }
         var attrs = base.1
         if usesNativeFont, k.lineLimit == 1, k.align == .start, !k.text.isEmpty,
@@ -2420,15 +2397,13 @@ public final class TextSystem: TextMeasurer, @unchecked Sendable {
             let imageScale = theme.resolvedImageScale(fallback: scale)
             if let images, images.handles(s.image) {
                 let key = ImageSizeKey(name: s.image, scale: imageScale)
-                lock.lock()
-                let cached = imageSizes[key]
-                lock.unlock()
+                let cached = lock.withLock { _ in imageSizes[key] }
                 if let cached { return cached }
                 if let resolved = images.imageSize(s.image, scale: imageScale) {
-                    lock.lock()
-                    if imageSizes.count >= 512 { imageSizes.removeAll(keepingCapacity: true) }
-                    imageSizes[key] = resolved
-                    lock.unlock()
+                    lock.withLock { _ in
+                        if imageSizes.count >= 512 { imageSizes.removeAll(keepingCapacity: true) }
+                        imageSizes[key] = resolved
+                    }
                     return resolved
                 }
             } else if let img = theme.images?(s.image) {
@@ -2463,56 +2438,56 @@ final class LoomSharedTextBoxes: @unchecked Sendable {
     private var boxes: [Key: WeakBox] = [:]
     private var order: [Key] = []
     private var head = 0
-    private let lock = NSLock()
+    private let lock = LoomLocked(())
 
     init(limit: Int) { self.limit = limit }
 
     var count: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        return boxes.count
+        return lock.withLock { _ in
+            return boxes.count
+        }
     }
 
     func get(_ key: Key) -> TextBox? {
-        lock.lock()
-        defer { lock.unlock() }
-        return boxes[key]?.box
+        return lock.withLock { _ in
+            return boxes[key]?.box
+        }
     }
 
     func set(_ key: Key, _ box: TextBox) {
-        lock.lock()
-        defer { lock.unlock() }
-        guard boxes.updateValue(WeakBox(box: box), forKey: key) == nil else { return }
-        if order.count < limit {
-            order.append(key)
-        } else {
-            boxes[order[head]] = nil
-            order[head] = key
-            head = (head + 1) % limit
+        lock.withLock { _ in
+            guard boxes.updateValue(WeakBox(box: box), forKey: key) == nil else { return }
+            if order.count < limit {
+                order.append(key)
+            } else {
+                boxes[order[head]] = nil
+                order[head] = key
+                head = (head + 1) % limit
+            }
         }
     }
 
     func removeAll() {
-        lock.lock()
-        defer { lock.unlock() }
-        boxes.removeAll()
-        order.removeAll()
-        head = 0
+        lock.withLock { _ in
+            boxes.removeAll()
+            order.removeAll()
+            head = 0
+        }
     }
 
-    private static let paletteLock = NSLock()
-    nonisolated(unsafe) private static var lastPalette: (colors: [String: CGColor], fonts: [String: (CGFloat, String)], nativeFonts: [String: NSFont], dark: Bool, key: Int)?
+    private typealias Palette = (colors: [String: CGColor], fonts: [String: (CGFloat, String)], nativeFonts: [String: NSFont], dark: Bool, key: Int)
+    private static let lastPalette = LoomLocked<Palette?>(nil)
 
     static func palette(_ theme: LoomTheme) -> Int {
-        paletteLock.lock()
-        defer { paletteLock.unlock() }
-        if let last = unsafe lastPalette, last.dark == theme.isDark, last.colors == theme.colors, last.nativeFonts == theme.nativeFonts, last.fonts.count == theme.fontSizes.count,
-           last.fonts.allSatisfy({ k, v in theme.fontSizes[k].map { $0.0 == v.0 && $0.1 == v.1 } ?? false }) {
-            return last.key
+        lastPalette.withLock { lastPalette in
+            if let last = lastPalette, last.dark == theme.isDark, last.colors == theme.colors, last.nativeFonts == theme.nativeFonts, last.fonts.count == theme.fontSizes.count,
+               last.fonts.allSatisfy({ k, v in theme.fontSizes[k].map { $0.0 == v.0 && $0.1 == v.1 } ?? false }) {
+                return last.key
+            }
+            let key = hash(theme)
+            lastPalette = (theme.colors, theme.fontSizes, theme.nativeFonts, theme.isDark, key)
+            return key
         }
-        let key = hash(theme)
-        unsafe lastPalette = (theme.colors, theme.fontSizes, theme.nativeFonts, theme.isDark, key)
-        return key
     }
 
     private static func hash(_ theme: LoomTheme) -> Int {

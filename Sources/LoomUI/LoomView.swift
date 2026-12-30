@@ -35,13 +35,10 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
             loadMoreGeneration = -1
             loadMoreTargets.removeAll()
             refreshTooltipDocument()
-            LoomView.runtimeLock.lock()
-            publishedRuntime = runtime
-            LoomView.runtimeLock.unlock()
+            publishedRuntime.withLock { $0 = runtime }
         }
     }
-    private static let runtimeLock = NSLock()
-    private var publishedRuntime: LoomRuntime
+    private let publishedRuntime: LoomLocked<LoomRuntime>
     public let textSystem: TextSystem
     public let layoutEngine: LayoutEngine
     let renderer: Renderer
@@ -1096,7 +1093,7 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
         storedRuntime = initialRuntime
         self.hitTestDepthContainerID = document.meta["hitTestDepthContainer"]?.asString
         self.textInteractionOccluderID = document.meta["textInteractionOccluder"]?.asString
-        self.publishedRuntime = initialRuntime
+        self.publishedRuntime = LoomLocked(initialRuntime)
         self.textSystem = TextSystem(theme: theme, hostTextRegistry: hostTextRegistry)
         textSystem.hostTextTrust = trust
         textSystem.images = images
@@ -1196,9 +1193,7 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
         if Thread.isMainThread {
             runtime.set(name, value)
         } else {
-            LoomView.runtimeLock.lock()
-            let current = publishedRuntime
-            LoomView.runtimeLock.unlock()
+            let current = publishedRuntime.withLock { $0 }
             current.publish(name, value)
         }
     }

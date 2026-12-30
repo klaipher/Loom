@@ -18,20 +18,19 @@ public final class LoomOverrideSigner {
     public static let keyLength = 32
 
     private let fetch: () -> Data?
-    private let lock = NSLock()
-    private var key: Data?
+    private let key = LoomLocked<Data?>(nil)
 
     public init(key: @escaping () -> Data?) {
         self.fetch = key
     }
 
     private func currentKey() -> Data? {
-        lock.lock()
-        defer { lock.unlock() }
-        if let key { return key }
-        guard let fetched = fetch(), fetched.count >= LoomOverrideSigner.keyLength else { return nil }
-        key = fetched
-        return fetched
+        key.withLock { key in
+            if let key { return key }
+            guard let fetched = fetch(), fetched.count >= LoomOverrideSigner.keyLength else { return nil }
+            key = fetched
+            return fetched
+        }
     }
 
     public func signature(fileName: String, data: Data) -> Data? {

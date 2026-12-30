@@ -27,42 +27,36 @@ public final class LoomLiveRevisions: @unchecked Sendable {
         deinit { cancel() }
     }
 
-    private let lock = NSLock()
-    private var snapshots: [String: Snapshot] = [:]
-    private var subscribers: [String: [UUID: () -> Void]] = [:]
-    private var revision: UInt64 = 0
+    private struct State {
+        var snapshots: [String: Snapshot] = [:]
+        var subscribers: [String: [UUID: () -> Void]] = [:]
+        var revision: UInt64 = 0
+    }
+    private let state = LoomLocked(State())
 
     public init() {}
 
     public func snapshot(for id: String) -> Snapshot? {
-        lock.lock()
-        defer { lock.unlock() }
-        return snapshots[id]
+        state.withLock { $0.snapshots[id] }
     }
 
     package var snapshotIDs: Set<String> {
-        lock.lock()
-        defer { lock.unlock() }
-        return Set(snapshots.keys)
+        state.withLock { Set($0.snapshots.keys) }
     }
 
     package var observedIDs: Set<String> {
-        lock.lock()
-        defer { lock.unlock() }
-        return Set(subscribers.keys)
+        state.withLock { Set($0.subscribers.keys) }
     }
 
     public func subscribe(id: String, _ handler: @escaping () -> Void) -> Subscription {
         let token = UUID()
-        lock.lock()
-        subscribers[id, default: [:]][token] = handler
-        lock.unlock()
+        state.withLock { $0.subscribers[id, default: [:]][token] = handler }
         return Subscription { [weak self] in
             guard let self else { return }
-            self.lock.lock()
-            self.subscribers[id]?[token] = nil
-            if self.subscribers[id]?.isEmpty == true { self.subscribers[id] = nil }
-            self.lock.unlock()
+            self.state.withLock { state in
+                state.subscribers[id]?[token] = nil
+                if state.subscribers[id]?.isEmpty == true { state.subscribers[id] = nil }
+            }
         }
     }
 
@@ -77,14 +71,13 @@ public final class LoomLiveRevisions: @unchecked Sendable {
 
     @discardableResult
     private func publish(id: String, compiled: Data?, retained: Document?) -> Bool {
-        lock.lock()
-        if let compiled, let current = snapshots[id], current.retained == nil, current.compiled == compiled {
-            lock.unlock()
-            return false
+        let published: Bool = state.withLock { state in
+            if let compiled, let current = state.snapshots[id], current.retained == nil, current.compiled == compiled { return false }
+            state.revision &+= 1
+            state.snapshots[id] = Snapshot(compiled: compiled, retained: retained, revision: state.revision)
+            return true
         }
-        revision &+= 1
-        snapshots[id] = Snapshot(compiled: compiled, retained: retained, revision: revision)
-        lock.unlock()
+        guard published else { return false }
         notify(id: id)
         return true
     }
@@ -92,9 +85,7 @@ public final class LoomLiveRevisions: @unchecked Sendable {
     package func notify(id: String) {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
-            self.lock.lock()
-            let callbacks = self.subscribers[id].map { Array($0.values) } ?? []
-            self.lock.unlock()
+            let callbacks = self.state.withLock { $0.subscribers[id].map { Array($0.values) } ?? [] }
             for callback in callbacks { callback() }
         }
     }

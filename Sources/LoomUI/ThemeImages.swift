@@ -1,138 +1,117 @@
 import AppKit
 import LoomCore
 
-// Mutable state is behind `stateLock`; the provider runs under `providerLock`.
-@safe public final class LoomThemeImages: @unchecked Sendable {
+// Mutable state is behind `state`; the provider runs under `providerLock`.
+public final class LoomThemeImages: @unchecked Sendable {
     private static let queue = DispatchQueue(label: "loom.themeImages", qos: .userInitiated)
     private static let imageKeys: Set<PropKey> = [.image, .checkmark, .cancelIcon]
 
+    private struct State {
+        var landed: [String: CGImage?] = [:]
+        var inFlight: [String: Bool] = [:]
+        var requested: Set<String> = []
+    }
+
     private let provider: (String) -> CGImage?
-    private let providerLock = UnsafeMutablePointer<os_unfair_lock>.allocate(capacity: 1)
-    private let stateLock = UnsafeMutablePointer<os_unfair_lock>.allocate(capacity: 1)
-    private var landed: [String: CGImage?] = [:]
-    private var inFlight: [String: Bool] = [:]
-    private var requested: Set<String> = []
+    private let providerLock = LoomLocked(())
+    private let state = LoomLocked(State())
+    // A condition variable: `Mutex` has no way to wait for another thread.
     private let visibleGate = NSCondition()
     private var visibleWaiters = 0
 
     public init(_ provider: @escaping (String) -> CGImage?) {
         self.provider = provider
-        unsafe providerLock.initialize(to: os_unfair_lock())
-        unsafe stateLock.initialize(to: os_unfair_lock())
-    }
-
-    deinit {
-        unsafe providerLock.deinitialize(count: 1)
-        unsafe providerLock.deallocate()
-        unsafe stateLock.deinitialize(count: 1)
-        unsafe stateLock.deallocate()
     }
 
     public func image(_ name: String) -> CGImage? {
-        unsafe os_unfair_lock_lock(stateLock)
-        if let hit = landed[name] {
-            unsafe os_unfair_lock_unlock(stateLock)
-            return hit
+        let (hit, started): (CGImage??, Bool?) = state.withLock { state in
+            if let hit = state.landed[name] { return (hit, nil) }
+            let started = state.inFlight[name]
+            if started == false { state.inFlight[name] = nil }
+            return (nil, started)
         }
-        let started = inFlight[name]
-        if started == false {
-            inFlight[name] = nil
-        }
-        unsafe os_unfair_lock_unlock(stateLock)
-        switch started {
-        case false?:
-            lockProviderForVisible()
-            return generateLocked(name, lands: true)
-        case true?:
-            lockProviderForVisible()
-            unsafe os_unfair_lock_lock(stateLock)
-            let hit = landed[name]
-            unsafe os_unfair_lock_unlock(stateLock)
-            if let hit {
-                unsafe os_unfair_lock_unlock(providerLock)
-                return hit
+        if let hit { return hit }
+        return whileHoldingProviderForVisible {
+            switch started {
+            case false?:
+                return generateHoldingProvider(name, lands: true)
+            case true?:
+                if let hit = state.withLock({ $0.landed[name] }) { return hit }
+                return generateHoldingProvider(name, lands: true)
+            case nil:
+                return generateHoldingProvider(name, lands: false)
             }
-            return generateLocked(name, lands: true)
-        case nil:
-            lockProviderForVisible()
-            return generateLocked(name, lands: false)
         }
     }
 
     public func prefetch(_ names: [String]) {
         guard !names.isEmpty else { return }
-        var claimed: [String] = []
-        unsafe os_unfair_lock_lock(stateLock)
-        for name in names where requested.insert(name).inserted {
-            if claimed.isEmpty { landed.removeAll() }
-            inFlight[name] = false
-            claimed.append(name)
+        let claimed = state.withLock { state in
+            var claimed: [String] = []
+            for name in names where state.requested.insert(name).inserted {
+                if claimed.isEmpty { state.landed.removeAll() }
+                state.inFlight[name] = false
+                claimed.append(name)
+            }
+            return claimed
         }
-        unsafe os_unfair_lock_unlock(stateLock)
         for name in claimed {
             LoomThemeImages.queue.async { [weak self] in self?.land(name) }
         }
     }
 
     var landedCount: Int {
-        unsafe os_unfair_lock_lock(stateLock)
-        defer { unsafe os_unfair_lock_unlock(stateLock) }
-        return landed.count
+        state.withLock { $0.landed.count }
     }
 
     private func land(_ name: String) {
         visibleGate.lock()
         while visibleWaiters > 0 { visibleGate.wait() }
         visibleGate.unlock()
-        unsafe os_unfair_lock_lock(stateLock)
-        guard inFlight[name] == false else {
-            unsafe os_unfair_lock_unlock(stateLock)
-            return
+        let claimed = state.withLock { state in
+            guard state.inFlight[name] == false else { return false }
+            state.inFlight[name] = true
+            return true
         }
-        inFlight[name] = true
-        unsafe os_unfair_lock_unlock(stateLock)
-        unsafe os_unfair_lock_lock(providerLock)
-        unsafe os_unfair_lock_lock(stateLock)
-        let done = landed[name] != nil
-        unsafe os_unfair_lock_unlock(stateLock)
-        if done {
-            unsafe os_unfair_lock_unlock(providerLock)
-            return
+        guard claimed else { return }
+        providerLock.withLock { _ in
+            guard state.withLock({ $0.landed[name] == nil }) else { return }
+            _ = generateHoldingProvider(name, lands: true)
         }
-        _ = generateLocked(name, lands: true)
     }
 
     func waitForVisibleWaiter(timeout: TimeInterval = 5) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
-        visibleGate.lock()
-        defer { visibleGate.unlock() }
-        while visibleWaiters == 0 {
-            if !visibleGate.wait(until: deadline) { return false }
+        return visibleGate.withLock {
+            while visibleWaiters == 0 {
+                if !visibleGate.wait(until: deadline) { return false }
+            }
+            return true
         }
-        return true
     }
 
-    private func lockProviderForVisible() {
-        visibleGate.lock()
-        visibleWaiters += 1
-        visibleGate.broadcast()
-        visibleGate.unlock()
-        unsafe os_unfair_lock_lock(providerLock)
-        visibleGate.lock()
-        visibleWaiters -= 1
-        if visibleWaiters == 0 { visibleGate.broadcast() }
-        visibleGate.unlock()
+    private func whileHoldingProviderForVisible<Result>(_ body: () -> Result) -> Result {
+        visibleGate.withLock {
+            visibleWaiters += 1
+            visibleGate.broadcast()
+        }
+        return providerLock.withLock { _ in
+            visibleGate.withLock {
+                visibleWaiters -= 1
+                if visibleWaiters == 0 { visibleGate.broadcast() }
+            }
+            return body()
+        }
     }
 
-    private func generateLocked(_ name: String, lands: Bool) -> CGImage? {
+    private func generateHoldingProvider(_ name: String, lands: Bool) -> CGImage? {
         let image = provider(name)
         if lands {
-            unsafe os_unfair_lock_lock(stateLock)
-            inFlight[name] = nil
-            landed[name] = .some(image)
-            unsafe os_unfair_lock_unlock(stateLock)
+            state.withLock { state in
+                state.inFlight[name] = nil
+                state.landed[name] = .some(image)
+            }
         }
-        unsafe os_unfair_lock_unlock(providerLock)
         return image
     }
 

@@ -1,7 +1,7 @@
 import AppKit
 import CoreText
-import LoomAtomic
 import LoomCore
+import Synchronization
 
 public final class LoomHostGlyphInk {
     let bounds: CGRect
@@ -223,44 +223,40 @@ final class HostTextBoxCache: NSObject, @unchecked Sendable {
     }
 
     private static let limit = 256
-    private let lock = NSLock()
+    private let lock = LoomLocked(())
     private var boxes: [HostTextIdentity: WeakBox] = [:]
     private var registeredBoxes: [String: TextBox] = [:]
     private var recent: [TextBox] = []
     private var insertsSincePrune = 0
 
     var keyCount: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        return boxes.count + registeredBoxes.count
+        return lock.withLock { _ in
+            return boxes.count + registeredBoxes.count
+        }
     }
 
     func box(for identity: HostTextIdentity, make: () -> TextBox) -> TextBox {
-        lock.lock()
-        let existing = boxLocked(for: identity)
-        lock.unlock()
+        let existing = lock.withLock { _ in boxLocked(for: identity) }
         if let existing { return existing }
         let made = make()
         var replaced: TextBox?
         var pruned: [HostTextIdentity: WeakBox] = [:]
-        lock.lock()
-        defer {
-            lock.unlock()
-            withExtendedLifetime((replaced, pruned)) {}
-        }
-        if let raced = boxLocked(for: identity) { return raced }
-        if identity is RegisteredHostTextIdentity {
-            replaced = registeredBoxes.updateValue(made, forKey: identity.id)
+        defer { withExtendedLifetime((replaced, pruned)) {} }
+        return lock.withLock { _ in
+            if let raced = boxLocked(for: identity) { return raced }
+            if identity is RegisteredHostTextIdentity {
+                replaced = registeredBoxes.updateValue(made, forKey: identity.id)
+                return made
+            }
+            boxes[identity] = WeakBox(box: made)
+            insertsSincePrune += 1
+            if insertsSincePrune == Self.limit {
+                pruned = boxes
+                boxes = boxes.filter { $0.value.box != nil }
+                insertsSincePrune = 0
+            }
             return made
         }
-        boxes[identity] = WeakBox(box: made)
-        insertsSincePrune += 1
-        if insertsSincePrune == Self.limit {
-            pruned = boxes
-            boxes = boxes.filter { $0.value.box != nil }
-            insertsSincePrune = 0
-        }
-        return made
     }
 
     private func boxLocked(for identity: HostTextIdentity) -> TextBox? {
@@ -273,35 +269,31 @@ final class HostTextBoxCache: NSObject, @unchecked Sendable {
 
     fileprivate func retain(_ box: TextBox) {
         var dropped: TextBox?
-        lock.lock()
-        defer {
-            lock.unlock()
-            withExtendedLifetime(dropped) {}
+        defer { withExtendedLifetime(dropped) {} }
+        lock.withLock { _ in
+            guard recent.last !== box else { return }
+            if let index = recent.firstIndex(where: { $0 === box }) {
+                recent.remove(at: index)
+            } else if recent.count == Self.limit {
+                dropped = recent.removeFirst()
+            }
+            recent.append(box)
         }
-        guard recent.last !== box else { return }
-        if let index = recent.firstIndex(where: { $0 === box }) {
-            recent.remove(at: index)
-        } else if recent.count == Self.limit {
-            dropped = recent.removeFirst()
-        }
-        recent.append(box)
     }
 
     fileprivate func remove(_ id: String, through generation: UInt64) {
         var dropped: [TextBox] = []
-        lock.lock()
-        defer {
-            lock.unlock()
-            withExtendedLifetime(dropped) {}
-        }
-        if let box = registeredBoxes[id], (box.key.host?.generation ?? 0) <= generation {
-            registeredBoxes.removeValue(forKey: id)
-            dropped.append(box)
-        }
-        recent.removeAll { box in
-            guard let host = box.key.host, host.id == id, host.generation <= generation else { return false }
-            dropped.append(box)
-            return true
+        defer { withExtendedLifetime(dropped) {} }
+        lock.withLock { _ in
+            if let box = registeredBoxes[id], (box.key.host?.generation ?? 0) <= generation {
+                registeredBoxes.removeValue(forKey: id)
+                dropped.append(box)
+            }
+            recent.removeAll { box in
+                guard let host = box.key.host, host.id == id, host.generation <= generation else { return false }
+                dropped.append(box)
+                return true
+            }
         }
     }
 }
@@ -310,7 +302,7 @@ final class HostTextBoxCache: NSObject, @unchecked Sendable {
 @safe public final class LoomHostText: @unchecked Sendable {
     public static let shared = LoomHostText()
     private static let generation = loomLocked(UInt64(0))
-    private let lock = NSLock()
+    private let lock = LoomLocked(())
 
     private struct Retired {
         let id: String
@@ -345,7 +337,7 @@ final class HostTextBoxCache: NSObject, @unchecked Sendable {
     private var oldest: String?
     private var newest: String?
     private var totalCost = 0
-    private let newestRegistration: UnsafeMutablePointer<UInt64>?
+    private let newestRegistration = Atomic<UInt64>(0)
 
     public convenience init(limit: Int = 4000, costLimit: Int = 24 * 1024 * 1024) {
         self.init(limit: limit, costLimit: costLimit, keepsTextForRegistration: false)
@@ -355,32 +347,25 @@ final class HostTextBoxCache: NSObject, @unchecked Sendable {
         self.limit = max(0, limit)
         self.costLimit = max(0, costLimit)
         self.keepsTextForRegistration = keepsTextForRegistration
-        unsafe newestRegistration = keepsTextForRegistration ? .allocate(capacity: 1) : nil
-        unsafe newestRegistration?.initialize(to: 0)
-    }
-
-    deinit {
-        unsafe newestRegistration?.deinitialize(count: 1)
-        unsafe newestRegistration?.deallocate()
     }
 
     func isNewestRegistration(_ generation: UInt64) -> Bool {
-        guard let newestRegistration = unsafe newestRegistration else { return false }
-        return unsafe loom_atomic_load_relaxed(newestRegistration) == generation
+        keepsTextForRegistration && newestRegistration.load(ordering: .relaxed) == generation
     }
 
     @discardableResult
     public func register(_ id: String, _ layout: LoomHostTextLayout) -> UInt64 {
         var retired: [Retired] = []
-        lock.lock()
-        let generation = Self.nextGenerations(1) ?? UInt64.max
-        remove(id, into: &retired)
-        linkNewest(id, Entry(layout: layout, generation: generation))
-        totalCost += layout.estimatedCost
-        while let oldest, entries.count > limit || totalCost > costLimit {
-            remove(oldest, into: &retired)
+        let generation = lock.withLock { _ in
+            let generation = Self.nextGenerations(1) ?? UInt64.max
+            remove(id, into: &retired)
+            linkNewest(id, Entry(layout: layout, generation: generation))
+            totalCost += layout.estimatedCost
+            while let oldest, entries.count > limit || totalCost > costLimit {
+                remove(oldest, into: &retired)
+            }
+            return generation
         }
-        lock.unlock()
         Self.release(retired)
         return generation
     }
@@ -393,53 +378,53 @@ final class HostTextBoxCache: NSObject, @unchecked Sendable {
             guard ids.insert(id).inserted else { return nil }
             batchCost += layout.estimatedCost
         }
-        lock.lock()
-        defer { lock.unlock() }
-        guard batch.count <= limit - entries.count, batchCost <= costLimit - totalCost,
-              !batch.contains(where: { entries[$0.id] != nil }),
-              let first = Self.nextGenerations(batch.count) else { return nil }
+        return lock.withLock { _ in
+            guard batch.count <= limit - entries.count, batchCost <= costLimit - totalCost,
+                  !batch.contains(where: { entries[$0.id] != nil }),
+                  let first = Self.nextGenerations(batch.count) else { return nil }
 
-        var generations: [UInt64] = []
-        generations.reserveCapacity(batch.count)
-        var generation = first
-        for (id, layout) in batch {
-            linkNewest(id, Entry(layout: layout, generation: generation))
-            totalCost += layout.estimatedCost
-            generations.append(generation)
-            generation &+= 1
+            var generations: [UInt64] = []
+            generations.reserveCapacity(batch.count)
+            var generation = first
+            for (id, layout) in batch {
+                linkNewest(id, Entry(layout: layout, generation: generation))
+                totalCost += layout.estimatedCost
+                generations.append(generation)
+                generation &+= 1
+            }
+            return generations
         }
-        return generations
     }
 
     public func unregister(_ id: String) {
         var retired: [Retired] = []
-        lock.lock()
-        _ = Self.nextGenerations(1)
-        remove(id, into: &retired)
-        lock.unlock()
+        lock.withLock { _ in
+            _ = Self.nextGenerations(1)
+            remove(id, into: &retired)
+        }
         Self.release(retired)
     }
 
     public func removeScope(_ scope: String) {
         var retired: [Retired] = []
-        lock.lock()
-        _ = Self.nextGenerations(1)
-        let ids = entries.keys.filter { id in
-            guard let separator = id.unicodeScalars.firstIndex(of: "/") else { return false }
-            return id[..<separator] == scope
+        lock.withLock { _ in
+            _ = Self.nextGenerations(1)
+            let ids = entries.keys.filter { id in
+                guard let separator = id.unicodeScalars.firstIndex(of: "/") else { return false }
+                return id[..<separator] == scope
+            }
+            for id in ids { remove(id, into: &retired) }
         }
-        for id in ids { remove(id, into: &retired) }
-        lock.unlock()
         Self.release(retired)
     }
 
     public func purge(keepingNewest count: Int) {
         var retired: [Retired] = []
-        lock.lock()
-        while let oldest, entries.count > max(0, count) {
-            remove(oldest, into: &retired)
+        lock.withLock { _ in
+            while let oldest, entries.count > max(0, count) {
+                remove(oldest, into: &retired)
+            }
         }
-        lock.unlock()
         Self.release(retired)
     }
 
@@ -460,7 +445,7 @@ final class HostTextBoxCache: NSObject, @unchecked Sendable {
             oldest = id
         }
         newest = id
-        if let newestRegistration = unsafe newestRegistration { unsafe loom_atomic_store_relaxed(newestRegistration, entry.generation) }
+        if keepsTextForRegistration { newestRegistration.store(entry.generation, ordering: .relaxed) }
     }
 
     private func remove(_ id: String, into retired: inout [Retired]) {
@@ -482,18 +467,18 @@ final class HostTextBoxCache: NSObject, @unchecked Sendable {
             entries[next]?.previous = entry.previous
         } else {
             newest = entry.previous
-            if let newestRegistration = unsafe newestRegistration {
+            if keepsTextForRegistration {
                 let generation = newest.flatMap { entries[$0]?.generation } ?? 0
-                unsafe loom_atomic_store_relaxed(newestRegistration, generation)
+                newestRegistration.store(generation, ordering: .relaxed)
             }
         }
     }
 
     public func entry(_ id: String) -> (layout: LoomHostTextLayout, generation: UInt64)? {
-        lock.lock()
-        defer { lock.unlock() }
-        guard let entry = entryLocked(id) else { return nil }
-        return (entry.layout, entry.generation)
+        return lock.withLock { _ in
+            guard let entry = entryLocked(id) else { return nil }
+            return (entry.layout, entry.generation)
+        }
     }
 
     private func entryLocked(_ id: String) -> Entry? {
@@ -506,18 +491,15 @@ final class HostTextBoxCache: NSObject, @unchecked Sendable {
     }
 
     func cachedBox(_ id: String, cache: HostTextBoxCache, resolve: (LoomHostTextLayout, UInt64) -> TextBox?) -> TextBox? {
-        lock.lock()
-        guard let entry = entryLocked(id) else {
-            lock.unlock()
-            return nil
+        let found: Entry? = lock.withLock { _ in
+            guard let entry = entryLocked(id) else { return nil }
+            attach(cache, to: id, entry: entry)
+            return entry
         }
-        attach(cache, to: id, entry: entry)
-        lock.unlock()
+        guard let entry = found else { return nil }
         guard let box = resolve(entry.layout, entry.generation) else { return nil }
         if !keepsTextForRegistration { cache.retain(box) }
-        lock.lock()
-        let current = entries[id]?.generation == entry.generation
-        lock.unlock()
+        let current = lock.withLock { _ in entries[id]?.generation == entry.generation }
         if !current { cache.remove(id, through: entry.generation) }
         return box
     }
@@ -547,15 +529,15 @@ final class HostTextBoxCache: NSObject, @unchecked Sendable {
     }
 
     public var count: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        return entries.count
+        return lock.withLock { _ in
+            return entries.count
+        }
     }
 
     public var cost: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        return totalCost
+        return lock.withLock { _ in
+            return totalCost
+        }
     }
 
     public func removeAll() {
