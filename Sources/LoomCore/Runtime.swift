@@ -844,9 +844,14 @@ public final class LoomRuntime {
     private var isBuildingInitialTree = true
     public private(set) var slots: [Value]
     private var storedRoot: Element?
-    public private(set) var root: Element! {
-        get { storedRoot }
-        set { storedRoot = newValue }
+    /// Built once, at the end of `init`. Code that can run while the tree is being built reads `storedRoot`.
+    public var root: Element {
+        if let storedRoot {
+            return storedRoot
+        }
+        let built = instantiate(document.root, scope: LocalScope.make(capacity: 0), parent: nil)
+        storedRoot = built
+        return built
     }
     public weak var delegate: any LoomRuntimeDelegate?
     weak var documentScope: LoomDocumentScope?
@@ -1351,7 +1356,7 @@ public final class LoomRuntime {
     }
 
     private func pruneLazyLists() {
-        guard let r = root else { return editLazyLists { $0.removeAll() } }
+        guard let r = storedRoot else { return editLazyLists { $0.removeAll() } }
         let lists = lazyLists
         var kept: [Element] = []
         var removed = false
@@ -1975,7 +1980,7 @@ public final class LoomRuntime {
         if trust < .app { resetSlotLimits() }
         resolveHost()
         meterEnter()
-        self.root = instantiate(document.root, scope: LocalScope.make(capacity: 0), parent: nil)
+        _ = root
         meterLeave()
         isBuildingInitialTree = false
         var fresh = UpdateResult()
@@ -3823,7 +3828,7 @@ public final class LoomRuntime {
                 e.markStamp = 0
                 for c in e.children { reset(c) }
             }
-            if let r = root { reset(r) }
+            if let r = storedRoot { reset(r) }
             boundaryEpoch = 0
         }
         markCounter += 1
@@ -4009,7 +4014,7 @@ public final class LoomRuntime {
         boundaryParent = nil
         boundaryVia = nil
         boundaryFirst = nil
-        guard let r = root else {
+        guard let r = storedRoot else {
             boundaries.removeAll()
             return
         }

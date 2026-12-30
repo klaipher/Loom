@@ -196,7 +196,7 @@ final class CompilerDiagnosticsTests: XCTestCase {
         let runtime = LoomRuntime(document: document, initialState: [:], trust: .app)
         _ = runtime.flush()
         var texts: [String] = []
-        runtime.root?.forEachDescendant { if $0.style.id == "total" { texts.append($0.style.text) } }
+        runtime.root.forEachDescendant { if $0.style.id == "total" { texts.append($0.style.text) } }
         XCTAssertEqual(texts, ["20000"])
     }
 

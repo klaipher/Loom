@@ -9,7 +9,7 @@ extension LoomRuntime {
             if e.storedStyle.secure, let b = e.storedStyle.binding, b >= 0, Int(b) < document.state.count { out.insert(Int(b)) }
             for c in e.children { visit(c) }
         }
-        if let root = root { visit(root) }
+        visit(root)
         return out
     }
 

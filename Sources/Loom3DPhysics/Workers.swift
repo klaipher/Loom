@@ -8,13 +8,15 @@ final class P3WorkerPool: Sendable {
     /// The running step's closure: written by the caller of `run` (under `gate`) before it wakes the workers, read by them after
     /// the wake, and cleared after all of them have counted themselves out. The semaphores and `exited` order every access.
     // Sendable: the wake semaphores and `exited` order every write and read of `body`.
-    private final class Job: @unchecked Sendable { var body: ((Int) -> Void)? }
+    private final class Job: @unchecked Sendable {
+        var body: ((Int) -> Void)?
+        let exited = Atomic<Int32>(0)
+    }
 
     let maxWorkers: Int
     /// The workers' wake semaphores; held for a whole `run`, so one step drives the team at a time.
     private let gate = Mutex<[DispatchSemaphore]>([])
     private let job = Job()
-    private let exited = Atomic<Int32>(0)
 
     init(maxWorkers: Int) {
         self.maxWorkers = maxWorkers
@@ -25,11 +27,11 @@ final class P3WorkerPool: Sendable {
         for i in 1..<maxWorkers {
             let semaphore = DispatchSemaphore(value: 0)
             wake.append(semaphore)
-            let thread = Thread { [unowned self] in
+            let thread = Thread { [job] in
                 while true {
                     semaphore.wait()
-                    self.job.body?(i)
-                    self.exited.add(1, ordering: .acquiringAndReleasing)
+                    job.body?(i)
+                    job.exited.add(1, ordering: .acquiringAndReleasing)
                 }
             }
             thread.name = "Loom3DPhysics worker \(i)"
@@ -49,11 +51,11 @@ final class P3WorkerPool: Sendable {
             gate.withLock { wake in
                 startIfNeeded(&wake)
                 job.body = b
-                exited.store(0, ordering: .releasing)
+                job.exited.store(0, ordering: .releasing)
                 for i in 1..<workers { wake[i - 1].signal() }
                 b(0)
                 var spins = 0
-                while exited.load(ordering: .acquiring) < Int32(clamping: workers - 1) {
+                while job.exited.load(ordering: .acquiring) < Int32(clamping: workers - 1) {
                     spins += 1
                     if spins < 256 { l2d_pause() } else { sched_yield() }
                 }

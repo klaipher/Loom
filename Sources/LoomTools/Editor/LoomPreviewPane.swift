@@ -250,7 +250,8 @@ public final class LoomPreviewPane: NSView, @unsafe @MainActor LoomConsentSubjec
     }
 
     public var treeRows: [LoomPreviewTreeRow] {
-        guard let preview, let root = preview.runtime.root else { return [] }
+        guard let preview else { return [] }
+        let root = preview.runtime.root
         var rows: [LoomPreviewTreeRow] = []
         func visit(_ element: Element, depth: Int) {
             guard rows.count < maxTreeRows else { return }

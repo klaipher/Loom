@@ -61,7 +61,13 @@ final class OverrideVersioningTests: XCTestCase {
 
     func reconciler(_ resolver: LoomScreenResolver) -> LoomOverrideReconciler {
         LoomOverrideReconciler(resolver: resolver, baseSource: { [weak self] in self?.bases[$0] }, bundledDocument: { [weak self] id in
-            self?.bases[id].flatMap { try? LoomCompiler.compile($0) }
+            guard let source = self?.bases[id] else { return nil }
+            do {
+                return try LoomCompiler.compile(source)
+            } catch {
+                XCTFail("\(error)")
+                return nil
+            }
         })
     }
 

@@ -397,7 +397,8 @@ public final class LoomPhysicsPlugin: @MainActor LoomViewPlugin {
     }
 
     public func didRender(_ view: LoomView) {
-        guard owner == nil, let root = view.runtime.root else { return }
+        guard owner == nil else { return }
+        let root = view.runtime.root
         assignContainers(physicsContainers(root, limit: view.effectBudget?.containers ?? 16), view)
         let others = Set(secondaries.compactMap { $0.assigned.map(ObjectIdentifier.init) })
         render(view, root: root, found: assigned, sprites: usesGame ? (root, others) : nil)
@@ -1934,8 +1935,8 @@ extension LoomPhysicsPlugin {
     var drivesKeys: Bool { game.controllers.contains { $0.keys } }
 
     var containerOnScreen: Bool {
-        guard let view, let c = container, let root = view.runtime.root else { return false }
-        return isAttached(c, root)
+        guard let view, let c = container else { return false }
+        return isAttached(c, view.runtime.root)
     }
 
     public func keyDown(_ view: LoomView, event: NSEvent) -> Bool {

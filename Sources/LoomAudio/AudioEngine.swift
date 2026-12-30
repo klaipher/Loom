@@ -1,12 +1,13 @@
 public import AVFoundation
 public import LoomUI
+import LoomSupport
 import QuartzCore
 import simd
 
 public final class LoomAudioEngine {
     public static let sampleRate = 48000.0
-    static let stereoFormat = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2)!
-    static let monoFormat = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1)!
+    static let stereoFormat = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2)
+    static let monoFormat = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1)
 
     @MainActor public static var shared = LoomAudioEngine(offline: false)
 
@@ -60,7 +61,12 @@ public final class LoomAudioEngine {
         self.offline = offline
         if offline {
             do {
-                try engine.enableManualRenderingMode(.offline, format: Self.stereoFormat, maximumFrameCount: 4096)
+                if let format = Self.stereoFormat {
+                    try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4096)
+                } else {
+                    LoomFailureLog.missing("the stereo audio format")
+                    failed = true
+                }
             } catch {
                 failed = true
             }
@@ -479,8 +485,12 @@ public final class LoomAudioSession {
         applyListener()
     }
 
-    private func makeVoice(spatial: Bool) -> LoomAudioVoice {
-        let v = LoomAudioVoice(spatial: spatial, format: spatial ? LoomAudioEngine.monoFormat : LoomAudioEngine.stereoFormat, offline: engine.offline)
+    private func makeVoice(spatial: Bool) -> LoomAudioVoice? {
+        guard let format = spatial ? LoomAudioEngine.monoFormat : LoomAudioEngine.stereoFormat else {
+            LoomFailureLog.missing("the voice audio format")
+            return nil
+        }
+        let v = LoomAudioVoice(spatial: spatial, format: format, offline: engine.offline)
         let e = engine.engine
         e.attach(v.player)
         if spatial {
@@ -750,8 +760,12 @@ public final class LoomAudioSession {
         stats.maxUpdateMicros = max(stats.maxUpdateMicros, us)
     }
 
-    private func makeDeck() -> LoomAudioVoice {
-        let v = LoomAudioVoice(spatial: true, format: LoomAudioEngine.stereoFormat, offline: engine.offline)
+    private func makeDeck() -> LoomAudioVoice? {
+        guard let format = LoomAudioEngine.stereoFormat else {
+            LoomFailureLog.missing("the music audio format")
+            return nil
+        }
+        let v = LoomAudioVoice(spatial: true, format: format, offline: engine.offline)
         engine.engine.attach(v.player)
         musicBuses += 1
         engine.engine.connect(v.player, to: musicMixer, fromBus: 0, toBus: musicBuses - 1, format: LoomAudioEngine.stereoFormat)
@@ -770,7 +784,9 @@ public final class LoomAudioSession {
         }
         guard attach() || engine.offline else { return }
         engine.noteBusy()
-        while decks.count < 2 { _ = makeDeck() }
+        while decks.count < 2 {
+            guard makeDeck() != nil else { return }
+        }
         let now = engine.now
         let next = decks[deck].active ? 1 - deck : deck
         let incoming = decks[next]

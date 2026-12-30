@@ -547,7 +547,7 @@ final class LoomDeveloperSession {
     }
 
     private func matches(_ id: String) -> [Element] {
-        guard let root = view.runtime.root else { return [] }
+        let root = view.runtime.root
         var found: [Element] = root.style.id == id ? [root] : []
         root.forEachDescendant { if $0.style.id == id && !$0.isInactiveAlternative { found.append($0) } }
         return found

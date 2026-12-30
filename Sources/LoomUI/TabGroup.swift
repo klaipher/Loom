@@ -269,7 +269,7 @@ extension LoomTabGroupPlugin: @MainActor LoomViewPlugin {
     }
 
     func sync(_ view: LoomView) {
-        guard let root = view.runtime.root as Element? else { return }
+        let root = view.runtime.root
         guard let group = element(groupId, in: root), !group.style.hidden else {
             if self.group != nil || !items.isEmpty || elasticLayer != nil {
                 cancelSelection(animated: false)

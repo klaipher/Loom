@@ -126,11 +126,11 @@ public final class LoomLazyTextSearch {
             processedRows += 1
             guard remainingGlyphs > 0, results.count < maximumResults else { omitted = true; status = .incomplete; return }
             let environment = LoomFindProjectionEnvironment(functions: runtime.document.functions, projection: projection)
-            guard let projected = runtime.projectLazyRow(list, index: index, environment: environment, maximumElements: 2048), !environment.unsupported,
-                  let root = projected.runtime.root else {
+            guard let projected = runtime.projectLazyRow(list, index: index, environment: environment, maximumElements: 2048), !environment.unsupported else {
                 omitted = true
                 continue
             }
+            let root = projected.runtime.root
             guard supports(root) else { omitted = true; continue }
             var projectionTheme = view.theme
             projectionTheme.images = projection.image

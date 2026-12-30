@@ -218,7 +218,7 @@ final class SceneVisibilityAndPanelTests: XCTestCase {
             view.runtime.set("show", .bool(true))
             view.updateNow()
             var panel: Element?
-            view.runtime.root?.forEachDescendant { e in if panel == nil, e.style.panel3d != .null { panel = e } }
+            view.runtime.root.forEachDescendant { e in if panel == nil, e.style.panel3d != .null { panel = e } }
             let layer = try XCTUnwrap(panel?.renderObject as? CALayer, mode)
             XCTAssertFalse(!layer.isHidden && CATransform3DIsIdentity(layer.transform), "\(mode): a new panel never shows at its 2D frame before the scene places it")
             XCTAssertNotNil(p.hitTransform(for: try XCTUnwrap(panel)))

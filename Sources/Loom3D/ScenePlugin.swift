@@ -458,14 +458,14 @@ public final class LoomScenePlugin: @MainActor LoomViewPlugin {
     }
 
     public func didRender(_ view: LoomView) {
-        guard let root = view.runtime.root, let c = findContainer(root) else {
+        guard let c = findContainer(view.runtime.root) else {
             container = nil
             stop()
             if !extras.isEmpty { syncExtras(view, root: view.runtime.root, primary: nil) }
             return
         }
         bind(c, view)
-        if hostsSeveralScenes { syncExtras(view, root: root, primary: c) }
+        if hostsSeveralScenes { syncExtras(view, root: view.runtime.root, primary: c) }
     }
 
     func syncExtras(_ view: LoomView, root: Element?, primary: Element?) {
@@ -1492,7 +1492,7 @@ public final class LoomScenePlugin: @MainActor LoomViewPlugin {
 
     public func keyDown(_ view: LoomView, event: NSEvent) -> Bool {
         noteInteraction()
-        guard let c = container, let root = view.runtime.root, LoomScenePlugin.contains(root, c) else { return false }
+        guard let c = container, LoomScenePlugin.contains(view.runtime.root, c) else { return false }
         if !event.isARepeat { heldKeyNames[event.keyCode] = LoomScenePlugin.keyName(event) }
         guard handlers.contains("key") else { return false }
         if event.isARepeat { return keysDown.contains(event.keyCode) }

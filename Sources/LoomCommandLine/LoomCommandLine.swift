@@ -91,10 +91,11 @@ public struct LoomCommandLine {
             directoryHost.onDemo = nil
             directoryHost.demo(source: source, title: title, id: id)
             app.activate(ignoringOtherApps: true)
-            NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { _ in
+            let closing = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { _ in
                 DispatchQueue.main.async { if !NSApp.windows.contains(where: { $0.isVisible }) { exit(0) } }
             }
             app.run()
+            NotificationCenter.default.removeObserver(closing)
         }
         return directoryHost
     }

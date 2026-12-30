@@ -350,7 +350,7 @@ public struct LoomScreenResolver {
     public func warm(id: String) {
         guard let url = overrideURL(id: id), url.pathExtension == "loom", let data = try? readSource(url), rejection(of: url, data: data) == nil,
               versionProblem(id: id, data: data) == nil else { return }
-        _ = try? compileOverride(id: id, data: data)
+        loomAttempt("compile a screen override ahead of use") { _ = try compileOverride(id: id, data: data) }
     }
 
     func readSource(_ url: URL) throws -> Data {
