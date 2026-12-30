@@ -21,7 +21,7 @@ Outside the engine's guarantee: the implementations of host library functions; M
 
 1. **External input is source.** Hosts compile `.loom` text; compiled `.loomb` bytes are loaded only when the host built them. The decoder validates every index, jump, size and depth it reads ([security.md](security.md#decoding)).
 2. **Document execution is bounds-checked Swift.** The compiler, the `.loomb` decoder, the interpreter, the kernel tier, actions, values, records, the standard library and the data parsers documents reach (JSON, regex, dates, rich text) use checked storage. The only pointer-shaped APIs on these paths are the four helpers listed under [Document execution](#document-execution), and none of them indexes memory with a document value.
-3. **No unchecked exclusivity or unchecked builds.** No module uses `@exclusivity(unchecked)`, `-enforce-exclusivity=unchecked`, `unsafeFlags` or `-Ounchecked`.
+3. **No unchecked exclusivity or unchecked builds.** No module uses `@exclusivity(unchecked)`, `-enforce-exclusivity=unchecked` or `-Ounchecked`. The only `unsafeFlags` entry turns off the dynamic actor checks (`-disable-dynamic-actor-isolation`); it changes no memory or exclusivity check.
 4. **Raw pointers left in the engine address engine-owned storage.** Every index they use is produced by the engine; every value from a document, a payload or a public API is checked or clamped where it enters (the admission point), not inside the loop.
 5. **Untrusted file formats are read by checked Swift or in a sandboxed helper.** Payload decoders use checked byte readers; archives, metadata and signatures are parsed by service modules meant to run in an App Sandbox helper, and the host re-checks their bounded replies.
 
@@ -31,17 +31,17 @@ Lines of Swift in `Sources/` that use an unsafe API or touch a raw base address,
 
 | Module | Lines | What they are |
 |---|---:|---|
-| `Loom3DPhysics` | 81 | Solver, collision and broad-phase loops over engine buffers ([below](#physics-2d-game-and-3d)) |
+| `Loom3DPhysics` | 74 | Solver, collision and broad-phase loops over engine buffers ([below](#physics-2d-game-and-3d)) |
 | `LoomUI` | 84 | System API interop and pixel loops over bitmaps the engine allocates ([below](#loomui)) |
-| `Loom2D` | 64 | Solver, collision and particle loops over engine buffers |
-| `LoomCore` | 46 | The field-access cache word, identity tests, layout scratch and `vDSP`, chart min/max, SHA-256 ([below](#document-execution)) |
-| `LoomGame` | 43 | Tile collider, blocked-grid and A* loops |
+| `Loom2D` | 60 | Solver, collision and particle loops over engine buffers |
+| `LoomCore` | 39 | The field-access cache word, identity tests, layout scratch and `vDSP`, SHA-256 ([below](#document-execution)) |
+| `LoomGame` | 23 | Tile collider loops and the A* path heap |
 | `Loom3D` | 24 | Metal buffer uploads and writes, frustum planes, the node walk, the glTF writer |
 | `LoomTools` | 12 | The live-reload file-event callback context and the developer inspector's Unix socket |
 | `LoomAssetServer`, `LoomTiledImport` | 5 + 5 | zlib inflate and CRC32 over `Data` buffers |
 | `LoomWireBytes` | 4 | Appending integers and word arrays to `Data` (writes only) |
 | `LoomCMSVerifierServer` | 2 | Passing signature bytes to the Security framework |
-| `LoomFuzz`, `LoomBenchSupport`, benches | 4 + 5 + 8 | Test and benchmark harnesses |
+| `LoomBenchSupport`, benches | 5 + 8 | Test and benchmark harnesses |
 
 No unsafe API is used in `LoomAudio`, `LoomCompiler`, `LoomGLTF`, `LoomModelPayload`, `LoomAudioPayload`, `LoomAssetClient`, `LoomAssetWire`, `LoomPayloadTransport`, `LoomServiceSandbox`, `LoomNavigation`, `LoomDeformables`, `LoomCommandLine` or `loomc`.
 
@@ -55,7 +55,6 @@ Four helpers on these paths use pointer-shaped APIs without indexing by document
 |---|---|---|
 | `LoomFieldSite`, the field inline cache (`Record.swift`) | `ManagedBuffer` element pointer, relaxed C atomics | The buffer holds exactly one initialised `UInt64`; the pointer never leaves the closure; the cached field index is used through a checked subscript (`i < values.count`) |
 | Record and list identity (`Record.swift`, `LazyEdit.swift`) | `unsafeBitCast` of an array to a word, base-address comparison, `memcmp` of two `Value`s | Bit patterns are compared and never dereferenced; `memcmp` reads exactly `MemoryLayout<Value>.size` bytes of two local copies |
-| The keyframe parse memo (`Motion.swift`) | `nonisolated(unsafe)` static | Every read and write holds `memoLock` |
 | `sha256` in the standard library | `withUTF8` and a mutable buffer pointer into `CC_SHA256` | The input length comes from the string's own UTF-8 buffer and the digest array has exactly `CC_SHA256_DIGEST_LENGTH` (32) bytes |
 
 The other `LoomCore` sites are outside the interpreter:
@@ -144,7 +143,8 @@ Fuzzing is evidence, not proof: the boundary is the Swift code of the checks on 
 
 - Keep document execution free of unsafe APIs: the compiler, the decoder, the interpreter, kernels, the runtime, the standard library and anything that indexes with a document value. Use arrays, `ContiguousArray`, `Span` and checked subscripts.
 - Use raw pointers only over storage the engine allocates and indexes, with an admission check at every public entry, a fuzz case that targets that entry, and an AddressSanitizer run.
-- Never add `@exclusivity(unchecked)`, `-enforce-exclusivity=unchecked`, `unsafeFlags` or `-Ounchecked`.
+- Never add `@exclusivity(unchecked)`, `-enforce-exclusivity=unchecked`, `-Ounchecked` or another `unsafeFlags` entry than the dynamic actor check one.
+- Every Swift target builds with strict memory safety and its warnings as errors.
 - Parse a new untrusted format in a sandboxed helper that returns a bounded, flat record, and validate the record again in the host.
 - `Span`, `MutableSpan` and `RawSpan` back-deploy to macOS 10.14.4 (`ContiguousArray.span`, `ArraySlice.span`, `Data.span`); `Array.span` and `InlineArray` need macOS 26. Keep a checked fallback for 10.13.
 - A span must never need its type metadata. Below macOS 26 that metadata lives in `libswiftCompatibilitySpan.dylib`, whose x86_64 slice needs 10.14.4, so one reference makes a host that supports 10.13 fail to load there. Inlined, specialised span code needs no metadata; a span captured in a closure context or a heap box does. Check new span code with `nm -u <object> | grep SpanV` on Release builds for `x86_64-apple-macosx10.13` and `arm64-apple-macosx11.0`; it must print nothing.
@@ -156,4 +156,4 @@ scripts/unsafe-inventory.sh
 swift test --filter UnsafeInventoryTests
 ```
 
-The script counts every line that matches `Unsafe*Pointer`, `withUnsafe`, `unsafeBitCast`, `unsafeDowncast`, `Unmanaged`, memory rebinding, `unsafeAddress`, `unsafelyUnwrapped`, `.allocate(`, `ManagedBuffer`, `nonisolated(unsafe)`, `@exclusivity(unchecked)`, `loadUnaligned`, `storeBytes`, `copyMemory`, `withContiguous(Mutable)StorageIfAvailable` and `.baseAddress`, then checks that no module uses unchecked exclusivity, `unsafeFlags` or `-Ounchecked`.
+The script counts every line that matches `Unsafe*Pointer`, `withUnsafe`, `unsafeBitCast`, `unsafeDowncast`, `Unmanaged`, memory rebinding, `unsafeAddress`, `unsafelyUnwrapped`, `.allocate(`, `ManagedBuffer`, `nonisolated(unsafe)`, `@exclusivity(unchecked)`, `loadUnaligned`, `storeBytes`, `copyMemory`, `withContiguous(Mutable)StorageIfAvailable` and `.baseAddress`, then checks that no module uses unchecked exclusivity, `-Ounchecked` or any `unsafeFlags` other than the dynamic actor check one.

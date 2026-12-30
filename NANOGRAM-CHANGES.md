@@ -1,5 +1,10 @@
 # Fork changes
 
+## Swift 6 and strict memory safety
+
+- `Package.swift` applies the settings to every Swift target in one loop. Keep new upstream code clean under them: state shared
+  between threads sits inside its lock, hosts' hooks stay on the main actor, and `docs/unsafe-inventory.json` only goes down.
+
 ## Invocation boundaries
 
 - View plugin input callbacks run on the main actor. Installing plugins and

@@ -5,4 +5,4 @@ for d in Sources/*/; do
   n=$(grep -rE "$P" "$d" --include='*.swift' | wc -l | tr -d ' ')
   [ "$n" != 0 ] && echo "$n $(basename "$d")"
 done | sort -rn
-grep -rn 'exclusivity\|unsafeFlags\|Ounchecked' Sources Package.swift
+grep -rn 'exclusivity\|unsafeFlags\|Ounchecked' Sources Package.swift | grep -v 'disable-dynamic-actor-isolation"\]'

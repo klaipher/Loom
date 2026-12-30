@@ -2,8 +2,14 @@
 
 ## Unreleased
 
-- LoomUI and LoomUITests build in the Swift 6 language mode with strict memory safety as an error (e674a705, f17b1a41; tools 6.2,
-  other targets keep the Swift 5 mode by default). `Mutex` and `Atomic` replace `NSLock` and `os_unfair_lock` (83c817f0), corner
+- Every other target builds in the Swift 6 language mode with strict memory safety as an error, the tests too. Locks own their
+  state (`Mutex`, `OSAllocatedUnfairLock`), worker pools use `Atomic`, the grid search walks spans, shared model, mesh and plugin
+  tables sit behind locks. Instructions per step are unchanged in `loom2dbench` with one thread; 3D physics joint chains cost
+  1.6% more with checked buffer subscripts, mixed scenes 0.4% less.
+- Source changes for callers: `Loom2D.install()`, `Loom3D.install()` and their view plugins are main-actor, and so are
+  `LoomNavigationController`, `LoomDeveloperTools` and `LoomDeveloperCommand`. Changing `LoomLibraries.standard` after it is built traps.
+  `LoomHostProfile` and `LoomAssetClient` take `@Sendable` closures.
+- LoomUI and LoomUITests build in the Swift 6 language mode with strict memory safety as an error (e674a705, f17b1a41; tools 6.2). `Mutex` and `Atomic` replace `NSLock` and `os_unfair_lock` (83c817f0), corner
   masks and hex strings use spans, and the source hash uses CryptoKit with the same output (d797c0e7). `LoomView.publish` is
   nonisolated (53e6a063).
 - Source changes for callers: `LoomOverrideWatcher.start(warm:)` takes a `@Sendable` closure, and `LoomSecretField.focus`,
