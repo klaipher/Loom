@@ -49,7 +49,7 @@ final class Loom3DTests: XCTestCase {
         func next() -> UInt64 { seed = seed &* 6364136223846793005 &+ 1442695040888963407; return seed >> 33 }
         for _ in 0..<20 {
             let sx = 1 + Int(next() % 7), sy = 1 + Int(next() % 7), sz = 1 + Int(next() % 7)
-            let vm = model(sx, sy, sz) { _, _, _ in next() % 3 == 0 ? 0 : UInt8(1 + next() % 3) }
+            let vm = model(sx, sy, sz) { _, _, _ in next() % 3 == 0 ? 0 : UInt8(clamping: 1 + next() % 3) }
             var exposed = 0
             for y in 0..<sy { for z in 0..<sz { for x in 0..<sx where vm.at(x, y, z) != 0 {
                 for (dx, dy, dz) in [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)] where vm.at(x + dx, y + dy, z + dz) == 0 { exposed += 1 }
@@ -60,7 +60,7 @@ final class Loom3DTests: XCTestCase {
                 let a = m.vertices[Int(m.indices[t * 3])], b = m.vertices[Int(m.indices[t * 3 + 1])], c = m.vertices[Int(m.indices[t * 3 + 2])]
                 let n = simd_cross(b.position - a.position, c.position - a.position)
                 let packed = a.normal
-                let stored = F3(Float(Int8(bitPattern: UInt8(packed & 255))), Float(Int8(bitPattern: UInt8((packed >> 8) & 255))), Float(Int8(bitPattern: UInt8((packed >> 16) & 255))))
+                let stored = F3(Float(Int8(bitPattern: UInt8(truncatingIfNeeded: packed & 255))), Float(Int8(bitPattern: UInt8(truncatingIfNeeded: (packed >> 8) & 255))), Float(Int8(bitPattern: UInt8(truncatingIfNeeded: (packed >> 16) & 255))))
                 XCTAssertGreaterThan(simd_dot(n, stored), 0, "triangles wind counter-clockwise around their outward normal")
             }
         }

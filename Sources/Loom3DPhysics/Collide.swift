@@ -159,7 +159,7 @@ enum P3Collide {
                         let n = d > 1e-9 ? delta / d : anyPerpendicular(ref)
                         if m.count == 0 { m.normal = n }
                         let qa = pa + m.normal * rA, qb = pb - m.normal * rB
-                        m.add((qa + qb) * 0.5, sep, UInt32(k))
+                        m.add((qa + qb) * 0.5, sep, UInt32(clamping: k))
                     }
                     if m.count > 0 { return m }
                 }
@@ -200,7 +200,7 @@ enum P3Collide {
         m.normal = -nB
         let sep = best - rA
         let onB = -nB * best
-        m.add((onB - nB * rA) * 0.5, sep, UInt32(bestFace))
+        m.add((onB - nB * rA) * 0.5, sep, UInt32(clamping: bestFace))
         return m
     }
 
@@ -265,7 +265,7 @@ enum P3Collide {
                 let sep = edgeSep - rA
                 guard sep <= p3SpeculativeDistance else { return m }
                 m.normal = edgeAxis
-                m.add((pa + edgeAxis * rA + pb) * 0.5, sep, 0x100 | UInt32(edgeIndex))
+                m.add((pa + edgeAxis * rA + pb) * 0.5, sep, 0x100 | UInt32(clamping: edgeIndex))
                 return m
             }
             guard bestSep - rA <= p3SpeculativeDistance else { return m }
@@ -309,7 +309,7 @@ enum P3Collide {
             let dist = dot3(p, fn) - plane.w
             let sep = dist - rA
             if sep > p3SpeculativeDistance { continue }
-            m.add(p - fn * (rA + sep * 0.5), sep, UInt32(k) | (UInt32(useFace) << 4))
+            m.add(p - fn * (rA + sep * 0.5), sep, UInt32(clamping: k) | (UInt32(clamping: useFace) << 4))
         }
         if m.count == 0 { return m }
         if m.count == 2 && abs(t1 - t0) < 1e-4 { m.count = 1 }
@@ -330,7 +330,7 @@ enum P3Collide {
         let (s, t) = closestSegmentSegment(pa, qa, pb, qb)
         let x = pa + s * (qa - pa), y = pb + t * (qb - pb)
         m.normal = axis
-        m.add((x + y) * 0.5, sep, 0x8000_0000 | UInt32(edgeA) << 12 | UInt32(edgeB))
+        m.add((x + y) * 0.5, sep, 0x8000_0000 | UInt32(clamping: edgeA) << 12 | UInt32(clamping: edgeB))
     }
 
     @inline(__always) static func edgeSeparation(_ A: P3PolyView, _ bv: UnsafePointer<V3>, _ B: P3PolyView, _ i: Int, _ j: Int, _ cB: V3) -> (Float, V3) {
@@ -404,7 +404,7 @@ enum P3Collide {
             if s > faceASep { faceASep = s; faceA = f }
         }
         if faceASep > p3SpeculativeDistance {
-            unsafe cache.pointee.feature = 1 << 28 | UInt32(faceA) << 14
+            unsafe cache.pointee.feature = 1 << 28 | UInt32(clamping: faceA) << 14
             return m
         }
         var faceBSep = -Float.infinity, faceB = 0
@@ -429,7 +429,7 @@ enum P3Collide {
             }
         }
         if faceBSep > p3SpeculativeDistance {
-            unsafe cache.pointee.feature = 2 << 28 | UInt32(faceB) << 14
+            unsafe cache.pointee.feature = 2 << 28 | UInt32(clamping: faceB) << 14
             return m
         }
         var edgeSep = -Float.infinity
@@ -446,7 +446,7 @@ enum P3Collide {
                 edgeA = result.i
                 edgeB = result.j
                 if edgeSep > p3SpeculativeDistance {
-                    unsafe cache.pointee.feature = 3 << 28 | UInt32(edgeA) << 14 | UInt32(edgeB)
+                    unsafe cache.pointee.feature = 3 << 28 | UInt32(clamping: edgeA) << 14 | UInt32(clamping: edgeB)
                     return m
                 }
             }
@@ -502,7 +502,7 @@ enum P3Collide {
                     if s > edgeSep {
                         edgeSep = s; edgeAxis = axis; edgeA = i; edgeB = j
                         if s > p3SpeculativeDistance {
-                            unsafe cache.pointee.feature = 3 << 28 | UInt32(i) << 14 | UInt32(j)
+                            unsafe cache.pointee.feature = 3 << 28 | UInt32(clamping: i) << 14 | UInt32(clamping: j)
                             return m
                         }
                     }
@@ -512,18 +512,18 @@ enum P3Collide {
         let tol = 0.1 * p3LinearSlop
         let faceSep = max(faceASep, faceBSep)
         if edgeA >= 0 && edgeSep > faceSep + tol && edgeSep > 1.05 * faceSep + tol {
-            unsafe cache.pointee.feature = 3 << 28 | UInt32(edgeA) << 14 | UInt32(edgeB)
+            unsafe cache.pointee.feature = 3 << 28 | UInt32(clamping: edgeA) << 14 | UInt32(clamping: edgeB)
             unsafe edgeContact(A, UnsafePointer(bv), B, edgeA, edgeB, edgeAxis, edgeSep, &m)
             return m
         }
         if faceBSep > faceASep + tol && faceBSep > 1.02 * faceASep + tol {
-            unsafe cache.pointee.feature = 2 << 28 | UInt32(faceB) << 14
+            unsafe cache.pointee.feature = 2 << 28 | UInt32(clamping: faceB) << 14
             let plane = unsafe bp[faceB]
             unsafe clipFaces(refVerts: UnsafePointer(bv), refFaces: B.faces, refFaceVerts: B.faceVerts, refPlane: plane, refFace: faceB,
                       incVerts: av, incFaces: A.faces, incFaceVerts: A.faceVerts, incPlanes: ap, incFCount: A.fCount, flip: true, scratch, &m)
             m.normal = -V3(plane.x, plane.y, plane.z)
         } else {
-            unsafe cache.pointee.feature = 1 << 28 | UInt32(faceA) << 14
+            unsafe cache.pointee.feature = 1 << 28 | UInt32(clamping: faceA) << 14
             let plane = unsafe ap[faceA]
             unsafe clipFaces(refVerts: av, refFaces: A.faces, refFaceVerts: A.faceVerts, refPlane: plane, refFace: faceA,
                       incVerts: UnsafePointer(bv), incFaces: B.faces, incFaceVerts: B.faceVerts, incPlanes: UnsafePointer(bp), incFCount: B.fCount, flip: false, scratch, &m)
@@ -548,7 +548,7 @@ enum P3Collide {
         var n = Int(iface.count)
         for k in 0..<n {
             let vi = unsafe incFaceVerts[Int(iface.first) + k]
-            unsafe input[k] = unsafe P3ClipVertex(p: incVerts[Int(vi)], key: UInt32(vi))
+            unsafe input[k] = unsafe P3ClipVertex(p: incVerts[Int(vi)], key: UInt32(clamping: vi))
         }
         let rface = unsafe refFaces[refFace]
         let rc = Int(rface.count)
@@ -561,7 +561,7 @@ enum P3Collide {
             let sn = side / sl
             let sd = dot3(sn, a)
             var out = 0
-            if UInt(bitPattern: n &- 1) >= UInt(2 * p3MaxPolyVertices) {
+            if UInt(bitPattern: n &- 1) >= UInt(clamping: 2 * p3MaxPolyVertices) {
                 if n == 0 { break }
                 return
             }
@@ -574,10 +574,10 @@ enum P3Collide {
                     unsafe output[out] = cur; out += 1
                 } else if prevD <= 0 && curD > 0 {
                     let t = prevD / (prevD - curD)
-                    unsafe output[out] = P3ClipVertex(p: prev.p + t * (cur.p - prev.p), key: 0x40 | UInt32(k) << 7 | (prev.key & 0x7F) << 14); out += 1
+                    unsafe output[out] = P3ClipVertex(p: prev.p + t * (cur.p - prev.p), key: 0x40 | UInt32(clamping: k) << 7 | (prev.key & 0x7F) << 14); out += 1
                 } else if prevD > 0 && curD <= 0 {
                     let t = prevD / (prevD - curD)
-                    unsafe output[out] = P3ClipVertex(p: prev.p + t * (cur.p - prev.p), key: 0x80 | UInt32(k) << 7 | (cur.key & 0x7F) << 14); out += 1
+                    unsafe output[out] = P3ClipVertex(p: prev.p + t * (cur.p - prev.p), key: 0x80 | UInt32(clamping: k) << 7 | (cur.key & 0x7F) << 14); out += 1
                     unsafe output[out] = cur; out += 1
                 }
                 prev = cur
@@ -586,7 +586,7 @@ enum P3Collide {
             unsafe swap(&input, &output)
             n = out
         }
-        let base: UInt32 = (flip ? 0x4000_0000 : 0) | UInt32(refFace & 0xFF) << 21
+        let base: UInt32 = (flip ? 0x4000_0000 : 0) | UInt32(truncatingIfNeeded: refFace & 0xFF) << 21
         var kept = 0
         for i in 0..<n {
             let p = unsafe input[i].p

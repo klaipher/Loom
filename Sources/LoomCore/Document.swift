@@ -254,7 +254,7 @@ public struct NodeChildren: RandomAccessCollection, MutableCollection, RangeRepl
         guard let first = array.first else { return }
         if array.count <= Int(UInt16.max), Int(first) + array.count - 1 <= Int(Int32.max), NodeChildren.isRun(array, from: first) {
             base = first
-            run = UInt16(array.count)
+            run = UInt16(clamping: array.count)
         } else {
             list = array
         }
@@ -263,7 +263,7 @@ public struct NodeChildren: RandomAccessCollection, MutableCollection, RangeRepl
     init(run first: Int32, count: Int) {
         list = []
         base = first
-        run = UInt16(count)
+        run = UInt16(clamping: count)
     }
 
     public init<S: Sequence>(_ elements: S) where S.Element == Int32 {
@@ -308,7 +308,7 @@ public struct NodeChildren: RandomAccessCollection, MutableCollection, RangeRepl
         @inline(__always) get {
             if list.isEmpty {
                 precondition(position >= 0 && position < Int(run), "Index out of range")
-                return base + Int32(position)
+                return base + Int32(clamping: position)
             }
             return list[position]
         }
@@ -319,7 +319,7 @@ public struct NodeChildren: RandomAccessCollection, MutableCollection, RangeRepl
     }
 
     public var array: [Int32] {
-        list.isEmpty ? (0..<Int(run)).map { base + Int32($0) } : list
+        list.isEmpty ? (0..<Int(run)).map { base + Int32(clamping: $0) } : list
     }
 
     private mutating func materialize() {
@@ -336,7 +336,7 @@ public struct NodeChildren: RandomAccessCollection, MutableCollection, RangeRepl
                 run = 1
                 return
             }
-            if run < UInt16.max, base &+ Int32(run) == newElement, base < Int32.max - Int32(run) {
+            if run < UInt16.max, base &+ Int32(truncatingIfNeeded: run) == newElement, base < Int32.max - Int32(truncatingIfNeeded: run) {
                 run += 1
                 return
             }

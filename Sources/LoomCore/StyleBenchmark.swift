@@ -7,9 +7,9 @@ public enum LoomBenchStyleFixture {
         let styleNodes = (0..<10).map { index in
             if plainConstants > 0 {
                 let constants = plain.prefix(plainConstants).map { Prop($0, .constant(.int(index % 3 + 1))) }
-                return Node(kind: .rect, props: constants + [Prop(.opacity, .expr(Int32(index + 1)))])
+                return Node(kind: .rect, props: constants + [Prop(.opacity, .expr(Int32(clamping: index + 1)))])
             }
-            let border: PropValue = unique ? .expr(Int32(index + 1)) : .constant(.string(unsafe "#\(String(format: "%06x", index * 200_000 + 51))"))
+            let border: PropValue = unique ? .expr(Int32(clamping: index + 1)) : .constant(.string(unsafe "#\(String(format: "%06x", index * 200_000 + 51))"))
             return Node(kind: .rect, props: [
                 Prop(.borderColor, border), Prop(.borderWidth, .constant(.int(index % 3 + 1))),
                 Prop(.shadow, .constant(.double(0.25))), Prop(.padding, .constant(.int(2))),

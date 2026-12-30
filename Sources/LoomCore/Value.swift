@@ -191,13 +191,13 @@ public struct SlotSet: Hashable, Sendable {
     public mutating func insert(_ slot: Int) {
         guard slot >= 0 else { return }
         if slot < 64 {
-            bits |= 1 << UInt64(slot)
+            bits |= 1 << UInt64(clamping: slot)
             return
         }
         let word = slot / 64 - 1
-        let bit: UInt64 = 1 << UInt64(slot % 64)
+        let bit: UInt64 = 1 << UInt64(clamping: slot % 64)
         guard !overflowRun.isEmpty else {
-            overflowRun = [UInt64(word), bit]
+            overflowRun = [UInt64(clamping: word), bit]
             return
         }
         extendOverflowRun(from: word, to: word + 1)
@@ -208,7 +208,7 @@ public struct SlotSet: Hashable, Sendable {
         let first = firstOverflowWord
         if start < first {
             var run = [UInt64](repeating: 0, count: first - start + 1)
-            run[0] = UInt64(start)
+            run[0] = UInt64(clamping: start)
             run.append(contentsOf: overflowRun.dropFirst())
             overflowRun = run
         }
@@ -218,10 +218,10 @@ public struct SlotSet: Hashable, Sendable {
 
     public func contains(_ slot: Int) -> Bool {
         guard slot >= 0 else { return false }
-        if slot < 64 { return bits & (1 << UInt64(slot)) != 0 }
+        if slot < 64 { return bits & (1 << UInt64(clamping: slot)) != 0 }
         guard !overflowRun.isEmpty else { return false }
         let index = slot / 64 - firstOverflowWord
-        return index >= 1 && index < overflowRun.count && overflowRun[index] & (1 << UInt64(slot % 64)) != 0
+        return index >= 1 && index < overflowRun.count && overflowRun[index] & (1 << UInt64(clamping: slot % 64)) != 0
     }
 
     public mutating func formUnion(_ other: SlotSet) {
@@ -266,19 +266,19 @@ public struct SlotSet: Hashable, Sendable {
 
     public func isOnly(_ slot: Int) -> Bool {
         guard slot >= 0 else { return false }
-        let bit: UInt64 = 1 << UInt64(slot % 64)
+        let bit: UInt64 = 1 << UInt64(clamping: slot % 64)
         if slot < 64 { return bits == bit && overflowRun.isEmpty }
-        return bits == 0 && overflowRun.count == 2 && overflowRun[0] == UInt64(slot / 64 - 1) && overflowRun[1] == bit
+        return bits == 0 && overflowRun.count == 2 && overflowRun[0] == UInt64(clamping: slot / 64 - 1) && overflowRun[1] == bit
     }
 
     public var slots: [Int] {
         var r: [Int] = []
-        for i in 0..<64 where bits & (1 << UInt64(i)) != 0 { r.append(i) }
+        for i in 0..<64 where bits & (1 << UInt64(clamping: i)) != 0 { r.append(i) }
         guard !overflowRun.isEmpty else { return r }
         let first = firstOverflowWord
         for index in 1..<overflowRun.count {
             let word = overflowRun[index]
-            for i in 0..<64 where word & (1 << UInt64(i)) != 0 { r.append((first + index) * 64 + i) }
+            for i in 0..<64 where word & (1 << UInt64(clamping: i)) != 0 { r.append((first + index) * 64 + i) }
         }
         return r
     }

@@ -1,5 +1,6 @@
 public import Foundation
 import CoreGraphics
+import LoomSupport
 
 public enum LoomRuntimeLimits {
     public static let sourceBytes = 1 << 20
@@ -200,6 +201,6 @@ struct LoomMeter {
     }
 
     func expired(at now: UInt64) -> Bool {
-        depth > 0 && busy &+ (now &- started) > UInt64(LoomRuntimeLimits.evaluationSeconds * 1e9)
+        depth > 0 && busy &+ (now &- started) > UInt64(saturating: LoomRuntimeLimits.evaluationSeconds * 1e9)
     }
 }

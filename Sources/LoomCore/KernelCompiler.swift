@@ -127,17 +127,17 @@ struct KCompiler {
     mutating func newS(_ initial: KS = .null) throws -> Int32 {
         guard sInit.count < Kernel.registerLimit else { throw KFail() }
         sInit.append(initial)
-        return Int32(sInit.count - 1)
+        return Int32(clamping: sInit.count - 1)
     }
 
     mutating func newV() throws -> Int32 {
-        guard values < Int32(Kernel.registerLimit) else { throw KFail() }
+        guard values < Int32(clamping: Kernel.registerLimit) else { throw KFail() }
         values += 1
         return values - 1
     }
 
     mutating func newL() throws -> Int32 {
-        guard lists < Int32(Kernel.registerLimit) else { throw KFail() }
+        guard lists < Int32(clamping: Kernel.registerLimit) else { throw KFail() }
         lists += 1
         return lists - 1
     }
@@ -153,8 +153,8 @@ struct KCompiler {
     mutating func site(_ s: LoomFieldSite) -> Int32 {
         if let i = nameIndex[s.name] { return i }
         names.append(s.name)
-        nameIndex[s.name] = Int32(names.count - 1)
-        return Int32(names.count - 1)
+        nameIndex[s.name] = Int32(clamping: names.count - 1)
+        return Int32(clamping: names.count - 1)
     }
 
     mutating func newCache() -> Int32 {
@@ -165,15 +165,15 @@ struct KCompiler {
     mutating func literal(_ l: LoomRecordLiteral) -> Int32 {
         if let i = literalIndex[ObjectIdentifier(l)] { return i }
         literals.append(l)
-        literalIndex[ObjectIdentifier(l)] = Int32(literals.count - 1)
-        return Int32(literals.count - 1)
+        literalIndex[ObjectIdentifier(l)] = Int32(clamping: literals.count - 1)
+        return Int32(clamping: literals.count - 1)
     }
 
     mutating func constant(_ v: Value) -> Int32 {
         if let i = constIndex[v] { return i }
         consts.append(v)
-        constIndex[v] = Int32(consts.count - 1)
-        return Int32(consts.count - 1)
+        constIndex[v] = Int32(clamping: consts.count - 1)
+        return Int32(clamping: consts.count - 1)
     }
 
     mutating func hoist(_ k: KMemo, _ i: KI) throws {
@@ -376,18 +376,18 @@ struct KCompiler {
         case let .tuple(items):
             let start = try operandList(items)
             let d = try newV()
-            try emit(KI(op: .mkList, d: d, a: start, b: Int32(items.count)))
+            try emit(KI(op: .mkList, d: d, a: start, b: Int32(clamping: items.count)))
             return d
         case let .rec(lit, items):
             let l = literals[Int(lit)]
             let start = try operandList(l.source.map { $0 >= 0 && $0 < items.count ? items[$0] : .c(.null) })
             let d = try newV()
-            try emit(KI(op: .mkRecord, d: d, a: start, b: Int32(l.source.count), c: lit))
+            try emit(KI(op: .mkRecord, d: d, a: start, b: Int32(clamping: l.source.count), c: lit))
             return d
         case let .range(args):
             let start = try operandList(args)
             let d = try newV()
-            try emit(KI(op: .callV, d: d, a: start, b: Int32(args.count), c: Int32(Builtin.range.rawValue)))
+            try emit(KI(op: .callV, d: d, a: start, b: Int32(clamping: args.count), c: Int32(truncatingIfNeeded: Builtin.range.rawValue)))
             return d
         }
     }
@@ -490,7 +490,7 @@ struct KCompiler {
         regs.reserveCapacity(items.count)
         for x in items { regs.append(try operand(x)) }
         guard operands.count + regs.count <= Kernel.codeLimit * 64 else { throw KFail() }
-        let start = Int32(operands.count)
+        let start = Int32(clamping: operands.count)
         operands.append(contentsOf: regs)
         return start
     }
@@ -544,7 +544,7 @@ struct KCompiler {
                 return .c(.null)
             }
         case .local, .slot, .v, .elem:
-            if case let .c(.int(n)) = i, n >= 0, n <= Int(Int32.max) { return .indexK(base, Int32(n)) }
+            if case let .c(.int(n)) = i, n >= 0, n <= Int(Int32.max) { return .indexK(base, Int32(clamping: n)) }
         default: break
         }
         let b = try toBox(base)
@@ -583,11 +583,11 @@ struct KCompiler {
         let x = try operand(a), y = try operand(b)
         if scalarResult {
             let d = try newS()
-            try emit(KI(op: .binVS, d: d, a: x, b: y, c: Int32(op.rawValue)))
+            try emit(KI(op: .binVS, d: d, a: x, b: y, c: Int32(truncatingIfNeeded: op.rawValue)))
             return .s(d)
         }
         let d = try newV()
-        try emit(KI(op: .binV, d: d, a: x, b: y, c: Int32(op.rawValue)))
+        try emit(KI(op: .binV, d: d, a: x, b: y, c: Int32(truncatingIfNeeded: op.rawValue)))
         if op == .add, stringy(a) || stringy(b) { strings.insert(d) }
         return .v(d)
     }
@@ -677,7 +677,7 @@ struct KCompiler {
             let start = try operandList(args)
             let d = try newV()
             let r = try newS()
-            prologue.append(KI(op: .callV, d: d, a: start, b: 1, c: Int32(fn.rawValue)))
+            prologue.append(KI(op: .callV, d: d, a: start, b: 1, c: Int32(truncatingIfNeeded: fn.rawValue)))
             prologue.append(KI(op: .unbox, d: r, a: d))
             return .s(r)
         }
@@ -708,7 +708,7 @@ struct KCompiler {
         if fn.requiresEnvironment { usesEnvironment = true }
         let start = try operandList(args)
         let d = try newV()
-        try emit(KI(op: .callV, d: d, a: start, b: Int32(args.count), c: Int32(fn.rawValue)))
+        try emit(KI(op: .callV, d: d, a: start, b: Int32(clamping: args.count), c: Int32(truncatingIfNeeded: fn.rawValue)))
         switch fn {
         case .str, .upper, .lower, .trim, .join, .fixed, .hex, .compact, .substring, .padStart, .padEnd, .replace, .format, .l10n, .plural: strings.insert(d)
         default: break
@@ -719,7 +719,7 @@ struct KCompiler {
     mutating func relocate(_ buffer: [KI], by offset: Int) throws {
         guard code.count + buffer.count <= Kernel.codeLimit else { throw KFail() }
         for var i in buffer {
-            if i.hasTarget { i.a += Int32(offset) }
+            if i.hasTarget { i.a += Int32(clamping: offset) }
             code.append(i)
         }
     }
@@ -813,9 +813,9 @@ struct KCompiler {
         try relocate(bufA, by: code.count)
         let j = code.count
         try emit(KI(op: .jmp, a: 0))
-        code[jf].a = Int32(code.count)
+        code[jf].a = Int32(clamping: code.count)
         try relocate(bufB, by: code.count)
-        code[j].a = Int32(code.count)
+        code[j].a = Int32(clamping: code.count)
         return merged(p)
     }
 
@@ -837,7 +837,7 @@ struct KCompiler {
         }
         let start = try operandList(args)
         let d = try newV()
-        try emit(KI(op: .applyV, d: d, a: start, b: Int32(args.count), c: f, e: Int32(depth + 1)))
+        try emit(KI(op: .applyV, d: d, a: start, b: Int32(clamping: args.count), c: f, e: Int32(clamping: depth + 1)))
         return .v(d)
     }
 
@@ -853,7 +853,7 @@ struct KCompiler {
         if case let .range(args) = source {
             lo = try newS()
             let start = try operandList(args)
-            try emit(KI(op: .rangeInit, d: lo, a: n, b: Int32(args.count), c: start))
+            try emit(KI(op: .rangeInit, d: lo, a: n, b: Int32(clamping: args.count), c: start))
         } else if takeIn {
             list = try newL()
             inPlaceList = list
@@ -897,8 +897,8 @@ struct KCompiler {
                 try emit(KI(op: .vmov, d: acc, a: try toBox(initial)))
             }
         }
-        if looping, env.root { for l in 0..<base { noteRead(Int32(l)) } }
-        var vals: [KV?] = (0..<base).map { Optional(env.get(Int32($0))) }
+        if looping, env.root { for l in 0..<base { noteRead(Int32(clamping: l)) } }
+        var vals: [KV?] = (0..<base).map { Optional(env.get(Int32(clamping: $0))) }
         if op == .reduce { vals.append(accScalar ? .s(acc) : .v(acc)) }
         vals.append(item)
         vals.append(.s(i))
@@ -923,7 +923,7 @@ struct KCompiler {
             if case let .rec(lit, items) = r {
                 let shape = literals[Int(lit)]
                 let start = try operandList(shape.source.map { $0 >= 0 && $0 < items.count ? items[$0] : .c(.null) })
-                try emit(KI(op: .recInto, d: list, a: start, b: Int32(shape.source.count), c: lit, e: i))
+                try emit(KI(op: .recInto, d: list, a: start, b: Int32(clamping: shape.source.count), c: lit, e: i))
             } else {
                 try emit(KI(op: .elemSet, d: list, a: try operand(r), e: i))
             }
@@ -945,7 +945,7 @@ struct KCompiler {
             let skip = code.count
             try emit(KI(op: sc ? .jmpF : .jmpFV, a: 0, b: reg))
             try emit(KI(op: .listAppendItem, d: out, b: i, c: list, e: lo))
-            code[skip].a = Int32(code.count)
+            code[skip].a = Int32(clamping: code.count)
             result = .v(try newV())
         case .any, .all:
             let res = try newS()
@@ -960,7 +960,7 @@ struct KCompiler {
             try emit(KI(op: .smov, d: res, a: try constS(.bool(op == .any))))
             exits.append(code.count)
             try emit(KI(op: .jmp, a: 0))
-            code[skip].a = Int32(code.count)
+            code[skip].a = Int32(clamping: code.count)
             result = .s(res)
         case .count:
             let hits = try newS()
@@ -969,7 +969,7 @@ struct KCompiler {
             let skip = code.count
             try emit(KI(op: sc ? .jmpF : .jmpFV, a: 0, b: reg))
             try emit(KI(op: .sinc, d: hits))
-            code[skip].a = Int32(code.count)
+            code[skip].a = Int32(clamping: code.count)
             result = .s(hits)
         case .find, .findIndex:
             let (sc, reg) = try condition(r)
@@ -992,7 +992,7 @@ struct KCompiler {
             }
             exits.append(code.count)
             try emit(KI(op: .jmp, a: 0))
-            code[skip].a = Int32(code.count)
+            code[skip].a = Int32(clamping: code.count)
         case .sum:
             if scalarish(r) || (speculate && !aggregate(r) && !stringy(r)) {
                 let accS = try newS()
@@ -1038,10 +1038,10 @@ struct KCompiler {
         let head = code.count
         try emit(KI(op: .loopTest, a: 0, b: i, c: n))
         var relocated = body
-        for e in exits { relocated[e].a = Int32(body.count + 1) }
+        for e in exits { relocated[e].a = Int32(clamping: body.count + 1) }
         try relocate(relocated, by: head + 1)
-        try emit(KI(op: .loopNext, a: Int32(head), b: i, c: Int32(bodyCost)))
-        code[head].a = Int32(code.count)
+        try emit(KI(op: .loopNext, a: Int32(clamping: head), b: i, c: Int32(clamping: bodyCost)))
+        code[head].a = Int32(clamping: code.count)
         if op == .map || op == .filter, case let .v(d) = result {
             try emit(KI(op: .listFinish, d: d, a: out))
         }
@@ -1107,7 +1107,7 @@ struct KCompiler {
                 let args = try popN(Int(n))
                 let start = try operandList(args)
                 let d = try newV()
-                try emit(KI(op: .concat, d: d, a: start, b: Int32(args.count)))
+                try emit(KI(op: .concat, d: d, a: start, b: Int32(clamping: args.count)))
                 strings.insert(d)
                 stack.append(.v(d))
             case let .makeList(n):
@@ -1120,7 +1120,7 @@ struct KCompiler {
                 usesEnvironment = true
                 let start = try operandList(args)
                 let d = try newV()
-                try emit(KI(op: .hostV, d: d, a: start, b: Int32(args.count), c: index))
+                try emit(KI(op: .hostV, d: d, a: start, b: Int32(clamping: args.count), c: index))
                 stack.append(.v(d))
             case let .apply(f, argc):
                 let args = try popN(Int(argc))

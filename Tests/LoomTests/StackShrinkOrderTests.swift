@@ -29,7 +29,7 @@ enum ShrinkOrderFixture {
             z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
             return z ^ (z >> 31)
         }
-        mutating func int(_ n: Int) -> Int { Int(next() % UInt64(n)) }
+        mutating func int(_ n: Int) -> Int { Int(next() % UInt64(clamping: n)) }
     }
 
     final class Measurer: TextMeasurer {

@@ -17,7 +17,7 @@ final class GlyphVariantLimitTests: XCTestCase {
         var meshes: [ModelPreviewPayload.Mesh] = [], materials: [ModelPreviewPayload.Material] = []
         for k in 0..<count {
             let x = Float(k % 6) * 1.2, z = Float(k / 6) * 1.2
-            let mesh = ModelPreviewPayload.Mesh(positions: [x, 0, z, x + 1, 0, z, x + 1, 0, z + 1, x, 0, z + 1], normals: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], texcoords: [], indices: [0, 2, 1, 0, 3, 2], material: Int32(k))
+            let mesh = ModelPreviewPayload.Mesh(positions: [x, 0, z, x + 1, 0, z, x + 1, 0, z + 1, x, 0, z + 1], normals: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], texcoords: [], indices: [0, 2, 1, 0, 3, 2], material: Int32(clamping: k))
             meshes.append(mesh)
             var material = ModelPreviewPayload.Material(color: SIMD4(1, 1, 1, 1), metalness: 0, roughness: 1, texture: -1, lighting: .lambert, isDoubleSided: true)
             material.name = unsafe String(format: "Part%02d.001", k)

@@ -29,7 +29,7 @@ final class LayoutOptimizationTests: XCTestCase {
 
         mutating func next(_ upperBound: Int) -> Int {
             state = state &* 6364136223846793005 &+ 1442695040888963407
-            return Int((state >> 32) % UInt64(upperBound))
+            return Int((state >> 32) % UInt64(clamping: upperBound))
         }
     }
 

@@ -23,7 +23,7 @@ struct Sample {
         var vm = task_vm_info_data_t()
         var vmCount = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
         _ = withUnsafeMutablePointer(to: &vm) { unsafe $0.withMemoryRebound(to: integer_t.self, capacity: Int(vmCount)) { unsafe task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &vmCount) } }
-        return Sample(cpu: cpu, gpu: power.gpu_energy.task_gpu_utilisation, interrupts: power.cpu_energy.task_interrupt_wakeups, idleWakeups: power.cpu_energy.task_platform_idle_wakeups, footprint: UInt64(vm.phys_footprint))
+        return Sample(cpu: cpu, gpu: power.gpu_energy.task_gpu_utilisation, interrupts: power.cpu_energy.task_interrupt_wakeups, idleWakeups: power.cpu_energy.task_platform_idle_wakeups, footprint: UInt64(truncatingIfNeeded: vm.phys_footprint))
     }
 }
 
@@ -121,7 +121,7 @@ func measure(engine: String, animated: Bool, count: Int) {
 func capture(_ window: NSWindow) -> CGImage? {
     typealias CaptureFunction = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
     guard let handle = unsafe dlopen("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics", RTLD_NOW), let symbol = unsafe dlsym(handle, "CGWindowListCreateImage") else { return nil }
-    return unsafe unsafeBitCast(symbol, to: CaptureFunction.self)(.null, 1 << 3, UInt32(window.windowNumber), 1)?.takeRetainedValue()
+    return unsafe unsafeBitCast(symbol, to: CaptureFunction.self)(.null, 1 << 3, UInt32(clamping: window.windowNumber), 1)?.takeRetainedValue()
 }
 
 func pixels(_ image: CGImage) -> [UInt8] {
@@ -275,7 +275,7 @@ func hitBench() {
             bestMove = min(bestMove, b.instructions - a.instructions)
             bestHit = min(bestHit, c.instructions - b.instructions)
         }
-        let n = UInt64(moves.count)
+        let n = UInt64(clamping: moves.count)
         print("hit \(name): mouseMoved \(bestMove / n) instructions per move, interactiveElement \(bestHit / n) per hit, \(n) points")
         window.close()
     }

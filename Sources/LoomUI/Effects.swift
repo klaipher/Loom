@@ -469,7 +469,7 @@ extension Renderer {
         let b = border ?? LoomBorderLayer()
         if border == nil {
             let below = l.sublayers?.prefix(while: { $0 is LoomGradientLayer || $0 is LoomWallpaperLayer || $0 is LoomShimmerLayer || $0 is LoomShimmerBandLayer || $0 is LoomShimmerOutsideLayer || $0 is LoomBoxFillLayer || $0 is LoomPathLayer }).count ?? 0
-            l.insertSublayer(b, at: UInt32(below))
+            l.insertSublayer(b, at: UInt32(clamping: below))
             l.hasEffectSublayers = true
         }
         b.frame = l.bounds

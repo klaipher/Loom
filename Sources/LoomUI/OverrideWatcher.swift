@@ -226,7 +226,7 @@ public final class LoomOverrideWatcher: @unchecked Sendable {
             let path = directory.appendingPathComponent(name).path
             var info = stat()
             guard unsafe stat(path, &info) == 0 else { continue }
-            let inode = UInt64(info.st_ino)
+            let inode = UInt64(truncatingIfNeeded: info.st_ino)
             if let file = fileSources[name] {
                 if file.inode == inode { continue }
                 file.source.cancel()

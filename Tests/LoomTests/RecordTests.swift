@@ -149,7 +149,7 @@ final class RecordTests: XCTestCase {
         XCTAssertEqual(v6[4], 6)
         for version: UInt16 in [4, 5] {
             let old = doc.encoded(formatVersion: version)
-            XCTAssertEqual(old[4], UInt8(version))
+            XCTAssertEqual(old[4], UInt8(clamping: version))
             let back = try Document(data: old)
             XCTAssertEqual(back, doc)
             XCTAssertEqual(back.meta["presentation"], "modal")

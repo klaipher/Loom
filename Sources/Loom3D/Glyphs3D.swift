@@ -1,6 +1,7 @@
 import AppKit
 import CoreText
 import LoomCore
+import LoomSupport
 import Metal
 import simd
 
@@ -134,7 +135,7 @@ struct GlyphMaterial3D: Hashable {
     var gpu: GlyphGPU {
         var codes = SIMD4<UInt32>(repeating: 0)
         for (k, g) in glyphs.prefix(Self.maxGlyphs).enumerated() {
-            codes[k >> 2] |= UInt32(g) << UInt32((k & 3) * 8)
+            codes[k >> 2] |= UInt32(truncatingIfNeeded: g) << UInt32(clamping: (k & 3) * 8)
         }
         return GlyphGPU(cellFillGrain: F4(cell.x, cell.y, fill, grain), countSparseInk: F4(Float(glyphs.count), sparse, ink, Float(weight) + (water ? 4 : 0)), codes: codes, extra: F4(cutout, inkFloor, live.light, 0), live: live.gpu)
     }
@@ -184,7 +185,7 @@ final class GlyphCodes3D {
             if out.count >= limit || scanned > LoomGlyphScalars.maxScanned { break }
             let v = scalar.value
             if LoomGlyphScalars.isASCII(v) {
-                out.append(UInt8(v))
+                out.append(UInt8(clamping: v))
                 continue
             }
             guard extended, LoomGlyphScalars.allowed(v) else { continue }
@@ -199,7 +200,7 @@ final class GlyphCodes3D {
                 #endif
                 continue
             }
-            let code = UInt8(Self.firstExtended + scalars.count)
+            let code = UInt8(clamping: Self.firstExtended + scalars.count)
             assigned[v] = code
             scalars.append(v)
             out.append(code)
@@ -213,7 +214,7 @@ final class GlyphAtlas3D {
     static let first: UInt8 = 33
     static let count = 94
     static let weights = 3
-    static let ascii: [UInt32] = (0..<UInt32(count)).map { UInt32(first) + $0 }
+    static let ascii: [UInt32] = (0..<UInt32(clamping: count)).map { UInt32(truncatingIfNeeded: first) + $0 }
     let texture: any MTLTexture
     let sampler: any MTLSamplerState
     let scalars: [UInt32]
@@ -329,7 +330,7 @@ final class GlyphAtlas3D {
                     for x in 0..<nw {
                         let x0 = min(lw - 1, x * 2), x1 = min(lw - 1, x * 2 + 1), y0 = min(lh - 1, y * 2), y1 = min(lh - 1, y * 2 + 1)
                         let sum = Int(pixels[y0 * lw + x0]) + Int(pixels[y0 * lw + x1]) + Int(pixels[y1 * lw + x0]) + Int(pixels[y1 * lw + x1])
-                        next[y * nw + x] = UInt8((sum + 2) / 4)
+                        next[y * nw + x] = UInt8(clamping: (sum + 2) / 4)
                     }
                 }
                 pixels = next
@@ -395,7 +396,7 @@ final class GlyphGrass3D {
         var glyphs = codes.codes(r["glyphs"]?.asString ?? Self.defaultGlyphs).filter { $0 > 32 }
         if glyphs.isEmpty { glyphs = Array(Self.defaultGlyphs.utf8) }
         var packed = SIMD4<UInt32>(repeating: 0)
-        for (k, g) in glyphs.prefix(16).enumerated() { packed[k >> 2] |= UInt32(g) << UInt32((k & 3) * 8) }
+        for (k, g) in glyphs.prefix(16).enumerated() { packed[k >> 2] |= UInt32(truncatingIfNeeded: g) << UInt32(clamping: (k & 3) * 8) }
         liveCodes = packed
         glyphCount = min(16, glyphs.count)
         var colors = (r["colors"]?.asList ?? []).prefix(8).map { Scene3DModel.color($0, 0xFF5F_8A4A) }
@@ -446,9 +447,9 @@ final class GlyphGrass3D {
                     let g = hash(ix, iz, 9)
                     let tint = 0.8 + 0.35 * unit(g >> 16)
                     let base = colors[Int(g >> 8) % colors.count]
-                    let shaded = UInt32(min(255, Float(base & 255) * tint)) | UInt32(min(255, Float((base >> 8) & 255) * tint)) << 8 | UInt32(min(255, Float((base >> 16) & 255) * tint)) << 16 | 0xFF00_0000
+                    let shaded = UInt32(saturating: min(255, Float(base & 255) * tint)) | UInt32(saturating: min(255, Float((base >> 8) & 255) * tint)) << 8 | UInt32(saturating: min(255, Float((base >> 16) & 255) * tint)) << 16 | 0xFF00_0000
                     out.append(GrassCard(x: x, y: 0, z: z, height: height * (0.65 + 0.7 * unit(hash(ix, iz, 3))), color: shaded,
-                                         glyph: UInt32(glyphs[Int(g & 0xFF) % glyphs.count]) | (g & 0xFF00_0000)))
+                                         glyph: UInt32(truncatingIfNeeded: glyphs[Int(g & 0xFF) % glyphs.count]) | (g & 0xFF00_0000)))
                     if out.count >= cap { break outer }
                 }
             }
@@ -496,7 +497,7 @@ final class DustPuffs3D {
             let p = Particle(origin: point + F3(cos(angle), 0, sin(angle)) * 0.06,
                              velocity: F3(cos(angle) * speed, 0.45 + unit(16) * 0.35, sin(angle) * speed),
                              born: time, life: 0.45 + unit(24) * 0.3, size: 0.13 + unit(4) * 0.08,
-                             glyph: Self.glyphs[Int(h % UInt32(Self.glyphs.count))], color: color)
+                             glyph: Self.glyphs[Int(h % UInt32(clamping: Self.glyphs.count))], color: color)
             if particles.count < Self.capacity {
                 particles.append(p)
             } else {
@@ -520,7 +521,7 @@ final class DustPuffs3D {
             guard size > 0.015 else { continue }
             let spread = (1 - exp(-3 * t)) / 3
             let pos = p.origin + F3(p.velocity.x * spread, p.velocity.y * t - 0.9 * t * t, p.velocity.z * spread)
-            out.append(GrassCard(x: pos.x, y: max(p.origin.y, pos.y) - size * 0.3, z: pos.z, height: size, color: p.color, glyph: UInt32(p.glyph)))
+            out.append(GrassCard(x: pos.x, y: max(p.origin.y, pos.y) - size * 0.3, z: pos.z, height: size, color: p.color, glyph: UInt32(truncatingIfNeeded: p.glyph)))
         }
     }
 }

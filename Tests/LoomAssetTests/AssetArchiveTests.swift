@@ -170,7 +170,7 @@ final class AssetArchiveTests: XCTestCase {
         seed ^= seed >> 7
         seed ^= seed << 17
         var input = Data([1, 2, 3]) + bytes
-        let index = 3 + Int(seed % UInt64(bytes.count))
+        let index = 3 + Int(seed % UInt64(clamping: bytes.count))
         switch iteration % 6 {
         case 0: return input.dropFirst(3)
         case 1: input = input.prefix(index)

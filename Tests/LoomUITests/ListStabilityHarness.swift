@@ -51,7 +51,7 @@ struct FuzzRNG {
         z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
         return z ^ (z >> 31)
     }
-    mutating func int(_ r: Range<Int>) -> Int { r.isEmpty ? r.lowerBound : r.lowerBound + Int(next() % UInt64(r.count)) }
+    mutating func int(_ r: Range<Int>) -> Int { r.isEmpty ? r.lowerBound : r.lowerBound + Int(next() % UInt64(clamping: r.count)) }
     mutating func int(_ r: ClosedRange<Int>) -> Int { int(r.lowerBound..<(r.upperBound + 1)) }
     mutating func unit() -> Double { Double(next() >> 11) / Double(1 << 53) }
     mutating func chance(_ p: Double) -> Bool { unit() < p }

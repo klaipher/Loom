@@ -5,7 +5,7 @@ import XCTest
 @testable import LoomTools
 
 final class OverrideHistoryTests: XCTestCase {
-    let key = Data((0..<32).map { UInt8($0 &* 7 &+ 3) })
+    let key = Data((0..<32).map { UInt8(clamping: $0 &* 7 &+ 3) })
     var build = "100"
     let abi = String(repeating: "b", count: 64)
     var base = """

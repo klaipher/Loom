@@ -5,7 +5,7 @@ import XCTest
 @testable import LoomTools
 
 final class ModuleOverrideTests: XCTestCase {
-    let key = Data((0..<32).map { UInt8($0 &* 5 &+ 1) })
+    let key = Data((0..<32).map { UInt8(clamping: $0 &* 5 &+ 1) })
     let abi = String(repeating: "c", count: 64)
 
     let home = """

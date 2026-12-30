@@ -544,7 +544,7 @@ extension Codegen {
                     Self.setField(Codegen.ascii3DNodeLabels[label] ?? label, value, in: &fields)
                     args.removeLast()
                 }
-                if args.isEmpty && m.args.count > 0 { continue }
+                if args.isEmpty && !m.args.isEmpty { continue }
                 guard args.count == 1, args[0].label == nil, case let .expr(e) = args[0].value else {
                     throw error(".ascii on a 3D node takes one style: \(Codegen.ascii3DStyles.sorted().map { "." + $0 }.joined(separator: ", ")), then an optional exposure:", m.loc)
                 }
@@ -720,7 +720,7 @@ extension Codegen {
         for ch in data where !ch.isWhitespace {
             if ch == "." { cells.append(0); continue }
             guard let i = index[ch] else { throw error("voxels data uses \"\(ch)\", which is not in the palette", loc) }
-            cells.append(UInt8(i))
+            cells.append(UInt8(clamping: i))
         }
         guard cells.count == total else { throw error("voxels data has \(cells.count) cells, size [\(size[0]), \(size[1]), \(size[2])] needs \(total)", loc) }
         var grid = ""

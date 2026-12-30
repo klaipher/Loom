@@ -30,7 +30,7 @@ import simd
 
     init(verts: UnsafePointer<V3>, count: Int, radius: Float) {
         unsafe self.verts = unsafe verts
-        vertexCount = Int32(count)
+        vertexCount = Int32(clamping: count)
         self.radius = radius
         p0 = .zero
         p1 = .zero
@@ -222,11 +222,11 @@ func p3Distance(_ A: P3Proxy, _ B: P3Proxy, _ xfB: P3Transform, maxIterations: I
         let wB = xfB.apply(B.vertex(iB))
         iter += 1
         var duplicate = false
-        for i in 0..<saveCount where saved.get(i).iA == Int32(iA) && saved.get(i).iB == Int32(iB) { duplicate = true; break }
+        for i in 0..<saveCount where saved.get(i).iA == Int32(clamping: iA) && saved.get(i).iB == Int32(clamping: iB) { duplicate = true; break }
         if duplicate { break }
         let w = wB - wA
         if vv - dot3(v, w) <= 1e-6 * vv { break }
-        s.set(s.count, P3SimplexVertex(wA: wA, wB: wB, w: w, a: 0, iA: Int32(iA), iB: Int32(iB)))
+        s.set(s.count, P3SimplexVertex(wA: wA, wB: wB, w: w, a: 0, iA: Int32(clamping: iA), iB: Int32(clamping: iB)))
         s.count += 1
     }
     var (pA, pB) = s.witness

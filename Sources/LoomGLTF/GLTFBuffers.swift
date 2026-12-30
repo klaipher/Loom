@@ -101,8 +101,8 @@ enum GLTFComponent: Int {
     @inline(__always)
     func bits(_ data: Data, at index: Int) -> UInt32 {
         switch self {
-        case .byte, .ubyte: return UInt32(data[index])
-        case .short, .ushort: return UInt32(LoomWireBytes.word(data, at: index, as: UInt16.self))
+        case .byte, .ubyte: return UInt32(truncatingIfNeeded: data[index])
+        case .short, .ushort: return UInt32(truncatingIfNeeded: LoomWireBytes.word(data, at: index, as: UInt16.self))
         case .uint, .float: return LoomWireBytes.word(data, at: index, as: UInt32.self)
         }
     }
@@ -111,8 +111,8 @@ enum GLTFComponent: Int {
     @inline(__always)
     func bits(_ bytes: Span<UInt8>, at index: Int) -> UInt32 {
         switch self {
-        case .byte, .ubyte: return UInt32(bytes[index])
-        case .short, .ushort: return UInt32(LoomWireBytes.u16(bytes, at: index))
+        case .byte, .ubyte: return UInt32(truncatingIfNeeded: bytes[index])
+        case .short, .ushort: return UInt32(truncatingIfNeeded: LoomWireBytes.u16(bytes, at: index))
         case .uint, .float: return LoomWireBytes.u32(bytes, at: index)
         }
     }

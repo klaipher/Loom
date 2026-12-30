@@ -1,6 +1,7 @@
 public import Foundation
 import CoreGraphics
 public import LoomCore
+import LoomSupport
 
 public struct SVGError: Error, CustomStringConvertible {
     public let message: String
@@ -204,7 +205,7 @@ struct XMLReader {
             case "apos": replacement = "'"
             default:
                 if entity.hasPrefix("#x") || entity.hasPrefix("#X"), let v = UInt32(entity.dropFirst(2), radix: 16), let u = Unicode.Scalar(v) { replacement = String(Character(u)) }
-                else if entity.hasPrefix("#"), let v = UInt32(entity.dropFirst()), let u = Unicode.Scalar(v) { replacement = String(Character(u)) }
+                else if entity.hasPrefix("#"), let v = UInt32(entity.dropFirst(), radix: 10), let u = Unicode.Scalar(v) { replacement = String(Character(u)) }
             }
             if let r = replacement {
                 out += r
@@ -544,19 +545,19 @@ struct SVGBuilder {
         case "YMax": y = 2
         default: return (5, slice)
         }
-        return (UInt8(1 + x + 3 * y), slice)
+        return (UInt8(clamping: 1 + x + 3 * y), slice)
     }
 
     static func rgba(_ r: Double, _ g: Double, _ b: Double, _ a: Double) -> UInt32 {
-        func byte(_ v: Double) -> UInt32 { UInt32(max(0, min(255, v.rounded()))) }
+        func byte(_ v: Double) -> UInt32 { UInt32(saturating: max(0, min(255, v.rounded()))) }
         return byte(r) << 24 | byte(g) << 16 | byte(b) << 8 | byte(a * 255)
     }
 
     private static func hexNibble(_ byte: UInt8) -> UInt32? {
         switch byte {
-        case 48...57: return UInt32(byte - 48)
-        case 65...70: return UInt32(byte - 55)
-        case 97...102: return UInt32(byte - 87)
+        case 48...57: return UInt32(truncatingIfNeeded: byte - 48)
+        case 65...70: return UInt32(truncatingIfNeeded: byte - 55)
+        case 97...102: return UInt32(truncatingIfNeeded: byte - 87)
         default: return nil
         }
     }
@@ -614,7 +615,7 @@ struct SVGBuilder {
     static func expand(_ n: UInt32, _ digits: Int) -> UInt32 {
         var out: UInt32 = 0
         for k in (0..<digits).reversed() {
-            let d = (n >> (UInt32(k) * 4)) & 0xf
+            let d = (n >> (UInt32(clamping: k) * 4)) & 0xf
             out = out << 8 | (d << 4 | d)
         }
         return out
@@ -697,7 +698,7 @@ struct SVGBuilder {
         let values = [t.a, t.b, t.c, t.d, t.tx, t.ty].map { Float($0) }
         guard values.allSatisfy({ $0.isFinite && abs($0) < 1e7 }) else { return -1 }
         c.transforms += values
-        return Int32(c.transforms.count / 6 - 1)
+        return Int32(clamping: c.transforms.count / 6 - 1)
     }
 
     mutating func spend() throws {
@@ -752,7 +753,7 @@ struct SVGBuilder {
                 n.clip = clip
                 c.nodes.append(n)
                 for child in children { try element(child, style: style, pending: .identity) }
-                c.nodes[index].end = Int32(c.nodes.count)
+                c.nodes[index].end = Int32(clamping: c.nodes.count)
                 if c.nodes.count == index + 1 { c.nodes.removeLast() }
             } else {
                 let t = inner.concatenating(pending)
@@ -771,13 +772,13 @@ struct SVGBuilder {
             guard verbCount > 0 else { return }
             try spend()
             var n = VectorNode()
-            n.end = Int32(c.nodes.count + 1)
+            n.end = Int32(clamping: c.nodes.count + 1)
             n.transform = addTransform(local.concatenating(pending))
             n.opacity = opacity
             n.clip = clip
-            n.verbStart = Int32(verbStart)
-            n.verbCount = Int32(verbCount)
-            n.pointStart = Int32(pointStart)
+            n.verbStart = Int32(clamping: verbStart)
+            n.verbCount = Int32(clamping: verbCount)
+            n.pointStart = Int32(clamping: pointStart)
             n.fill = fill
             n.fillOpacity = style.fillOpacity
             n.evenOdd = style.evenOdd
@@ -788,8 +789,8 @@ struct SVGBuilder {
             n.join = style.join
             n.miter = style.miter
             if !style.dash.isEmpty, !n.stroke.isNone {
-                n.dashStart = Int32(c.dashes.count)
-                n.dashCount = Int32(style.dash.count)
+                n.dashStart = Int32(clamping: c.dashes.count)
+                n.dashCount = Int32(clamping: style.dash.count)
                 c.dashes += style.dash
             }
             n.dashOffset = style.dashOffset
@@ -864,7 +865,7 @@ struct SVGBuilder {
             n.clip = clip
             c.nodes.append(n)
             try element(g, style: style, pending: .identity, extra: t)
-            c.nodes[index].end = Int32(c.nodes.count)
+            c.nodes[index].end = Int32(clamping: c.nodes.count)
         } else {
             try element(g, style: style, pending: pending, extra: t)
         }
@@ -938,7 +939,7 @@ struct SVGBuilder {
             var col = SVGBuilder.color(sp["stop-color"] ?? "black", current: nil) ?? 0x0000_00ff
             if (sp["stop-color"] ?? "").lowercased() == "currentcolor" { warn("currentColor in gradient stops draws black") }
             let alpha = Float(col & 0xff) / 255 * (SVGBuilder.fraction(sp["stop-opacity"] ?? "1") ?? 1)
-            col = col & 0xffff_ff00 | UInt32(max(0, min(255, (alpha * 255).rounded())))
+            col = col & 0xffff_ff00 | UInt32(saturating: max(0, min(255, (alpha * 255).rounded())))
             g.offsets.append(offset)
             g.colors.append(col)
             guard g.offsets.count <= limits.maxStops else { throw SVGError(message: "a gradient has more than \(limits.maxStops) stops") }
@@ -953,7 +954,7 @@ struct SVGBuilder {
             guard c.gradients.count < limits.maxGradients else { throw SVGError(message: "more than \(limits.maxGradients) gradients") }
             g.transform = addTransform(gt)
             c.gradients.append(g)
-            let index = Int32(c.gradients.count - 1)
+            let index = Int32(clamping: c.gradients.count - 1)
             gradientIndex[ObjectIdentifier(e)] = index
             result = .gradient(index)
         }
@@ -972,12 +973,12 @@ struct SVGBuilder {
         var k = VectorClip()
         k.userSpace = target.attrs["clipPathUnits"] != "objectBoundingBox"
         k.transform = addTransform(SVGBuilder.transform(target.attrs["transform"]))
-        k.start = Int32(c.clipNodes.count)
+        k.start = Int32(clamping: c.clipNodes.count)
         let base = inherit(SVGStyle(), props(target))
         try clipShapes(target.children, style: base, pending: .identity, depth: 0)
-        k.end = Int32(c.clipNodes.count)
+        k.end = Int32(clamping: c.clipNodes.count)
         c.clips.append(k)
-        let index = Int32(c.clips.count - 1)
+        let index = Int32(clamping: c.clips.count - 1)
         clipIndex[ObjectIdentifier(target)] = index
         return index
     }
@@ -997,11 +998,11 @@ struct SVGBuilder {
                 guard c.verbs.count > verbStart else { continue }
                 try spend()
                 var n = VectorNode()
-                n.end = Int32(c.clipNodes.count + 1)
+                n.end = Int32(clamping: c.clipNodes.count + 1)
                 n.transform = addTransform(t)
-                n.verbStart = Int32(verbStart)
-                n.verbCount = Int32(c.verbs.count - verbStart)
-                n.pointStart = Int32(pointStart)
+                n.verbStart = Int32(clamping: verbStart)
+                n.verbCount = Int32(clamping: c.verbs.count - verbStart)
+                n.pointStart = Int32(clamping: pointStart)
                 n.evenOdd = s.clipEvenOdd
                 n.stroke = .none
                 c.clipNodes.append(n)

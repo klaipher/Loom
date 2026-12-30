@@ -50,7 +50,7 @@ enum DemoArtifacts {
     }
 
     static func disassembly(_ document: Document, bytes: Data) -> String {
-        let version = bytes.count >= 6 ? UInt16(bytes[4]) | (UInt16(bytes[5]) << 8) : 0
+        let version = bytes.count >= 6 ? UInt16(truncatingIfNeeded: bytes[4]) | (UInt16(truncatingIfNeeded: bytes[5]) << 8) : 0
         var lines = ["LOOM v\(version) · \(bytes.count) bytes", "\(document.nodes.count) nodes · \(document.exprs.count) expressions · \(document.actions.count) actions", ""]
         for (index, expression) in document.exprs.prefix(150).enumerated() {
             lines.append("expression #\(index)")

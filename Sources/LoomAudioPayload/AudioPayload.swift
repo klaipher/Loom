@@ -36,7 +36,7 @@ public enum LoomAudioContainer: String, CaseIterable, Sendable {
     public static func looksExecutable(_ data: Data) -> Bool {
         guard data.count >= 4 else { return false }
         let b = [UInt8](data.prefix(4))
-        let magic = (UInt32(b[0]) << 24) | (UInt32(b[1]) << 16) | (UInt32(b[2]) << 8) | UInt32(b[3])
+        let magic = (UInt32(truncatingIfNeeded: b[0]) << 24) | (UInt32(truncatingIfNeeded: b[1]) << 16) | (UInt32(truncatingIfNeeded: b[2]) << 8) | UInt32(truncatingIfNeeded: b[3])
         let forbidden: Set<UInt32> = [0xfeedface, 0xfeedfacf, 0xcefaedfe, 0xcffaedfe, 0xcafebabe, 0xbebafeca, 0x7f454c46, 0x4c4f4f4d, 0x4d544c42]
         return forbidden.contains(magic) || (b[0] == 0x23 && b[1] == 0x21)
     }

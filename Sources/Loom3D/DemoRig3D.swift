@@ -46,7 +46,7 @@ public enum DemoRig3D {
             let local = d.parent >= 0 ? d.at - defs[d.parent].at : d.at
             var inverse = matrix_identity_float4x4
             inverse.columns.3 = SIMD4<Float>(-d.at.x, -d.at.y, -d.at.z, 1)
-            joints.append(.init(name: d.name, parentIndex: Int32(d.parent), bindTranslation: local, bindRotation: SIMD4(0, 0, 0, 1), bindScale: F3(1, 1, 1), inverseBindMatrix: inverse))
+            joints.append(.init(name: d.name, parentIndex: Int32(clamping: d.parent), bindTranslation: local, bindRotation: SIMD4(0, 0, 0, 1), bindScale: F3(1, 1, 1), inverseBindMatrix: inverse))
         }
         let colors: [SIMD4<Float>] = [SIMD4(0.78, 0.68, 0.52, 1), SIMD4(0.26, 0.32, 0.44, 1), SIMD4(0.93, 0.77, 0.62, 1), SIMD4(0.86, 0.22, 0.2, 1)]
         let parts: [(String, F3, F3, Int)] = [
@@ -76,7 +76,7 @@ public enum DemoRig3D {
             var positions: [Float] = [], normals: [Float] = [], uvs: [Float] = [], indices: [UInt32] = []
             var jointIndices: [UInt16] = [], weights: [Float] = []
             for part in parts where part.3 == material {
-                let bone = UInt16(index(part.0))
+                let bone = UInt16(clamping: index(part.0))
                 let h = part.2 * 0.5
                 let faces: [(F3, [F3])] = [
                     (F3(0, 0, 1), [F3(-h.x, -h.y, h.z), F3(h.x, -h.y, h.z), F3(h.x, h.y, h.z), F3(-h.x, h.y, h.z)]),
@@ -87,7 +87,7 @@ public enum DemoRig3D {
                     (F3(0, -1, 0), [F3(-h.x, -h.y, -h.z), F3(h.x, -h.y, -h.z), F3(h.x, -h.y, h.z), F3(-h.x, -h.y, h.z)]),
                 ]
                 for (n, corners) in faces {
-                    let base = UInt32(positions.count / 3)
+                    let base = UInt32(clamping: positions.count / 3)
                     for c in corners {
                         let p = part.1 + c
                         positions += [p.x, p.y, p.z]
@@ -99,7 +99,7 @@ public enum DemoRig3D {
                     indices += [base, base + 1, base + 2, base, base + 2, base + 3]
                 }
             }
-            meshes.append(.init(positions: positions, normals: normals, texcoords: uvs, indices: indices, material: Int32(material), jointIndices: jointIndices, jointWeights: weights))
+            meshes.append(.init(positions: positions, normals: normals, texcoords: uvs, indices: indices, material: Int32(clamping: material), jointIndices: jointIndices, jointWeights: weights))
         }
         let materials = colors.map { ModelPreviewPayload.Material(color: $0, metalness: 0, roughness: 0.7, texture: -1, lighting: .physicallyBased, isDoubleSided: false) }
         let clips = [
@@ -212,7 +212,7 @@ public enum DemoRig3D {
                 t += [v.x, v.y, v.z]
                 r += [q.x, q.y, q.z, q.w]
             }
-            tracks.append(.init(jointIndex: UInt32(j), times: times, translations: t, rotations: r))
+            tracks.append(.init(jointIndex: UInt32(clamping: j), times: times, translations: t, rotations: r))
         }
         return .init(name: name, duration: duration, tracks: tracks)
     }

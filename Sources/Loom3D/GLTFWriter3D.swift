@@ -125,14 +125,16 @@ public struct GLTFWriter {
         var out = Data()
         func u32(_ v: UInt32) { withUnsafeBytes(of: v.littleEndian) { unsafe out.append(contentsOf: $0) } }
         let total = 12 + 8 + json.count + (body.isEmpty ? 0 : 8 + body.count)
+        guard let totalBytes = UInt32(exactly: total), let jsonBytes = UInt32(exactly: json.count),
+              let bodyBytes = UInt32(exactly: body.count) else { return Data() }
         u32(0x4654_6C67)
         u32(2)
-        u32(UInt32(total))
-        u32(UInt32(json.count))
+        u32(totalBytes)
+        u32(jsonBytes)
         u32(0x4E4F_534A)
         out.append(json)
         if !body.isEmpty {
-            u32(UInt32(body.count))
+            u32(bodyBytes)
             u32(0x004E_4942)
             out.append(body)
         }

@@ -312,7 +312,7 @@ public struct Expr: Hashable {
                     continue
                 }
                 if i + 2 < code.count, !isTarget(i + 2), case let .push(.int(k)) = code[i + 1], case .index = code[i + 2], k >= 0, k <= Int(Int32.max) {
-                    out.append(.localIndex(l, Int32(k)))
+                    out.append(.localIndex(l, Int32(clamping: k)))
                     if jumps {
                         map[i + 1] = out.count - 1
                         map[i + 2] = out.count - 1
@@ -328,7 +328,7 @@ public struct Expr: Hashable {
         guard changed else { return [] }
         guard jumps else { return out }
         map[code.count] = out.count
-        func target(_ t: Int32) -> Int32 { Int32(t >= 0 && Int(t) < map.count ? map[Int(t)] : out.count) }
+        func target(_ t: Int32) -> Int32 { Int32(clamping: t >= 0 && Int(t) < map.count ? map[Int(t)] : out.count) }
         for j in out.indices {
             switch out[j] {
             case let .jump(t): out[j] = .jump(target(t))

@@ -14,7 +14,7 @@ final class ListOpsTests: XCTestCase {
         }
         mutating func int(_ bound: Int) -> Int {
             guard bound > 0 else { return 0 }
-            return Int(next() % UInt64(bound))
+            return Int(next() % UInt64(clamping: bound))
         }
         mutating func bool(_ percent: Int = 50) -> Bool {
             int(100) < percent
@@ -221,7 +221,7 @@ final class ListOpsTests: XCTestCase {
                 }
             }\(anchorMod).fillHeight()
             """
-            var rng = SimpleRNG(state: 0x1234ABCD ^ UInt64(spacing * 17 + anchor.count))
+            var rng = SimpleRNG(state: 0x1234ABCD ^ UInt64(clamping: spacing * 17 + anchor.count))
             var nextId = 1
             func makeItem(_ sortKey: Int) -> Item {
                 let id = nextId
@@ -736,7 +736,7 @@ final class ListOpsTests: XCTestCase {
             opsView.updateNow()
             fullView.updateNow()
 
-            var rng = SimpleRNG(state: 0xBEEF0001 ^ UInt64(spacing * 31 + anchor.count * 7))
+            var rng = SimpleRNG(state: 0xBEEF0001 ^ UInt64(clamping: spacing * 31 + anchor.count * 7))
             var nextId = 1
             func makeItem() -> Item {
                 let id = nextId

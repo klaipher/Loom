@@ -6,7 +6,7 @@ enum TiledCompression {
         guard let inputCount = UInt32(exactly: input.count),
               let outputCount = UInt32(exactly: output.count), inputCount > 0, outputCount > 0 else { return nil }
         var stream = unsafe z_stream()
-        guard unsafe inflateInit_(&stream, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size)) == Z_OK else { return nil }
+        guard unsafe inflateInit_(&stream, ZLIB_VERSION, Int32(clamping: MemoryLayout<z_stream>.size)) == Z_OK else { return nil }
         defer { unsafe inflateEnd(&stream) }
         let status = unsafe input.withUnsafeBytes { source in
             unsafe output.withUnsafeMutableBytes { destination in

@@ -34,13 +34,13 @@ extension Codegen {
     }
 
     mutating func emitScopedCall(_ args: [ExprAST], parameters: [String], body: ExprAST, caller: Scope, closureScope: Scope, bindings: [String: (ExprAST, Scope)], code: inout [Instr], loc: Location) throws {
-        guard expansionDepth < 32, caller.localCount + Int32(EachOp.map.frame) <= Self.maxLocals else { throw error("closure expands too deeply", loc) }
+        guard expansionDepth < 32, caller.localCount + Int32(clamping: EachOp.map.frame) <= Self.maxLocals else { throw error("closure expands too deeply", loc) }
         expansionDepth += 1
         defer { expansionDepth -= 1 }
         let frame = Scope(parent: closureScope)
         frame.localCount = caller.localCount
         frame.bindLocal("$arguments")
-        frame.localCount = caller.localCount + Int32(EachOp.map.frame)
+        frame.localCount = caller.localCount + Int32(clamping: EachOp.map.frame)
         let bodyScope = Scope(parent: frame)
         bodyScope.params = bindings
         for (index, name) in parameters.enumerated() {
@@ -48,11 +48,12 @@ extension Codegen {
             bodyScope.localTypes[name] = typeOf(args[index], caller)
         }
         for arg in args { try emit(arg, caller, &code) }
-        code.append(.makeList(UInt16(args.count)))
+        guard let argumentCount = UInt16(exactly: args.count) else { throw error("closure takes too many arguments", loc) }
+        code.append(.makeList(argumentCount))
         code.append(.makeList(1))
         let ref = try exprRef(body, bodyScope)
         noteLambda(ref, "closure call", loc, module: caller.module)
-        code.append(.each(.map, ref, UInt8(caller.localCount)))
+        code.append(.each(.map, ref, UInt8(clamping: caller.localCount)))
         code.append(.push(.int(0)))
         code.append(.index)
     }

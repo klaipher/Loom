@@ -66,13 +66,13 @@ struct Writer {
     mutating func varint(_ v: UInt64) {
         var v = v
         while v >= 0x80 {
-            bytes.append(UInt8(v & 0x7f) | 0x80)
+            bytes.append(UInt8(truncatingIfNeeded: v & 0x7f) | 0x80)
             v >>= 7
         }
-        bytes.append(UInt8(v))
+        bytes.append(UInt8(clamping: v))
     }
 
-    mutating func uint(_ v: Int) { varint(UInt64(max(0, v))) }
+    mutating func uint(_ v: Int) { varint(UInt64(clamping: max(0, v))) }
     mutating func sint(_ v: Int) { varint(UInt64(bitPattern: Int64((v << 1) ^ (v >> 63)))) }
 
     mutating func string(_ s: String) {
@@ -81,7 +81,7 @@ struct Writer {
 
     mutating func double(_ d: Double) {
         let bits = d.bitPattern
-        for i in 0..<8 { bytes.append(UInt8(truncatingIfNeeded: bits >> (UInt64(i) * 8))) }
+        for i in 0..<8 { bytes.append(UInt8(truncatingIfNeeded: bits >> (UInt64(clamping: i) * 8))) }
     }
 
     mutating func value(_ v: Value) {
@@ -149,7 +149,7 @@ struct Reader {
             let b = bytes[pos]
             if b < 0x80 {
                 pos += 1
-                return UInt64(b)
+                return UInt64(truncatingIfNeeded: b)
             }
         }
         return try readVarintSlow()
@@ -162,7 +162,7 @@ struct Reader {
         while true {
             let b = try u8()
             if shift == 63 && b > 1 { throw fail("varint overflow") }
-            result |= UInt64(b & 0x7f) << shift
+            result |= UInt64(truncatingIfNeeded: b & 0x7f) << shift
             if b & 0x80 == 0 { return result }
             shift += 7
             if shift > 63 { throw fail("varint too long") }
@@ -171,7 +171,7 @@ struct Reader {
 
     mutating func uint(max: Int = Int(Int32.max)) throws -> Int {
         let v = try varint()
-        guard max >= 0, v <= UInt64(max) else { throw fail("value \(v) over limit \(max)") }
+        guard max >= 0, v <= UInt64(clamping: max) else { throw fail("value \(v) over limit \(max)") }
         return Int(v)
     }
 
@@ -183,7 +183,7 @@ struct Reader {
     mutating func index32(below count: Int) throws -> Int32 {
         let v = try uint()
         guard v < count else { throw fail("index \(v) out of range \(count)") }
-        return Int32(v)
+        return Int32(clamping: v)
     }
 
     mutating func string() throws -> String {
@@ -229,7 +229,7 @@ struct Reader {
     mutating func double() throws -> Double {
         guard pos + 8 <= bytes.count else { throw fail("unexpected end") }
         var bits: UInt64 = 0
-        for i in 0..<8 { bits |= UInt64(bytes[pos + i]) << (UInt64(i) * 8) }
+        for i in 0..<8 { bits |= UInt64(truncatingIfNeeded: bytes[pos + i]) << (UInt64(clamping: i) * 8) }
         pos += 8
         return Double(bitPattern: bits)
     }
@@ -286,8 +286,8 @@ private struct RecentPropLists {
     func bucket(in reader: Reader, start: Int) -> Int? {
         let bytes = reader.bytes
         guard bytes.count - start >= 4 else { return nil }
-        let prefix = UInt32(bytes[start]) | (UInt32(bytes[start + 1]) << 8)
-            | (UInt32(bytes[start + 2]) << 16) | (UInt32(bytes[start + 3]) << 24)
+        let prefix = UInt32(truncatingIfNeeded: bytes[start]) | (UInt32(truncatingIfNeeded: bytes[start + 1]) << 8)
+            | (UInt32(truncatingIfNeeded: bytes[start + 2]) << 16) | (UInt32(truncatingIfNeeded: bytes[start + 3]) << 24)
         return Int((prefix &* 0x9e3779b9) >> 26)
     }
 
@@ -332,7 +332,7 @@ struct PropListPool {
 
     mutating func share(_ bytes: [UInt8], from start: Int, to end: Int, _ props: inout [Prop]) -> Bool {
         var hash: UInt64 = 0xcbf29ce484222325
-        for i in start..<end { hash = (hash ^ UInt64(bytes[i])) &* 0x100000001b3 }
+        for i in start..<end { hash = (hash ^ UInt64(truncatingIfNeeded: bytes[i])) &* 0x100000001b3 }
         let length = end - start
         var slot = Int(truncatingIfNeeded: hash ^ (hash >> 29)) & mask
         var probes = 0
@@ -350,7 +350,7 @@ struct PropListPool {
         }
         guard entries.count < table.count / 2 else { return false }
         entries.append(Entry(start: start, end: end, hash: hash, props: props))
-        table[slot] = Int32(entries.count)
+        table[slot] = Int32(clamping: entries.count)
         return false
     }
 
@@ -428,8 +428,8 @@ extension Document {
         }
         var out = Writer()
         out.bytes = Document.magic
-        out.u8(UInt8(written & 0xff))
-        out.u8(UInt8(written >> 8))
+        out.u8(UInt8(truncatingIfNeeded: written & 0xff))
+        out.u8(UInt8(clamping: written >> 8))
         out.uint(body.stringList.count)
         for s in body.stringList {
             let utf8 = s.utf8
@@ -581,7 +581,7 @@ extension Document {
         var r = Reader([UInt8](data), limits: limits)
         guard r.bytes.count >= 6, Array(r.bytes[0..<4]) == Document.magic else { throw r.fail("bad magic") }
         r.pos = 4
-        let version = UInt16(try r.u8()) | UInt16(try r.u8()) << 8
+        let version = UInt16(truncatingIfNeeded: try r.u8()) | UInt16(truncatingIfNeeded: try r.u8()) << 8
         guard version >= 1 && version <= Document.formatVersion else { throw r.fail("unsupported version \(version)") }
         r.version = version
         let stringCount = try r.uint(max: limits.maxStrings)
@@ -707,7 +707,7 @@ extension Document {
                     if c != next || n >= Int(UInt16.max) {
                         var list: [Int32] = []
                         list.reserveCapacity(min(cc, r.bytes.count - r.pos + n + 1))
-                        for k in 0..<Int32(n) { list.append(first + k) }
+                        for k in 0..<Int32(clamping: n) { list.append(first + k) }
                         list.append(c)
                         n += 1
                         while n < cc {
@@ -810,7 +810,7 @@ extension Document {
         switch try r.u8() {
         case 0: return .push(try r.value())
         case 1: return .slot(try r.index32(below: stateCount))
-        case 2: return .local(Int32(try r.uint(max: 255)))
+        case 2: return .local(Int32(clamping: try r.uint(max: 255)))
         case 3: return .field(try r.string())
         case 4: return .index
         case 5:
@@ -819,14 +819,14 @@ extension Document {
         case 6:
             guard let op = BinaryOp(rawValue: try r.u8()) else { throw r.fail("bad binary") }
             return .binary(op)
-        case 7: return .jump(Int32(try r.uint(max: 4096)))
-        case 8: return .jumpIfFalse(Int32(try r.uint(max: 4096)))
+        case 7: return .jump(Int32(clamping: try r.uint(max: 4096)))
+        case 8: return .jumpIfFalse(Int32(clamping: try r.uint(max: 4096)))
         case 9:
             guard let fn = Builtin(rawValue: try r.u8()), r.version >= 7 || !fn.requiresVersion7,
                   r.version >= 8 || !fn.requiresVersion8 else { throw r.fail("bad builtin") }
             return .call(fn, try r.u8())
-        case 10: return .concat(UInt16(try r.uint(max: 4096)))
-        case 11: return .makeList(UInt16(try r.uint(max: 4096)))
+        case 10: return .concat(UInt16(clamping: try r.uint(max: 4096)))
+        case 11: return .makeList(UInt16(clamping: try r.uint(max: 4096)))
         case 12:
             let n = try r.uint(max: 256)
             var keys: [String] = []
@@ -878,7 +878,7 @@ extension Document {
             case 5:
                 ops.append(.setField(slot: try r.index32(below: stateCount), index: try r.index32(below: exprCount), field: try r.string(), expr: try r.index32(below: exprCount)))
             case 6:
-                let d = Int32(try r.uint(max: 60_000))
+                let d = Int32(clamping: try r.uint(max: 60_000))
                 ops.append(.animate(duration: d, ops: try decodeOps(&r, stateCount: stateCount, exprCount: exprCount, functionCount: functionCount, actionCount: actionCount, version: version, depth: depth + 1, sawV7: &sawV7)))
             case 7:
                 let c = try r.index32(below: exprCount)
@@ -892,7 +892,7 @@ extension Document {
                 for _ in 0..<n { args.append(try r.index32(below: exprCount)) }
                 ops.append(.host(function: f, args: args))
             case 9: ops.append(.bind(expr: try r.index32(below: exprCount)))
-            case 10: ops.append(.setLocal(index: Int32(try r.uint(max: 255)), expr: try r.index32(below: exprCount)))
+            case 10: ops.append(.setLocal(index: Int32(clamping: try r.uint(max: 255)), expr: try r.index32(below: exprCount)))
             case 11: ops.append(.setIndex(slot: try r.index32(below: stateCount), index: try r.index32(below: exprCount), expr: try r.index32(below: exprCount)))
             case 12 where r.version >= 7:
                 guard let kind = LoomTimerKind(rawValue: try r.u8()) else { throw r.fail("bad timer kind") }
@@ -903,12 +903,12 @@ extension Document {
                 switch try r.u8() {
                 case 0: target = .discard
                 case 1: target = .bind
-                case 2: target = .local(Int32(try r.uint(max: 255)))
+                case 2: target = .local(Int32(clamping: try r.uint(max: 255)))
                 case 3: target = .state(try r.index32(below: stateCount))
                 default: throw r.fail("bad timer target")
                 }
                 let inner = try decodeOps(&r, stateCount: stateCount, exprCount: exprCount, functionCount: functionCount, actionCount: actionCount, version: version, depth: depth + 1, sawV7: &sawV7)
-                ops.append(.timer(kind: kind, key: key == 0 ? nil : Int32(key - 1), delay: delay, target: target, ops: inner))
+                ops.append(.timer(kind: kind, key: key == 0 ? nil : Int32(clamping: key - 1), delay: delay, target: target, ops: inner))
             case 13 where r.version >= 7:
                 ops.append(.cancelTimer(expr: try r.index32(below: exprCount)))
             case 14:
@@ -920,15 +920,15 @@ extension Document {
                 args.reserveCapacity(argc)
                 for _ in 0..<argc { args.append(try r.index32(below: exprCount)) }
                 let rawTimeout = try r.uint(max: exprCount)
-                let timeout: Int32 = rawTimeout == 0 ? -1 : Int32(rawTimeout - 1)
+                let timeout: Int32 = rawTimeout == 0 ? -1 : Int32(clamping: rawTimeout - 1)
                 let rawResult = try r.uint(max: LoomRuntimeLimits.actionLocals)
-                let resultLocal: Int32 = rawResult == 0 ? -1 : Int32(rawResult - 1)
+                let resultLocal: Int32 = rawResult == 0 ? -1 : Int32(clamping: rawResult - 1)
                 let rawResume = try r.uint(max: actionCount)
-                let resume: Int32 = rawResume == 0 ? -1 : Int32(rawResume - 1)
+                let resume: Int32 = rawResume == 0 ? -1 : Int32(clamping: rawResume - 1)
                 let rawCatch = try r.uint(max: LoomRuntimeLimits.actionLocals)
-                let catchLocal: Int32 = rawCatch == 0 ? -1 : Int32(rawCatch - 1)
+                let catchLocal: Int32 = rawCatch == 0 ? -1 : Int32(clamping: rawCatch - 1)
                 let rawError = try r.uint(max: actionCount)
-                let onError: Int32 = rawError == 0 ? -1 : Int32(rawError - 1)
+                let onError: Int32 = rawError == 0 ? -1 : Int32(clamping: rawError - 1)
                 ops.append(.awaitHost(function: f, args: args, timeout: timeout, resultLocal: resultLocal, resume: resume, catchLocal: catchLocal, onError: onError))
             case 15:
                 guard version >= 7 else { throw r.fail("bad action op") }
@@ -947,11 +947,11 @@ extension Document {
                     for _ in 0..<argc { args.append(try r.index32(below: exprCount)) }
                     branches.append(LoomAwaitBranch(function: function, args: args))
                 }
-                let timeout = Int32(try r.uint(max: exprCount)) - 1
-                let result = Int32(try r.uint(max: LoomRuntimeLimits.actionLocals)) - 1
-                let resume = Int32(try r.uint(max: actionCount)) - 1
-                let errorLocal = Int32(try r.uint(max: LoomRuntimeLimits.actionLocals)) - 1
-                let onError = Int32(try r.uint(max: actionCount)) - 1
+                let timeout = Int32(clamping: try r.uint(max: exprCount)) - 1
+                let result = Int32(clamping: try r.uint(max: LoomRuntimeLimits.actionLocals)) - 1
+                let resume = Int32(clamping: try r.uint(max: actionCount)) - 1
+                let errorLocal = Int32(clamping: try r.uint(max: LoomRuntimeLimits.actionLocals)) - 1
+                let onError = Int32(clamping: try r.uint(max: actionCount)) - 1
                 ops.append(.awaitGroup(race: mode == 1, branches: branches, timeout: timeout, resultLocal: result, resume: resume, catchLocal: errorLocal, onError: onError))
             default: throw r.fail("bad action op")
             }

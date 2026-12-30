@@ -466,7 +466,7 @@ public struct ModelPreviewPayload: Equatable {
                     base += 4
                 }
             }
-            let bound = UInt32(vertexCount)
+            let bound = UInt32(clamping: vertexCount)
             guard mesh.indices.reduce(0, { max($0, $1) }) < bound else {
                 throw ModelPreviewPayloadError.malformed
             }
@@ -553,12 +553,12 @@ public struct ModelPreviewPayload: Equatable {
         var writer = ModelPreviewWriter()
         writer.u32(ModelPreviewPayload.magic)
         writer.u32(useV2 ? ModelPreviewPayload.versionSkinned : ModelPreviewPayload.version)
-        writer.u32(UInt32(materials.count))
-        writer.u32(UInt32(textures.count))
-        writer.u32(UInt32(meshes.count))
+        writer.count(materials.count)
+        writer.count(textures.count)
+        writer.count(meshes.count)
         if useV2 {
-            writer.u32(UInt32(skeleton?.joints.count ?? 0))
-            writer.u32(UInt32(animations.count))
+            writer.count(skeleton?.joints.count ?? 0)
+            writer.count(animations.count)
             writer.u32(0)
         }
         for material in materials {
@@ -570,8 +570,8 @@ public struct ModelPreviewPayload: Equatable {
             if named { writer.string(material.name) }
         }
         for texture in textures {
-            writer.u32(UInt32(texture.width))
-            writer.u32(UInt32(texture.height))
+            writer.count(texture.width)
+            writer.count(texture.height)
             writer.bytes(texture.pixels)
         }
         for mesh in meshes {
@@ -591,8 +591,8 @@ public struct ModelPreviewPayload: Equatable {
             if useV2 && !mesh.cards.isEmpty {
                 flags |= ModelPreviewPayload.cardsFlag
             }
-            writer.u32(UInt32(mesh.vertexCount))
-            writer.u32(UInt32(mesh.triangleCount))
+            writer.count(mesh.vertexCount)
+            writer.count(mesh.triangleCount)
             writer.u32(flags)
             writer.u32(UInt32(bitPattern: mesh.material))
             if useV2 && !mesh.name.isEmpty { writer.string(mesh.name) }
@@ -632,15 +632,15 @@ public struct ModelPreviewPayload: Equatable {
             for clip in animations {
                 writer.string(clip.name)
                 writer.u32(clip.duration.bitPattern)
-                writer.u32(UInt32(clip.tracks.count))
-                writer.u32(UInt32(clip.events.count))
+                writer.count(clip.tracks.count)
+                writer.count(clip.events.count)
                 for track in clip.tracks {
                     var flags: UInt32 = 0
                     if !track.translations.isEmpty { flags |= ModelPreviewPayload.trackTranslationFlag }
                     if !track.rotations.isEmpty { flags |= ModelPreviewPayload.trackRotationFlag }
                     if !track.scales.isEmpty { flags |= ModelPreviewPayload.trackScaleFlag }
                     writer.u32(track.jointIndex)
-                    writer.u32(UInt32(track.times.count))
+                    writer.count(track.times.count)
                     writer.u32(flags)
                     writer.floats(track.times)
                     if !track.translations.isEmpty { writer.floats(track.translations) }
@@ -653,7 +653,7 @@ public struct ModelPreviewPayload: Equatable {
                 }
             }
         }
-        return writer.data
+        return writer.overflowed ? Data() : writer.data
     }
 
     public static func decode(_ data: Data, limits: ModelPreviewLimits) throws -> ModelPreviewPayload {
@@ -848,7 +848,7 @@ public struct ModelPreviewPayload: Equatable {
                         let jointIndex = try reader.u32()
                         let keyframeCount = Int(try reader.u32())
                         let flags = try reader.u32()
-                        guard jointIndex < UInt32(jointCount), flags != 0, flags & ~allowedTrackFlags == 0 else {
+                        guard jointIndex < UInt32(clamping: jointCount), flags != 0, flags & ~allowedTrackFlags == 0 else {
                             throw ModelPreviewPayloadError.malformed
                         }
                         guard keyframeCount >= 1 else {
@@ -908,6 +908,15 @@ public struct ModelPreviewPayload: Equatable {
 
 private struct ModelPreviewWriter {
     private(set) var data = Data()
+    private(set) var overflowed = false
+
+    mutating func count(_ value: Int) {
+        guard let value = UInt32(exactly: value) else {
+            overflowed = true
+            return
+        }
+        u32(value)
+    }
 
     mutating func u32(_ value: UInt32) {
         LoomWireBytes.append(value, to: &data)
@@ -919,7 +928,7 @@ private struct ModelPreviewWriter {
 
     mutating func string(_ value: String) {
         let utf8 = value.utf8
-        u32(UInt32(utf8.count))
+        count(utf8.count)
         data.append(contentsOf: utf8)
     }
 

@@ -133,7 +133,7 @@ enum P3HullBuilder {
                 let da = pts[a] - c, db = pts[b] - c
                 return atan2(dot3(da, t2), dot3(da, t1)) < atan2(dot3(db, t2), dot3(db, t1))
             }
-            faces.append(sorted.map { Int32(used[$0]) })
+            faces.append(sorted.map { Int32(clamping: used[$0]) })
         }
         var cleaned: [[Int32]] = []
         for f in faces {
@@ -156,7 +156,7 @@ enum P3HullBuilder {
         for f in cleaned { for v in f { keep[Int(v)] = true } }
         var remap = [Int32](repeating: -1, count: verts.count)
         var finalVerts: [V3] = []
-        for i in 0..<verts.count where keep[i] { remap[i] = Int32(finalVerts.count); finalVerts.append(verts[i]) }
+        for i in 0..<verts.count where keep[i] { remap[i] = Int32(clamping: finalVerts.count); finalVerts.append(verts[i]) }
         let finalFaces = cleaned.map { $0.map { remap[Int($0)] } }
         return finish(finalVerts, finalFaces)
     }
@@ -180,10 +180,10 @@ enum P3HullBuilder {
                 let a = f[i], b = f[(i + 1) % f.count]
                 let key = pairKey(a, b)
                 if let e = owner[key] {
-                    edges[e].f2 = Int32(fi)
+                    edges[e].f2 = Int32(clamping: fi)
                 } else {
                     owner[key] = edges.count
-                    edges.append(P3Edge(v1: a, v2: b, f1: Int32(fi), f2: -1))
+                    edges.append(P3Edge(v1: a, v2: b, f1: Int32(clamping: fi), f2: -1))
                 }
             }
         }

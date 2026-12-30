@@ -42,7 +42,7 @@ enum LoomGIDPayload {
             let byte = bytes[cursor]
             cursor += 1
             guard shift < 28 || byte <= 15 else { return nil }
-            value |= UInt32(byte & 127) << shift
+            value |= UInt32(truncatingIfNeeded: byte & 127) << shift
             if byte < 128 { return value }
         }
         return nil
@@ -59,7 +59,7 @@ enum LoomGIDPayload {
                 let byte = bytes[cursor]
                 cursor += 1
                 guard shift < 28 || byte <= 15 else { return nil }
-                value |= UInt32(byte & 127) << shift
+                value |= UInt32(truncatingIfNeeded: byte & 127) << shift
                 if byte < 128 { return value }
             }
             return nil

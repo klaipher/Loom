@@ -366,14 +366,14 @@ public final class P2World {
             st.w = d.fixedRotation ? 0 : d.angularVelocity
         }
         let id: Int32
-        if freeBodies.count > 0 {
+        if !freeBodies.isEmpty {
             id = freeBodies[freeBodies.count - 1]
             freeBodies.removeLast()
             sim.generation = sims[id].generation &+ 1
             sims[id] = sim
             states[id] = st
         } else {
-            id = Int32(sims.count)
+            id = Int32(clamping: sims.count)
             sims.append(sim)
             states.append(st)
         }
@@ -515,11 +515,11 @@ public final class P2World {
 
     @discardableResult
     public func addShape(_ body: Int32, _ geometry: P2Geometry, _ d: P2ShapeDef = P2ShapeDef()) -> Int32 {
-        guard isValid(body), freeShapes.count > 0 || shapes.count < p2MaxShapes,
+        guard isValid(body), !freeShapes.isEmpty || shapes.count < p2MaxShapes,
               verts.count <= p2MaxGeometryRows - p2MaxPolygonVertices,
               p2Valid(d.density), p2Valid(d.friction), p2Valid(d.restitution), p2Valid(d.rollingResistance),
               let hull = P2GeometryBuilder.hull(geometry) else { return rejectAdmission("Invalid shape geometry, reference or capacity") }
-        let vStart = Int32(verts.count)
+        let vStart = Int32(clamping: verts.count)
         for i in 0..<hull.points.count {
             verts.append(hull.points[i])
             norms.append(hull.normals[i])
@@ -528,15 +528,15 @@ public final class P2World {
         if d.sensor { flags |= ShapeFlags.sensor }
         if d.oneWay { flags |= ShapeFlags.oneWay }
         if d.events { flags |= ShapeFlags.events }
-        var data = P2ShapeData(body: body, next: sims[body].firstShape, vStart: vStart, count: Int32(hull.points.count), radius: hull.radius, density: max(0, d.density.isFinite ? d.density : 0), friction: max(0, d.friction), restitution: max(0, d.restitution), rollingResistance: max(0, d.rollingResistance), category: d.categoryBits, mask: d.maskBits, flags: flags, tree: sims[body].type == .static ? 0 : 1, proxy: -1, fat: P2AABB(lower: .zero, upper: .zero), centroid: hull.centroid, userData: d.userData)
+        var data = P2ShapeData(body: body, next: sims[body].firstShape, vStart: vStart, count: Int32(clamping: hull.points.count), radius: hull.radius, density: max(0, d.density.isFinite ? d.density : 0), friction: max(0, d.friction), restitution: max(0, d.restitution), rollingResistance: max(0, d.rollingResistance), category: d.categoryBits, mask: d.maskBits, flags: flags, tree: sims[body].type == .static ? 0 : 1, proxy: -1, fat: P2AABB(lower: .zero, upper: .zero), centroid: hull.centroid, userData: d.userData)
         let id: Int32
-        if freeShapes.count > 0 {
+        if !freeShapes.isEmpty {
             id = freeShapes[freeShapes.count - 1]
             freeShapes.removeLast()
             data.flags |= shapes[id].flags & ShapeFlags.moved
             shapes[id] = data
         } else {
-            id = Int32(shapes.count)
+            id = Int32(clamping: shapes.count)
             shapes.append(data)
         }
         sims[body].firstShape = id
@@ -724,10 +724,10 @@ public final class P2World {
         awake.removeAll()
         let bodyTotal = sims.count
         for i in 0..<bodyTotal where states[i].flags & (BodyFlags.awake | BodyFlags.alive) == (BodyFlags.awake | BodyFlags.alive) {
-            awake.append(Int32(i))
+            awake.append(Int32(clamping: i))
         }
         awakeBodyCount = awake.count
-        guard awake.count > 0 else {
+        guard !awake.isEmpty else {
             if profiling { profile = P2Profile(pairs: Double(t1 - t0) / 1e6, collide: Double(t2 - t1) / 1e6, total: Double(t2 - t0) / 1e6) }
             return
         }
@@ -735,7 +735,7 @@ public final class P2World {
         let t3 = now()
         finalize(dt)
         let t4 = now()
-        if fast.count > 0 { continuous() }
+        if !fast.isEmpty { continuous() }
         let t5 = now()
         if def.enableSleep { sleepIslands(dt) }
         let t6 = now()
@@ -825,7 +825,7 @@ public final class P2World {
         if sa.flags & ShapeFlags.sensor != 0 || sb.flags & ShapeFlags.sensor != 0 { flags |= ContactFlags.sensor }
         if sa.flags & ShapeFlags.events != 0 || sb.flags & ShapeFlags.events != 0 { flags |= ContactFlags.events }
         let c = P2Contact(shapeA: a, shapeB: b, bodyA: sa.body, bodyB: sb.body, flags: flags, color: 0, friction: (sa.friction * sb.friction).squareRoot(), restitution: max(sa.restitution, sb.restitution), rollingResistance: max(sa.rollingResistance, sb.rollingResistance), manifold: P2Manifold())
-        pairs.insert(key, Int32(contacts.count))
+        pairs.insert(key, Int32(clamping: contacts.count))
         contacts.append(c)
     }
 
@@ -839,7 +839,7 @@ public final class P2World {
         let last = contacts.count - 1
         if i != last {
             let moved = contacts[last]
-            pairs.update(pairKey(moved.shapeA, moved.shapeB), Int32(i))
+            pairs.update(pairKey(moved.shapeA, moved.shapeB), Int32(clamping: i))
         }
         contacts.swapRemove(i)
     }
@@ -1281,7 +1281,7 @@ public final class P2World {
         let st = unsafe states.base
         let sm = unsafe sims.base
         let parent = unsafe islandParent.base
-        for i in 0..<n where unsafe st[i].flags & (BodyFlags.alive | BodyFlags.dynamic) == (BodyFlags.alive | BodyFlags.dynamic) { unsafe parent[i] = Int32(i) }
+        for i in 0..<n where unsafe st[i].flags & (BodyFlags.alive | BodyFlags.dynamic) == (BodyFlags.alive | BodyFlags.dynamic) { unsafe parent[i] = Int32(clamping: i) }
         @inline(__always) func find(_ x: Int32) -> Int32 {
             var r = x
             while unsafe parent[Int(r)] != r { r = unsafe parent[Int(r)] }
@@ -1319,7 +1319,7 @@ public final class P2World {
             if jt.type == .mouse || jt.type == .motor, jt.bodyB >= 0 { unsafe sm[Int(jt.bodyB)].sleepTime = 0 }
         }
         for i in 0..<n where unsafe parent[i] >= 0 {
-            let r = Int(find(Int32(i)))
+            let r = Int(find(Int32(clamping: i)))
             if unsafe st[i].flags & BodyFlags.awake != 0 {
                 islandAwake[r] = 1
                 islandMin[r] = unsafe min(islandMin[r], sm[i].sleepTime)
@@ -1332,12 +1332,12 @@ public final class P2World {
             if f & BodyFlags.alive == 0 { continue }
             if f & BodyFlags.kinematic != 0 {
                 if f & BodyFlags.awake != 0 {
-                    if unsafe sm[i].sleepTime >= timeToSleep { sleep(Int32(i)) } else { awakeCount += 1 }
+                    if unsafe sm[i].sleepTime >= timeToSleep { sleep(Int32(clamping: i)) } else { awakeCount += 1 }
                 }
                 continue
             }
             guard unsafe parent[i] >= 0 else { continue }
-            let r = Int(find(Int32(i)))
+            let r = Int(find(Int32(clamping: i)))
             guard islandAwake[r] != 0 else { continue }
             if islandMin[r] >= timeToSleep {
                 unsafe st[i].flags &= ~BodyFlags.awake
@@ -1354,7 +1354,7 @@ public final class P2World {
         awakeBodyCount = awakeCount
     }
 
-    public var isSleeping: Bool { awakeBodyCount == 0 && moveBuffer.count == 0 }
+    public var isSleeping: Bool { awakeBodyCount == 0 && moveBuffer.isEmpty }
 
     // MARK: queries
 

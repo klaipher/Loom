@@ -166,7 +166,7 @@ struct LoomJSONReader {
             case 97...102: digit = byte - 87
             default: throw Failure.invalid
             }
-            result = (result << 4) | UInt32(digit)
+            result = (result << 4) | UInt32(truncatingIfNeeded: digit)
             next()
         }
         return result
@@ -191,7 +191,7 @@ struct LoomJSONReader {
             whole = 1
         } else {
             while let byte, (48...57).contains(byte) {
-                if whole < 19 { magnitude = magnitude * 10 + UInt64(byte - 48) }
+                if whole < 19 { magnitude = magnitude * 10 + UInt64(truncatingIfNeeded: byte - 48) }
                 whole += 1
                 next()
             }
@@ -214,7 +214,7 @@ struct LoomJSONReader {
             exponent = min(exponent, 100_000) * (negExponent ? -1 : 1)
         }
         if fraction == 0, !hasExponent, whole <= 19 {
-            if negative, magnitude == UInt64(Int.max) + 1 { return .int(Int.min) }
+            if negative, magnitude == UInt64(clamping: Int.max) + 1 { return .int(Int.min) }
             if let integer = Int(exactly: magnitude) { return .int(negative ? -integer : integer) }
         }
         let token = String(decoding: bytes[start..<cursor], as: UTF8.self)
@@ -238,7 +238,7 @@ struct LoomJSONReader {
                 guard byte == 48 else { return nil }
             } else {
                 let (scaled, overflow) = magnitude.multipliedReportingOverflow(by: 10)
-                let (sum, sumOverflow) = scaled.addingReportingOverflow(UInt64(byte - 48))
+                let (sum, sumOverflow) = scaled.addingReportingOverflow(UInt64(truncatingIfNeeded: byte - 48))
                 guard !overflow, !sumOverflow else { return nil }
                 magnitude = sum
             }
@@ -249,7 +249,7 @@ struct LoomJSONReader {
             guard !overflow else { return nil }
             magnitude = scaled
         }
-        if negative, magnitude == UInt64(Int.max) + 1 { return Int.min }
+        if negative, magnitude == UInt64(clamping: Int.max) + 1 { return Int.min }
         guard let value = Int(exactly: magnitude) else { return nil }
         return negative ? -value : value
     }

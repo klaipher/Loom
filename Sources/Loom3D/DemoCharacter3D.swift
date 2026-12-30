@@ -36,7 +36,7 @@ public enum DemoCharacter3D {
             SIMD2(uv.x, uv.y), SIMD2(uv.z, uv.y), SIMD2(uv.z, uv.w), SIMD2(uv.x, uv.w),
         ]
         for (n, corners) in faces {
-            let base = UInt32(positions.count / 3)
+            let base = UInt32(clamping: positions.count / 3)
             for (ci, o) in corners.enumerated() {
                 let p = center + o
                 positions.append(contentsOf: [p.x, p.y, p.z])
@@ -173,7 +173,7 @@ public enum DemoCharacter3D {
                     outT.append(contentsOf: [v.x, v.y, v.z])
                     outR.append(contentsOf: [q.x, q.y, q.z, q.w])
                 }
-                tracks.append(ModelPreviewPayload.AnimationTrack(jointIndex: UInt32(j), times: times, translations: outT, rotations: outR))
+                tracks.append(ModelPreviewPayload.AnimationTrack(jointIndex: UInt32(clamping: j), times: times, translations: outT, rotations: outR))
             }
             return ModelPreviewPayload.AnimationClip(name: name, duration: duration, tracks: tracks, events: events)
         }

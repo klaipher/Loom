@@ -35,7 +35,7 @@ struct GameFuzzRandom: RandomNumberGenerator {
         switch int(0...5) {
         case 0: return 0
         case 1: return UInt32(truncatingIfNeeded: next())
-        default: return UInt32(int(1...40)) | (chance(20) ? UInt32(int(0...7)) << 29 : 0)
+        default: return UInt32(clamping: int(1...40)) | (chance(20) ? UInt32(clamping: int(0...7)) << 29 : 0)
         }
     }
 }
@@ -49,9 +49,9 @@ final class GameAdmissionFuzzTests: XCTestCase {
             for _ in 0..<r.int(0...10) {
                 let collisions: [LoomTileCollision] = [.none, .solid, .oneWay, .slopeLeft, .slopeRight, .custom]
                 let shapes = (0..<r.int(0...2)).map { _ in LoomTilePolygon((0..<r.int(0...10)).map { _ in SIMD2(r.float(), r.float()) }) }
-                tiles[UInt32(r.int(0...40))] = LoomTileInfo(collision: collisions[r.int(0...5)], shapes: shapes, trigger: r.chance(30) ? "t\(r.int(0...3))" : nil)
+                tiles[UInt32(clamping: r.int(0...40))] = LoomTileInfo(collision: collisions[r.int(0...5)], shapes: shapes, trigger: r.chance(30) ? "t\(r.int(0...3))" : nil)
             }
-            tilesets.append(LoomTileset(firstGid: r.chance(80) ? UInt32(r.int(1...20)) : r.gid(), image: "a", imageWidth: r.extremeInt(), imageHeight: r.extremeInt(),
+            tilesets.append(LoomTileset(firstGid: r.chance(80) ? UInt32(clamping: r.int(1...20)) : r.gid(), image: "a", imageWidth: r.extremeInt(), imageHeight: r.extremeInt(),
                                         tileWidth: r.extremeInt(), tileHeight: r.extremeInt(), columns: r.extremeInt(), tileCount: r.extremeInt(),
                                         margin: r.extremeInt(), spacing: r.extremeInt(), tiles: tiles))
         }
@@ -68,7 +68,7 @@ final class GameAdmissionFuzzTests: XCTestCase {
     func testRandomTilemapsBuildCollidersAndGridsInBounds() {
         var cases = 0
         for seed in 0..<60_000 {
-            var r = GameFuzzRandom(UInt64(seed))
+            var r = GameFuzzRandom(UInt64(clamping: seed))
             var map = randomMap(&r)
             let region = LoomTileRect(x: r.extremeInt(), y: r.extremeInt(), width: r.extremeInt(), height: r.extremeInt())
             let colliders = r.chance(50) ? map.colliders() : map.colliders(region: region)
@@ -103,7 +103,7 @@ final class GameAdmissionFuzzTests: XCTestCase {
         var cases = 0
         let alphabet = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=")
         for seed in 0..<100_000 {
-            var r = GameFuzzRandom(UInt64(seed) &+ 99)
+            var r = GameFuzzRandom(UInt64(clamping: seed) &+ 99)
             let count = r.chance(80) ? r.int(0...64) : r.extremeInt()
             let text: String
             if r.chance(50) {
@@ -126,7 +126,7 @@ final class GameAdmissionFuzzTests: XCTestCase {
         let numberPattern = try! NSRegularExpression(pattern: "-?[0-9]+(\\.[0-9]+)?")
         let matches = numberPattern.matches(in: base, range: NSRange(base.startIndex..., in: base))
         for seed in 0..<20_000 {
-            var r = GameFuzzRandom(UInt64(seed) &+ 7)
+            var r = GameFuzzRandom(UInt64(clamping: seed) &+ 7)
             var text = base
             for _ in 0..<r.int(1...4) {
                 let m = matches[r.int(0...(matches.count - 1))]
@@ -147,10 +147,10 @@ final class GameAdmissionFuzzTests: XCTestCase {
         let finder = LoomGridPathfinder()
         var path: [SIMD2<Int32>] = []
         for seed in 0..<60_000 {
-            var r = GameFuzzRandom(UInt64(seed) &+ 1234)
+            var r = GameFuzzRandom(UInt64(clamping: seed) &+ 1234)
             let width = r.chance(90) ? r.int(0...32) : r.extremeInt(), height = r.chance(90) ? r.int(0...32) : r.extremeInt()
             let expected = width > 0 && height > 0 && width <= 64 && height <= 64 ? width * height : r.int(0...8)
-            let blocked = (0..<(r.chance(85) ? expected : max(0, expected + r.int(-2...2)))).map { _ in UInt8(r.chance(25) ? 1 : 0) }
+            let blocked = (0..<(r.chance(85) ? expected : max(0, expected + r.int(-2...2)))).map { _ in UInt8(clamping: r.chance(25) ? 1 : 0) }
             func point() -> SIMD2<Int32> { SIMD2(Int32(clamping: r.chance(85) ? r.int(-1...max(0, width)) : r.extremeInt()), Int32(clamping: r.chance(85) ? r.int(-1...max(0, height)) : r.extremeInt())) }
             let from = point(), to = point()
             if finder.findPath(width: width, height: height, blocked: blocked, from: from, to: to, diagonal: r.chance(50), smooth: r.chance(50), maxExpanded: r.chance(90) ? 1 << 12 : r.extremeInt(), into: &path) {
@@ -192,7 +192,7 @@ final class GameAdmissionFuzzTests: XCTestCase {
         var cases = 0
         var path: [SIMD3<Float>] = []
         for seed in 0..<8_000 {
-            var r = GameFuzzRandom(UInt64(seed) &+ 555)
+            var r = GameFuzzRandom(UInt64(clamping: seed) &+ 555)
             let polygons = (0..<r.int(0...12)).map { _ in
                 (0..<r.int(0...20)).map { _ in SIMD3(r.chance(90) ? Float(r.int(-20...20)) : r.float(), r.chance(90) ? 0 : r.float(), r.chance(90) ? Float(r.int(-20...20)) : r.float()) }
             }

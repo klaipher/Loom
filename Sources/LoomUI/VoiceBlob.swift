@@ -31,7 +31,7 @@ enum VoiceBlobGeometry {
         get { randomOverrideState.value }
         _modify { yield &randomOverrideState.value }
     }
-    private static let stateState = LoomMainState<UInt64>(UInt64(arc4random()) << 32 | UInt64(arc4random()) | 1)
+    private static let stateState = LoomMainState<UInt64>(UInt64(truncatingIfNeeded: arc4random()) << 32 | UInt64(truncatingIfNeeded: arc4random()) | 1)
     static var state: UInt64 {
         get { stateState.value }
         _modify { yield &stateState.value }

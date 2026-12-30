@@ -129,6 +129,7 @@ struct P3Softness {
     private(set) var base: UnsafeMutablePointer<T>
     private(set) var count: Int = 0
     private(set) var capacity: Int
+    var isEmpty: Bool { count == 0 }
 
     init(capacity: Int = 16) {
         self.capacity = max(capacity, 4)
@@ -312,5 +313,5 @@ struct P3Softness {
 }
 
 @inline(__always) func pairKey(_ a: Int32, _ b: Int32) -> UInt64 {
-    a < b ? UInt64(UInt32(a)) << 32 | UInt64(UInt32(b)) : UInt64(UInt32(b)) << 32 | UInt64(UInt32(a))
+    a < b ? UInt64(truncatingIfNeeded: UInt32(bitPattern: a)) << 32 | UInt64(truncatingIfNeeded: UInt32(bitPattern: b)) : UInt64(truncatingIfNeeded: UInt32(bitPattern: b)) << 32 | UInt64(truncatingIfNeeded: UInt32(bitPattern: a))
 }

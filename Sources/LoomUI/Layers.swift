@@ -1,5 +1,6 @@
 import AppKit
 import LoomCore
+import LoomSupport
 
 final class LoomActionlessDelegate: NSObject, CALayerDelegate, Sendable {
     static let shared = LoomActionlessDelegate()
@@ -1383,7 +1384,7 @@ final class ImageLayer: LoomLayer {
 
     static func colorKey(_ c: CGColor) -> UInt64 {
         var v: UInt64 = 0
-        for comp in c.components ?? [] { v = v &* 1_000_003 &+ UInt64(max(0, min(1, comp)) * 65535) }
+        for comp in c.components ?? [] { v = v &* 1_000_003 &+ UInt64(saturating: max(0, min(1, comp)) * 65535) }
         return v
     }
     struct SourceKey: Equatable {

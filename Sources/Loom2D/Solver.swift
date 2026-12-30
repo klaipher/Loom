@@ -244,7 +244,7 @@ struct P2Masses {
 
 extension P2World {
     func colorContacts() {
-        let bodyWords = contacts.count > 0 ? (sims.count + 63) >> 6 : 0
+        let bodyWords = !contacts.isEmpty ? (sims.count + 63) >> 6 : 0
         colorBits.removeAll()
         colorBits.resize(bodyWords * p2ColorCount, 0)
         let countSlots = 2 * (p2ColorCount + 1)
@@ -256,10 +256,10 @@ extension P2World {
         let bits = unsafe colorBits.base
         let counts = unsafe colorCounts.base
         @inline(__always) func free(_ color: Int, _ body: Int) -> Bool {
-            unsafe bits[color * bodyWords + body >> 6] & (1 << UInt64(body & 63)) == 0
+            unsafe bits[color * bodyWords + body >> 6] & (1 << UInt64(truncatingIfNeeded: body & 63)) == 0
         }
         @inline(__always) func take(_ color: Int, _ body: Int) {
-            unsafe bits[color * bodyWords + body >> 6] |= 1 << UInt64(body & 63)
+            unsafe bits[color * bodyWords + body >> 6] |= 1 << UInt64(truncatingIfNeeded: body & 63)
         }
         for i in 0..<contactCount {
             let c = unsafe cs + i
@@ -284,7 +284,7 @@ extension P2World {
             }
             let one = unsafe color != p2OverflowColor && c.pointee.manifold.count < 2 ? 1 : 0
             unsafe counts[2 * color + one] += 1
-            unsafe c.pointee.color = UInt8(color << 1 | one)
+            unsafe c.pointee.color = UInt8(clamping: color << 1 | one)
         }
         colorStart.removeAll()
         colorStart.resize(2 * (p2ColorCount + 1) + 1, 0)
@@ -294,18 +294,18 @@ extension P2World {
         bundleMeta.removeAll()
         for k in 0...p2ColorCount {
             for one in 0...1 {
-                unsafe starts[2 * k + one] = Int32(total)
+                unsafe starts[2 * k + one] = Int32(clamping: total)
                 let n = unsafe Int(counts[2 * k + one])
                 let b = k == p2OverflowColor ? n : (n + p2Lanes - 1) / p2Lanes
                 let perBundle = one == 1 ? 1 : 2
                 for _ in 0..<b {
-                    bundleMeta.append(Int32(pointTotal << 1 | (one == 1 ? 0 : 1)))
+                    bundleMeta.append(Int32(clamping: pointTotal << 1 | (one == 1 ? 0 : 1)))
                     pointTotal += perBundle
                 }
                 total += b
             }
         }
-        unsafe starts[2 * (p2ColorCount + 1)] = Int32(total)
+        unsafe starts[2 * (p2ColorCount + 1)] = Int32(clamping: total)
         slots.removeAll()
         slots.resize(total * p2Lanes, -1)
         let fill = unsafe counts
@@ -317,7 +317,7 @@ extension P2World {
             let n = unsafe Int(fill[key])
             unsafe fill[key] += 1
             let index = unsafe key >> 1 == p2OverflowColor ? (Int(starts[key]) + n) * p2Lanes : Int(starts[key]) * p2Lanes + n
-            unsafe sl[index] = Int32(i)
+            unsafe sl[index] = Int32(clamping: i)
         }
         bundles.resizeUninitialized(total)
         bundlePoints.resizeUninitialized(pointTotal)
@@ -338,7 +338,7 @@ extension P2World {
             let point = m >> 1
             let h = unsafe out + k
             unsafe h.initialize(to: P2Bundle())
-            unsafe h.pointee.point = Int32(point)
+            unsafe h.pointee.point = Int32(clamping: point)
             let pts = unsafe pointBase + point
             unsafe pts.initialize(to: P2PointW())
             if two { unsafe (pts + 1).initialize(to: P2PointW()) }
@@ -358,8 +358,8 @@ extension P2World {
                 unsafe setLane(&h.pointee.a, j, ia)
                 unsafe setLane(&h.pointee.b, j, ib)
                 unsafe setLane(&h.pointee.contact, j, ci)
-                if unsafe st[a].flags & BodyFlags.dynamic != 0 { writeA |= 1 << UInt32(j) }
-                if unsafe st[b].flags & BodyFlags.dynamic != 0 { writeB |= 1 << UInt32(j) }
+                if unsafe st[a].flags & BodyFlags.dynamic != 0 { writeA |= 1 << UInt32(clamping: j) }
+                if unsafe st[b].flags & BodyFlags.dynamic != 0 { writeB |= 1 << UInt32(clamping: j) }
                 let mA = unsafe sm[a].invMass, iA = unsafe sm[a].invI, mB = unsafe sm[b].invMass, iB = unsafe sm[b].invI
                 unsafe setLane(&h.pointee.mA, j, mA)
                 unsafe setLane(&h.pointee.iA, j, iA)

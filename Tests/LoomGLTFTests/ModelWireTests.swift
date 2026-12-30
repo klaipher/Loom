@@ -96,7 +96,7 @@ final class ModelWireTests: XCTestCase {
             random ^= random >> 7
             random ^= random << 17
             var bytes = Data([7, 8, 9]) + models[i % models.count]
-            let position = 3 + Int(random % UInt64(bytes.count - 3))
+            let position = 3 + Int(random % UInt64(clamping: bytes.count - 3))
             bytes[position] ^= UInt8(truncatingIfNeeded: random >> 32)
             let slice = bytes.dropFirst(3)
             if let decoded = try? ModelPreviewPayload.decode(slice, limits: .plugin) {

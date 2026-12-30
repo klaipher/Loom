@@ -30,10 +30,10 @@ final class Loom3DPhysicsTests: XCTestCase {
             let body = w.createBody(.init(position: V3(x, 5, 0)))
             var shape = P3ShapeDef(density: i == 0 ? 2 : 1)
             shape.position = V3(0.5, 0, 0)
-            shape.userData = Int32(i)
+            shape.userData = Int32(clamping: i)
             let id = w.addShape(body, box, shape)
             XCTAssertGreaterThanOrEqual(id, 0)
-            XCTAssertEqual(w.shapeUserData(id), Int32(i))
+            XCTAssertEqual(w.shapeUserData(id), Int32(clamping: i))
             XCTAssertEqual(w.rayCastClosest(from: V3(x + 0.5, 6, 0), to: V3(x + 0.5, 4, 0))?.body, body)
             bodies.append(body)
         }
@@ -261,7 +261,7 @@ final class Loom3DPhysicsTests: XCTestCase {
         let start = P3AABB(lower: V3(0, -1, 0), upper: V3(0.1, 1, 0.1))
         patch.visit(start, translation: V3(Float(side), 0, Float(side))) { _, _, _, id in ids.insert(id) }
         XCTAssertTrue(ids.contains(0))
-        XCTAssertTrue(ids.contains(UInt32(2 * side * side - 1)))
+        XCTAssertTrue(ids.contains(UInt32(clamping: 2 * side * side - 1)))
         XCTAssertLessThanOrEqual(ids.count, 6 * side)
     }
 

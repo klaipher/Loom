@@ -147,7 +147,7 @@ public struct LoomFixtureExpression {
             }
             let values = try args.map(evaluate)
             if let builtin = Builtin.named(name), values.count <= 255, builtin != .random {
-                return compute(values.map(Instr.push) + [.call(builtin, UInt8(values.count))])
+                return compute(values.map(Instr.push) + [.call(builtin, UInt8(clamping: values.count))])
             }
             do {
                 return try resolve(name, values)

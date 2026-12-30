@@ -8,7 +8,7 @@ final class CMSSignerRecordTests: XCTestCase {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
-        try Data((0..<32).map { UInt8($0) }).write(to: folder.appendingPathComponent("digest"))
+        try Data((0..<32).map { UInt8(clamping: $0) }).write(to: folder.appendingPathComponent("digest"))
         func openssl(_ args: [String]) throws {
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/usr/bin/openssl")

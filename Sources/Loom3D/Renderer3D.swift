@@ -159,7 +159,7 @@ struct AsciiNodeSets {
             sets.append(key)
             tints.append(tint)
         }
-        return UInt32(index & 3) << 26 | UInt32((index >> 2) & 1) << 31
+        return UInt32(truncatingIfNeeded: index & 3) << 26 | UInt32(truncatingIfNeeded: (index >> 2) & 1) << 31
     }
 
     mutating func reset() {
@@ -1789,8 +1789,8 @@ final class SceneRenderer {
 
     static func surfaceParams(_ n: Node3D, material: UInt8, roughness: UInt8, metalness: UInt8, glyphIndex: Int? = nil) -> UInt32 {
         let glyph = glyphIndex ?? n.glyphIndex
-        if material == 3 { return glyph >= 0 ? 3 | UInt32(glyph) << 8 | UInt32(min(255, max(0, Int(n.livePhase * 8)))) << 16 : 1 | 128 << 8 }
-        return UInt32(material) | UInt32(roughness) << 8 | UInt32(metalness) << 16
+        if material == 3 { return glyph >= 0 ? 3 | UInt32(clamping: glyph) << 8 | UInt32(clamping: min(255, max(0, Int(n.livePhase * 8)))) << 16 : 1 | 128 << 8 }
+        return UInt32(truncatingIfNeeded: material) | UInt32(truncatingIfNeeded: roughness) << 8 | UInt32(truncatingIfNeeded: metalness) << 16
     }
     private var shadowFringe: [Node3D] = []
     private var visibleModels: [(node: Node3D, assetDraw: Int, instance: Int)] = []
@@ -2106,7 +2106,7 @@ final class SceneRenderer {
         func writeInstance(_ n: Node3D) {
             let k = scene.batches[n.batch].start + scene.batches[n.batch].count
             scene.batches[n.batch].count += 1
-            let params = Self.surfaceParams(n, material: n.material, roughness: n.roughness, metalness: n.metalness) | (n.castShadow ? 4 : 0) | (n.receiveShadow ? 8 : 0) | UInt32(n.asciiStyle) << 28 | asciiBits(n)
+            let params = Self.surfaceParams(n, material: n.material, roughness: n.roughness, metalness: n.metalness) | (n.castShadow ? 4 : 0) | (n.receiveShadow ? 8 : 0) | UInt32(truncatingIfNeeded: n.asciiStyle) << 28 | asciiBits(n)
             let flags = n.meshFlags
             let identity: UInt32 = flags & 64 != 0 && simd_equal(n.instance, M3D.identity) ? 128 : 0
             unsafe out[k] = Instance3D(m: n.instance, color: n.color, params: params | flags | identity, boneOffset: n.meshOffset)
@@ -2128,7 +2128,7 @@ final class SceneRenderer {
                 n.ensurePoseEvaluated()
                 let jc = skel.joints.count
                 nodeBoneOffset = boneCursor
-                nodeBoneCount = UInt32(jc)
+                nodeBoneCount = UInt32(clamping: jc)
                 if let player = n.animPlayer, player.skinMatrices.count == jc {
                     player.skinMatrices.withUnsafeBufferPointer { src in
                         if let srcBase = src.baseAddress {
@@ -2140,7 +2140,7 @@ final class SceneRenderer {
                         unsafe boneOut[Int(boneCursor) + j] = M3D.identity
                     }
                 }
-                boneCursor += UInt32(jc)
+                boneCursor += UInt32(clamping: jc)
             }
             for b in modelAssetDraws[entry.assetDraw].batches {
                 let batch = modelBatches[b]
@@ -2158,7 +2158,7 @@ final class SceneRenderer {
                 let hiddenFlag: UInt32 = !n.hiddenSubmeshes.isEmpty && n.hiddenSubmeshes.contains(ObjectIdentifier(batch.submesh)) ? 64 : 0
                 let glyphIndex = n.glyphMaterialSlots.indices.contains(batch.submesh.materialIndex) ? n.glyphMaterialSlots[batch.submesh.materialIndex] : n.glyphIndex
                 if matKind == 3 && glyphIndex >= 0 { modelGlyphs = true }
-                let params = Self.surfaceParams(n, material: matKind, roughness: rough, metalness: metalVal, glyphIndex: glyphIndex) | (n.castShadow ? 4 : 0) | (n.receiveShadow ? 8 : 0) | hasTexFlag | doubleSidedFlag | hiddenFlag | UInt32(n.asciiStyle) << 28 | asciiBits(n)
+                let params = Self.surfaceParams(n, material: matKind, roughness: rough, metalness: metalVal, glyphIndex: glyphIndex) | (n.castShadow ? 4 : 0) | (n.receiveShadow ? 8 : 0) | hasTexFlag | doubleSidedFlag | hiddenFlag | UInt32(truncatingIfNeeded: n.asciiStyle) << 28 | asciiBits(n)
                 let useBones = batch.submesh.isSkinned ? nodeBoneCount : 0
                 unsafe out[k] = Instance3D(m: n.instance, color: tint, params: params, boneOffset: nodeBoneOffset, boneCount: useBones)
                 placedModels += 1
@@ -2369,7 +2369,7 @@ final class SceneRenderer {
                 enc.setFragmentSamplerState(metal.compareSampler, index: 0)
                 for n in visibleGrass {
                     guard let grass = n.grass, let cards = grass.gpu(metal.device) else { continue }
-                    var instance = Instance3D(m: n.instance, color: n.color, params: 1 | (n.receiveShadow ? 8 : 0) | UInt32(n.asciiStyle) << 28 | asciiBits(n), boneOffset: grass.sway.bitPattern, boneCount: UInt32(grass.weight))
+                    var instance = Instance3D(m: n.instance, color: n.color, params: 1 | (n.receiveShadow ? 8 : 0) | UInt32(truncatingIfNeeded: n.asciiStyle) << 28 | asciiBits(n), boneOffset: grass.sway.bitPattern, boneCount: UInt32(clamping: grass.weight))
                     var live = GrassLiveGPU(rates: grass.live.enabled ? F4(grass.live.rate, grass.live.motion, grass.live.wind, Float(grass.glyphCount)) : .zero, codes: grass.liveCodes)
                     enc.setVertexBuffer(cards, offset: 0, index: 0)
                     unsafe enc.setVertexBytes(&instance, length: MemoryLayout<Instance3D>.stride, index: 1)

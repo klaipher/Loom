@@ -171,7 +171,7 @@ struct GLTFAnimationSet {
                 for joint in nodeJoints[node] {
                     totalKeys += times.count
                     guard totalKeys <= limits.maxTotalKeyframes else { throw GLTFError.limitExceeded("more than \(limits.maxTotalKeyframes) keyframes") }
-                    tracks.append(ModelPreviewPayload.AnimationTrack(jointIndex: UInt32(joint), times: times, translations: translations, rotations: rotations, scales: scales))
+                    tracks.append(ModelPreviewPayload.AnimationTrack(jointIndex: UInt32(clamping: joint), times: times, translations: translations, rotations: rotations, scales: scales))
                 }
             }
             guard !tracks.isEmpty else { continue }

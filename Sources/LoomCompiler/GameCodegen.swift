@@ -163,7 +163,8 @@ extension Codegen {
                 }
                 let frames: [Int32]
                 if let n = clip["frames"]?.asInt {
-                    frames = [Int32(n)]
+                    guard let frame = Int32(exactly: n) else { throw error("clip \(name) frames are frame indexes 0…65535", loc) }
+                    frames = [frame]
                 } else if let l = clip["frames"]?.asList, !l.isEmpty, l.count <= LoomSpriteSheet.maxFramesPerClip {
                     frames = try l.map { v in
                         guard let n = v.asInt, n >= 0, n < 65_536 else { throw error("clip \(name) frames are frame indexes 0…65535", loc) }
@@ -175,7 +176,7 @@ extension Codegen {
                 var events: [LoomSpriteEvent] = []
                 if case let .record(ev)? = clip["events"] {
                     for k in ev.keys {
-                        guard let f = Int32(k), let n = ev[k]?.asString else { throw error("clip \(name) events: maps a frame position \"0\", \"1\", … to an event name", loc) }
+                        guard let f = Int32(k, radix: 10), let n = ev[k]?.asString else { throw error("clip \(name) events: maps a frame position \"0\", \"1\", … to an event name", loc) }
                         events.append(LoomSpriteEvent(frame: f, name: n))
                     }
                 } else if let ev = clip["events"] {
@@ -232,7 +233,7 @@ extension Codegen {
         guard case let .record(lr)? = values["legend"] else { throw error("tilemap legend: maps characters to tile indexes [\"#\": 0, …]", loc) }
         for k in lr.keys {
             guard k.count == 1, let ch = k.first, ch != ".", ch != " ", let n = lr[k]?.asInt, n >= 0, n < 1 << 20 else { throw error("tilemap legend: maps single characters (not \".\" or space) to tile indexes 0…", loc) }
-            legend[ch] = UInt32(n + 1)
+            legend[ch] = UInt32(clamping: n + 1)
         }
         var infos: [UInt32: LoomTileInfo] = [:]
         func local(_ k: String, _ what: String) throws -> UInt32 {

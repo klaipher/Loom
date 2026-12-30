@@ -301,7 +301,7 @@ public final class LoomDocIndex: Sendable {
                 if fields[index].names.contains(term) { weight += 2.4 }
                 if fields[index].title.contains(term) { weight += 1.6 }
                 if fields[index].keywords.contains(term) { weight += 1.3 }
-                postings[term, default: []].append(Posting(section: Int32(index), weight: Float(weight)))
+                postings[term, default: []].append(Posting(section: Int32(clamping: index), weight: Float(weight)))
             }
         }
         let total = Double(unique.count)

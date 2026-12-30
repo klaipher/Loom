@@ -6,6 +6,7 @@ import Foundation
     private(set) var costs: UnsafeMutablePointer<Float>
     private(set) var count = 0
     private(set) var capacity: Int
+    var isEmpty: Bool { count == 0 }
 
     init(capacity requested: Int) {
         let size = max(16, requested)
@@ -205,9 +206,9 @@ public final class LoomGridPathfinder {
             grid[start].g = 0
             grid[start].parent = -1
             grid[start].open = stamp
-            queue.push(node: Int32(start), score: heuristic(startX, startY), cost: 0)
+            queue.push(node: Int32(clamping: start), score: heuristic(startX, startY), cost: 0)
 
-            while queue.count > 0 {
+            while !queue.isEmpty {
                 let (node, nodeCost) = queue.pop()
                 let current = Int(node)
                 if grid[current].closed == stamp || nodeCost > grid[current].g { continue }
@@ -247,7 +248,7 @@ public final class LoomGridPathfinder {
                         grid[next].open = stamp
                         grid[next].g = nextCost
                         grid[next].parent = node
-                        queue.push(node: Int32(next), score: nextCost + heuristic(nx, ny), cost: nextCost)
+                        queue.push(node: Int32(clamping: next), score: nextCost + heuristic(nx, ny), cost: nextCost)
                     }
                 }
             }
@@ -259,7 +260,7 @@ public final class LoomGridPathfinder {
         var steps = 0
         while current >= 0 && current < cellCount && steps < cellCount {
             let y = current / width
-            path.append(SIMD2<Int32>(Int32(current - y * width), Int32(y)))
+            path.append(SIMD2<Int32>(Int32(clamping: current - y * width), Int32(clamping: y)))
             current = Int(storage[current].parent)
             steps += 1
         }
@@ -301,7 +302,7 @@ public final class LoomGridPathfinder {
             let run = cells.extracting(first ..< first + abs(endX - x) + 1)
             return run.withUnsafeBufferPointer { row in
                 guard let start = row.baseAddress else { return true }
-                return unsafe memchr(start, Int32(blockedValue), row.count) == nil
+                return unsafe memchr(start, Int32(truncatingIfNeeded: blockedValue), row.count) == nil
             }
         }
         if x == endX {

@@ -157,8 +157,8 @@ final class VMSafetyTests: XCTestCase {
         func r() -> Int32 {
             switch Int.random(in: 0..<10, using: &rng) {
             case 0: return Int32.random(in: Int32.min...Int32.max, using: &rng)
-            case 1: return Int32.random(in: -Int32(registers)...(-1), using: &rng)
-            default: return Int32.random(in: 0...Int32(Swift.max(registers, count)), using: &rng)
+            case 1: return Int32.random(in: -Int32(clamping: registers)...(-1), using: &rng)
+            default: return Int32.random(in: 0...Int32(clamping: Swift.max(registers, count)), using: &rng)
             }
         }
         return KI(op: all.randomElement(using: &rng) ?? .ret, d: r(), a: r(), b: r(), c: r(), e: r())
@@ -174,10 +174,10 @@ final class VMSafetyTests: XCTestCase {
             let count = Int.random(in: 1...10, using: &rng)
             var code = (0..<count).map { _ in randomKI(&rng, count: count, registers: registers) }
             code.append(KI(op: .ret))
-            let operands = (0..<Int.random(in: 0...6, using: &rng)).map { _ in Int32.random(in: -Int32(registers)...Int32(registers), using: &rng) }
+            let operands = (0..<Int.random(in: 0...6, using: &rng)).map { _ in Int32.random(in: -Int32(clamping: registers)...Int32(clamping: registers), using: &rng) }
             guard let k = Kernel(code: code, consts: [.int(1), .string("x")], names: ["a", "b"], caches: registers, shapes: [shape], operands: operands, callees: [],
                                  sInit: (0..<registers).map { _ in KS(values.randomElement(using: &rng) ?? .null) ?? .null },
-                                 values: registers, lists: registers, result: Int32.random(in: -Int32(registers)...Int32(registers - 1), using: &rng),
+                                 values: registers, lists: registers, result: Int32.random(in: -Int32(clamping: registers)...Int32(clamping: registers - 1), using: &rng),
                                  baseCost: 1, usesEnvironment: false, columns: registers) else { continue }
             accepted += 1
             let locals = (0..<3).map { _ in values.randomElement(using: &rng) ?? .null }
@@ -185,7 +185,7 @@ final class VMSafetyTests: XCTestCase {
             var steps = 0
             _ = k.run(slots, ValueBuffer(locals), nil, [], &steps)
             var items = [values.randomElement(using: &rng) ?? .null, .record(["a": .int(1), "b": .int(2)])]
-            k.inPlaceList = Int32.random(in: 0..<Int32(registers), using: &rng)
+            k.inPlaceList = Int32.random(in: 0..<Int32(clamping: registers), using: &rng)
             let r = KLoopRun(limit: 1000, start: 0)
             steps = 0
             _ = k.runInPlace(&items, slots, ValueBuffer(locals), nil, [], &steps, r)

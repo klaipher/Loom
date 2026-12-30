@@ -34,7 +34,7 @@ final class TerrainMeshTests: XCTestCase {
         func key(_ a: UInt32, _ b: UInt32, _ c: UInt32) -> UInt64 {
             let vertices = [a, b, c]
             let first = vertices.firstIndex(of: vertices.min()!)!
-            return UInt64(vertices[first]) << 32 | UInt64(vertices[(first + 1) % 3]) << 16 | UInt64(vertices[(first + 2) % 3])
+            return UInt64(truncatingIfNeeded: vertices[first]) << 32 | UInt64(truncatingIfNeeded: vertices[(first + 1) % 3]) << 16 | UInt64(truncatingIfNeeded: vertices[(first + 2) % 3])
         }
         let indices = TerrainTile.fullIndices
         let expected = stride(from: 0, to: indices.count, by: 3).map { key(indices[$0], indices[$0 + 1], indices[$0 + 2]) }

@@ -54,22 +54,22 @@ public enum LoomAssetLegacyStoreParser {
             var result: UInt64 = 0
             for shift in stride(from: 0, to: 70, by: 7) {
                 guard let byte = byte(), shift < 63 || byte <= 1 else { return nil }
-                result |= UInt64(byte & 0x7f) << shift
+                result |= UInt64(truncatingIfNeeded: byte & 0x7f) << shift
                 if byte & 0x80 == 0 { return result }
             }
             return nil
         }
 
         mutating func string(maxBytes: Int = 1 << 20) -> String? {
-            guard let count = varint(), count <= UInt64(maxBytes), count <= UInt64(data.endIndex - offset) else { return nil }
+            guard let count = varint(), count <= UInt64(clamping: maxBytes), count <= UInt64(clamping: data.endIndex - offset) else { return nil }
             let end = offset + Int(count)
             defer { offset = end }
             return String(data: data[offset..<end], encoding: .utf8)
         }
 
         mutating func count(max: Int, minBytes: Int) -> Int? {
-            guard let count = varint(), count <= UInt64(max), count <= UInt64((data.endIndex - offset) / minBytes),
-                  count <= UInt64(remaining) else { return nil }
+            guard let count = varint(), count <= UInt64(clamping: max), count <= UInt64(clamping: (data.endIndex - offset) / minBytes),
+                  count <= UInt64(clamping: remaining) else { return nil }
             return Int(count)
         }
 

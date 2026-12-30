@@ -321,7 +321,7 @@ final class Renderer {
     var hostedStartClock: () -> CFTimeInterval = CACurrentMediaTime
     var viewportImages: [ObjectIdentifier: ViewportImage] = [:]
     var nativePlayback: [ObjectIdentifier: NativePlayback] = [:]
-    var hasPlayableMedia: Bool { inlineMediaLayers.count > 0 || playingHosts.count > 0 || viewportPlaybackHosts.count > 0 || !nativePlayback.isEmpty }
+    var hasPlayableMedia: Bool { inlineMediaLayers.count > 0 || playingHosts.count > 0 || viewportPlaybackHosts.count > 0 || nativePlayback.count > 0 }
     var onInlineMedia: (() -> Void)?
     var onPagerSettled: ((Element) -> Void)?
     private var pagerOwner: Element?
@@ -1619,7 +1619,7 @@ final class Renderer {
     func renderMotion(_ changed: [Element], root element: Element) -> Bool {
         guard !initial, !presentationRoutesChanged, lifted == nil, LoomShaders.live == 0 else { return false }
         if changed.isEmpty {
-            return !element.touched && !hasPendingImagePriorities && liveGlassGroups.isEmpty && mediaDust.count == 0
+            return !element.touched && !hasPendingImagePriorities && liveGlassGroups.count == 0 && mediaDust.count == 0
         }
         (hostView as? LoomView)?.invalidateRenderedText()
         var outer = false
@@ -2546,7 +2546,7 @@ final class Renderer {
             }
             let layers = host.sublayers ?? []
             let i = layers.firstIndex { !Renderer.isUnderlay($0) } ?? layers.count
-            host.insertSublayer(l, at: UInt32(i))
+            host.insertSublayer(l, at: UInt32(clamping: i))
         }
     }
 
@@ -3105,7 +3105,7 @@ final class Renderer {
         let merged = bits.union(l.themeBits.intersection(keeping))
         l.themeBits = merged
         if l.themeSlot < 0, !merged.isEmpty {
-            l.themeSlot = Int32(themeBindings.count)
+            l.themeSlot = Int32(clamping: themeBindings.count)
             themeBindings.append(l)
         }
     }
@@ -3122,7 +3122,7 @@ final class Renderer {
         var live: [LoomLayer?] = []
         live.reserveCapacity(themeBindings.count - deadBindings)
         for case let layer? in themeBindings {
-            layer.themeSlot = Int32(live.count)
+            layer.themeSlot = Int32(clamping: live.count)
             live.append(layer)
         }
         themeBindings = live

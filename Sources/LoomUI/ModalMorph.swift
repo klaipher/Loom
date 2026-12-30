@@ -581,7 +581,7 @@ public final class LoomModalMorph {
         let ns = window.convertToScreen(view.convert(displayedBounds(view), to: nil))
         let primaryHeight = NSScreen.screens.first?.frame.height ?? ns.maxY
         let cg = CGRect(x: ns.minX, y: primaryHeight - ns.maxY, width: ns.width, height: ns.height)
-        guard let image = unsafe create(cg, 8, UInt32(window.windowNumber), 1)?.takeRetainedValue(), image.width > 0 else {
+        guard let image = unsafe create(cg, 8, UInt32(clamping: window.windowNumber), 1)?.takeRetainedValue(), image.width > 0 else {
             return nil
         }
         return image
@@ -599,7 +599,7 @@ public final class LoomModalMorph {
         let ns = window.convertToScreen(view.convert(rect, to: nil))
         let primaryHeight = NSScreen.screens.first?.frame.height ?? ns.maxY
         let cg = CGRect(x: ns.minX, y: primaryHeight - ns.maxY, width: ns.width, height: ns.height)
-        guard let image = unsafe create(cg, 8, UInt32(window.windowNumber), 1)?.takeRetainedValue(), image.width > 0 else {
+        guard let image = unsafe create(cg, 8, UInt32(clamping: window.windowNumber), 1)?.takeRetainedValue(), image.width > 0 else {
             return nil
         }
         return image

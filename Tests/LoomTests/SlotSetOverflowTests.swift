@@ -142,9 +142,9 @@ final class SlotSetOverflowTests: XCTestCase {
         var rng = SlotSetReferenceRNG(seed: 0x5107_5e7)
         let shapes: [ClosedRange<Int>] = [0...63, 0...200, 64...127, 3000...4095, 4032...4095, 0...4095]
         func randomSlots() -> [Int] {
-            let shape = shapes[Int(rng.next() % UInt64(shapes.count))]
+            let shape = shapes[Int(rng.next() % UInt64(clamping: shapes.count))]
             let count = Int(rng.next() % 5)
-            return (0..<count).map { _ in shape.lowerBound + Int(rng.next() % UInt64(shape.count)) }
+            return (0..<count).map { _ in shape.lowerBound + Int(rng.next() % UInt64(clamping: shape.count)) }
         }
         func build(_ values: [Int]) -> SlotSet {
             var result = SlotSet()
@@ -156,7 +156,7 @@ final class SlotSetOverflowTests: XCTestCase {
         func words(_ reference: Set<Int>) -> [UInt64] {
             guard let high = reference.max(), high >= 64 else { return [] }
             var result = [UInt64](repeating: 0, count: high / 64)
-            for slot in reference where slot >= 64 { result[slot / 64 - 1] |= 1 << UInt64(slot % 64) }
+            for slot in reference where slot >= 64 { result[slot / 64 - 1] |= 1 << UInt64(clamping: slot % 64) }
             return result
         }
         for _ in 0..<2000 {

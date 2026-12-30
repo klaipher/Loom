@@ -143,7 +143,7 @@ struct ParticlesGPU {
 
     static func pack(_ glyphs: [UInt8]) -> SIMD4<UInt32> {
         var codes = SIMD4<UInt32>(repeating: 0)
-        for (k, g) in glyphs.prefix(16).enumerated() { codes[k >> 2] |= UInt32(g) << UInt32((k & 3) * 8) }
+        for (k, g) in glyphs.prefix(16).enumerated() { codes[k >> 2] |= UInt32(truncatingIfNeeded: g) << UInt32(clamping: (k & 3) * 8) }
         return codes
     }
 
@@ -165,7 +165,7 @@ struct ParticlesGPU {
         wind = F4(windVelocity * p.wind, 0)
         codes = Self.pack(p.glyphs)
         splashCodes = Self.pack(p.splashGlyphs)
-        counts = SIMD4(UInt32(min(16, p.glyphs.count)), UInt32(count), UInt32(p.hasSplashes ? p.splashCount : 0) | UInt32(min(16, p.splashGlyphs.count)) << 8, p.seed)
+        counts = SIMD4(UInt32(clamping: min(16, p.glyphs.count)), UInt32(clamping: count), UInt32(clamping: p.hasSplashes ? p.splashCount : 0) | UInt32(clamping: min(16, p.splashGlyphs.count)) << 8, p.seed)
     }
 }
 

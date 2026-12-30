@@ -1,5 +1,6 @@
 import Foundation
 public import LoomCore
+import LoomSupport
 
 public enum LoomCompiler {
     static let preludeBase = 1 << 40
@@ -142,7 +143,7 @@ final class SymbolRecorder {
     func enter(_ name: String, site: LoomSourceSite) -> Int32 {
         let outer = call
         symbols.calls.append(LoomSymbol(name: name, kind: .component, site: site, parent: outer))
-        call = Int32(symbols.calls.count - 1)
+        call = Int32(clamping: symbols.calls.count - 1)
         return outer
     }
 }
@@ -316,9 +317,9 @@ struct Codegen {
         guard trust.allows(f.access) else { throw error("\(name) needs \(f.access.name) access; this document is \(trust.name)", l) }
         if let refused = libraries.refusal(name, f) { throw error(refused, l) }
         guard f.arity.contains(argc) else { throw error("\(f.signature) takes \(f.arity.lowerBound == f.arity.upperBound ? "\(f.arity.lowerBound)" : "\(f.arity.lowerBound)…\(f.arity.upperBound)") arguments", l) }
-        if let i = functions.firstIndex(of: name) { return Int32(i) }
+        if let i = functions.firstIndex(of: name) { return Int32(clamping: i) }
         functions.append(name)
-        return Int32(functions.count - 1)
+        return Int32(clamping: functions.count - 1)
     }
 
     init(file: FileAST, includesSourceMap: Bool) {
@@ -337,7 +338,7 @@ struct Codegen {
         let global = Scope(parent: nil)
         for (i, s) in file.state.enumerated() {
             guard slots[s.0] == nil else { throw error("duplicate state \(s.0)", s.2) }
-            slots[s.0] = Int32(i)
+            slots[s.0] = Int32(clamping: i)
         }
         try validateDeclarations()
         try compileFunctions()
@@ -392,8 +393,8 @@ struct Codegen {
         for h in file.handlers {
             guard h.params.count <= 16 else { throw error("handler \(h.name) takes at most 16 parameters", h.loc) }
             let scope = Scope(parent: nil)
-            for (i, p) in h.params.enumerated() { scope.locals[p] = Int32(i) }
-            scope.localCount = Int32(h.params.count)
+            for (i, p) in h.params.enumerated() { scope.locals[p] = Int32(clamping: i) }
+            scope.localCount = Int32(clamping: h.params.count)
             handlers.append(Handler(name: h.name, parameters: h.params.count, action: try action(h.body, scope, exclusive: h.exclusive)))
         }
         if !dynamicRepeatWarnings.isEmpty { warnAboutEagerRepeats(root, written: Codegen.writtenSlots(actions)) }
@@ -442,7 +443,7 @@ struct Codegen {
             let builtin = Builtin.named(f.name)
             let each = EachOp.named(f.name)
             guard builtin.map({ $0.rawValue < Builtin.unique.rawValue }) != true, each == nil || each == .groupBy else { throw error("func \(f.name) has the name of a built-in function", f.loc) }
-            userFunctions[f.name] = (Int32(exprs.count), f.params.count)
+            userFunctions[f.name] = (Int32(clamping: exprs.count), f.params.count)
             exprs.append(Expr(code: [.push(.null)]))
         }
         for f in pureFunctions where file.functionTypes[f.name]?.isHigherOrder != true && (file.funcBindings[f.name] ?? []).isEmpty {
@@ -476,7 +477,7 @@ struct Codegen {
             try emit(f.body, scope, &code)
         } else {
             guard f.params.count + bindings.count <= 64 else { throw error("func \(f.name) has too many local bindings (max 64)", f.loc) }
-            code = [.frame(UInt8(f.params.count + bindings.count))]
+            code = [.frame(UInt8(clamping: f.params.count + bindings.count))]
             try emitPureBindings(bindings[...], body: f.body, resultType: file.functionTypes[f.name]?.result, scope: scope, loc: f.loc, code: &code)
         }
         return code
@@ -491,7 +492,7 @@ struct Codegen {
             }
             try emit(binding.value, current, &code)
             let inner = Scope(parent: current)
-            code.append(.store(UInt8(current.localCount)))
+            code.append(.store(UInt8(clamping: current.localCount)))
             inner.bindLocal(binding.name)
             inner.localTypes[binding.name] = binding.type ?? (checksTypes ? typeOf(binding.value, current) : nil)
             current = inner
@@ -532,7 +533,7 @@ struct Codegen {
 
     mutating func lambda(_ op: EachOp, _ fn: ExprAST, element: LoomType?, _ scope: Scope, _ l: Location) throws -> Instr {
         let base = scope.localCount
-        guard base + Int32(op.frame) <= Self.maxLocals else { throw error("more than \(Self.maxLocals) locals in scope", l) }
+        guard base + Int32(clamping: op.frame) <= Self.maxLocals else { throw error("more than \(Self.maxLocals) locals in scope", l) }
         let resolved = closure(fn, in: scope)
         let inner = Scope(parent: resolved?.scope ?? scope)
         inner.localCount = base
@@ -553,19 +554,19 @@ struct Codegen {
         let itemIndex = op == .reduce ? 1 : 0
         if params.indices.contains(itemIndex) { inner.localTypes[params[itemIndex]] = element }
         if params.indices.contains(itemIndex + 1) { inner.localTypes[params[itemIndex + 1]] = .named("int") }
-        inner.localCount = base + Int32(op.frame)
+        inner.localCount = base + Int32(clamping: op.frame)
         let ref = try exprRef(body, inner)
         noteLambda(ref, "\(op) lambda", l, module: scope.module)
-        return .each(op, ref, UInt8(base))
+        return .each(op, ref, UInt8(clamping: base))
     }
 
     mutating func add(_ n: Node) -> Int32 {
         nodes.append(n)
-        if recorder.call >= 0 { recorder.symbols.nodeCalls[Int32(nodes.count - 1)] = recorder.call }
-        return Int32(nodes.count - 1)
+        if recorder.call >= 0 { recorder.symbols.nodeCalls[Int32(clamping: nodes.count - 1)] = recorder.call }
+        return Int32(clamping: nodes.count - 1)
     }
 
-    static let maxLocals = Int32(LoomRuntimeLimits.actionLocals)
+    static let maxLocals = Int32(clamping: LoomRuntimeLimits.actionLocals)
 
     mutating func views(_ list: [ViewAST], _ scope: Scope) throws -> [Int32] {
         var out: [Int32] = []
@@ -617,7 +618,7 @@ struct Codegen {
         var node = nodes[Int(index)]
         guard node.kind == .bind else { return callerLocals }
         while node.children.count == 1, nodes[Int(node.children[0])].kind == .bind { node = nodes[Int(node.children[0])] }
-        return Int32(node.locals) + Int32(node.props.count)
+        return Int32(truncatingIfNeeded: node.locals) + Int32(clamping: node.props.count)
     }
 
     mutating func modifierTarget(_ index: Int32) -> Int32 {
@@ -1922,7 +1923,7 @@ struct Codegen {
         case .onLink: return linkScope(scope)
         case .onDrag:
             let inner = Scope(parent: scope)
-            for (i, name) in ["dx", "dy", "ended", "x", "y"].enumerated() { inner.locals[name] = scope.localCount + Int32(i) }
+            for (i, name) in ["dx", "dy", "ended", "x", "y"].enumerated() { inner.locals[name] = scope.localCount + Int32(clamping: i) }
             inner.localCount = scope.localCount + 5
             return inner
         case .onReveal, .onAccessibilityAction:
@@ -1947,58 +1948,58 @@ struct Codegen {
             return inner
         case .onFocus:
             let inner = Scope(parent: scope)
-            for (i, name) in ["focused", "responder", "animated"].enumerated() { inner.locals[name] = scope.localCount + Int32(i) }
+            for (i, name) in ["focused", "responder", "animated"].enumerated() { inner.locals[name] = scope.localCount + Int32(clamping: i) }
             inner.localCount = scope.localCount + 3
             return inner
         case .onDropHover, .onDrop:
             let inner = Scope(parent: scope)
             let names = key == .onDrop ? ["kinds", "files", "text", "pasteboard"] : ["hovering", "kinds", "files", "text"]
-            for (i, name) in names.enumerated() { inner.locals[name] = scope.localCount + Int32(i) }
-            inner.localCount = scope.localCount + Int32(names.count)
+            for (i, name) in names.enumerated() { inner.locals[name] = scope.localCount + Int32(clamping: i) }
+            inner.localCount = scope.localCount + Int32(clamping: names.count)
             return inner
         case .onDoubleTap:
             let inner = Scope(parent: scope)
-            for (i, name) in ["x", "y"].enumerated() { inner.locals[name] = scope.localCount + Int32(i) }
+            for (i, name) in ["x", "y"].enumerated() { inner.locals[name] = scope.localCount + Int32(clamping: i) }
             inner.localCount = scope.localCount + 2
             return inner
         case .onPress:
             let inner = Scope(parent: scope)
-            for (i, name) in ["pressed", "x", "y"].enumerated() { inner.locals[name] = scope.localCount + Int32(i) }
+            for (i, name) in ["pressed", "x", "y"].enumerated() { inner.locals[name] = scope.localCount + Int32(clamping: i) }
             inner.localCount = scope.localCount + 3
             return inner
         case .onMagnify, .onRotate:
             let inner = Scope(parent: scope)
-            for (i, name) in [key == .onMagnify ? "magnification" : "degrees", "ended", "x", "y", "cancelled"].enumerated() { inner.locals[name] = scope.localCount + Int32(i) }
+            for (i, name) in [key == .onMagnify ? "magnification" : "degrees", "ended", "x", "y", "cancelled"].enumerated() { inner.locals[name] = scope.localCount + Int32(clamping: i) }
             inner.localCount = scope.localCount + 5
             return inner
         case .onScroll:
             let inner = Scope(parent: scope)
-            for (i, name) in ["dx", "dy", "phase", "momentum", "x", "y", "t", "precise", "modifiers"].enumerated() { inner.locals[name] = scope.localCount + Int32(i) }
+            for (i, name) in ["dx", "dy", "phase", "momentum", "x", "y", "t", "precise", "modifiers"].enumerated() { inner.locals[name] = scope.localCount + Int32(clamping: i) }
             inner.localCount = scope.localCount + 9
             return inner
         case .onLook:
             let inner = Scope(parent: scope)
-            for (i, name) in ["dx", "dy", "locked"].enumerated() { inner.locals[name] = scope.localCount + Int32(i) }
+            for (i, name) in ["dx", "dy", "locked"].enumerated() { inner.locals[name] = scope.localCount + Int32(clamping: i) }
             inner.localCount = scope.localCount + 3
             return inner
         case .onMove:
             let inner = Scope(parent: scope)
-            for (i, name) in ["from", "to"].enumerated() { inner.locals[name] = scope.localCount + Int32(i) }
+            for (i, name) in ["from", "to"].enumerated() { inner.locals[name] = scope.localCount + Int32(clamping: i) }
             inner.localCount = scope.localCount + 2
             return inner
         case .onScrub:
             let inner = Scope(parent: scope)
-            for (i, name) in ["phase", "value"].enumerated() { inner.locals[name] = scope.localCount + Int32(i) }
+            for (i, name) in ["phase", "value"].enumerated() { inner.locals[name] = scope.localCount + Int32(clamping: i) }
             inner.localCount = scope.localCount + 2
             return inner
         case .onPage:
             let inner = Scope(parent: scope)
-            for (i, name) in ["position", "animated"].enumerated() { inner.locals[name] = scope.localCount + Int32(i) }
+            for (i, name) in ["position", "animated"].enumerated() { inner.locals[name] = scope.localCount + Int32(clamping: i) }
             inner.localCount = scope.localCount + 2
             return inner
         case .onZoom:
             let inner = Scope(parent: scope)
-            for (i, name) in ["x", "index"].enumerated() { inner.locals[name] = scope.localCount + Int32(i) }
+            for (i, name) in ["x", "index"].enumerated() { inner.locals[name] = scope.localCount + Int32(clamping: i) }
             inner.localCount = scope.localCount + 2
             return inner
         case .onZoomOut:
@@ -2048,8 +2049,8 @@ struct Codegen {
         let ex = Expr(code: code)
         if let i = exprIndex[ex] { return i }
         exprs.append(ex)
-        exprIndex[ex] = Int32(exprs.count - 1)
-        return Int32(exprs.count - 1)
+        exprIndex[ex] = Int32(clamping: exprs.count - 1)
+        return Int32(clamping: exprs.count - 1)
     }
 
     static func conversionHint(_ name: String) -> String {
@@ -2130,7 +2131,7 @@ struct Codegen {
             repeat {
                 let chunk = items[start..<min(items.count, start + Self.literalChunk)]
                 for i in chunk { try emit(i, scope, &code) }
-                code.append(.makeList(UInt16(chunk.count)))
+                code.append(.makeList(UInt16(clamping: chunk.count)))
                 if start > 0 { code.append(.binary(.add)) }
                 start += Self.literalChunk
             } while start < items.count
@@ -2158,9 +2159,9 @@ struct Codegen {
             try emit(a, scope, &code)
             let j = code.count
             code.append(.jump(0))
-            code[jf] = .jumpIfFalse(Int32(code.count))
+            code[jf] = .jumpIfFalse(Int32(clamping: code.count))
             try emit(b, scope, &code)
-            code[j] = .jump(Int32(code.count))
+            code[j] = .jump(Int32(clamping: code.count))
         case let .field(base, name, loc):
             if modules != nil, case let .ident(prefix, _) = base, scope.lookupLocal(prefix) == nil, scope.lookupParam(prefix) == nil,
                (scope.module != 0 || slots[prefix] == nil), try emitModuleConstant(prefix + "." + name, scope: scope, code: &code) { break }
@@ -2213,7 +2214,7 @@ struct Codegen {
                     ref = existing
                 } else {
                     exprs.append(helper)
-                    ref = Int32(exprs.count - 1)
+                    ref = Int32(clamping: exprs.count - 1)
                     exprIndex[helper] = ref
                 }
                 try emit(args[0], scope, &code)
@@ -2253,7 +2254,7 @@ struct Codegen {
             }
             if try emitInlined(resolvedName, args, scope, &code) { return }
             for a in args { try emit(a, scope, &code) }
-            code.append(.apply(f.index, UInt8(f.arity)))
+            code.append(.apply(f.index, UInt8(clamping: f.arity)))
             return
         }
         if name.contains(".") {
@@ -2299,11 +2300,11 @@ struct Codegen {
               parameters.count == 1 else { throw error("use match(value, Enum.case, payload => expression, fallback)", loc) }
         let subjectType = typeOf(args[0], scope).unwrapped
         guard subjectType == .unknown || subjectType == .named(name) else { throw error("pattern expects \(name), got \(subjectType)", loc) }
-        guard scope.localCount + Int32(EachOp.map.frame) <= Self.maxLocals else { throw error("too many locals in match", loc) }
+        guard scope.localCount + Int32(clamping: EachOp.map.frame) <= Self.maxLocals else { throw error("too many locals in match", loc) }
         let subject = ExprAST.ident("$subject", loc)
         let frame = Scope(parent: scope)
         frame.bindLocal("$subject")
-        frame.localCount = scope.localCount + Int32(EachOp.map.frame)
+        frame.localCount = scope.localCount + Int32(clamping: EachOp.map.frame)
         let matched = Scope(parent: frame)
         matched.params[parameters[0]] = (.field(subject, "$payload"), frame)
         matched.localTypes[parameters[0]] = payload
@@ -2316,12 +2317,12 @@ struct Codegen {
         try emit(body, matched, &branch)
         let jump = branch.count
         branch.append(.jump(0))
-        branch[test] = .jumpIfFalse(Int32(branch.count))
+        branch[test] = .jumpIfFalse(Int32(clamping: branch.count))
         try emit(args[3], frame, &branch)
-        branch[jump] = .jump(Int32(branch.count))
+        branch[jump] = .jump(Int32(clamping: branch.count))
         exprs.append(Expr(code: branch))
-        noteLambda(Int32(exprs.count - 1), "match", loc, module: scope.module)
-        code.append(.each(.map, Int32(exprs.count - 1), UInt8(scope.localCount)))
+        noteLambda(Int32(clamping: exprs.count - 1), "match", loc, module: scope.module)
+        code.append(.each(.map, Int32(clamping: exprs.count - 1), UInt8(clamping: scope.localCount)))
         code.append(.push(.int(0)))
         code.append(.index)
     }
@@ -2361,13 +2362,13 @@ struct Codegen {
         }
         let ops = try actionOps(stmts, scope)
         let a = Action(ops: ops, exclusive: exclusive)
-        let index = Int32(actions.count)
+        let index = Int32(clamping: actions.count)
         if actions.count < 24 {
-            if let i = actions.firstIndex(of: a) { return Int32(i) }
+            if let i = actions.firstIndex(of: a) { return Int32(clamping: i) }
         } else {
             for i in indexedActionCount..<actions.count {
                 let existing = actions[i]
-                if actionIndices[existing] == nil { actionIndices[existing] = Int32(i) }
+                if actionIndices[existing] == nil { actionIndices[existing] = Int32(clamping: i) }
             }
             indexedActionCount = actions.count
             if let i = actionIndices[a] { return i }
@@ -2455,7 +2456,7 @@ struct Codegen {
                 ops.append(try timerOperation(kind, key: key, delay: delay, binding: binding, body: body, scope: &scope, loc: loc))
             case let .cancelTimer(name, loc):
                 ops.append(.cancelTimer(expr: try exprRef(.ident(name, loc), scope)))
-            case let .animate(d, inner): ops.append(.animate(duration: Int32(max(0, min(60_000, d * 1000))), ops: try actionOps(inner, scope)))
+            case let .animate(d, inner): ops.append(.animate(duration: Int32(saturating: max(0, min(60_000, d * 1000))), ops: try actionOps(inner, scope)))
             case let .ifElse(c, t, o): ops.append(.ifElse(cond: try exprRef(c, scope), then: try actionOps(t, scope), otherwise: try actionOps(o, scope)))
             case let .host(name, args, l):
                 let index = try hostFunction(name, args.count, kind: .action, l, module: scope.module)

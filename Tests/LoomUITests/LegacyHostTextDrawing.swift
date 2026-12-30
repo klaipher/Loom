@@ -111,7 +111,7 @@ enum LegacyHostTextDrawing {
         for y in 0..<height {
             for x in 0..<width {
                 let i = y * bytesPerRow + x * 4
-                let gray = unsafe UInt8((306 * Int(bytes[i + 2]) + 601 * Int(bytes[i + 1]) + 117 * Int(bytes[i]) + 512) / 1024)
+                let gray = unsafe UInt8(clamping: (306 * Int(bytes[i + 2]) + 601 * Int(bytes[i + 1]) + 117 * Int(bytes[i]) + 512) / 1024)
                 unsafe bytes[i] = gray
                 unsafe bytes[i + 1] = gray
                 unsafe bytes[i + 2] = gray

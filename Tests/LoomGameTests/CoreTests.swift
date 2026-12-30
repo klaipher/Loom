@@ -18,7 +18,7 @@ struct BoxWorld: LoomPlatformerWorld {
             if b.oneWay && !oneWay { continue }
             let lo = b.lo - halfSize, hi = b.hi - (-halfSize)
             let inside = from.x > lo.x && from.x < hi.x && from.y > lo.y && from.y < hi.y
-            if inside { if b.oneWay { continue } else { return LoomCastHit(fraction: 0, normal: simd_normalize(-d), body: Int32(i)) } }
+            if inside { if b.oneWay { continue } else { return LoomCastHit(fraction: 0, normal: simd_normalize(-d), body: Int32(clamping: i)) } }
             var tEnter: Float = -.infinity, tExit: Float = .infinity
             var normal = SIMD2<Float>(0, 0)
             var miss = false
@@ -37,7 +37,7 @@ struct BoxWorld: LoomPlatformerWorld {
             if miss || tEnter > tExit || tEnter < 0 || tEnter > 1 { continue }
             if b.oneWay && normal.y > -0.5 { continue }
             if best == nil || tEnter < best!.fraction {
-                best = LoomCastHit(fraction: tEnter, normal: normal, body: Int32(i), velocity: b.velocity, oneWay: b.oneWay)
+                best = LoomCastHit(fraction: tEnter, normal: normal, body: Int32(clamping: i), velocity: b.velocity, oneWay: b.oneWay)
             }
         }
         return best

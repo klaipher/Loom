@@ -10,7 +10,7 @@ final class DecodeOptimizationTests: XCTestCase {
             [Prop(.width, .constant(.int(32)))]
         ]
         var nodes = (0..<1200).map { Node(kind: .rect, props: properties[$0 % properties.count]) }
-        let root = Int32(nodes.count)
+        let root = Int32(clamping: nodes.count)
         nodes.append(Node(kind: .vstack, children: nodes.indices.map(Int32.init)))
         let document = Document(nodes: nodes, root: root)
         XCTAssertEqual(try Document(data: document.encoded()), document)
@@ -31,7 +31,7 @@ final class DecodeOptimizationTests: XCTestCase {
 
     func testManyDistinctPropertyListsDecodeUnchanged() throws {
         var nodes = (0..<5000).map { Node(kind: .rect, props: [Prop(.width, .constant(.int($0 % 2500))), Prop(.height, .constant(.int($0 / 7)))]) }
-        let root = Int32(nodes.count)
+        let root = Int32(clamping: nodes.count)
         nodes.append(Node(kind: .vstack, children: nodes.indices.reversed().map(Int32.init)))
         let document = Document(nodes: nodes, root: root)
         let decoded = try Document(data: document.encoded())
@@ -260,7 +260,7 @@ final class DecodeOptimizationTests: XCTestCase {
         for byte in UInt8.min...UInt8.max {
             let bytes: [UInt8] = byte < 0x80 ? [byte, 0x55] : [byte, 1, 0x55]
             var reader = Reader(bytes, limits: DecodeLimits())
-            XCTAssertEqual(try reader.varint(), UInt64(byte), "first byte \(byte)")
+            XCTAssertEqual(try reader.varint(), UInt64(truncatingIfNeeded: byte), "first byte \(byte)")
             XCTAssertEqual(try reader.u8(), 0x55, "first byte \(byte)")
         }
         for length in 2...10 {
@@ -656,16 +656,16 @@ final class DecodeOptimizationTests: XCTestCase {
                 writer.sint(value)
                 expected.exprs[2] = Expr(code: [.push(.int(value))])
             case 1:
-                let index = Int(next() % UInt64(document.exprs.count))
+                let index = Int(next() % UInt64(clamping: document.exprs.count))
                 writer.uint(index)
-                expected.nodes[1].props[0].value = .expr(Int32(index))
+                expected.nodes[1].props[0].value = .expr(Int32(clamping: index))
             case 2:
                 let index = 128 + Int(next() % 65_536)
                 writer.uint(index)
                 failure = "index \(index) out of range \(document.exprs.count)"
             default:
-                writer.bytes = (0..<9).map { _ in 0x80 | UInt8(next() % 128) }
-                writer.u8(UInt8(2 + next() % 254))
+                writer.bytes = (0..<9).map { _ in 0x80 | UInt8(clamping: next() % 128) }
+                writer.u8(UInt8(clamping: 2 + next() % 254))
                 failure = "varint overflow"
             }
             var replacement = writer.bytes

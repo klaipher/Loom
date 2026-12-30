@@ -10,8 +10,8 @@ extension Codegen {
             return
         }
         let inner = Scope(parent: scope)
-        for (i, name) in Codegen.menuPointNames.enumerated() where free.contains(name) { inner.locals[name] = scope.localCount + Int32(i) }
-        inner.localCount = scope.localCount + Int32(Codegen.menuPointNames.count)
+        for (i, name) in Codegen.menuPointNames.enumerated() where free.contains(name) { inner.locals[name] = scope.localCount + Int32(clamping: i) }
+        inner.localCount = scope.localCount + Int32(clamping: Codegen.menuPointNames.count)
         props.append(Prop(key, .action(try action(stmts, inner, exclusive: exclusive))))
         props.append(Prop(key == .onMenu ? .menuPoint : .tapPoint, .constant(true)))
     }

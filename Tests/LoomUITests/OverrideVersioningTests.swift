@@ -5,7 +5,7 @@ import XCTest
 @testable import LoomTools
 
 final class OverrideVersioningTests: XCTestCase {
-    let key = Data((0..<32).map { UInt8($0 &* 5 &+ 1) })
+    let key = Data((0..<32).map { UInt8(clamping: $0 &* 5 &+ 1) })
     var build = "100"
     var abi = String(repeating: "a", count: 64)
     private let revision = loomLocked(Int64(0))
@@ -421,15 +421,15 @@ final class TextMergeTests: XCTestCase {
         let words = ["a", "b", "c", "d", "", "    x", "Text(\"y\")", "}"]
         for _ in 0 ..< 300 {
             let count = Int(generator.next() % 40)
-            var old = (0 ..< count).map { _ in words[Int(generator.next() % UInt64(words.count))] }
+            var old = (0 ..< count).map { _ in words[Int(generator.next() % UInt64(clamping: words.count))] }
             var new = old
             for _ in 0 ..< Int(generator.next() % 6) {
                 let operation = generator.next() % 3
-                let index = new.isEmpty ? 0 : Int(generator.next() % UInt64(new.count))
+                let index = new.isEmpty ? 0 : Int(generator.next() % UInt64(clamping: new.count))
                 switch operation {
-                case 0: new.insert(words[Int(generator.next() % UInt64(words.count))], at: min(index, new.count))
+                case 0: new.insert(words[Int(generator.next() % UInt64(clamping: words.count))], at: min(index, new.count))
                 case 1: if !new.isEmpty { new.remove(at: index) }
-                default: if !new.isEmpty { new[index] = words[Int(generator.next() % UInt64(words.count))] }
+                default: if !new.isEmpty { new[index] = words[Int(generator.next() % UInt64(clamping: words.count))] }
                 }
             }
             if generator.next() % 2 == 0 { old.append("") }

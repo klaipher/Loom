@@ -8,7 +8,7 @@ import XCTest
 final class ListStabilityFuzzTests: XCTestCase {
     static var env: [String: String] { ProcessInfo.processInfo.environment }
     static var seeds: Int { Int(env["LIST_FUZZ_SEEDS"] ?? "") ?? 6 }
-    static var firstSeed: UInt64 { UInt64(env["LIST_FUZZ_SEED"] ?? "") ?? 1 }
+    static var firstSeed: UInt64 { UInt64(env["LIST_FUZZ_SEED"] ?? "", radix: 10) ?? 1 }
     static var steps: Int { Int(env["LIST_FUZZ_STEPS"] ?? "") ?? 120 }
 
     func initial(_ rng: inout FuzzRNG, count: Int, sticky: Double) -> [FuzzItem] {
@@ -20,7 +20,7 @@ final class ListStabilityFuzzTests: XCTestCase {
         var frames = 0, checks = 0
         let start = CACurrentMediaTime()
         for k in 0..<ListStabilityFuzzTests.seeds {
-            let seed = ListStabilityFuzzTests.firstSeed + UInt64(k)
+            let seed = ListStabilityFuzzTests.firstSeed + UInt64(clamping: k)
             var rng = FuzzRNG(seed: seed)
             let h = try autoreleasepool { try body(seed, &rng) }
             frames += h.frames

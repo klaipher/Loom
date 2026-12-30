@@ -97,7 +97,7 @@ final class AssetValueTests: XCTestCase {
 
     private func mutate(_ source: Data, seed: UInt64, mode: Int) -> Data {
         var bytes = Data([7, 8, 9]) + source
-        let position = 3 + Int(seed % UInt64(source.count))
+        let position = 3 + Int(seed % UInt64(clamping: source.count))
         switch mode {
         case 0: bytes[position] ^= UInt8(truncatingIfNeeded: seed >> 32)
         case 1: bytes.removeSubrange(position..<bytes.count)

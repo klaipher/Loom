@@ -1,6 +1,7 @@
 public import AppKit
 public import LoomCore
 import LoomDeformables
+import LoomSupport
 import simd
 public import LoomUI
 import LoomGame
@@ -544,7 +545,7 @@ public final class LoomPhysicsPlugin: @MainActor LoomViewPlugin {
                 c.displayHz = max(30, min(240, h))
                 c.hz = Float(c.displayHz)
             }
-            if let s = r["seed"]?.asDouble, s.isFinite { c.seed = UInt64(max(1, min(abs(s), 9_007_199_254_740_991))) }
+            if let s = r["seed"]?.asDouble, s.isFinite { c.seed = UInt64(saturating: max(1, min(abs(s), 9_007_199_254_740_991))) }
             if let m = r["maxBodies"]?.asDouble, m.isFinite { c.maxBodies = Int(max(0, min(4000, m))) }
             if let k = r["inertia"]?.asDouble, k.isFinite { c.inertia = Float(max(0, min(1, k))) }
             c.continuous = r["continuous"]?.isTruthy ?? false
@@ -1226,7 +1227,7 @@ public final class LoomPhysicsPlugin: @MainActor LoomViewPlugin {
             guard let ref = ColorRef(item), let color = theme.colorOrNil(ref),
                   let rgb = color.converted(to: space, intent: .defaultIntent, options: nil)?.components,
                   rgb.count >= 3 else { return nil }
-            func byte(_ c: CGFloat) -> UInt32 { UInt32(max(0, min(255, (c * 255).rounded()))) }
+            func byte(_ c: CGFloat) -> UInt32 { UInt32(saturating: max(0, min(255, (c * 255).rounded()))) }
             return byte(rgb[0]) << 16 | byte(rgb[1]) << 8 | byte(rgb[2])
         }
     }

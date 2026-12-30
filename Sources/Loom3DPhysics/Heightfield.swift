@@ -104,7 +104,7 @@ struct P3HeightfieldPatch {
         let left = Float(i) * cell.x, right = Float(i + 1) * cell.x
         let back = Float(j) * cell.z, front = Float(j + 1) * cell.z
         let b = V3(right, h1, back), c = V3(left, h2, front)
-        let key = UInt32((j - z.lowerBound) * x.count + i - x.lowerBound) * 2
+        let key = UInt32(clamping: (j - z.lowerBound) * x.count + i - x.lowerBound) * 2
         let low = min(h1, h2), high = max(h1, h2)
         if max(h0, high) >= lowY && min(h0, low) <= highY {
             triangle(V3(left, h0, back), c, b, key)

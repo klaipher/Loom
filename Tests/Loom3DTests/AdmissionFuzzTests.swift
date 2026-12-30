@@ -21,7 +21,7 @@ struct Scene3DFuzzRandom {
     }
 
     mutating func int(_ range: ClosedRange<Int>) -> Int {
-        let span = UInt64(range.upperBound - range.lowerBound) + 1
+        let span = UInt64(clamping: range.upperBound - range.lowerBound) + 1
         return range.lowerBound + Int(next() % span)
     }
 
@@ -173,8 +173,8 @@ final class Scene3DAdmissionFuzzTests: XCTestCase {
             case 1:
                 let sx = r.int(-1...8), sy = r.int(-1...8), sz = r.chance(95) ? r.int(-1...8) : r.int(-1...64)
                 let count = sx > 0 && sy > 0 && sz > 0 ? sx * sy * sz + (r.chance(80) ? 0 : r.int(-2...2)) : r.int(0...4)
-                let cells = (0..<max(0, count)).map { _ in UInt8(r.int(0...8)) }
-                let model = VoxelModel(sx: sx, sy: sy, sz: sz, cells: cells, palette: (0..<r.int(0...6)).map { _ in UInt32(r.int(0...0xFFFFFF)) }, scale: Float(r.double()))
+                let cells = (0..<max(0, count)).map { _ in UInt8(clamping: r.int(0...8)) }
+                let model = VoxelModel(sx: sx, sy: sy, sz: sz, cells: cells, palette: (0..<r.int(0...6)).map { _ in UInt32(clamping: r.int(0...0xFFFFFF)) }, scale: Float(r.double()))
                 let mesh = VoxelMesher.mesh(model)
                 XCTAssertTrue(mesh.indices.allSatisfy { Int($0) < mesh.vertices.count })
             case 2:

@@ -1,4 +1,5 @@
 import AppKit
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -72,8 +73,8 @@ final class SwipeDragTests: XCTestCase {
     private static var clock: UInt64 = 5_000_000_000_000
 
     private func wheel(dx: CGFloat, dy: CGFloat = 0, phase: Int64, momentum: Int64 = 0, ms: UInt64) -> NSEvent {
-        let x = Int32(LoomNavigationView.isScrollInverted ? dx : -dx)
-        let y = Int32(dy)
+        let x = Int32(saturating: LoomNavigationView.isScrollInverted ? dx : -dx)
+        let y = Int32(saturating: dy)
         let cg = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: y, wheel2: x, wheel3: 0)!
         cg.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
         cg.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
@@ -84,8 +85,8 @@ final class SwipeDragTests: XCTestCase {
 
     private func swipe(_ view: LoomView, at p: CGPoint, dx: CGFloat, steps: Int = 3, finish: Bool = true) {
         view.scrollWheel(with: wheel(dx: 0, phase: Self.began, ms: 0), at: p)
-        for i in 1...steps { view.scrollWheel(with: wheel(dx: dx, phase: Self.changed, ms: UInt64(16 * i)), at: p) }
-        if finish { view.scrollWheel(with: wheel(dx: 0, phase: Self.ended, ms: UInt64(16 * steps + 16)), at: p) }
+        for i in 1...steps { view.scrollWheel(with: wheel(dx: dx, phase: Self.changed, ms: UInt64(clamping: 16 * i)), at: p) }
+        if finish { view.scrollWheel(with: wheel(dx: 0, phase: Self.ended, ms: UInt64(clamping: 16 * steps + 16)), at: p) }
         SwipeDragTests.clock += 10_000_000_000
     }
 

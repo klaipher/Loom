@@ -1,6 +1,7 @@
 import AppKit
 import LoomCompiler
 public import LoomCore
+import LoomSupport
 import LoomUI
 import LoomFuzz
 import LoomTools
@@ -215,7 +216,7 @@ public struct LoomCommandLine {
             }
         case "fuzz":
             let targets = (option("--targets") ?? LoomFuzz.Target.allCases.map { $0.rawValue }.joined(separator: ",")).split(separator: ",").compactMap { LoomFuzz.Target(rawValue: String($0)) }
-            let seed = option("--seed").flatMap { UInt64($0) } ?? UInt64(Date().timeIntervalSince1970)
+            let seed = option("--seed").flatMap { UInt64($0, radix: 10) } ?? UInt64(saturating: Date().timeIntervalSince1970)
             let out = URL(fileURLWithPath: option("--out") ?? FileManager.default.temporaryDirectory.appendingPathComponent("loom-fuzz").path)
             let executable = URL(fileURLWithPath: CommandLine.arguments[0]).standardizedFileURL
             let extra = repositoryRoot().map { ["--repo", $0.path] } ?? []
@@ -226,7 +227,7 @@ public struct LoomCommandLine {
             let failures = LoomFuzzDriver.run(executable: executable, extraArguments: extra, targets: targets, seconds: option("--seconds").flatMap { Double($0) } ?? 60, seed: seed, out: out, log: { print($0); unsafe fflush(stdout) })
             exit(failures.isEmpty ? 0 : 1)
         case "fuzz-run":
-            guard args.count >= 6, let target = LoomFuzz.Target(rawValue: args[2]), let seed = UInt64(args[3]), let start = Int(args[4]), let count = Int(args[5]) else { exit(2) }
+            guard args.count >= 6, let target = LoomFuzz.Target(rawValue: args[2]), let seed = UInt64(args[3], radix: 10), let start = Int(args[4]), let count = Int(args[5]) else { exit(2) }
             if target == .compiler || target == .runtime, let root = repositoryRoot(), let corpus = host.profile.tooling.fuzzCorpusDirectory {
                 let fixtures = root.appendingPathComponent(corpus)
                 LoomFuzz.regressionSources = ((try? FileManager.default.contentsOfDirectory(at: fixtures, includingPropertiesForKeys: nil)) ?? [])

@@ -1,5 +1,6 @@
 import AppKit
 import LoomCore
+import LoomSupport
 
 struct LoomWallpaperPatternArgs {
     var size: CGSize?
@@ -149,7 +150,7 @@ enum LoomWallpaperGradient {
         var points = InlineArray<4, Point>(repeating: Point())
         for i in 0 ..< min(colors.count, positions.count, 4) {
             let color = colors[i]
-            points[i] = Point(x: Float(positions[i].x), y: Float(1.0 - positions[i].y), r: color.count > 0 ? color[0] : 0, g: color.count > 1 ? color[1] : 0, b: color.count > 2 ? color[2] : 0)
+            points[i] = Point(x: Float(positions[i].x), y: Float(1.0 - positions[i].y), r: !color.isEmpty ? color[0] : 0, g: color.count > 1 ? color[1] : 0, b: color.count > 2 ? color[2] : 0)
         }
         let stride = ctx.bytesPerRow / 4
         var pixels = unsafe MutableSpan<UInt32>(_unsafeStart: data.assumingMemoryBound(to: UInt32.self), count: stride * height)
@@ -194,9 +195,9 @@ enum LoomWallpaperGradient {
                     g += distance * c.g
                     b += distance * c.b
                 }
-                let blue = UInt32(UInt8(min(b / distanceSum * 255.0, 255)))
-                let green = UInt32(UInt8(min(g / distanceSum * 255.0, 255)))
-                let red = UInt32(UInt8(min(r / distanceSum * 255.0, 255)))
+                let blue = UInt32(truncatingIfNeeded: UInt8(saturating: min(b / distanceSum * 255.0, 255)))
+                let green = UInt32(truncatingIfNeeded: UInt8(saturating: min(g / distanceSum * 255.0, 255)))
+                let red = UInt32(truncatingIfNeeded: UInt8(saturating: min(r / distanceSum * 255.0, 255)))
                 line[x] = 0xff000000 | red << 16 | green << 8 | blue
                 x += 1
             }

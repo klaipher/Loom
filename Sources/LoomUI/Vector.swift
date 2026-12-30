@@ -1,5 +1,6 @@
 import AppKit
 import LoomCore
+import LoomSupport
 
 final class VectorPrepared {
     let paths: [CGPath?]
@@ -144,7 +145,7 @@ enum LoomVectorRender {
 
     static func rgba(_ c: CGColor?) -> UInt32 {
         guard let c = c, let s = c.converted(to: srgb, intent: .defaultIntent, options: nil), let comps = s.components, comps.count >= 4 else { return 0 }
-        func b(_ v: CGFloat) -> UInt32 { UInt32(max(0, min(255, (v * 255).rounded()))) }
+        func b(_ v: CGFloat) -> UInt32 { UInt32(saturating: max(0, min(255, (v * 255).rounded()))) }
         return b(comps[0]) << 24 | b(comps[1]) << 16 | b(comps[2]) << 8 | b(comps[3])
     }
 

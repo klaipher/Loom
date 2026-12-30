@@ -8,7 +8,7 @@ final class StaticStyleTests: XCTestCase {
         var state: UInt64
         mutating func next(_ count: Int) -> Int {
             state = state &* 2_862_933_555_777_941_757 &+ 3_037_000_493
-            return Int((state >> 33) % UInt64(count))
+            return Int((state >> 33) % UInt64(clamping: count))
         }
     }
 
@@ -74,7 +74,7 @@ final class StaticStyleTests: XCTestCase {
                     rowFields.append((field, key))
                     exprs.append(Expr(code: [.local(0), .field(.make(field))]))
                 }
-                props.append(Prop(key, .expr(Int32(exprs.count - 1))))
+                props.append(Prop(key, .expr(Int32(clamping: exprs.count - 1))))
                 for _ in 0..<g.next(3) {
                     let key = keys[g.next(keys.count)]
                     props.append(Prop(key, .constant(constant(key, &g))))
@@ -100,7 +100,7 @@ final class StaticStyleTests: XCTestCase {
         }
         var initial = g
         let document = Document(state: [StateSlot(name: "rows", initial: rows(&initial, 12)), StateSlot(name: "global", initial: global(&initial))],
-                                exprs: exprs, nodes: nodes, root: Int32(nodes.count - 1))
+                                exprs: exprs, nodes: nodes, root: Int32(clamping: nodes.count - 1))
         return Fixture(document: document, rows: rows, global: global)
     }
 

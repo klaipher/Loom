@@ -63,7 +63,7 @@ final class LoomCardFlip {
         finish(on: host)
         guard let superlayer = host.superlayer, let index = superlayer.sublayers?.firstIndex(where: { $0 === host }) else { return nil }
         let flip = LoomCardFlip()
-        flip.begin(host: host, superlayer: superlayer, index: UInt32(index), snapshot: snapshot, cornerRadius: cornerRadius, continuousCorners: continuousCorners)
+        flip.begin(host: host, superlayer: superlayer, index: UInt32(clamping: index), snapshot: snapshot, cornerRadius: cornerRadius, continuousCorners: continuousCorners)
         unsafe objc_setAssociatedObject(host, &key, flip, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         return flip
     }
@@ -160,9 +160,9 @@ final class LoomCardFlip {
         let target = moved ? host.frame : savedFrame
         host.removeFromSuperlayer()
         if let superlayer = savedSuperlayer, container.superlayer === superlayer, let index = superlayer.sublayers?.firstIndex(where: { $0 === container }) {
-            superlayer.insertSublayer(host, at: UInt32(index))
+            superlayer.insertSublayer(host, at: UInt32(clamping: index))
         } else {
-            savedSuperlayer?.insertSublayer(host, at: min(savedIndex, UInt32(savedSuperlayer?.sublayers?.count ?? 0)))
+            savedSuperlayer?.insertSublayer(host, at: min(savedIndex, UInt32(clamping: savedSuperlayer?.sublayers?.count ?? 0)))
         }
         host.frame = target
         container.removeFromSuperlayer()

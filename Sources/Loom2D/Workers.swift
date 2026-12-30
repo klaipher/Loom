@@ -52,7 +52,7 @@ final class P2WorkerPool: Sendable {
                 for i in 1..<workers { wake[i - 1].signal() }
                 b(0)
                 var spins = 0
-                while exited.load(ordering: .acquiring) < Int32(workers - 1) {
+                while exited.load(ordering: .acquiring) < Int32(clamping: workers - 1) {
                     spins += 1
                     if spins < 256 { l2d_pause() } else { sched_yield() }
                 }
@@ -106,7 +106,7 @@ struct P2StageRunner {
     @inline(__always) func barrier(_ s: Int) {
         unsafe l2d_fetch_add(sync.done + s, 1)
         var spins = 0
-        let target = Int32(workers)
+        let target = Int32(clamping: workers)
         while unsafe l2d_load(sync.done + s) < target {
             spins += 1
             if spins < 256 { l2d_pause() } else { sched_yield() }

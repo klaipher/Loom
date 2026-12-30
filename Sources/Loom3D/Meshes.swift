@@ -1,4 +1,5 @@
 import Foundation
+import LoomSupport
 import simd
 
 public struct Vertex3D: Equatable {
@@ -11,7 +12,7 @@ public struct Vertex3D: Equatable {
         x = p.x; y = p.y; z = p.z
         let safe = n.x.isFinite && n.y.isFinite && n.z.isFinite ? n : F3(0, 1, 0)
         let q = simd_clamp(safe, F3(repeating: -1), F3(repeating: 1)) * 127
-        normal = UInt32(UInt8(bitPattern: Int8(q.x.rounded()))) | UInt32(UInt8(bitPattern: Int8(q.y.rounded()))) << 8 | UInt32(UInt8(bitPattern: Int8(q.z.rounded()))) << 16
+        normal = UInt32(truncatingIfNeeded: UInt8(bitPattern: Int8(saturating: q.x.rounded()))) | UInt32(truncatingIfNeeded: UInt8(bitPattern: Int8(saturating: q.y.rounded()))) << 8 | UInt32(truncatingIfNeeded: UInt8(bitPattern: Int8(saturating: q.z.rounded()))) << 16
         self.color = color
     }
 
@@ -32,7 +33,7 @@ public struct MeshData {
     }
 
     mutating func quad(_ a: F3, _ b: F3, _ c: F3, _ d: F3, _ n: F3, _ colors: (UInt32, UInt32, UInt32, UInt32), flip: Bool = false) {
-        let base = UInt32(vertices.count)
+        let base = UInt32(clamping: vertices.count)
         vertices.append(Vertex3D(a, n, colors.0))
         vertices.append(Vertex3D(b, n, colors.1))
         vertices.append(Vertex3D(c, n, colors.2))
@@ -104,9 +105,9 @@ public enum Primitives {
                 m.vertices.append(Vertex3D(n * 0.5, n, white))
             }
         }
-        let row = UInt32(segments + 1)
-        for r in 0..<UInt32(rings) {
-            for s in 0..<UInt32(segments) {
+        let row = UInt32(clamping: segments + 1)
+        for r in 0..<UInt32(clamping: rings) {
+            for s in 0..<UInt32(clamping: segments) {
                 let a = r * row + s, b = a + row
                 m.indices += [a, a + 1, b, a + 1, b + 1, b]
             }
@@ -125,18 +126,18 @@ public enum Primitives {
             m.vertices.append(Vertex3D(F3(n.x * 0.5, -h, n.z * 0.5), n, white))
             m.vertices.append(Vertex3D(F3(n.x * 0.5, h, n.z * 0.5), n, white))
         }
-        for s in 0..<UInt32(segments) {
+        for s in 0..<UInt32(clamping: segments) {
             let a = s * 2
             m.indices += [a, a + 1, a + 2, a + 1, a + 3, a + 2]
         }
         for (y, n) in [(h, F3(0, 1, 0)), (-h, F3(0, -1, 0))] {
-            let center = UInt32(m.vertices.count)
+            let center = UInt32(clamping: m.vertices.count)
             m.vertices.append(Vertex3D(F3(0, y, 0), n, white))
             for s in 0...segments {
                 let t = Float(s) / Float(segments) * 2 * .pi
                 m.vertices.append(Vertex3D(F3(cos(t) * 0.5, y, sin(t) * 0.5), n, white))
             }
-            for s in 0..<UInt32(segments) {
+            for s in 0..<UInt32(clamping: segments) {
                 if y > 0 { m.indices += [center, center + s + 2, center + s + 1] } else { m.indices += [center, center + s + 1, center + s + 2] }
             }
         }
@@ -165,7 +166,7 @@ public struct VoxelModel {
         let total = sx * sy * sz
         guard !v.palette.isEmpty, v.palette.count <= 64, v.grid.utf8.count <= total * 8 else { return nil }
         palette = v.palette.map { c in
-            let r = UInt32((c >> 16) & 255), g = UInt32((c >> 8) & 255), b = UInt32(c & 255)
+            let r = UInt32(truncatingIfNeeded: (c >> 16) & 255), g = UInt32(truncatingIfNeeded: (c >> 8) & 255), b = UInt32(truncatingIfNeeded: c & 255)
             return r | g << 8 | b << 16 | 0xFF00_0000
         }
         scale = v.scale.isFinite && v.scale > 0 && v.scale <= 100 ? v.scale : 1.0 / 16
@@ -183,7 +184,7 @@ public struct VoxelModel {
             let n = max(run, 1)
             run = 0
             guard i + n <= total else { return nil }
-            if index != 0 { for k in i..<(i + n) { cells[k] = UInt8(index) } }
+            if index != 0 { for k in i..<(i + n) { cells[k] = UInt8(clamping: index) } }
             i += n
         }
         guard i == total else { return nil }
@@ -256,7 +257,7 @@ public enum VoxelMesher {
                                     | level(highU, highV, 1, 1) << 4
                                     | level(lowU, highV, -1, 1) << 6
                             }
-                            mask[i + j * du] = Int32(c) | ao << 8
+                            mask[i + j * du] = Int32(truncatingIfNeeded: c) | ao << 8
                         }
                     }
                     var j = 0
@@ -277,7 +278,7 @@ public enum VoxelMesher {
                             let ao0 = Int(key >> 8 & 3), ao1 = Int(key >> 10 & 3)
                             let ao2 = Int(key >> 12 & 3), ao3 = Int(key >> 14 & 3)
                             func col(_ level: Int) -> UInt32 {
-                                let a = UInt32(aoLevels[level] * 255)
+                                let a = UInt32(saturating: aoLevels[level] * 255)
                                 return (color & 0x00FF_FFFF) | a << 24
                             }
                             var base = F3(0, 0, 0)

@@ -1,5 +1,6 @@
 public import CoreGraphics
 import Foundation
+import LoomSupport
 
 public struct Dirty: OptionSet, Sendable {
     public let rawValue: UInt8
@@ -1392,7 +1393,7 @@ public final class LoomRuntime {
         case .constant:
             return true
         case let .expr(index):
-            let item = Int32(node.locals)
+            let item = Int32(truncatingIfNeeded: node.locals)
             return exprs[Int(index)].code.allSatisfy { instruction in
                 switch instruction {
                 case let .local(slot): return slot == item
@@ -1505,7 +1506,7 @@ public final class LoomRuntime {
         guard let item = item(of: value, at: mapped) else { return nil }
         var projectionDocument = document
         projectionDocument.nodes.append(Node(kind: .list, props: [Prop(.spacing, .constant(.int(0)))]))
-        projectionDocument.root = Int32(projectionDocument.nodes.count - 1)
+        projectionDocument.root = Int32(clamping: projectionDocument.nodes.count - 1)
         let initialState = Dictionary(uniqueKeysWithValues: zip(document.state.map(\.name), slots))
         let projection = LoomRuntime(document: projectionDocument, initialState: initialState, lazy: false, trust: .user, maximumElements: maximumElements)
         guard projection.exceeded == nil else { return nil }
@@ -1877,7 +1878,7 @@ public final class LoomRuntime {
         if state == LoomRuntime.kernelAfter {
             guard buildLoopKernel(a, locals, speculate: true) else { return }
         }
-        guard let loop = loopKernels[Int32(a)] else { return }
+        guard let loop = loopKernels[Int32(clamping: a)] else { return }
         guard loop.localCount <= LoomRuntimeLimits.actionLocals else { return }
         while locals.count < loop.localCount { locals.append(.null) }
         let r = KLoopRun(limit: LoomRuntime.actionStepLimit - actionSteps, start: VM.stepLimit - Swift.max(VM.stepLimit, LoomRuntimeLimits.appExpressionSteps))
@@ -1892,7 +1893,7 @@ public final class LoomRuntime {
         stats.evaluations += r.iterations
         for s in r.dirty { noteListEdit(Int(s)) }
         if !ok, loop.deopts >= 8, loop.deopts * 4 >= loop.runs {
-            loopKernels[Int32(a)] = nil
+            loopKernels[Int32(clamping: a)] = nil
             if loopState[a] == LoomRuntime.kernelSpeculative {
                 _ = buildLoopKernel(a, locals, speculate: false)
             } else {
@@ -1904,7 +1905,7 @@ public final class LoomRuntime {
     private func buildLoopKernel(_ a: Int, _ locals: [Value], speculate: Bool) -> Bool {
         loopState[a] = LoomRuntime.treeNone
         guard let loop = KLoop.build(a, document.actions, exprs, locals, slots, speculate: speculate) else { return false }
-        loopKernels[Int32(a)] = loop
+        loopKernels[Int32(clamping: a)] = loop
         loopState[a] = speculate ? LoomRuntime.kernelSpeculative : LoomRuntime.kernelPlain
         return true
     }
@@ -2346,7 +2347,7 @@ public final class LoomRuntime {
         }
         var found: ListKeyExtractor? = nil
         for (idx, node) in nodes.enumerated() where node.kind == .forEach {
-            guard let binding = forEachBinding(Int32(idx)), binding.target == target else { continue }
+            guard let binding = forEachBinding(Int32(clamping: idx)), binding.target == target else { continue }
             found = ListKeyExtractor.from(node: node, exprs: exprs)
             break
         }
@@ -3639,8 +3640,8 @@ public final class LoomRuntime {
             cost: branches.count
         )
         let timer = DispatchSource.makeTimerSource(queue: .main)
-        let ns = UInt64(min(seconds, 3600.0) * 1_000_000_000)
-        timer.schedule(deadline: .now() + .nanoseconds(Int(min(ns, UInt64(Int.max)))))
+        let ns = UInt64(saturating: min(seconds, 3600.0) * 1_000_000_000)
+        timer.schedule(deadline: .now() + .nanoseconds(Int(min(ns, UInt64(clamping: Int.max)))))
         timer.setEventHandler { [weak self, weak token] in
             guard let self, let token, token.claimTimeout() else { return }
             self.enqueueAsyncCompletion(id: callId, result: .failure(LoomCallError(value: .string("timeout"))), immediateOnMain: true)
@@ -5055,7 +5056,7 @@ public final class LoomRuntime {
         let body = exprs[Int(bodyIndex)]
         guard body.code.allSatisfy({ instruction in
             switch instruction {
-            case let .local(local): return local == Int32(base)
+            case let .local(local): return local == Int32(truncatingIfNeeded: base)
             case .slot, .push, .field, .unary, .binary, .jump, .jumpIfFalse: return true
             default: return false
             }
@@ -5155,7 +5156,7 @@ public final class LoomRuntime {
     private func rowTemplate(_ id: Int32, _ node: Node) -> RowTemplate {
         if let template = rowTemplates[id] { return template }
         var template = RowTemplate()
-        let limit = Int32(node.locals) + 2
+        let limit = Int32(truncatingIfNeeded: node.locals) + 2
         func scan(_ x: Int32, depth: Int) {
             guard x >= 0, Int(x) < exprs.count, depth < 16 else {
                 for local in 0..<Int(limit) { template.reads.insert(local) }
@@ -5923,7 +5924,7 @@ public final class LoomRuntime {
             guard case let .expr(x)? = prop else { return }
             template.deps.formUnion(exprs[Int(x)].deps)
             template.expressions.append(x)
-            template.readsIndex = template.readsIndex || expressionReadsRowIndex(x, index: Int32(node.locals) + 1)
+            template.readsIndex = template.readsIndex || expressionReadsRowIndex(x, index: Int32(truncatingIfNeeded: node.locals) + 1)
         }
         func visit(_ id: Int32) -> Bool {
             let child = nodes[Int(id)]
@@ -6387,7 +6388,7 @@ public final class LoomRuntime {
 
     private func rowsActionsReadIndex(_ id: Int32, _ node: Node) -> Bool {
         if let r = indexActionReaders[id] { return r }
-        let index = Int32(Int(node.locals) + 1)
+        let index = Int32(clamping: Int(node.locals) + 1)
         func readsExpr(_ x: Int32, depth: Int = 0) -> Bool {
             guard Int(x) < exprs.count else { return false }
             let ex = exprs[Int(x)]
@@ -6459,7 +6460,7 @@ public final class LoomRuntime {
         for instruction in ex.code {
             switch instruction {
             case let .local(local) where local == index: return true
-            case let .each(_, body, base) where body >= 0 && Int(body) < exprs.count && index < Int32(base):
+            case let .each(_, body, base) where body >= 0 && Int(body) < exprs.count && index < Int32(truncatingIfNeeded: base):
                 if expressionReadsRowIndex(body, index: index, depth: depth + 1) { return true }
             default: break
             }
@@ -6469,7 +6470,7 @@ public final class LoomRuntime {
 
     private func rowsReadIndex(_ id: Int32, _ node: Node) -> Bool {
         if let r = indexReaders[id] { return r }
-        let index = Int32(node.locals) + 1
+        let index = Int32(truncatingIfNeeded: node.locals) + 1
         func visit(_ i: Int32) -> Bool {
             let nd = nodes[Int(i)]
             for p in nd.props { if case let .expr(x) = p.value, expressionReadsRowIndex(x, index: index) { return true } }
@@ -6484,7 +6485,7 @@ public final class LoomRuntime {
         guard let p = node.prop(.key) else { return false }
         guard case let .expr(x) = p else { return false }
         let ex = exprs[Int(x)]
-        let index = Int32(Int(node.locals) + 1)
+        let index = Int32(clamping: Int(node.locals) + 1)
         return !ex.deps.isEmpty || ex.calls || ex.code.contains { if case let .local(l) = $0 { return l == index } else { return false } }
     }
 

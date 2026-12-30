@@ -18,10 +18,10 @@ public enum LoomWireBytes {
         #if compiler(>=6.4)
         return UInt32(littleEndian: bytes.bytes.load(fromByteOffset: index, as: UInt32.self))
         #else
-        return UInt32(bytes[index])
-            | (UInt32(bytes[index + 1]) << 8)
-            | (UInt32(bytes[index + 2]) << 16)
-            | (UInt32(bytes[index + 3]) << 24)
+        return UInt32(truncatingIfNeeded: bytes[index])
+            | (UInt32(truncatingIfNeeded: bytes[index + 1]) << 8)
+            | (UInt32(truncatingIfNeeded: bytes[index + 2]) << 16)
+            | (UInt32(truncatingIfNeeded: bytes[index + 3]) << 24)
         #endif
     }
 
@@ -32,7 +32,7 @@ public enum LoomWireBytes {
         #if compiler(>=6.4)
         return UInt16(littleEndian: bytes.bytes.load(fromByteOffset: index, as: UInt16.self))
         #else
-        return UInt16(bytes[index]) | (UInt16(bytes[index + 1]) << 8)
+        return UInt16(truncatingIfNeeded: bytes[index]) | (UInt16(truncatingIfNeeded: bytes[index + 1]) << 8)
         #endif
     }
 

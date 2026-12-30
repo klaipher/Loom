@@ -5,7 +5,7 @@ import XCTest
 final class BinaryPropertyListReuseTests: XCTestCase {
     private func document(leaves: [Node]) -> Document {
         let root = Node(kind: .vstack, children: leaves.indices.map(Int32.init))
-        return Document(nodes: leaves + [root], root: Int32(leaves.count))
+        return Document(nodes: leaves + [root], root: Int32(clamping: leaves.count))
     }
 
     func testReuseChecksTheCompleteEncodedList() throws {

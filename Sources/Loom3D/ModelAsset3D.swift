@@ -1,4 +1,5 @@
 public import Foundation
+import LoomSupport
 import os
 import Metal
 public import simd
@@ -81,13 +82,13 @@ public struct ModelMaterial3D: Sendable {
     init(_ material: ModelPreviewPayload.Material) {
         glyphKey = GlyphMaterial3D.materialKey(material.name)
         color = material.color
-        let r = UInt32(max(0, min(255, Int((material.color.x * 255).rounded()))))
-        let g = UInt32(max(0, min(255, Int((material.color.y * 255).rounded()))))
-        let b = UInt32(max(0, min(255, Int((material.color.z * 255).rounded()))))
-        let a = UInt32(max(0, min(255, Int((material.color.w * 255).rounded()))))
+        let r = UInt32(clamping: max(0, min(255, Int((material.color.x * 255).rounded()))))
+        let g = UInt32(clamping: max(0, min(255, Int((material.color.y * 255).rounded()))))
+        let b = UInt32(clamping: max(0, min(255, Int((material.color.z * 255).rounded()))))
+        let a = UInt32(clamping: max(0, min(255, Int((material.color.w * 255).rounded()))))
         packedColor = r | (g << 8) | (b << 16) | (a << 24)
-        metalness = UInt8(max(0, min(255, Int((material.metalness * 255).rounded()))))
-        roughness = UInt8(max(0, min(255, Int((material.roughness * 255).rounded()))))
+        metalness = UInt8(clamping: max(0, min(255, Int((material.metalness * 255).rounded()))))
+        roughness = UInt8(clamping: max(0, min(255, Int((material.roughness * 255).rounded()))))
         switch material.lighting {
         case .constant: materialKind = 0
         case .physicallyBased: materialKind = 2
@@ -205,8 +206,8 @@ public final class ModelSubmesh3D {
             var vertex = ModelVertex3D(position: p, normal: n, uv: uv, weights: weights, joints: joints)
             if hasCards {
                 let ox = mesh.cards[i * 2], oy = mesh.cards[i * 2 + 1]
-                let qx = Int16(max(-32767, min(32767, (ox * 1024).rounded()))), qy = Int16(max(-32767, min(32767, (oy * 1024).rounded())))
-                vertex.pad0 = UInt32(UInt16(bitPattern: qx)) | UInt32(UInt16(bitPattern: qy)) << 16
+                let qx = Int16(saturating: max(-32767, min(32767, (ox * 1024).rounded()))), qy = Int16(saturating: max(-32767, min(32767, (oy * 1024).rounded())))
+                vertex.pad0 = UInt32(truncatingIfNeeded: UInt16(bitPattern: qx)) | UInt32(truncatingIfNeeded: UInt16(bitPattern: qy)) << 16
                 let reach = max(abs(ox), abs(oy))
                 lo = simd_min(lo, p - F3(repeating: reach))
                 hi = simd_max(hi, p + F3(repeating: reach))
@@ -224,7 +225,7 @@ public final class ModelSubmesh3D {
                 if v.w1 > best { best = v.w1; joint = Int(v.j1) }
                 if v.w2 > best { best = v.w2; joint = Int(v.j2) }
                 if v.w3 > best { joint = Int(v.j3) }
-                let r = joint < ranks.count ? ranks[joint] : Int32(ranks.count - 1)
+                let r = joint < ranks.count ? ranks[joint] : Int32(clamping: ranks.count - 1)
                 triangleRank[t] = r
                 counts[Int(r) + 1] += 1
             }
@@ -391,7 +392,7 @@ public final class AnimationClip3D {
             }
             let ji = Int(t.jointIndex)
             if ji >= 0 && ji < jointCount {
-                lut[ji] = Int32(list.count)
+                lut[ji] = Int32(clamping: list.count)
             }
             list.append(AnimationTrack3D(jointIndex: ji, times: t.times, translations: trans, rotations: rots, scales: scls))
         }
@@ -484,7 +485,7 @@ public final class Model3DAsset {
                 stack.append(contentsOf: children[j].reversed())
             }
             for j in 0 ..< jointCount where !visited[j] { order.append(j) }
-            for (r, j) in order.enumerated() { ranks[j] = Int32(r) }
+            for (r, j) in order.enumerated() { ranks[j] = Int32(clamping: r) }
             for j in order.reversed() {
                 let p = skel.joints[j].parentIndex
                 if p >= 0, p < jointCount, p != j, visited[p] { sizes[p] += sizes[j] }

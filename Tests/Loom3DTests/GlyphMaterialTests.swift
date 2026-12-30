@@ -220,7 +220,7 @@ final class GlyphMaterialTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(p.scene.dust.particles.count, 3 * DustPuffs3D.perPuff, "each footstep leaves a puff")
         XCTAssertGreaterThan(peak, 0)
         XCTAssertEqual(view.runtime.value(of: "events")?.asInt, 0, "dust needs no document events")
-        XCTAssertTrue(cards.allSatisfy { DustPuffs3D.glyphs.contains(UInt8($0.glyph & 255)) && $0.height < 0.25 })
+        XCTAssertTrue(cards.allSatisfy { DustPuffs3D.glyphs.contains(UInt8(truncatingIfNeeded: $0.glyph & 255)) && $0.height < 0.25 })
         for _ in 0 ..< 120 { p.tick(1 / 60) }
         p.scene.dust.cards(at: p.scene.time, into: &cards)
         XCTAssertTrue(cards.isEmpty, "puffs fade out")
@@ -254,7 +254,7 @@ final class GlyphMaterialTests: XCTestCase {
         let whole = try XCTUnwrap(scene.node("whole")), part = try XCTUnwrap(scene.node("part")), plain = try XCTUnwrap(scene.node("plain"))
         XCTAssertEqual(whole.glyphMaterialSlots.count, 2)
         let skin = scene.glyphTable[whole.glyphMaterialSlots[0]], trousers = scene.glyphTable[whole.glyphMaterialSlots[1]], base = scene.glyphTable[whole.glyphIndex]
-        func glyphs(_ g: GlyphGPU) -> [UInt8] { (0 ..< Int(g.countSparseInk.x)).map { UInt8((g.codes[$0 >> 2] >> UInt32(($0 & 3) * 8)) & 255) } }
+        func glyphs(_ g: GlyphGPU) -> [UInt8] { (0 ..< Int(g.countSparseInk.x)).map { UInt8(truncatingIfNeeded: (g.codes[$0 >> 2] >> UInt32(clamping: ($0 & 3) * 8)) & 255) } }
         XCTAssertEqual(glyphs(skin), Array("::..o".utf8))
         XCTAssertEqual(glyphs(trousers), Array("=+".utf8))
         XCTAssertEqual(trousers.cellFillGrain.x, GlyphMaterial3D.baseCell.x * 0.5, accuracy: 1e-6)
@@ -327,7 +327,7 @@ final class GlyphMaterialTests: XCTestCase {
         XCTAssertGreaterThan(runner.liveSpeed, 1.5, "a moving node reads its speed")
         let params = SceneRenderer.surfaceParams(runner, material: 3, roughness: 0, metalness: 0)
         XCTAssertGreaterThan(runner.livePhase, 0.2, "travelled distance accumulates as a motion phase")
-        XCTAssertEqual((params >> 16) & 255, UInt32(Int(runner.livePhase * 8)), "the phase reaches the shader")
+        XCTAssertEqual((params >> 16) & 255, UInt32(clamping: Int(runner.livePhase * 8)), "the phase reaches the shader")
         XCTAssertTrue(p.scene.shimmering, "an idle rate keeps the clock")
         XCTAssertTrue(p.wantsClock)
         let (_, calm) = try SwayTests().scene("Mesh(.box).material(.glyphs(\"#fff\", live: [\"rate\": 0, \"motion\": 1]))")

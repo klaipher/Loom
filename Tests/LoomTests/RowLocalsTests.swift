@@ -265,11 +265,11 @@ final class RowLocalsTests: XCTestCase {
         for step in 0..<300 {
             switch rng.next() % 7 {
             case 0: groups.shuffle(using: &rng)
-            case 1: if !groups.isEmpty { groups.remove(at: Int(rng.next() % UInt64(groups.count))) }
-            case 2: groups.insert(randomGroup(Int(rng.next() % 9)), at: groups.isEmpty ? 0 : Int(rng.next() % UInt64(groups.count + 1)))
+            case 1: if !groups.isEmpty { groups.remove(at: Int(rng.next() % UInt64(clamping: groups.count))) }
+            case 2: groups.insert(randomGroup(Int(rng.next() % 9)), at: groups.isEmpty ? 0 : Int(rng.next() % UInt64(clamping: groups.count + 1)))
             case 3:
                 if !groups.isEmpty {
-                    let i = Int(rng.next() % UInt64(groups.count))
+                    let i = Int(rng.next() % UInt64(clamping: groups.count))
                     if case let .record(r) = groups[i] { groups[i] = randomGroup(r["id"]?.asInt ?? 0) }
                 }
             case 4: mark = ["*", "#", "!"][Int(rng.next() % 3)]
@@ -277,7 +277,7 @@ final class RowLocalsTests: XCTestCase {
             default:
                 let buttons = collect(rt.root) { $0.style.onTap != nil }
                 if !buttons.isEmpty {
-                    let b = buttons[Int(rng.next() % UInt64(buttons.count))]
+                    let b = buttons[Int(rng.next() % UInt64(clamping: buttons.count))]
                     rt.perform(action: try XCTUnwrap(b.style.onTap), on: b)
                     mark = rt.value(of: "mark")?.asString ?? mark
                 }

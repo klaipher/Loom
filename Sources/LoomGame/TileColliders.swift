@@ -78,7 +78,7 @@ extension LoomTilemap {
                         winners.withUnsafeMutableBufferPointer { winnerBuffer in
                             triggers.withUnsafeMutableBufferPointer { triggerBuffer in
                                 guard let gids = gidBuffer.baseAddress, let dense = denseBuffer.baseAddress, let cellCollisions = collisionBuffer.baseAddress, let cellWinners = winnerBuffer.baseAddress, let cellTriggers = triggerBuffer.baseAddress else { return }
-                                let denseCount = UInt32(denseBuffer.count)
+                                let denseCount = UInt32(clamping: denseBuffer.count)
                                 let hasSparse = !table.sparse.isEmpty
                                 var y = top
                                 while y < rowEnd {

@@ -1,5 +1,6 @@
 import Loom3DPhysics
 import LoomCore
+import LoomSupport
 import simd
 
 struct TerrainNoise {
@@ -125,7 +126,7 @@ struct TerrainGrid {
         switch height?["case"]?.asString {
         case "grid": source = .grid(rows ?? [])
         case "noise":
-            let seed = Int32(Self.bounded(height?["seed"], 0, Double(Int32.min)...Double(Int32.max)))
+            let seed = Int32(saturating: Self.bounded(height?["seed"], 0, Double(Int32.min)...Double(Int32.max)))
             source = .noise(TerrainNoise(seed: UInt32(bitPattern: seed),
                 amplitude: Float(Self.bounded(height?["amplitude"], 1, LoomTerrainLimits.amplitude)),
                 scale: Float(Self.bounded(height?["scale"], 16, LoomTerrainLimits.wavelength)),
@@ -206,7 +207,7 @@ struct TerrainGrid {
         }
         if let steep { rgb += (steep - rgb) * Self.ease(max(0, min(1, (1 - up) * 2))) }
         let bytes = simd_clamp(rgb, .zero, F3(repeating: 1)) * Float(255) + F3(repeating: 0.5)
-        return UInt32(bytes.x) | UInt32(bytes.y) << 8 | UInt32(bytes.z) << 16 | 0xFF00_0000
+        return UInt32(saturating: bytes.x) | UInt32(saturating: bytes.y) << 8 | UInt32(saturating: bytes.z) << 16 | 0xFF00_0000
     }
 
     func coordinates(_ x: Float, _ z: Float) -> (Int, Int, Float, Float)? {

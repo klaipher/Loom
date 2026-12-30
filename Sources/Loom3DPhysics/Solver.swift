@@ -264,7 +264,7 @@ struct P3RotW {
 
 extension P3World {
     func colorContacts() {
-        let bodyWords = contacts.count > 0 ? (sims.count + 63) >> 6 : 0
+        let bodyWords = !contacts.isEmpty ? (sims.count + 63) >> 6 : 0
         colorBits.removeAll()
         colorBits.resize(bodyWords * p3ColorCount, 0)
         let classes = (p3ColorCount + 1) * p3PointClasses
@@ -276,10 +276,10 @@ extension P3World {
         let bits = unsafe colorBits.base
         let counts = unsafe colorCounts.base
         @inline(__always) func free(_ color: Int, _ body: Int) -> Bool {
-            unsafe bits[color * bodyWords + body >> 6] & (1 << UInt64(body & 63)) == 0
+            unsafe bits[color * bodyWords + body >> 6] & (1 << UInt64(truncatingIfNeeded: body & 63)) == 0
         }
         @inline(__always) func take(_ color: Int, _ body: Int) {
-            unsafe bits[color * bodyWords + body >> 6] |= 1 << UInt64(body & 63)
+            unsafe bits[color * bodyWords + body >> 6] |= 1 << UInt64(truncatingIfNeeded: body & 63)
         }
         for i in 0..<contactCount {
             let c = unsafe cs + i
@@ -304,7 +304,7 @@ extension P3World {
             }
             let cls = unsafe Int(c.pointee.manifold.count) - 1
             unsafe counts[color * p3PointClasses + cls] += 1
-            unsafe c.pointee.color = UInt8(color * p3PointClasses + cls)
+            unsafe c.pointee.color = UInt8(clamping: color * p3PointClasses + cls)
         }
         colorStart.removeAll()
         colorStart.resize(classes + 1, 0)
@@ -313,17 +313,17 @@ extension P3World {
         var pointTotal = 0
         bundleMeta.removeAll()
         for key in 0..<classes {
-            unsafe starts[key] = Int32(total)
+            unsafe starts[key] = Int32(clamping: total)
             let n = unsafe Int(counts[key])
             let b = key / p3PointClasses == p3OverflowColor ? n : (n + p3Lanes - 1) / p3Lanes
             let perBundle = key % p3PointClasses + 1
             for _ in 0..<b {
-                bundleMeta.append(Int32(pointTotal << 3 | perBundle))
+                bundleMeta.append(Int32(clamping: pointTotal << 3 | perBundle))
                 pointTotal += perBundle
             }
             total += b
         }
-        unsafe starts[classes] = Int32(total)
+        unsafe starts[classes] = Int32(clamping: total)
         slots.removeAll()
         slots.resize(total * p3Lanes, -1)
         let fill = unsafe counts
@@ -335,7 +335,7 @@ extension P3World {
             let n = unsafe Int(fill[key])
             unsafe fill[key] += 1
             let index = unsafe key / p3PointClasses == p3OverflowColor ? (Int(starts[key]) + n) * p3Lanes : Int(starts[key]) * p3Lanes + n
-            unsafe sl[index] = Int32(i)
+            unsafe sl[index] = Int32(clamping: i)
         }
         bundles.resizeUninitialized(total)
         bundlePoints.resizeUninitialized(pointTotal)
@@ -356,8 +356,8 @@ extension P3World {
             let point = m >> 3
             let h = unsafe out + k
             unsafe h.initialize(to: P3Bundle())
-            unsafe h.pointee.point = Int32(point)
-            unsafe h.pointee.pointCount = Int32(count)
+            unsafe h.pointee.point = Int32(clamping: point)
+            unsafe h.pointee.pointCount = Int32(clamping: count)
             let pts = unsafe pointBase + point
             for i in 0..<count { unsafe (pts + i).initialize(to: P3PointW()) }
             var flags: UInt32 = 0
@@ -377,8 +377,8 @@ extension P3World {
                 unsafe setLane(&h.pointee.b, j, ib)
                 unsafe setLane(&h.pointee.contact, j, ci)
                 let dynA = unsafe st[a].flags & P3BodyFlags.dynamic != 0, dynB = unsafe st[b].flags & P3BodyFlags.dynamic != 0
-                if dynA { writeA |= 1 << UInt32(j) }
-                if dynB { writeB |= 1 << UInt32(j) }
+                if dynA { writeA |= 1 << UInt32(clamping: j) }
+                if dynB { writeB |= 1 << UInt32(clamping: j) }
                 let mA = unsafe dynA ? sm[a].invMass : 0, mB = unsafe dynB ? sm[b].invMass : 0
                 let IA = unsafe dynA ? sm[a].invInertiaWorld : M3(0), IB = unsafe dynB ? sm[b].invInertiaWorld : M3(0)
                 unsafe setLane(&h.pointee.mA, j, mA)

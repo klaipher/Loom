@@ -604,7 +604,7 @@ public final class LoomUserPrelude: @unchecked Sendable {
     }
 
     static func lengthPrefix(_ length: Int) -> Data {
-        Data([UInt8((length >> 24) & 0xff), UInt8((length >> 16) & 0xff), UInt8((length >> 8) & 0xff), UInt8(length & 0xff)])
+        Data([UInt8(truncatingIfNeeded: (length >> 24) & 0xff), UInt8(truncatingIfNeeded: (length >> 16) & 0xff), UInt8(truncatingIfNeeded: (length >> 8) & 0xff), UInt8(truncatingIfNeeded: length & 0xff)])
     }
 
     static func readCache(_ url: URL, signer: LoomOverrideSigner) -> (header: [String: Any], body: Data)? {

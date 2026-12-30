@@ -1,5 +1,6 @@
 public import Foundation
 public import LoomGame
+import LoomSupport
 import LoomWireBytes
 import simd
 
@@ -154,10 +155,10 @@ struct LoomTiledParser {
             let id = try Self.requiredInt(tile, "id", 0...LoomTilemap.maxCells)
             guard tileCount == 0 || id < tileCount else { throw LoomTilemapError("tile id \(id) is outside the tileset (\(tileCount) tiles)") }
             if let info = try Self.tileInfo(tile, tileWidth: width, tileHeight: height) {
-                tiles[UInt32(id)] = info
+                tiles[UInt32(clamping: id)] = info
             }
         }
-        return LoomTileset(firstGid: UInt32(firstGid), image: image, imageWidth: imageWidth, imageHeight: imageHeight, tileWidth: width, tileHeight: height, columns: columns, tileCount: tileCount, margin: margin, spacing: spacing, tiles: tiles)
+        return LoomTileset(firstGid: UInt32(clamping: firstGid), image: image, imageWidth: imageWidth, imageHeight: imageHeight, tileWidth: width, tileHeight: height, columns: columns, tileCount: tileCount, margin: margin, spacing: spacing, tiles: tiles)
     }
 
     static func tileInfo(_ tile: Object, tileWidth: Int, tileHeight: Int) throws(LoomTilemapError) -> LoomTileInfo? {
@@ -312,7 +313,7 @@ struct LoomTiledParser {
             var gids = [UInt32](repeating: 0, count: count)
             for (index, value) in values.enumerated() {
                 guard let number = number(value), number >= 0, number <= Double(UInt32.max), number == number.rounded() else { throw LoomTilemapError("tile layer data holds an invalid gid") }
-                gids[index] = UInt32(number)
+                gids[index] = UInt32(saturating: number)
             }
             return gids
         }

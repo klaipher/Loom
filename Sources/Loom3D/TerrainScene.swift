@@ -125,11 +125,11 @@ private final class TerrainMeshBatch: Sendable {
             let tile = TerrainTile(grid, chunk: index)
             let entry: MeshEntry
             if tile.fullSmooth {
-                let offset = UInt32(words.count)
+                let offset = UInt32(clamping: words.count)
                 entry = tile.appendSmooth(to: &words)
                 entry.vertexOffset = offset
                 if let original, let source = bases[index] {
-                    editOffsets.append(UInt32(edits.count))
+                    editOffsets.append(UInt32(clamping: edits.count))
                     tile.appendEdit(original: original, source: source.offset, packed: words, offset: Int(offset), to: &edits)
                 }
                 slices.append(entry)

@@ -10,7 +10,7 @@ enum SpoilerDust {
         let gray: [UInt8] = [255, 254, 254, 255, 254, 255, 255, 254, 254, 255, 255, 254, 255, 254, 255, 255]
         var data = [UInt8](repeating: 0, count: 32)
         for i in 0..<16 {
-            data[i * 2] = UInt8(Int(gray[i]) * Int(alpha[i]) / 255)
+            data[i * 2] = UInt8(clamping: Int(gray[i]) * Int(alpha[i]) / 255)
             data[i * 2 + 1] = alpha[i]
         }
         guard let space = CGColorSpace(name: CGColorSpace.genericGrayGamma2_2), let provider = CGDataProvider(data: Data(data) as CFData) else { return nil }

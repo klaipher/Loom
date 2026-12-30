@@ -160,7 +160,7 @@ public final class LoomNavMesh {
                 high = simd_max(high, SIMD2(point.x, point.z))
             }
             centroid /= Float(count)
-            polygonFirstVertex.append(Int32(vertices.count))
+            polygonFirstVertex.append(Int32(clamping: vertices.count))
             centroids.append(centroid)
             normals.append(normal)
             boundsMin.append(low)
@@ -255,7 +255,7 @@ public final class LoomNavMesh {
             for z in cellZ(low.y)...cellZ(high.y) {
                 for x in cellX(low.x)...cellX(high.x) {
                     let cellIndex = z * gridCellsX + x
-                    entries[Int(fill[cellIndex])] = Int32(polygon)
+                    entries[Int(fill[cellIndex])] = Int32(clamping: polygon)
                     fill[cellIndex] += 1
                 }
             }
@@ -280,12 +280,12 @@ public final class LoomNavMesh {
             let begin = Int(polygonFirstVertex[polygon]), end = Int(polygonFirstVertex[polygon + 1])
             for edge in begin..<end {
                 let next = edge + 1 < end ? edge + 1 : begin
-                edgePolygon[edge] = Int32(polygon)
-                edgeNext[edge] = Int32(next)
+                edgePolygon[edge] = Int32(clamping: polygon)
+                edgeNext[edge] = Int32(clamping: next)
                 let a = vertices[edge], b = vertices[next]
                 let x0 = cellX(min(a.x, b.x) - weld), x1 = cellX(max(a.x, b.x) + weld)
                 let z0 = cellZ(min(a.z, b.z) - weld), z1 = cellZ(max(a.z, b.z) + weld)
-                edgeCells[edge] = SIMD4(Int32(x0), Int32(z0), Int32(x1), Int32(z1))
+                edgeCells[edge] = SIMD4(Int32(clamping: x0), Int32(clamping: z0), Int32(clamping: x1), Int32(clamping: z1))
                 for z in z0...z1 {
                     for x in x0...x1 { first[z * gridCellsX + x + 1] += 1 }
                 }
@@ -299,7 +299,7 @@ public final class LoomNavMesh {
             for z in Int(range.y)...Int(range.w) {
                 for x in Int(range.x)...Int(range.z) {
                     let cellIndex = z * gridCellsX + x
-                    entries[Int(fill[cellIndex])] = Int32(edge)
+                    entries[Int(fill[cellIndex])] = Int32(clamping: edge)
                     fill[cellIndex] += 1
                 }
             }
@@ -361,7 +361,7 @@ public final class LoomNavMesh {
             let source = Int(pairSource[pair])
             let slot = Int(cursor[source])
             cursor[source] += 1
-            sources[slot] = Int32(source)
+            sources[slot] = Int32(clamping: source)
             targets[slot] = pairTarget[pair]
             lefts[slot] = pairLeft[pair]
             rights[slot] = pairRight[pair]
@@ -379,10 +379,10 @@ public final class LoomNavMesh {
         var components = [UInt16](repeating: .max, count: polygonCount)
         var remaining = polygonCount
         for start in components.indices where components[start] == .max {
-            let component = UInt16(start)
+            let component = UInt16(clamping: start)
             components[start] = component
             remaining -= 1
-            pending.append(Int32(start))
+            pending.append(Int32(clamping: start))
             while remaining > 0, let vertex = pending.popLast() {
                 let polygon = Int(vertex)
                 for link in Int(linkFirst[polygon])..<Int(linkFirst[polygon + 1]) {
@@ -615,9 +615,9 @@ public final class LoomNavMesh {
         parent[startPolygon] = -1
         entry[startPolygon] = startPoint
         open[startPolygon] = stamp
-        queue.push(node: Int32(startPolygon), score: simd_distance(startPoint, goalPoint), cost: 0)
+        queue.push(node: Int32(clamping: startPolygon), score: simd_distance(startPoint, goalPoint), cost: 0)
         var found = false
-        while queue.count > 0 {
+        while !queue.isEmpty {
             let (node, nodeCost) = queue.pop()
             let current = Int(node)
             if closed[current] == stamp || nodeCost > g[current] { continue }
@@ -641,9 +641,9 @@ public final class LoomNavMesh {
                 if open[next] != stamp || nextCost < g[next] {
                     open[next] = stamp
                     g[next] = nextCost
-                    parent[next] = Int32(link)
+                    parent[next] = Int32(clamping: link)
                     entry[next] = mid
-                    queue.push(node: Int32(next), score: score, cost: nextCost)
+                    queue.push(node: Int32(clamping: next), score: score, cost: nextCost)
                 }
             }
         }

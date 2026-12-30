@@ -239,7 +239,7 @@ extension P3World {
             guard shape.flags & P3ShapeFlags.alive != 0, shape.mask != 0 else { continue }
             let sensor = shape.flags & P3ShapeFlags.sensor != 0
             if sensor && !includeSensors { continue }
-            var pose = shapeTransform(Int32(i), sims[shape.body].transform)
+            var pose = shapeTransform(Int32(clamping: i), sims[shape.body].transform)
             var radius: Float = 0
             let half: V3
             switch shape.kind {

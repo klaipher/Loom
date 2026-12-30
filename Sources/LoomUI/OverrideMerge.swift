@@ -108,8 +108,8 @@ public enum LoomTextMerge {
                     x += 1
                     y += 1
                 }
-                v[offset + k] = Int32(x)
-                trace.append(Int32(x))
+                v[offset + k] = Int32(clamping: x)
+                trace.append(Int32(clamping: x))
                 if x >= n, y >= m {
                     distance = d
                     break search

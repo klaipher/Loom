@@ -115,7 +115,7 @@ extension Renderer {
                 if expected < subs.count { l.insertSublayer(hl, below: subs[expected]) } else { l.addSublayer(hl) }
             }
         } else if hl.superlayer !== l || index >= subs.count || subs[index] !== hl {
-            l.insertSublayer(hl, at: UInt32(index))
+            l.insertSublayer(hl, at: UInt32(clamping: index))
         }
         let size = l.bounds.size
         guard tier.size != size else {

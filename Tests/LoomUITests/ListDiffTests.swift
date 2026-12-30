@@ -107,7 +107,7 @@ final class ListDiffTests: XCTestCase {
 
     func testRandomEditsKeepRowsOffsetsAndHeightsConsistent() throws {
         for spacing in [0, 3] {
-            var g = SplitMix(seed: UInt64(17 + spacing))
+            var g = SplitMix(seed: UInt64(clamping: 17 + spacing))
             var rows = (0..<400).map { Row(id: $0, h: [22, 44, 44, 66][$0 % 4]) }
             let (view, window) = try make(rows, spacing: spacing)
             defer { window.close() }
@@ -118,19 +118,19 @@ final class ListDiffTests: XCTestCase {
                 let n = rows.count
                 switch op {
                 case 0 where n > 0:
-                    rows.remove(at: Int(g.next() % UInt64(n)))
+                    rows.remove(at: Int(g.next() % UInt64(clamping: n)))
                 case 1:
                     let k = Int(g.next() % 4) + 1
-                    let at = Int(g.next() % UInt64(n + 1))
+                    let at = Int(g.next() % UInt64(clamping: n + 1))
                     rows.insert(contentsOf: (0..<k).map { _ in nextId += 1; return Row(id: nextId, h: [22, 44, 88][nextId % 3]) }, at: at)
                 case 2 where n > 0:
-                    let i = Int(g.next() % UInt64(n))
+                    let i = Int(g.next() % UInt64(clamping: n))
                     rows[i].h = rows[i].h == 44 ? 88 : 44
                 case 3 where n > 2:
-                    let from = Int(g.next() % UInt64(n)), to = Int(g.next() % UInt64(n - 1))
+                    let from = Int(g.next() % UInt64(clamping: n)), to = Int(g.next() % UInt64(clamping: n - 1))
                     rows.insert(rows.remove(at: from), at: to)
                 case 4 where n > 10:
-                    let a = Int(g.next() % UInt64(n / 2)), b = n / 2 + Int(g.next() % UInt64(n / 2))
+                    let a = Int(g.next() % UInt64(clamping: n / 2)), b = n / 2 + Int(g.next() % UInt64(clamping: n / 2))
                     rows.remove(at: b)
                     nextId += 1
                     rows.insert(Row(id: nextId, h: 44), at: a)
@@ -138,7 +138,7 @@ final class ListDiffTests: XCTestCase {
                     view.scroll(scroll, by: CGFloat(Int(g.next() % 4000)) - 1500)
                     continue
                 case 6 where n > 0:
-                    let i = Int(g.next() % UInt64(n))
+                    let i = Int(g.next() % UInt64(clamping: n))
                     let k = min(n - i, Int(g.next() % 30) + 1)
                     rows.removeSubrange(i..<(i + k))
                 case 7:

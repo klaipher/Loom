@@ -145,7 +145,7 @@ final class RenderLimitsTests: XCTestCase {
         XCTAssertEqual(coins.glyphs, [128, UInt8(ascii: "*"), UInt8(ascii: "$")])
         XCTAssertEqual(coins.splashGlyphs, [129, UInt8(ascii: ".")])
         XCTAssertEqual(try XCTUnwrap(scene.node("wall")?.glyph).glyphs, [130, 131, 128], "the same glyph keeps its code across nodes")
-        XCTAssertEqual(try XCTUnwrap(scene.node("grass")?.grass).cards.first.map { $0.glyph & 255 }.map { $0 == 132 || $0 == UInt32(UInt8(ascii: "/")) }, true)
+        XCTAssertEqual(try XCTUnwrap(scene.node("grass")?.grass).cards.first.map { $0.glyph & 255 }.map { $0 == 132 || $0 == UInt32(truncatingIfNeeded: UInt8(ascii: "/")) }, true)
 
         let codes = GlyphCodes3D()
         let many = (0 ..< 80).map { String(UnicodeScalar(0x2800 + $0)!) }.joined()
@@ -179,7 +179,7 @@ final class RenderLimitsTests: XCTestCase {
         XCTAssertNil(metal.extraGlyphAtlas(Array(repeating: 0x2588, count: 65), wait: true), "more than 64 glyphs never builds")
         let first = try XCTUnwrap(metal.extraGlyphAtlas([0x2665, 0x2605], wait: true))
         XCTAssertTrue(first === metal.extraGlyphAtlas([0x2665, 0x2605], wait: false), "the same set comes from the cache")
-        for k in 0 ..< 6 { _ = metal.extraGlyphAtlas([0x2190 + UInt32(k)], wait: true) }
+        for k in 0 ..< 6 { _ = metal.extraGlyphAtlas([0x2190 + UInt32(clamping: k)], wait: true) }
         XCTAssertLessThanOrEqual(metal.cachedExtraAtlasBytes, Metal3D.extraAtlasCacheLimit * GlyphAtlas3D.bytes(glyphs: LoomGlyphScalars.maxPerScene) * 2)
         XCTAssertFalse(first === metal.extraGlyphAtlas([0x2665, 0x2605], wait: true), "the cache keeps four sets")
     }

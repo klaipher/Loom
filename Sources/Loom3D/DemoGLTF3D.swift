@@ -75,7 +75,7 @@ public enum DemoGLTF3D {
         var sum: Float = 0
         for k in 0 ..< min(4, scored.count) { sum += scored[k].1 }
         for k in 0 ..< min(4, scored.count) {
-            ji[k] = UInt16(scored[k].0 - 1)
+            ji[k] = UInt16(clamping: scored[k].0 - 1)
             jw[k] = scored[k].1 / sum
         }
         return (ji, jw)
@@ -90,7 +90,7 @@ public enum DemoGLTF3D {
         var rings: [(F3, Float)] = []
         for k in 0 ... caps { rings.append((a, -Float.pi / 2 + Float.pi / 2 * Float(k) / Float(caps))) }
         for k in (L > 1e-6 ? 0 : 1) ... caps { rings.append((b, Float.pi / 2 * Float(k) / Float(caps))) }
-        let base = UInt32(prim.p.count / 3)
+        let base = UInt32(clamping: prim.p.count / 3)
         for (ri, ring) in rings.enumerated() {
             let (center, theta) = ring
             for s in 0 ... sides {
@@ -109,9 +109,9 @@ public enum DemoGLTF3D {
                 }
             }
         }
-        let row = UInt32(sides + 1)
-        for ri in 0 ..< UInt32(rings.count - 1) {
-            for s in 0 ..< UInt32(sides) {
+        let row = UInt32(clamping: sides + 1)
+        for ri in 0 ..< UInt32(clamping: rings.count - 1) {
+            for s in 0 ..< UInt32(clamping: sides) {
                 let i0 = base + ri * row + s
                 let i1 = i0 + 1
                 let i2 = i0 + row + 1
@@ -332,8 +332,8 @@ public enum DemoGLTF3D {
                 "JOINTS_0": w.uint16(prim.j, type: "VEC4"),
                 "WEIGHTS_0": w.floats(prim.w, type: "VEC4"),
             ]
-            if material == 1 { attributes["JOINTS_0"] = w.uint8(prim.j.map { UInt8($0) }, type: "VEC4") }
-            var p: [String: Any] = ["attributes": attributes, "indices": w.uint16(prim.idx.map { UInt16($0) }, type: "SCALAR", target: 34963), "material": material]
+            if material == 1 { attributes["JOINTS_0"] = w.uint8(prim.j.map { UInt8(clamping: $0) }, type: "VEC4") }
+            var p: [String: Any] = ["attributes": attributes, "indices": w.uint16(prim.idx.map { UInt16(clamping: $0) }, type: "SCALAR", target: 34963), "material": material]
             if let target { p["targets"] = [["POSITION": w.floats(target, type: "VEC3", minMax: true)]] }
             primitives.append(p)
         }

@@ -83,8 +83,8 @@ extension LoomFuzz {
         for _ in 0 ..< 1 + rng.below(6) {
             guard !bytes.isEmpty else { break }
             switch rng.below(6) {
-            case 0: bytes[rng.below(bytes.count)] ^= UInt8(1 << rng.below(8))
-            case 1: bytes[rng.below(bytes.count)] = UInt8(rng.below(256))
+            case 0: bytes[rng.below(bytes.count)] ^= UInt8(clamping: 1 << rng.below(8))
+            case 1: bytes[rng.below(bytes.count)] = UInt8(clamping: rng.below(256))
             case 2:
                 if bytes.count >= 4 {
                     let at = rng.below(bytes.count / 4) * 4

@@ -1,6 +1,7 @@
 import AppKit
 import LoomCore
 import LoomGame
+import LoomSupport
 import LoomUI
 import simd
 
@@ -750,7 +751,7 @@ extension LoomPhysicsPlugin {
                     t.triggers.append(trig.name)
                     index = t.triggers.count - 1
                 }
-                sensor.userData = Int32(index + 1)
+                sensor.userData = Int32(clamping: index + 1)
                 let hw = Float(r.width) * tw / 2, hh = Float(r.height) * th / 2
                 world.addShape(b, .box(halfWidth: hw, halfHeight: hh, center: V2(Float(r.x) * tw + hw, Float(r.y) * th + hh), angle: 0, radius: 0), sensor)
             }
@@ -780,10 +781,10 @@ extension LoomPhysicsPlugin {
         guard pw.isFinite, ph.isFinite, pw > 0, ph > 0 else { return }
         let v = visibleRect().offsetBy(dx: -t.origin.x, dy: -t.origin.y).insetBy(dx: -pw * 0.5, dy: -ph * 0.5)
         guard v.minX.isFinite, v.maxX.isFinite, v.minY.isFinite, v.maxY.isFinite else { return }
-        let x0 = Int32(min(CGFloat(t.columns), max(0, floor(v.minX / pw))))
-        let y0 = Int32(min(CGFloat(t.rows), max(0, floor(v.minY / ph))))
-        let x1 = Int32(max(-1, min(CGFloat(t.columns - 1), floor(v.maxX / pw))))
-        let y1 = Int32(max(-1, min(CGFloat(t.rows - 1), floor(v.maxY / ph))))
+        let x0 = Int32(saturating: min(CGFloat(t.columns), max(0, floor(v.minX / pw))))
+        let y0 = Int32(saturating: min(CGFloat(t.rows), max(0, floor(v.minY / ph))))
+        let x1 = Int32(saturating: max(-1, min(CGFloat(t.columns - 1), floor(v.maxX / pw))))
+        let y1 = Int32(saturating: max(-1, min(CGFloat(t.rows - 1), floor(v.maxY / ph))))
         let range = SIMD4(x0, y0, x1, y1)
         guard range != t.visible else { return }
         t.visible = range
@@ -923,7 +924,7 @@ extension LoomPhysicsPlugin {
         func cell(_ p: CGPoint) -> SIMD2<Int32>? {
             let x = ((p.x - t.origin.x) / cw).rounded(.down), y = ((p.y - t.origin.y) / ch).rounded(.down)
             guard x.isFinite, y.isFinite, abs(x) < 1e6, abs(y) < 1e6 else { return nil }
-            return SIMD2(Int32(x), Int32(y))
+            return SIMD2(Int32(saturating: x), Int32(saturating: y))
         }
         guard let from = cell(a), let to = cell(b), let blocked = t.blocked else { return .null }
         let budget = (view?.trust ?? .untrusted) == .untrusted ? 65_536 : 1 << 20
@@ -977,7 +978,7 @@ extension LoomPhysicsPlugin {
             game.rig.shake(max(0, min(1, args.finiteFloat(at: 0) ?? 0.5)))
         case "p2d.setTile":
             guard let x = args.finiteFloat(at: 0), let y = args.finiteFloat(at: 1), let gid = args.finiteFloat(at: 2), gid >= 0, gid < Float(1 << 28) else { return true }
-            setTile(CGPoint(x: CGFloat(x), y: CGFloat(y)), gid: UInt32(gid), layer: args.count > 3 ? args[3].asString : nil)
+            setTile(CGPoint(x: CGFloat(x), y: CGFloat(y)), gid: UInt32(saturating: gid), layer: args.count > 3 ? args[3].asString : nil)
         default:
             return false
         }

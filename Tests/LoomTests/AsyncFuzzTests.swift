@@ -13,7 +13,7 @@ final class AsyncFuzzTests: XCTestCase {
             return z ^ (z >> 31)
         }
         mutating func int(_ upper: Int) -> Int {
-            Int(next() % UInt64(upper))
+            Int(next() % UInt64(clamping: upper))
         }
         mutating func bool() -> Bool { next() & 1 == 1 }
     }

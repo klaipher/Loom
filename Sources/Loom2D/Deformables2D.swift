@@ -59,7 +59,7 @@ extension LoomPhysicsPlugin {
         let dimensions = SIMD3(Float(e.frame.width), Float(e.frame.height), 0)
         let velocity = LoomPhysicsMaterial.vector(spec["velocity"], dimensions: 2, limit: 20_000) ?? .zero
         var seed = config.seed
-        for byte in e.style.id.utf8 { seed = (seed ^ UInt64(byte)) &* 1099511628211 }
+        for byte in e.style.id.utf8 { seed = (seed ^ UInt64(truncatingIfNeeded: byte)) &* 1099511628211 }
         var body = ParticleBody(kind: kind, center: initial, size: dimensions, count: count,
                                 pressure: clamp(spec["pressure"], 1, 0.1...2), compressibility: clamp(spec["compressibility"], 0.05, 0...20),
                                 minimumMeasure: clamp(spec["minArea"], 0.55, 0.1...1), stiffness: clamp(spec["stiffness"], 0.65, 0.05...1),

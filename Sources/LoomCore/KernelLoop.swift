@@ -246,7 +246,7 @@ enum KLoopStore {
         if UInt32(truncatingIfNeeded: c >> 32) == rec.shape.id, UInt32(truncatingIfNeeded: c) != UInt32.max {
             at = Int(UInt32(truncatingIfNeeded: c))
         } else if let i = rec.shape.index(of: name) {
-            cache = UInt64(rec.shape.id) << 32 | UInt64(i)
+            cache = UInt64(truncatingIfNeeded: rec.shape.id) << 32 | UInt64(clamping: i)
             at = i
         }
         if let i = at, i < 0 || i >= rec.values.count { at = nil }
@@ -512,7 +512,7 @@ extension KCompiler {
             code = prologue
             try relocate(entry, by: code.count)
             let head = code.count
-            try emit(KI(op: .lhead, a: 0, c: Int32(Swift.min(iterationCost, Int(Int32.max))), e: Int32(Swift.min(steps, Int(Int32.max)))))
+            try emit(KI(op: .lhead, a: 0, c: Int32(clamping: Swift.min(iterationCost, Int(Int32.max))), e: Int32(clamping: Swift.min(steps, Int(Int32.max)))))
             for n in homes.indices where liveIn.contains(homes[n].local) {
                 homes[n].live = true
                 let h = homes[n]
@@ -521,9 +521,9 @@ extension KCompiler {
             let start = code.count
             try relocate(loopBody, by: start)
             let end = code.count
-            code[start + exit].a = Int32(end)
-            code[start + back].a = Int32(head)
-            code[head].a = Int32(end)
+            code[start + exit].a = Int32(clamping: end)
+            code[start + back].a = Int32(clamping: head)
+            code[head].a = Int32(clamping: end)
             try emit(KI(op: .ret))
             guard code.count <= Kernel.codeLimit, !code.contains(where: { $0.op == .applyV || $0.op == .hostV }) else { return nil }
             guard let kernel = Kernel(code: code, consts: consts, names: names, caches: Int(caches), shapes: literals.map { $0.shape }, operands: operands, callees: [], sInit: sInit,
@@ -543,7 +543,7 @@ extension KCompiler {
 
     mutating func flushSteps() throws {
         guard pendingSteps > 0 else { return }
-        try emit(KI(op: .astep, c: Int32(pendingSteps)))
+        try emit(KI(op: .astep, c: Int32(clamping: pendingSteps)))
         pendingSteps = 0
     }
 
@@ -569,8 +569,8 @@ extension KCompiler {
     mutating func fieldName(_ name: String) -> Int32 {
         if let i = nameIndex[name] { return i }
         names.append(name)
-        nameIndex[name] = Int32(names.count - 1)
-        return Int32(names.count - 1)
+        nameIndex[name] = Int32(clamping: names.count - 1)
+        return Int32(clamping: names.count - 1)
     }
 
     mutating func actions(_ ops: [ActionOp], _ env: inout KEnv) throws -> Int {
@@ -596,7 +596,7 @@ extension KCompiler {
                     for h in homes where !h.scalar && assigned.contains(h.local) && !liveIn.contains(h.local) && !later.contains(h.local) && !used.contains(h.reg) && h.reg != ko {
                         try emit(KI(op: .vclear, d: h.reg))
                     }
-                    try emit(KI(op: .stRec, d: start, a: s, b: ko, c: lit, e: Int32(shape.source.count)))
+                    try emit(KI(op: .stRec, d: start, a: s, b: ko, c: lit, e: Int32(clamping: shape.source.count)))
                     break
                 }
                 let fresh = aggregate(value) && !scalarish(value)
@@ -627,11 +627,11 @@ extension KCompiler {
                 cost = 0
                 let join = code.count
                 try emit(KI(op: .jmp, a: 0))
-                code[skip].a = Int32(code.count)
+                code[skip].a = Int32(clamping: code.count)
                 memo[memo.count - 1] = [:]
                 let stepsO = try actions(o, &env)
                 try flushSteps()
-                code[join].a = Int32(code.count)
+                code[join].a = Int32(clamping: code.count)
                 assigned = assigned.intersection(assignedT)
                 cost = costBefore + 1 + Swift.max(costT, cost)
                 total += Swift.max(stepsT, stepsO)

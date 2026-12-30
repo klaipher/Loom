@@ -53,7 +53,7 @@ final class CutoutAndCardsTests: XCTestCase {
     static func cardPayload() -> ModelPreviewPayload {
         var positions: [Float] = [], normals: [Float] = [], indices: [UInt32] = [], cards: [Float] = []
         for (k, centre) in [F3(0, 1, 0), F3(1.2, 1, 0)].enumerated() {
-            let base = UInt32(k * 4)
+            let base = UInt32(clamping: k * 4)
             for (ox, oy) in [(-0.4, -0.4), (0.4, -0.4), (0.4, 0.4), (-0.4, 0.4)] as [(Float, Float)] {
                 positions += [centre.x, centre.y, centre.z]
                 normals += [0, 1, 0]

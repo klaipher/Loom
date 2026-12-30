@@ -9,7 +9,7 @@ final class ListStabilityDebugTests: XCTestCase {
     func testDebugStream() throws {
         guard let spec = ProcessInfo.processInfo.environment["LIST_DEBUG"] else { throw XCTSkip("debug only") }
         let parts = spec.split(separator: ":")
-        let kind = String(parts[0]), seed = UInt64(parts[1])!
+        let kind = String(parts[0]), seed = UInt64(parts[1], radix: 10)!
         var rng = FuzzRNG(seed: seed)
         let t = ListStabilityFuzzTests()
         let h: ListStabilityHarness

@@ -28,7 +28,7 @@ struct P2Tree {
             return i
         }
         nodes.append(P2TreeNode(box: P2AABB(lower: .zero, upper: .zero), parent: -1, child1: -1, child2: -1, height: 0, data: -1))
-        return Int32(nodes.count - 1)
+        return Int32(clamping: nodes.count - 1)
     }
 
     private mutating func release(_ i: Int32) {
@@ -74,7 +74,7 @@ struct P2Tree {
         units.removeAll()
         stack.removeAll()
         stack.append(root)
-        while stack.count > 0 {
+        while !stack.isEmpty {
             let i = stack[stack.count - 1]
             stack.removeLast()
             if nodes[i].isLeaf || !nodes[i].enlarged {
@@ -285,7 +285,7 @@ struct P2Tree {
         guard root != -1 else { return }
         stack.removeAll()
         stack.append(root)
-        while stack.count > 0 {
+        while !stack.isEmpty {
             let i = stack[stack.count - 1]
             stack.removeLast()
             let n = nodes[i]
@@ -309,7 +309,7 @@ struct P2Tree {
         var segBox = P2AABB(lower: vmin(p1, segEnd), upper: vmax(p1, segEnd))
         stack.removeAll()
         stack.append(root)
-        while stack.count > 0 {
+        while !stack.isEmpty {
             let i = stack[stack.count - 1]
             stack.removeLast()
             let n = nodes[i]

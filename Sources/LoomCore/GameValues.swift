@@ -23,10 +23,10 @@ public enum LoomGameValues {
         var out: UInt32 = 0
         for n in wanted {
             if let i = names.firstIndex(of: n) {
-                out |= 1 << UInt32(i)
+                out |= 1 << UInt32(clamping: i)
             } else if names.count < limit {
                 names.append(n)
-                out |= 1 << UInt32(names.count - 1)
+                out |= 1 << UInt32(clamping: names.count - 1)
             }
         }
         return out
@@ -106,11 +106,11 @@ public enum LoomGameValues {
                     return LoomTilePolygon(points)
                 }
                 let trigger = string(f[2])
-                tiles[UInt32(id)] = LoomTileInfo(collision: collision, shapes: shapes, trigger: trigger.isEmpty ? nil : trigger)
+                tiles[UInt32(clamping: id)] = LoomTileInfo(collision: collision, shapes: shapes, trigger: trigger.isEmpty ? nil : trigger)
             }
             let image = string(ts["image"])
             if let art = pixels(ts["pixels"]) { pixelArt[image] = art }
-            tilesets.append(LoomTileset(firstGid: UInt32(int(ts["first"], 1, 1...(1 << 28))), image: image,
+            tilesets.append(LoomTileset(firstGid: UInt32(clamping: int(ts["first"], 1, 1...(1 << 28))), image: image,
                                         imageWidth: int(ts["iw"], 0, 0...16384), imageHeight: int(ts["ih"], 0, 0...16384),
                                         tileWidth: int(ts["tw"], tw, 1...1024), tileHeight: int(ts["th"], th, 1...1024),
                                         columns: int(ts["cols"], 1, 1...4096), tileCount: int(ts["count"], 0, 0...(1 << 24)),
@@ -167,10 +167,10 @@ public enum LoomGameValues {
         guard case let .record(r)? = v else { return nil }
         let clips: [LoomSpriteClip] = (r["clips"]?.asList ?? []).prefix(LoomSpriteSheet.maxClips).compactMap { item in
             guard let f = item.asList, f.count == 6, let name = f[0].asString else { return nil }
-            let frames = (f[1].asList ?? []).prefix(LoomSpriteSheet.maxFramesPerClip).map { Int32(int($0, 0, 0...65_535)) }
+            let frames = (f[1].asList ?? []).prefix(LoomSpriteSheet.maxFramesPerClip).map { Int32(clamping: int($0, 0, 0...65_535)) }
             let events = (f[5].asList ?? []).prefix(LoomSpriteSheet.maxEventsPerClip).compactMap { e -> LoomSpriteEvent? in
                 guard let p = e.asList, p.count == 2, let n = p[1].asString else { return nil }
-                return LoomSpriteEvent(frame: Int32(int(p[0], 0, 0...65_535)), name: String(n.prefix(64)))
+                return LoomSpriteEvent(frame: Int32(clamping: int(p[0], 0, 0...65_535)), name: String(n.prefix(64)))
             }
             let next = string(f[4])
             return LoomSpriteClip(name: String(name.prefix(64)), frames: Array(frames), fps: float(f[2], 10), loop: f[3].isTruthy, next: next.isEmpty ? nil : next, events: events)

@@ -1,4 +1,5 @@
 import AppKit
+import LoomSupport
 import Metal
 import QuartzCore
 import LoomUI
@@ -75,7 +76,7 @@ final class P2Particles {
             flipSpeed[i] = 6 + random() * 10
             let l = 2.4 + random() * 1.6
             life[i] = l; maxLife[i] = l
-            let kind = UInt32(random() * 3) % 3
+            let kind = UInt32(saturating: random() * 3) % 3
             shape[i] = kind == 2 ? 1 : 0
             let size = 4 + random() * 4
             halfW[i] = kind == 1 ? size * 0.35 : size * 0.6
@@ -133,10 +134,10 @@ final class P2Particles {
         let c = unsafe cos(angle[unchecked: i]), s = unsafe sin(angle[unchecked: i])
         let flip = unsafe cos(phase[unchecked: i])
         let fade = unsafe min(1, life[unchecked: i] / 0.6)
-        let alpha = UInt32(max(0, min(255, fade * 255)))
+        let alpha = UInt32(saturating: max(0, min(255, fade * 255)))
         let rgb = unsafe color[unchecked: i] & 0x00FF_FFFF
         let r = Float(rgb & 0xFF) * fade, g = Float(rgb >> 8 & 0xFF) * fade, b = Float(rgb >> 16 & 0xFF) * fade
-        let premultiplied = UInt32(r) | UInt32(g) << 8 | UInt32(b) << 16 | alpha << 24
+        let premultiplied = UInt32(saturating: r) | UInt32(saturating: g) << 8 | UInt32(saturating: b) << 16 | alpha << 24
         return unsafe P2ParticleInstance(px: px[unchecked: i], py: py[unchecked: i], axx: c * halfW[unchecked: i], axy: s * halfW[unchecked: i], ayx: -s * halfH[unchecked: i] * flip, ayy: c * halfH[unchecked: i] * flip, color: premultiplied, shape: shape[unchecked: i])
     }
 }

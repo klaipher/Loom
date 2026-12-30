@@ -31,7 +31,7 @@ struct P3Tree {
             return i
         }
         nodes.append(P3TreeNode(box: P3AABB(lower: .zero, upper: .zero), parent: -1, child1: -1, child2: -1, height: 0, data: -1))
-        return Int32(nodes.count - 1)
+        return Int32(clamping: nodes.count - 1)
     }
 
     private mutating func release(_ i: Int32) {
@@ -77,7 +77,7 @@ struct P3Tree {
         units.removeAll()
         stack.removeAll()
         stack.append(root)
-        while stack.count > 0 {
+        while !stack.isEmpty {
             let i = stack[stack.count - 1]
             stack.removeLast()
             if nodes[i].isLeaf || !nodes[i].enlarged {

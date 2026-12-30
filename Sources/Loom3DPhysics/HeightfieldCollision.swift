@@ -25,7 +25,7 @@ extension P3World {
                     index = slot
                     heightfields[Int(index)] = patch
                 } else {
-                    index = Int32(heightfields.count)
+                    index = Int32(clamping: heightfields.count)
                     heightfields.append(patch)
                 }
                 ids.append(insertShape(body, kind: .heightfield, poly: index, radius: 0, halfHeight: 0, local: local, definition))

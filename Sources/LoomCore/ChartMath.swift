@@ -635,7 +635,7 @@ public enum ChartMath {
                 reversed.append(32)
                 group = 0
             }
-            reversed.append(48 &+ UInt8(magnitude % 10))
+            reversed.append(48 &+ UInt8(clamping: magnitude % 10))
             magnitude /= 10
             group += 1
         }

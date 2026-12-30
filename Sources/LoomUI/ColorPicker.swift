@@ -421,7 +421,7 @@ final class PlaneBitmap {
     func dimmed(_ alpha: CGFloat, space: CGColorSpace) -> CGImage? {
         let ia = Int((max(0, min(1, alpha)) * 255).rounded())
         if ia == 0 { return image }
-        let k = Int16(255 - ia)
+        let k = Int16(clamping: 255 - ia)
         guard let ctx = LoomRasterSpace.context(width: width, height: height, space: space), let out = unsafe ctx.data else { return nil }
         let ok: Bool = unsafe bytes.withUnsafeBytes { src in
             var s = unsafe vImage_Buffer(data: UnsafeMutableRawPointer(mutating: src.baseAddress!), height: vImagePixelCount(height), width: vImagePixelCount(width), rowBytes: rowBytes)

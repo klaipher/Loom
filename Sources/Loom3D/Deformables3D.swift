@@ -48,19 +48,19 @@ final class P3Deformable {
                 normals[face.x] += normal
                 normals[face.y] += normal
                 normals[face.z] += normal
-                data.indices.append(contentsOf: [UInt32(face.x), UInt32(face.y), UInt32(face.z)])
+                data.indices.append(contentsOf: [UInt32(clamping: face.x), UInt32(clamping: face.y), UInt32(clamping: face.z)])
             }
             data.vertices = positions.indices.map {
                 let n = normals[$0]
                 return Vertex3D(positions[$0], simd_length_squared(n) > 1e-12 ? simd_normalize(n) : F3(0, 0, 1), Primitives.white)
             }
             if body.kind == .cloth {
-                let count = UInt32(data.vertices.count)
+                let count = UInt32(clamping: data.vertices.count)
                 for i in positions.indices {
                     let n = normals[i]
                     data.vertices.append(Vertex3D(positions[i], simd_length_squared(n) > 1e-12 ? -simd_normalize(n) : F3(0, 0, -1), Primitives.white))
                 }
-                for face in faces { data.indices.append(contentsOf: [UInt32(face.z) + count, UInt32(face.y) + count, UInt32(face.x) + count]) }
+                for face in faces { data.indices.append(contentsOf: [UInt32(clamping: face.z) + count, UInt32(clamping: face.y) + count, UInt32(clamping: face.x) + count]) }
             }
         }
         data.computeBounds()
@@ -92,7 +92,7 @@ extension ScenePhysics {
         let scale = Self.worldScale(node.world)
         let size = simd_clamp(simd_abs(node.size * scale), F3(repeating: 0.01), F3(repeating: limits.maxExtent))
         var salt = seed
-        for byte in node.id.utf8 { salt = (salt ^ UInt64(byte)) &* 1099511628211 }
+        for byte in node.id.utf8 { salt = (salt ^ UInt64(truncatingIfNeeded: byte)) &* 1099511628211 }
         var body = ParticleBody(kind: kind, center: pose.p, size: size, count: count, is3D: true,
                                 pressure: Self.float(spec, "pressure", 1, 0.1...2), compressibility: Self.float(spec, "compressibility", 0.05, 0...20),
                                 minimumMeasure: Self.float(spec, "minVolume", 0.55, 0.1...1), stiffness: Self.float(spec, "stiffness", 0.65, 0.05...1),

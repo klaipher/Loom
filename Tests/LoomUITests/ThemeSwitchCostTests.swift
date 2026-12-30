@@ -243,7 +243,7 @@ final class ThemeSwitchCostTests: XCTestCase {
         view.updateNow()
         XCTAssertGreaterThanOrEqual(view.renderer.themeBindings.count, slots.count)
         for (slot, layer) in view.renderer.themeBindings.enumerated() {
-            if let layer { XCTAssertEqual(layer.themeSlot, Int32(slot)) }
+            if let layer { XCTAssertEqual(layer.themeSlot, Int32(clamping: slot)) }
             if slot < slots.count { XCTAssertTrue(layer === slots[slot]) }
         }
         let kept = view.themeBindingCount

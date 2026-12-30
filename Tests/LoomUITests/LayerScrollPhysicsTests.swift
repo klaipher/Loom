@@ -1,4 +1,5 @@
 import AppKit
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -40,7 +41,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
     }
 
     private func event(_ dy: CGFloat, phase: Int64, momentum: Int64 = 0, scrollCount: Int64 = 0, at time: Double) throws -> NSEvent {
-        let cg = try XCTUnwrap(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(dy.rounded()), wheel2: 0, wheel3: 0))
+        let cg = try XCTUnwrap(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(saturating: dy.rounded()), wheel2: 0, wheel3: 0))
         cg.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
         cg.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
         cg.setIntegerValueField(.scrollWheelEventMomentumPhase, value: momentum)
@@ -58,7 +59,7 @@ final class LayerScrollPhysicsTests: XCTestCase {
 
     private func send(_ view: LoomView, _ dy: CGFloat, phase: Int64 = 0, momentum: Int64 = 0, scrollCount: Int64 = 0) throws {
         let e = try event(dy, phase: phase, momentum: momentum, scrollCount: scrollCount, at: clock)
-        XCTAssertEqual(e.momentumPhase.rawValue, UInt(momentum == 3 ? 8 : momentum == 2 ? 4 : momentum == 1 ? 1 : 0))
+        XCTAssertEqual(e.momentumPhase.rawValue, UInt(clamping: momentum == 3 ? 8 : momentum == 2 ? 4 : momentum == 1 ? 1 : 0))
         view.scrollWheel(with: e, at: CGPoint(x: 100, y: 100))
     }
 

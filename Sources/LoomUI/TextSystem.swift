@@ -144,10 +144,10 @@ final class LoomGlyphInk: Sendable {
                         for k in 0..<n {
                             var g = unsafe glyphs[k]
                             let i = Int(g) & (LoomGlyphInk.slots - 1)
-                            if table.slots[i].glyph != UInt32(g) {
+                            if table.slots[i].glyph != UInt32(truncatingIfNeeded: g) {
                                 var rect = CGRect.zero
                                 unsafe CTFontGetBoundingRectsForGlyphs(font, .default, &g, &rect, 1)
-                                table.slots[i] = rect.isEmpty ? Slot(glyph: UInt32(g), minX: 1, minY: 1, maxX: 0, maxY: 0) : Slot(glyph: UInt32(g), minX: Float(rect.minX), minY: Float(rect.minY), maxX: Float(rect.maxX), maxY: Float(rect.maxY))
+                                table.slots[i] = rect.isEmpty ? Slot(glyph: UInt32(truncatingIfNeeded: g), minX: 1, minY: 1, maxX: 0, maxY: 0) : Slot(glyph: UInt32(truncatingIfNeeded: g), minX: Float(rect.minX), minY: Float(rect.minY), maxX: Float(rect.maxX), maxY: Float(rect.maxY))
                             }
                             let s = table.slots[i]
                             guard s.maxX >= s.minX else { continue }
@@ -946,7 +946,7 @@ public struct LoomMarkdown {
         guard needsParsing(text, bold: detectBold) else { return LoomMarkdown(string: text, bold: [], links: []) }
         let ns = text as NSString
         let out = NSMutableAttributedString()
-        let open = UInt16(("[" as UnicodeScalar).value)
+        let open = UInt16(clamping: ("[" as UnicodeScalar).value)
         var start = 0
         var i = 0
         while i < ns.length {
@@ -992,7 +992,7 @@ public struct LoomMarkdown {
     }
 
     private static func parseLink(_ s: NSString, from: Int) -> (text: String, target: String, end: Int)? {
-        let escape = UInt16(("\\" as UnicodeScalar).value)
+        let escape = UInt16(clamping: ("\\" as UnicodeScalar).value)
         func next(_ c: UInt16, _ from: Int) -> Int? {
             var i = from
             while i < s.length {
@@ -1001,7 +1001,7 @@ public struct LoomMarkdown {
             }
             return nil
         }
-        guard let close = next(UInt16(("]" as UnicodeScalar).value), from), close + 1 < s.length, s.character(at: close + 1) == UInt16(("(" as UnicodeScalar).value), let paren = next(UInt16((")" as UnicodeScalar).value), close + 2) else { return nil }
+        guard let close = next(UInt16(clamping: ("]" as UnicodeScalar).value), from), close + 1 < s.length, s.character(at: close + 1) == UInt16(clamping: ("(" as UnicodeScalar).value), let paren = next(UInt16(clamping: (")" as UnicodeScalar).value), close + 2) else { return nil }
         func unescape(_ x: String) -> String {
             var r = ""
             var esc = false
@@ -1405,11 +1405,11 @@ public final class TextSystem: TextMeasurer, @unchecked Sendable {
                 cacheCount -= boxes.count - kept.count
                 cacheUnits -= (boxes.count - kept.count) * c.entries[i].units
                 if kept.isEmpty {
-                    c.unlink(Int32(i))
+                    c.unlink(Int32(clamping: i))
                     if let k = c.entries[i].key { c.index[k] = nil }
                     c.entries[i].key = nil
                     c.entries[i].boxes = []
-                    c.freeSlots.append(Int32(i))
+                    c.freeSlots.append(Int32(clamping: i))
                 } else {
                     c.entries[i].boxes = kept
                 }
@@ -1844,7 +1844,7 @@ public final class TextSystem: TextMeasurer, @unchecked Sendable {
                     c.entries[Int(i)].boxes = [b]
                     c.entries[Int(i)].units = units
                 } else {
-                    i = Int32(c.entries.count)
+                    i = Int32(clamping: c.entries.count)
                     c.entries.append(Entry(key: b.key, boxes: [b], older: -1, newer: -1, units: units))
                 }
                 c.index[b.key] = i

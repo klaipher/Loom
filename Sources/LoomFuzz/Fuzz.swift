@@ -22,7 +22,7 @@ public struct LoomFuzzRng {
         return state
     }
 
-    public mutating func below(_ n: Int) -> Int { Int(next() % UInt64(max(1, n))) }
+    public mutating func below(_ n: Int) -> Int { Int(next() % UInt64(clamping: max(1, n))) }
     public mutating func chance(_ percent: Int) -> Bool { below(100) < percent }
     public mutating func pick<T>(_ items: [T]) -> T { items[below(items.count)] }
 }
@@ -216,7 +216,7 @@ public enum LoomFuzz {
         if rng.chance(8) {
             let len = rng.below(512)
             var bytes = [UInt8](repeating: 0, count: len)
-            for i in 0 ..< len { bytes[i] = UInt8(rng.below(256)) }
+            for i in 0 ..< len { bytes[i] = UInt8(clamping: rng.below(256)) }
             return Data(bytes)
         }
         var data = rng.pick(modelPayloadCorpus)
@@ -227,9 +227,9 @@ public enum LoomFuzz {
             guard !bytes.isEmpty else { break }
             switch rng.below(8) {
             case 0:
-                bytes[rng.below(bytes.count)] ^= UInt8(1 << rng.below(8))
+                bytes[rng.below(bytes.count)] ^= UInt8(clamping: 1 << rng.below(8))
             case 1:
-                bytes[rng.below(bytes.count)] = UInt8(rng.below(256))
+                bytes[rng.below(bytes.count)] = UInt8(clamping: rng.below(256))
             case 2:
                 if bytes.count >= 4 {
                     let at = rng.chance(60) ? (rng.below(bytes.count / 4) * 4) : rng.below(bytes.count - 3)
@@ -249,7 +249,7 @@ public enum LoomFuzz {
                 }
             case 5:
                 let extra = 1 + rng.below(32)
-                for _ in 0 ..< extra { bytes.append(UInt8(rng.below(256))) }
+                for _ in 0 ..< extra { bytes.append(UInt8(clamping: rng.below(256))) }
             case 6:
                 let at = rng.below(bytes.count)
                 let n = min(bytes.count - at, 1 + rng.below(24))
@@ -384,10 +384,10 @@ public enum LoomFuzz {
         guard !bytes.isEmpty else { return valid }
         for _ in 0..<(1 + rng.below(8)) {
             switch rng.below(6) {
-            case 0: bytes[rng.below(bytes.count)] = UInt8(rng.below(256))
-            case 1: bytes[rng.below(bytes.count)] ^= UInt8(1 << rng.below(8))
+            case 0: bytes[rng.below(bytes.count)] = UInt8(clamping: rng.below(256))
+            case 1: bytes[rng.below(bytes.count)] ^= UInt8(clamping: 1 << rng.below(8))
             case 2: if bytes.count > 8 { bytes.removeSubrange((1 + rng.below(bytes.count - 1))..<bytes.count) }
-            case 3: bytes.insert(UInt8(rng.below(256)), at: rng.below(bytes.count))
+            case 3: bytes.insert(UInt8(clamping: rng.below(256)), at: rng.below(bytes.count))
             case 4:
                 let at = rng.below(bytes.count)
                 let n = min(bytes.count - at, 1 + rng.below(16))
@@ -431,16 +431,16 @@ public enum LoomFuzz {
         for pc in 0..<n {
             switch rng.below(14) {
             case 0, 1: code.append(.push(randomValue(&rng, depth: 2)))
-            case 2: code.append(.slot(Int32(rng.below(6))))
-            case 3: code.append(.local(Int32(rng.below(5))))
+            case 2: code.append(.slot(Int32(clamping: rng.below(6))))
+            case 3: code.append(.local(Int32(clamping: rng.below(5))))
             case 4: code.append(.field(rng.pick(["count", "first", "last", "isEmpty", "upper", "lower", "title", "id", "zz"])))
             case 5: code.append(.index)
             case 6: code.append(.unary(rng.chance(50) ? .not : .neg))
-            case 7: code.append(.binary(BinaryOp(rawValue: UInt8(rng.below(14))) ?? .add))
-            case 8: code.append(rng.chance(50) ? .jump(Int32(pc + 1 + rng.below(n - pc))) : .jumpIfFalse(Int32(pc + 1 + rng.below(n - pc))))
-            case 9, 10: code.append(.call(rng.pick(Builtin.allCases), UInt8(rng.below(5))))
-            case 11: code.append(.concat(UInt16(rng.below(5))))
-            case 12: code.append(.makeList(UInt16(rng.below(5))))
+            case 7: code.append(.binary(BinaryOp(rawValue: UInt8(clamping: rng.below(14))) ?? .add))
+            case 8: code.append(rng.chance(50) ? .jump(Int32(clamping: pc + 1 + rng.below(n - pc))) : .jumpIfFalse(Int32(clamping: pc + 1 + rng.below(n - pc))))
+            case 9, 10: code.append(.call(rng.pick(Builtin.allCases), UInt8(clamping: rng.below(5))))
+            case 11: code.append(.concat(UInt16(clamping: rng.below(5))))
+            case 12: code.append(.makeList(UInt16(clamping: rng.below(5))))
             default: code.append(.makeRecord((0..<rng.below(4)).map { _ in rng.pick(["id", "title", "x"]) }))
             }
         }
@@ -458,7 +458,7 @@ public enum LoomFuzz {
             case 0:
                 if !doc.state.isEmpty { view.runtime.set(doc.state[rng.below(doc.state.count)].name, randomValue(&rng, depth: 2)) }
             case 1:
-                if !doc.actions.isEmpty { view.runtime.perform(action: Int32(rng.below(doc.actions.count)), on: nil, arguments: (0..<rng.below(3)).map { _ in randomValue(&rng, depth: 1) }) }
+                if !doc.actions.isEmpty { view.runtime.perform(action: Int32(clamping: rng.below(doc.actions.count)), on: nil, arguments: (0..<rng.below(3)).map { _ in randomValue(&rng, depth: 1) }) }
             case 2:
                 if !doc.handlers.isEmpty { view.handle(rng.pick(doc.handlers).name, (0..<rng.below(3)).map { _ in randomValue(&rng, depth: 1) }) }
             case 3:

@@ -163,7 +163,7 @@ public struct LoomSpriteAnimator: Equatable {
     func fire(_ sheet: LoomSpriteSheet, _ event: (Int, String) -> Void) {
         let c = sheet.clips[clip]
         guard !c.events.isEmpty else { return }
-        let i = Int32(index)
+        let i = Int32(clamping: index)
         for e in c.events where e.frame == i { event(clip, e.name) }
     }
 

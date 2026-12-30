@@ -1,4 +1,5 @@
 import AppKit
+import LoomSupport
 import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
@@ -48,7 +49,7 @@ final class WheelGuardTests: XCTestCase {
     private static var clock: UInt64 = 2_000_000_000_000
 
     private func wheel(dx: CGFloat = 0, dy: Int32 = 0, phase: Int64, ms: UInt64) -> NSEvent {
-        let x = Int32(LoomNavigationView.isScrollInverted ? dx : -dx)
+        let x = Int32(saturating: LoomNavigationView.isScrollInverted ? dx : -dx)
         let cg = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: dy, wheel2: x, wheel3: 0)!
         cg.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
         cg.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
@@ -163,7 +164,7 @@ final class WheelGuardTests: XCTestCase {
     @MainActor
     private func scrollBy(_ view: LoomView, _ dy: Int32, at p: CGPoint) {
         view.scrollWheel(with: wheel(dy: dy, phase: WheelGuardTests.began, ms: 0), at: p)
-        for i in 1...4 { view.scrollWheel(with: wheel(dy: dy, phase: WheelGuardTests.changed, ms: UInt64(16 * i)), at: p) }
+        for i in 1...4 { view.scrollWheel(with: wheel(dy: dy, phase: WheelGuardTests.changed, ms: UInt64(clamping: 16 * i)), at: p) }
         view.scrollWheel(with: wheel(phase: WheelGuardTests.ended, ms: 100), at: p)
         view.layerScrollMotion.flush()
         WheelGuardTests.clock += 10_000_000_000

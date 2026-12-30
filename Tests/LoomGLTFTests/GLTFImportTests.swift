@@ -444,8 +444,8 @@ final class GLTFImportTests: XCTestCase {
             for _ in 0 ..< 1 + next() % 8 {
                 let at = next() % bytes.count
                 switch next() % 4 {
-                case 0: bytes[at] ^= UInt8(1 << (next() % 8))
-                case 1: bytes[at] = UInt8(next() % 256)
+                case 0: bytes[at] ^= UInt8(clamping: 1 << (next() % 8))
+                case 1: bytes[at] = UInt8(clamping: next() % 256)
                 case 2: bytes.removeSubrange(at ..< min(bytes.count, at + 1 + next() % 32))
                 default: bytes.insert(contentsOf: [0xFF, 0xFF, 0xFF, 0x7F], at: at)
                 }

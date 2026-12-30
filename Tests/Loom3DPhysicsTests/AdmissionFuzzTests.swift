@@ -16,7 +16,7 @@ struct P3FuzzRandom: RandomNumberGenerator {
     }
 
     mutating func int(_ range: ClosedRange<Int>) -> Int {
-        let span = UInt64(range.upperBound - range.lowerBound) + 1
+        let span = UInt64(clamping: range.upperBound - range.lowerBound) + 1
         return range.lowerBound + Int(next() % span)
     }
 
@@ -146,7 +146,7 @@ final class AdmissionFuzzTests: XCTestCase {
         var cases = 0
         var created = 0
         for seed in 0..<Self.worlds {
-            var r = P3FuzzRandom(UInt64(seed))
+            var r = P3FuzzRandom(UInt64(clamping: seed))
             let w = P3World(randomDefinition(&r))
             XCTAssertTrue((1...p3MaxWorkers).contains(w.def.workers))
             XCTAssertLessThanOrEqual(w.def.limits.maxBodies, P3Limits.app.maxBodies)

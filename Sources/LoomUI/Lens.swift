@@ -82,7 +82,7 @@ final class LoomLensRuntime {
         defer { unsafe free(returnType) }
         guard unsafe String(cString: returnType).hasPrefix(result) else { return false }
         for (index, expected) in arguments.enumerated() {
-            guard let argument = unsafe method_copyArgumentType(method, UInt32(index + 2)) else { return false }
+            guard let argument = unsafe method_copyArgumentType(method, UInt32(clamping: index + 2)) else { return false }
             let actual = unsafe String(cString: argument)
             unsafe free(argument)
             guard actual.hasPrefix(expected) else { return false }
@@ -460,12 +460,12 @@ final class LoomLensSurface {
                 unlensedPortals[identifier] = LoomLensPortal(source: source.layer, runtime: runtime)
             }
             if content.sublayers?.indices.contains(index + 1) != true || content.sublayers?[index + 1] !== portal.layer {
-                content.insertSublayer(portal.layer, at: UInt32(index + 1))
+                content.insertSublayer(portal.layer, at: UInt32(clamping: index + 1))
             }
             portal.layer.contentsScale = scale
             if let original = unlensedPortals[identifier] {
                 if unlensedContent.sublayers?.indices.contains(index) != true || unlensedContent.sublayers?[index] !== original.layer {
-                    unlensedContent.insertSublayer(original.layer, at: UInt32(index))
+                    unlensedContent.insertSublayer(original.layer, at: UInt32(clamping: index))
                 }
                 original.layer.frame = source.frame
                 original.layer.bounds = source.bounds

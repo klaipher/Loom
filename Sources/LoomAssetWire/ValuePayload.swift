@@ -67,9 +67,11 @@ public enum LoomAssetValuePayload {
 
         var out = Data(capacity: 16 + encoder.nodes.count + encoder.edges.count + encoder.pool.count)
         LoomWireBytes.append(magic, to: &out)
-        LoomWireBytes.append(UInt32(encoder.nodeCount), to: &out)
-        LoomWireBytes.append(UInt32(encoder.edges.count / edgeBytes), to: &out)
-        LoomWireBytes.append(UInt32(encoder.pool.count), to: &out)
+        guard let nodeCount = UInt32(exactly: encoder.nodeCount), let edgeCount = UInt32(exactly: encoder.edges.count / edgeBytes),
+              let poolCount = UInt32(exactly: encoder.pool.count) else { throw Failure.malformed }
+        LoomWireBytes.append(nodeCount, to: &out)
+        LoomWireBytes.append(edgeCount, to: &out)
+        LoomWireBytes.append(poolCount, to: &out)
         out.append(encoder.nodes)
         out.append(encoder.edges)
         out.append(encoder.pool)
@@ -108,7 +110,7 @@ public enum LoomAssetValuePayload {
         var nextString = 0
         for index in 0..<count {
             let node = start + 16 + index * nodeBytes
-            guard let tag = Tag(rawValue: UInt32(u32(node))) else { throw Failure.malformed }
+            guard let tag = Tag(rawValue: UInt32(clamping: u32(node))) else { throw Failure.malformed }
             let first = u32(node + 4)
             let size = u32(node + 8)
             let bits = LoomWireBytes.word(bytes, at: node + 12, as: UInt64.self)
@@ -233,16 +235,16 @@ public enum LoomAssetValuePayload {
         mutating func node(_ tag: Tag, first: Int = 0, count: Int = 0, bits: UInt64 = 0) -> Int {
             let index = nodeCount
             LoomWireBytes.append(tag.rawValue, to: &nodes)
-            LoomWireBytes.append(UInt32(first), to: &nodes)
-            LoomWireBytes.append(UInt32(count), to: &nodes)
+            LoomWireBytes.append(UInt32(clamping: first), to: &nodes)
+            LoomWireBytes.append(UInt32(clamping: count), to: &nodes)
             LoomWireBytes.append(bits, to: &nodes)
             return index
         }
 
         mutating func edge(_ child: Int, keyStart: Int, keyCount: Int) {
-            LoomWireBytes.append(UInt32(child), to: &edges)
-            LoomWireBytes.append(UInt32(keyStart), to: &edges)
-            LoomWireBytes.append(UInt32(keyCount), to: &edges)
+            LoomWireBytes.append(UInt32(clamping: child), to: &edges)
+            LoomWireBytes.append(UInt32(clamping: keyStart), to: &edges)
+            LoomWireBytes.append(UInt32(clamping: keyCount), to: &edges)
         }
     }
 }

@@ -302,14 +302,14 @@ public enum LoomStandardLibrary {
 
     private static func appendUnsigned(_ value: UInt, into bytes: inout [UInt8]) {
         if value < 10 {
-            bytes.append(UInt8(48 + value))
+            bytes.append(UInt8(clamping: 48 + value))
             return
         }
         var digits: [UInt8] = []
         digits.reserveCapacity(20)
         var current = value
         while current > 0 {
-            digits.append(UInt8(48 + current % 10))
+            digits.append(UInt8(clamping: 48 + current % 10))
             current /= 10
         }
         for digit in digits.reversed() {
@@ -335,7 +335,7 @@ public enum LoomStandardLibrary {
             reversedDigits.reserveCapacity(20)
             var current = whole
             while current > 0 {
-                reversedDigits.append(UInt8(48 + current % 10))
+                reversedDigits.append(UInt8(clamping: 48 + current % 10))
                 current /= 10
             }
             let count = reversedDigits.count
@@ -353,7 +353,7 @@ public enum LoomStandardLibrary {
             bytes.append(contentsOf: repeatElement(48, count: c.digits))
             var cursor = start + c.digits - 1
             while frac > 0 && cursor >= start {
-                bytes[cursor] = UInt8(48 + frac % 10)
+                bytes[cursor] = UInt8(clamping: 48 + frac % 10)
                 frac /= 10
                 cursor -= 1
             }
@@ -437,16 +437,16 @@ public enum LoomStandardLibrary {
         var bytes: [UInt8] = []
         bytes.reserveCapacity(12)
         if h > 0 {
-            appendUnsigned(UInt(h), into: &bytes)
+            appendUnsigned(UInt(clamping: h), into: &bytes)
             bytes.append(58)
-            bytes.append(UInt8(48 + m / 10))
-            bytes.append(UInt8(48 + m % 10))
+            bytes.append(UInt8(clamping: 48 + m / 10))
+            bytes.append(UInt8(clamping: 48 + m % 10))
         } else {
-            appendUnsigned(UInt(m), into: &bytes)
+            appendUnsigned(UInt(clamping: m), into: &bytes)
         }
         bytes.append(58)
-        bytes.append(UInt8(48 + s / 10))
-        bytes.append(UInt8(48 + s % 10))
+        bytes.append(UInt8(clamping: 48 + s / 10))
+        bytes.append(UInt8(clamping: 48 + s % 10))
         return String(decoding: bytes, as: UTF8.self)
     }
 

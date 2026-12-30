@@ -1,3 +1,4 @@
+import LoomSupport
 import simd
 import Loom3DPhysics
 
@@ -55,9 +56,9 @@ struct TerrainTile {
         for x in Swift.stride(from: 0, to: side, by: 8) {
             for z in 0..<side {
                 for i in x...min(side, x + 8) {
-                    let a = UInt16(z * (side + 1) + i)
+                    let a = UInt16(clamping: z * (side + 1) + i)
                     indices.append(a)
-                    indices.append(a + UInt16(side + 1))
+                    indices.append(a + UInt16(clamping: side + 1))
                 }
                 indices.append(UInt16.max)
             }
@@ -68,10 +69,10 @@ struct TerrainTile {
     private static func smoothIndices(width: Int, depth: Int) -> [UInt32] {
         var indices: [UInt32] = []
         indices.reserveCapacity(width * depth * 6)
-        let row = UInt32(width + 1)
+        let row = UInt32(clamping: width + 1)
         for z in 0..<depth {
             for x in 0..<width {
-                let a = UInt32(z * (width + 1) + x)
+                let a = UInt32(clamping: z * (width + 1) + x)
                 indices.append(contentsOf: [a, a + row, a + 1, a + 1, a + row, a + row + 1])
             }
         }
@@ -87,13 +88,13 @@ struct TerrainTile {
         let capacity = TerrainGrid.chunkSide * TerrainGrid.chunkSide * 5
         indices.reserveCapacity(capacity * 6)
         for quad in 0..<capacity {
-            let a = UInt16(quad * 4)
+            let a = UInt16(clamping: quad * 4)
             indices.append(contentsOf: [a, a + 1, a + 2, a, a + 2, a + 3])
         }
         return indices
     }()
 
-    private static let aoBytes = VoxelMesher.aoLevels.map { UInt32($0 * 255) }
+    private static let aoBytes = VoxelMesher.aoLevels.map { UInt32(saturating: $0 * 255) }
     private enum Face: UInt32 {
         case top, right, left, front, back
 
@@ -139,7 +140,7 @@ struct TerrainTile {
         var levels: [UInt32: UInt32] = [:]
         func index(of height: Float) -> UInt32 {
             if let index = levels[height.bitPattern] { return index }
-            let index = UInt32(levels.count)
+            let index = UInt32(clamping: levels.count)
             levels[height.bitPattern] = index
             palette.append(height.bitPattern)
             palette.append(grid.color(height, up: 1))
@@ -150,10 +151,10 @@ struct TerrainTile {
         var low = Float.infinity, high = -Float.infinity
         visitQuads { q in
             if quads < 3 { q.append(to: &tiny, grid: grid) }
-            let a = UInt32((q.x0 - x.lowerBound) | (q.z0 - z.lowerBound) << 6)
-            let c = UInt32((q.x1 - x.lowerBound) | (q.z1 - z.lowerBound) << 6)
+            let a = UInt32(clamping: (q.x0 - x.lowerBound) | (q.z0 - z.lowerBound) << 6)
+            let c = UInt32(clamping: (q.x1 - x.lowerBound) | (q.z1 - z.lowerBound) << 6)
             words.append(a | c << 12 | q.face.rawValue << 24)
-            words.append(index(of: q.top) | index(of: q.bottom) << 11 | UInt32(q.levels) << 24)
+            words.append(index(of: q.top) | index(of: q.bottom) << 11 | UInt32(truncatingIfNeeded: q.levels) << 24)
             low = min(low, q.bottom)
             high = max(high, q.top)
             quads += 1
@@ -165,7 +166,7 @@ struct TerrainTile {
             return entry
         }
         let entry = MeshEntry(lo: grid.point(x.lowerBound, low, z.lowerBound), hi: grid.point(x.upperBound, high, z.upperBound), triangles: quads * 2)
-        words[2 * side + 1] = UInt32(words.count)
+        words[2 * side + 1] = UInt32(clamping: words.count)
         words.append(contentsOf: palette)
         entry.geometry = .blockQuads
         entry.terrainWords = words
@@ -174,7 +175,7 @@ struct TerrainTile {
 
     private func smooth() -> MeshData {
         var m = MeshData()
-        let row = UInt32(x.count + 1)
+        let row = UInt32(clamping: x.count + 1)
         m.vertices.reserveCapacity(Int(row) * (z.count + 1))
         m.indices = fullSmooth ? Self.fullIndices : Self.smoothIndices(width: x.count, depth: z.count)
         visitSmoothVertices { m.vertices.append($0) }
@@ -244,7 +245,7 @@ struct TerrainTile {
         edits.append(contentsOf: repeatElement(0, count: side))
         changedSmoothRows(original: original) { range in
             let x = range.lowerBound % side, z = range.lowerBound / side, end = x + range.count
-            edits[header + 1 + z] = UInt32(x | end << 6 | (edits.count - header) << 12)
+            edits[header + 1 + z] = UInt32(clamping: x | end << 6 | (edits.count - header) << 12)
             let start = offset + 2 * side
             let first = start + range.lowerBound / 2 * 5
             let last = start + ((range.upperBound + 1) / 2) * 5

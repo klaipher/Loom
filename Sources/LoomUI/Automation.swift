@@ -302,7 +302,7 @@ extension LoomView {
         ]
         let letters = Array("asdfhgzxcv_bqweryt123465_97_80_ou_ip_lj_k____nm")
         let parts = name.lowercased().split(separator: "+").map(String.init)
-        guard let key = parts.last, let (code, text) = keys[key] ?? (key.count == 1 && key != "_" ? letters.firstIndex(of: Character(key)).map { (UInt16($0), key) } : nil) else { return false }
+        guard let key = parts.last, let (code, text) = keys[key] ?? (key.count == 1 && key != "_" ? letters.firstIndex(of: Character(key)).map { (UInt16(clamping: $0), key) } : nil) else { return false }
         let modifiers: [String: NSEvent.ModifierFlags] = ["shift": .shift, "cmd": .command, "ctrl": .control, "option": .option]
         var flags: NSEvent.ModifierFlags = []
         for part in parts.dropLast() {

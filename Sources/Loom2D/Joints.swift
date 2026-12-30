@@ -108,7 +108,7 @@ extension P2World {
 
     @discardableResult
     public func createJoint(_ d: P2JointDef) -> Int32 {
-        guard freeJoints.count > 0 || joints.count < p2MaxJoints,
+        guard !freeJoints.isEmpty || joints.count < p2MaxJoints,
               p2Valid(d.localAnchorA), p2Valid(d.localAnchorB), p2Valid(d.localAxisA),
               p2Valid(d.target), p2Valid(d.linearOffset), p2Valid(d.referenceAngle),
               p2Valid(d.length), p2Valid(d.minLength), d.maxLength == .greatestFiniteMagnitude || p2Valid(d.maxLength),
@@ -120,12 +120,12 @@ extension P2World {
         guard isValid(a), isValid(b), a != b, sims[a].type == .dynamic || sims[b].type == .dynamic else { return rejectAdmission("Invalid joint definition, body reference or joint limit reached") }
         let j = P2Joint(type: d.type, alive: true, collideConnected: d.collideConnected, enableSpring: d.enableSpring, enableLimit: d.enableLimit, enableMotor: d.enableMotor, bodyA: a, bodyB: b, nextA: sims[a].firstJoint, nextB: sims[b].firstJoint, localA: d.localAnchorA, localB: d.localAnchorB, referenceAngle: d.referenceAngle, length: max(d.length, p2LinearSlop), minLength: max(d.minLength, 0), maxLength: max(d.maxLength, d.minLength), hertz: max(0, d.hertz), dampingRatio: max(0, d.dampingRatio), lower: min(d.lower, d.upper), upper: max(d.lower, d.upper), motorSpeed: d.motorSpeed, maxMotorTorque: max(0, d.maxMotorTorque), maxForce: max(0, d.maxForce), maxTorque: max(0, d.maxTorque), target: d.target, linearOffset: d.linearOffset, angularOffset: d.angularOffset, linearHertz: max(0, d.linearHertz), angularHertz: max(0, d.angularHertz), localAxisA: normalize(d.localAxisA))
         let id: Int32
-        if freeJoints.count > 0 {
+        if !freeJoints.isEmpty {
             id = freeJoints[freeJoints.count - 1]
             freeJoints.removeLast()
             joints[id] = j
         } else {
-            id = Int32(joints.count)
+            id = Int32(clamping: joints.count)
             joints.append(j)
         }
         sims[a].firstJoint = id
@@ -224,14 +224,14 @@ extension P2World {
 
     func prepareJoints(dt: Float, h: Float, soft: P2Softness) {
         activeJoints.removeAll()
-        guard joints.count > 0 else { return }
+        guard !joints.isEmpty else { return }
         let st = unsafe states.base
         let sm = unsafe sims.base
         for i in 0..<joints.count {
             guard joints[i].alive else { continue }
             let a = Int(joints[i].bodyA), b = Int(joints[i].bodyB)
             guard unsafe (st[a].flags | st[b].flags) & BodyFlags.awake != 0 else { continue }
-            activeJoints.append(Int32(i))
+            activeJoints.append(Int32(clamping: i))
             var j = joints[i]
             j.h = h
             j.mA = unsafe sm[a].invMass; j.iA = unsafe sm[a].invI
@@ -313,7 +313,7 @@ extension P2World {
 
     // `prepareJoints` read every joint in `activeJoints` through the checked subscript in this step.
     func solveJoints(useBias: Bool) {
-        guard activeJoints.count > 0 else { return }
+        guard !activeJoints.isEmpty else { return }
         for k in 0..<activeJoints.count {
             let i = Int(activeJoints[k])
             switch unsafe joints[unchecked: i].type {

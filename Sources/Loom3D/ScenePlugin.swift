@@ -1,4 +1,5 @@
 public import AppKit
+import LoomSupport
 import Metal
 import CoreImage
 import simd
@@ -605,7 +606,7 @@ public final class LoomScenePlugin: @MainActor LoomViewPlugin {
             c.gravity = Scene3DModel.vec(r["gravity"], F3(0, -9.81, 0))
             c.fieldSpec = r["fields"] ?? .null
             c.fields = LoomPhysicsField.parse(r["fields"], dimensions: 3)
-            if let seed = r["seed"]?.asDouble, seed.isFinite { c.seed = UInt64(max(1, min(abs(seed), 9_007_199_254_740_991))) }
+            if let seed = r["seed"]?.asDouble, seed.isFinite { c.seed = UInt64(saturating: max(1, min(abs(seed), 9_007_199_254_740_991))) }
             c.shadows = r["shadows"]?.isTruthy ?? true
             c.paused = r["paused"]?.isTruthy ?? false
             c.ascii = Ascii3DConfig(r["ascii"])

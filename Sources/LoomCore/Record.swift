@@ -219,10 +219,10 @@ public final class LoomFieldSite: ManagedBuffer<String, UInt64>, Hashable {
     private func miss(_ r: LoomRecord) -> Value {
         let shape = r.shape
         guard let i = shape.index(of: header) else {
-            unsafe withUnsafeMutablePointerToElements { unsafe loom_atomic_store_relaxed($0, UInt64(shape.id) << 32 | UInt64(UInt32.max)) }
+            unsafe withUnsafeMutablePointerToElements { unsafe loom_atomic_store_relaxed($0, UInt64(truncatingIfNeeded: shape.id) << 32 | UInt64(truncatingIfNeeded: UInt32.max)) }
             return .null
         }
-        unsafe withUnsafeMutablePointerToElements { unsafe loom_atomic_store_relaxed($0, UInt64(shape.id) << 32 | UInt64(i)) }
+        unsafe withUnsafeMutablePointerToElements { unsafe loom_atomic_store_relaxed($0, UInt64(truncatingIfNeeded: shape.id) << 32 | UInt64(clamping: i)) }
         return r.values[i]
     }
 

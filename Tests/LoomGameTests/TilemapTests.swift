@@ -110,7 +110,7 @@ final class TilemapTests: XCTestCase {
     func testCellPathBlockingMatchesTheBlockedGridAfterEdits() {
         let kinds: [LoomTileCollision] = [.none, .solid, .oneWay, .slopeRight, .slopeLeft, .custom]
         var tiles: [UInt32: LoomTileInfo] = [:]
-        for local in 0..<8 { tiles[UInt32(local)] = LoomTileInfo(collision: kinds[local % kinds.count], trigger: local == 6 ? "door" : nil) }
+        for local in 0..<8 { tiles[UInt32(clamping: local)] = LoomTileInfo(collision: kinds[local % kinds.count], trigger: local == 6 ? "door" : nil) }
         let tilesets = [
             LoomTileset(firstGid: 1, image: "a", tileWidth: 8, tileHeight: 8, columns: 8, tileCount: 8, tiles: tiles),
             LoomTileset(firstGid: 6, image: "b", tileWidth: 8, tileHeight: 8, columns: 4, tileCount: 4,
@@ -121,7 +121,7 @@ final class TilemapTests: XCTestCase {
         var seed: UInt64 = 0x9E37_79B9_7F4A_7C15
         func next(_ bound: Int) -> Int {
             seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-            return Int((seed >> 33) % UInt64(bound))
+            return Int((seed >> 33) % UInt64(clamping: bound))
         }
         let choices: [UInt32] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 50_002, 50_003, 50_009, 0x8000_0002, 0x4000_0007, 0x2000_0005]
         func randomGid() -> UInt32 { choices[next(choices.count)] }
@@ -167,7 +167,7 @@ final class TilemapTests: XCTestCase {
         let flipped = 5 | LoomTilemap.flipHorizontal | LoomTilemap.flipDiagonal
         var gids: [UInt32] = [0, 0, 1, flipped, flipped, UInt32.max, LoomTilemap.gidMask, 3]
         gids += Array(repeating: 9 | LoomTilemap.flipVertical, count: 300_000)
-        gids += (0..<1000).map { UInt32($0 % 7) }
+        gids += (0..<1000).map { UInt32(clamping: $0 % 7) }
         let map = LoomTilemap(width: gids.count, height: 1, tileWidth: 1, tileHeight: 1, layers: [LoomTileLayer(name: "a", width: gids.count, height: 1, gids: gids)])
         let encoded = map.encodedGids(layer: 0)
         XCTAssertLessThan(encoded.utf8.count, 5000)
@@ -468,7 +468,7 @@ final class TilemapTests: XCTestCase {
         print("colliders 512x512 random: \(best / 1_000_000) M instructions, solids \(colliders.solids.count), oneWays \(colliders.oneWays.count), polygons \(colliders.polygons.count), triggers \(colliders.triggers.count), tiles \(colliders.tileCount); blockedGrid \(gridInstructions / 1_000_000) M instructions")
         XCTAssertEqual(grid.count, side * side)
         XCTAssertLessThan(colliders.solids.count, colliders.tileCount)
-        XCTAssertLessThan(best, UInt64(side * side) * 2_000, "colliders for a random 512x512 map stay under 2000 instructions per tile")
+        XCTAssertLessThan(best, UInt64(clamping: side * side) * 2_000, "colliders for a random 512x512 map stay under 2000 instructions per tile")
     }
 
     func testTiledSample() throws {
@@ -552,13 +552,13 @@ final class TilemapTests: XCTestCase {
         var a: UInt32 = 1
         var b: UInt32 = 0
         for byte in input {
-            a = (a + UInt32(byte)) % 65521
+            a = (a + UInt32(truncatingIfNeeded: byte)) % 65521
             b = (b + a) % 65521
         }
         let adler = (b << 16) | a
         var result = Data([0x78, 0x9C])
         result.append(contentsOf: output[0..<written])
-        result.append(contentsOf: [UInt8(adler >> 24), UInt8((adler >> 16) & 0xFF), UInt8((adler >> 8) & 0xFF), UInt8(adler & 0xFF)])
+        result.append(contentsOf: [UInt8(clamping: adler >> 24), UInt8(truncatingIfNeeded: (adler >> 16) & 0xFF), UInt8(truncatingIfNeeded: (adler >> 8) & 0xFF), UInt8(truncatingIfNeeded: adler & 0xFF)])
         return result
     }
 
@@ -571,7 +571,7 @@ final class TilemapTests: XCTestCase {
     }
 
     func testTiledBase64Uncompressed() throws {
-        let gids: [UInt32] = (0..<24).map { UInt32($0 % 7) | ($0 == 5 ? LoomTilemap.flipVertical : 0) }
+        let gids: [UInt32] = (0..<24).map { UInt32(clamping: $0 % 7) | ($0 == 5 ? LoomTilemap.flipVertical : 0) }
         let object = try sampleWithGround { layer in
             layer["encoding"] = "base64"
             layer["data"] = layerData(gids).base64EncodedString()
@@ -586,7 +586,7 @@ final class TilemapTests: XCTestCase {
     }
 
     func testTiledZlib() throws {
-        let gids: [UInt32] = (0..<24).map { UInt32(($0 * 3) % 8) | ($0 == 2 ? LoomTilemap.flipHorizontal : 0) }
+        let gids: [UInt32] = (0..<24).map { UInt32(clamping: ($0 * 3) % 8) | ($0 == 2 ? LoomTilemap.flipHorizontal : 0) }
         let object = try sampleWithGround { layer in
             layer["encoding"] = "base64"
             layer["compression"] = "zlib"
@@ -711,23 +711,23 @@ final class TilemapTests: XCTestCase {
             var bytes = base
             let mutations = 1 + Int(rng.next() % 4)
             for _ in 0..<mutations where !bytes.isEmpty {
-                let position = Int(rng.next() % UInt64(bytes.count))
+                let position = Int(rng.next() % UInt64(clamping: bytes.count))
                 switch rng.next() % 5 {
                 case 0:
-                    bytes[position] = alphabet[Int(rng.next() % UInt64(alphabet.count))]
+                    bytes[position] = alphabet[Int(rng.next() % UInt64(clamping: alphabet.count))]
                 case 1:
                     let length = min(bytes.count - position, 1 + Int(rng.next() % 16))
                     bytes.removeSubrange(position..<(position + length))
                 case 2:
                     let length = min(bytes.count - position, 1 + Int(rng.next() % 64))
-                    let target = Int(rng.next() % UInt64(bytes.count))
+                    let target = Int(rng.next() % UInt64(clamping: bytes.count))
                     bytes.insert(contentsOf: bytes[position..<(position + length)], at: target)
                 case 3:
                     var end = position
                     while end < bytes.count, (bytes[end] >= 0x30 && bytes[end] <= 0x39) || bytes[end] == 0x2D { end += 1 }
-                    bytes.replaceSubrange(position..<end, with: inserts[Int(rng.next() % UInt64(inserts.count))])
+                    bytes.replaceSubrange(position..<end, with: inserts[Int(rng.next() % UInt64(clamping: inserts.count))])
                 default:
-                    bytes.insert(contentsOf: inserts[Int(rng.next() % UInt64(inserts.count))], at: position)
+                    bytes.insert(contentsOf: inserts[Int(rng.next() % UInt64(clamping: inserts.count))], at: position)
                 }
             }
             do {
@@ -774,7 +774,7 @@ final class TilemapTests: XCTestCase {
         let descend = depth < 6 && rng.next() % 5 != 0
         if var dictionary = value as? [String: Any], descend, !dictionary.isEmpty {
             let keys = dictionary.keys.sorted()
-            let key = keys[Int(rng.next() % UInt64(keys.count))]
+            let key = keys[Int(rng.next() % UInt64(clamping: keys.count))]
             if rng.next() % 8 == 0 {
                 dictionary.removeValue(forKey: key)
             } else {
@@ -783,11 +783,11 @@ final class TilemapTests: XCTestCase {
             return dictionary
         }
         if var array = value as? [Any], descend, !array.isEmpty {
-            let index = Int(rng.next() % UInt64(array.count))
+            let index = Int(rng.next() % UInt64(clamping: array.count))
             array[index] = mutate(array[index], rng: &rng, replacements: replacements, depth: depth + 1)
             return array
         }
-        return replacements[Int(rng.next() % UInt64(replacements.count))]
+        return replacements[Int(rng.next() % UInt64(clamping: replacements.count))]
     }
 }
 

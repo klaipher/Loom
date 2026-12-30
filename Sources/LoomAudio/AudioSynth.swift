@@ -1,4 +1,5 @@
 import Foundation
+import LoomSupport
 
 public enum LoomAudioSynth {
     public static let prefix = "builtin:"
@@ -103,7 +104,7 @@ public enum LoomAudioSynth {
     static func triangle(_ f: Double, _ t: Double) -> Double { 1 - 4 * abs((t * f).truncatingRemainder(dividingBy: 1) - 0.5) }
 
     static func whiteSample(_ t: Double) -> Double {
-        var x = UInt64(t * rate) &* 0x2545_F491_4F6C_DD1D
+        var x = UInt64(saturating: t * rate) &* 0x2545_F491_4F6C_DD1D
         x ^= x >> 29
         return Double(x & 0xffff) / 32768 - 1
     }

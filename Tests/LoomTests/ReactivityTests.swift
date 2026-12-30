@@ -411,7 +411,7 @@ final class FieldTrackingTests: XCTestCase {
         var seed: UInt64 = 0x9E3779B97F4A7C15
         func next(_ n: Int) -> Int {
             seed = seed &* 6364136223846793005 &+ 1442695040888963407
-            return Int((seed >> 33) % UInt64(n))
+            return Int((seed >> 33) % UInt64(clamping: n))
         }
         for body in [direct, aliased] {
             let doc = try compile(body)

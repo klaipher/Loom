@@ -9,7 +9,7 @@ final class FormatPinTests: XCTestCase {
     }
 
     func testSignatureSidecarIsLowercaseHexAndANewline() {
-        let signature = Data((0 ..< 32).map { UInt8($0 * 8) })
+        let signature = Data((0 ..< 32).map { UInt8(clamping: $0 * 8) })
         let text = "0008101820283038404850586068707880889098a0a8b0b8c0c8d0d8e0e8f0f8\n"
         XCTAssertEqual(LoomOverrideSigner.encode(signature), Data(text.utf8))
         XCTAssertEqual(LoomOverrideSigner.decode(Data(text.utf8)), signature)

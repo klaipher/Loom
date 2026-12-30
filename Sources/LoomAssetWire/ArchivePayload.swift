@@ -33,10 +33,12 @@ public enum LoomAssetArchivePayload {
         let total = try checkedSize(files)
         var payload = Data(capacity: total)
         LoomWireBytes.append(magic, to: &payload)
-        LoomWireBytes.append(UInt32(files.count), to: &payload)
+        guard let fileCount = UInt32(exactly: files.count) else { throw Failure.malformed }
+        LoomWireBytes.append(fileCount, to: &payload)
         for (name, file) in files.sorted(by: { $0.key < $1.key }) {
-            LoomWireBytes.append(UInt16(name.utf8.count), to: &payload)
-            LoomWireBytes.append(UInt32(file.count), to: &payload)
+            guard let nameBytes = UInt16(exactly: name.utf8.count), let fileBytes = UInt32(exactly: file.count) else { throw Failure.malformed }
+            LoomWireBytes.append(nameBytes, to: &payload)
+            LoomWireBytes.append(fileBytes, to: &payload)
             payload.append(contentsOf: name.utf8)
             payload.append(file)
         }

@@ -213,20 +213,20 @@ final class AudioPayloadTests: XCTestCase {
             var data = seeds[i % seeds.count]
             switch next() % 6 {
             case 0:
-                for _ in 0..<(1 + Int(next() % 8)) { data[Int(next() % UInt64(data.count))] ^= UInt8(truncatingIfNeeded: next()) }
+                for _ in 0..<(1 + Int(next() % 8)) { data[Int(next() % UInt64(clamping: data.count))] ^= UInt8(truncatingIfNeeded: next()) }
             case 1:
-                data = data.prefix(Int(next() % UInt64(data.count + 1)))
+                data = data.prefix(Int(next() % UInt64(clamping: data.count + 1)))
             case 2:
                 data.append(contentsOf: (0..<Int(next() % 9)).map { _ in UInt8(truncatingIfNeeded: next()) })
             case 3:
                 let o = Int(next() % 4) * 4
                 let v: [UInt32] = [0, 1, 0x7fff_ffff, 0xffff_ffff, 0x7fc0_0000, 0x7f80_0000, 48000, 8000]
-                data.replaceSubrange(o..<(o + 4), with: withUnsafeBytes(of: v[Int(next() % UInt64(v.count))].littleEndian) { unsafe Data($0) })
+                data.replaceSubrange(o..<(o + 4), with: withUnsafeBytes(of: v[Int(next() % UInt64(clamping: v.count))].littleEndian) { unsafe Data($0) })
             case 4:
                 data = Data((0..<Int(next() % 64)).map { _ in UInt8(truncatingIfNeeded: next()) })
             default:
                 if data.count > 20 {
-                    let o = 16 + Int(next() % UInt64(data.count - 19)) / 4 * 4
+                    let o = 16 + Int(next() % UInt64(clamping: data.count - 19)) / 4 * 4
                     if o + 4 <= data.count { data.replaceSubrange(o..<(o + 4), with: withUnsafeBytes(of: Float.nan.bitPattern) { unsafe Data($0) }) }
                 }
             }

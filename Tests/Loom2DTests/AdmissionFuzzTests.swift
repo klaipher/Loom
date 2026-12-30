@@ -19,7 +19,7 @@ struct P2FuzzRandom: RandomNumberGenerator {
     }
 
     mutating func int(_ range: ClosedRange<Int>) -> Int {
-        let span = UInt64(range.upperBound - range.lowerBound) + 1
+        let span = UInt64(clamping: range.upperBound - range.lowerBound) + 1
         return range.lowerBound + Int(next() % span)
     }
 
@@ -119,7 +119,7 @@ final class Physics2DAdmissionFuzzTests: XCTestCase {
         var cases = 0
         var created = 0
         for seed in 0..<Self.worlds {
-            var r = P2FuzzRandom(UInt64(seed) &+ 77)
+            var r = P2FuzzRandom(UInt64(clamping: seed) &+ 77)
             var def = P2WorldDef(gravity: r.chance(80) ? V2(0, -10) : r.vector())
             if r.chance(20) { def.workers = r.int(-4...1_000_000) }
             if r.chance(20) { def.maxBodies = r.int(-4...(1 << 22)) }

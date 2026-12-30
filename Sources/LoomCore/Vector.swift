@@ -143,10 +143,10 @@ public struct VectorContent: Hashable {
                 guard o.isFinite, o >= last, o <= 1 else { return "bad gradient offset" }
                 last = o
             }
-            guard g.spread <= 2, g.transform < Int32(transforms.count / 6) else { return "bad gradient" }
+            guard g.spread <= 2, g.transform < Int32(clamping: transforms.count / 6) else { return "bad gradient" }
         }
         for c in clips {
-            guard c.start >= 0, c.start <= c.end, Int(c.end) <= clipNodes.count, c.transform < Int32(transforms.count / 6) else { return "bad clip" }
+            guard c.start >= 0, c.start <= c.end, Int(c.end) <= clipNodes.count, c.transform < Int32(clamping: transforms.count / 6) else { return "bad clip" }
         }
         var verbBudget = limits.maxPoints * 2
         if let e = check(clipNodes, nested: false, limits: limits, verbBudget: &verbBudget) { return e }
@@ -155,14 +155,14 @@ public struct VectorContent: Hashable {
 
     private func check(_ list: [VectorNode], nested: Bool, limits: VectorLimits, verbBudget: inout Int) -> String? {
         var ends: [Int32] = []
-        let transformCount = Int32(transforms.count / 6)
+        let transformCount = Int32(clamping: transforms.count / 6)
         for (i, n) in list.enumerated() {
-            let index = Int32(i)
+            let index = Int32(clamping: i)
             while let last = ends.last, last <= index { ends.removeLast() }
             guard n.transform < transformCount, n.opacity.isFinite, n.opacity >= 0, n.opacity <= 1 else { return "bad node" }
-            guard n.clip < Int32(clips.count), nested || n.clip < 0 else { return "bad clip reference" }
+            guard n.clip < Int32(clamping: clips.count), nested || n.clip < 0 else { return "bad clip reference" }
             if n.group {
-                guard nested, n.end > index, n.end <= (ends.last ?? Int32(list.count)) else { return "bad group" }
+                guard nested, n.end > index, n.end <= (ends.last ?? Int32(clamping: list.count)) else { return "bad group" }
                 ends.append(n.end)
                 guard ends.count <= limits.maxDepth else { return "drawing nested too deeply" }
                 continue
@@ -178,7 +178,7 @@ public struct VectorContent: Hashable {
             }
             guard Int(n.pointStart) + need * 2 <= points.count else { return "path past its points" }
             for p in [n.fill, n.stroke] {
-                if case let .gradient(g) = p, g < 0 || g >= Int32(gradients.count) { return "bad paint reference" }
+                if case let .gradient(g) = p, g < 0 || g >= Int32(clamping: gradients.count) { return "bad paint reference" }
             }
             guard n.fillOpacity.isFinite, n.strokeOpacity.isFinite, n.strokeWidth.isFinite, n.strokeWidth >= 0, n.strokeWidth < 1e6, n.miter.isFinite, n.miter >= 1, n.miter < 1e4, n.dashOffset.isFinite, abs(n.dashOffset) < 1e7 else { return "bad stroke" }
             guard n.cap <= 2, n.join <= 2 else { return "bad stroke style" }
@@ -213,7 +213,7 @@ public final class LoomVector: Hashable {
     static func fnv(_ bytes: ArraySlice<UInt8>) -> UInt64 {
         var h: UInt64 = 0xcbf2_9ce4_8422_2325
         for b in bytes {
-            h ^= UInt64(b)
+            h ^= UInt64(truncatingIfNeeded: b)
             h = h &* 0x0000_0100_0000_01b3
         }
         return h
@@ -324,7 +324,7 @@ public final class LoomVector: Hashable {
             g.radial = flags & 1 != 0
             g.userSpace = flags & 2 != 0
             g.spread = flags >> 2
-            g.transform = Int32(try r.uint(max: Int(Int32.max))) - 1
+            g.transform = Int32(clamping: try r.uint(max: Int(Int32.max))) - 1
             for _ in 0..<(g.radial ? 6 : 4) { g.coords.append(try r.float()) }
             let stops = try r.uint(max: limits.maxStops)
             for _ in 0..<stops {
@@ -337,9 +337,9 @@ public final class LoomVector: Hashable {
         for _ in 0..<clipCount {
             var k = VectorClip()
             k.userSpace = try r.u8() != 0
-            k.transform = Int32(try r.uint(max: Int(Int32.max))) - 1
-            k.start = Int32(try r.uint(max: limits.maxNodes))
-            k.end = Int32(try r.uint(max: limits.maxNodes))
+            k.transform = Int32(clamping: try r.uint(max: Int(Int32.max))) - 1
+            k.start = Int32(clamping: try r.uint(max: limits.maxNodes))
+            k.end = Int32(clamping: try r.uint(max: limits.maxNodes))
             c.clips.append(k)
         }
         c.clipNodes = try decodeNodes(&r, limits: limits)
@@ -358,18 +358,18 @@ public final class LoomVector: Hashable {
             guard flags & ~3 == 0 else { throw r.fail("bad vector node") }
             n.group = flags & 1 != 0
             n.evenOdd = flags & 2 != 0
-            n.transform = Int32(try r.uint(max: Int(Int32.max))) - 1
+            n.transform = Int32(clamping: try r.uint(max: Int(Int32.max))) - 1
             n.opacity = try r.float()
-            n.clip = Int32(try r.uint(max: Int(Int32.max))) - 1
+            n.clip = Int32(clamping: try r.uint(max: Int(Int32.max))) - 1
             if n.group {
-                n.end = Int32(i + (try r.uint(max: limits.maxNodes)))
+                n.end = Int32(clamping: i + (try r.uint(max: limits.maxNodes)))
                 out.append(n)
                 continue
             }
-            n.end = Int32(i + 1)
-            n.verbStart = Int32(try r.uint(max: Int(Int32.max)))
-            n.verbCount = Int32(try r.uint(max: Int(Int32.max)))
-            n.pointStart = Int32(try r.uint(max: Int(Int32.max)))
+            n.end = Int32(clamping: i + 1)
+            n.verbStart = Int32(clamping: try r.uint(max: Int(Int32.max)))
+            n.verbCount = Int32(clamping: try r.uint(max: Int(Int32.max)))
+            n.pointStart = Int32(clamping: try r.uint(max: Int(Int32.max)))
             n.fill = try decodePaint(&r)
             n.fillOpacity = try r.float()
             n.stroke = try decodePaint(&r)
@@ -380,8 +380,8 @@ public final class LoomVector: Hashable {
                 n.cap = style & 0xf
                 n.join = style >> 4
                 n.miter = try r.float()
-                n.dashStart = Int32(try r.uint(max: Int(Int32.max)))
-                n.dashCount = Int32(try r.uint(max: Int(Int32.max)))
+                n.dashStart = Int32(clamping: try r.uint(max: Int(Int32.max)))
+                n.dashCount = Int32(clamping: try r.uint(max: Int(Int32.max)))
                 n.dashOffset = try r.float()
             }
             out.append(n)
@@ -394,7 +394,7 @@ public final class LoomVector: Hashable {
         case 0: return .none
         case 1: return .color(try r.u32())
         case 2: return .current
-        case 3: return .gradient(Int32(try r.uint(max: Int(Int32.max))))
+        case 3: return .gradient(Int32(clamping: try r.uint(max: Int(Int32.max))))
         default: throw r.fail("bad paint")
         }
     }
@@ -421,13 +421,13 @@ extension Reader {
     mutating func u32() throws -> UInt32 {
         guard pos + 4 <= bytes.count else { throw fail("unexpected end") }
         defer { pos += 4 }
-        return UInt32(bytes[pos]) << 24 | UInt32(bytes[pos + 1]) << 16 | UInt32(bytes[pos + 2]) << 8 | UInt32(bytes[pos + 3])
+        return UInt32(truncatingIfNeeded: bytes[pos]) << 24 | UInt32(truncatingIfNeeded: bytes[pos + 1]) << 16 | UInt32(truncatingIfNeeded: bytes[pos + 2]) << 8 | UInt32(truncatingIfNeeded: bytes[pos + 3])
     }
 
     mutating func float() throws -> Float {
         guard pos + 4 <= bytes.count else { throw fail("unexpected end") }
         defer { pos += 4 }
-        return Float(bitPattern: UInt32(bytes[pos]) | UInt32(bytes[pos + 1]) << 8 | UInt32(bytes[pos + 2]) << 16 | UInt32(bytes[pos + 3]) << 24)
+        return Float(bitPattern: UInt32(truncatingIfNeeded: bytes[pos]) | UInt32(truncatingIfNeeded: bytes[pos + 1]) << 8 | UInt32(truncatingIfNeeded: bytes[pos + 2]) << 16 | UInt32(truncatingIfNeeded: bytes[pos + 3]) << 24)
     }
 
     mutating func floats(max: Int) throws -> [Float] {
@@ -451,8 +451,8 @@ extension Reader {
         var result = [Float](repeating: 0, count: count)
         var offset = 0
         for i in 0..<count {
-            let bits = UInt32(input[offset]) | UInt32(input[offset + 1]) << 8 |
-                UInt32(input[offset + 2]) << 16 | UInt32(input[offset + 3]) << 24
+            let bits = UInt32(truncatingIfNeeded: input[offset]) | UInt32(truncatingIfNeeded: input[offset + 1]) << 8 |
+                UInt32(truncatingIfNeeded: input[offset + 2]) << 16 | UInt32(truncatingIfNeeded: input[offset + 3]) << 24
             result[i] = Float(bitPattern: bits)
             offset += 4
         }

@@ -78,7 +78,7 @@ final class FastTree {
             switch tag {
             case 0: return .null
             case 1: return .bool(bits != 0)
-            case 2: return .int(Int(bitPattern: UInt(bits)))
+            case 2: return .int(Int(bitPattern: UInt(truncatingIfNeeded: bits)))
             case 3: return .double(Double(bitPattern: bits))
             default: return .other
             }
@@ -90,7 +90,7 @@ final class FastTree {
             switch v {
             case .null: tag = 0
             case let .bool(x): tag = 1; bits = x ? 1 : 0
-            case let .int(x): tag = 2; bits = UInt64(UInt(bitPattern: x))
+            case let .int(x): tag = 2; bits = UInt64(truncatingIfNeeded: UInt(bitPattern: x))
             case let .double(x): tag = 3; bits = x.bitPattern
             case .other: tag = 4
             }
@@ -118,7 +118,7 @@ final class FastTree {
             switch tag {
             case 0: return .null
             case 1: return .bool(bits != 0)
-            case 2: return .int(Int(bitPattern: UInt(bits)))
+            case 2: return .int(Int(bitPattern: UInt(truncatingIfNeeded: bits)))
             case 3: return .double(Double(bitPattern: bits))
             default: return .other
             }
@@ -152,11 +152,11 @@ final class FastTree {
         var kids: [Int32] = []
         func add(_ n: Node) -> Int32 {
             nodes.append(n)
-            return Int32(nodes.count - 1)
+            return Int32(clamping: nodes.count - 1)
         }
         func take(_ n: Int, _ stack: inout [Int32]) -> Int32? {
             guard n <= stack.count else { return nil }
-            let first = Int32(kids.count)
+            let first = Int32(clamping: kids.count)
             kids.append(contentsOf: stack.suffix(n))
             stack.removeLast(n)
             return first
@@ -203,13 +203,13 @@ final class FastTree {
                     continue
                 case let .concat(n):
                     guard let first = take(Int(n), &stack) else { return nil }
-                    stack.append(add(.concat(first, Int32(n))))
+                    stack.append(add(.concat(first, Int32(truncatingIfNeeded: n))))
                 case let .call(fn, n):
                     guard let first = take(Int(n), &stack) else { return nil }
-                    stack.append(add(.call(fn, first, Int32(n))))
+                    stack.append(add(.call(fn, first, Int32(truncatingIfNeeded: n))))
                 case let .host(index, n):
                     guard let first = take(Int(n), &stack) else { return nil }
-                    stack.append(add(.host(index, first, Int32(n))))
+                    stack.append(add(.host(index, first, Int32(truncatingIfNeeded: n))))
                 default:
                     return nil
                 }
@@ -246,12 +246,12 @@ final class FastTree {
                 case let .localField(x, f):
                     c.kind = ScalarNode.field
                     c.a = Int32(truncatingIfNeeded: x)
-                    c.b = Int32(fields.count)
+                    c.b = Int32(clamping: fields.count)
                     fields.append(f)
                 case let .slotField(x, f):
                     c.kind = ScalarNode.slotField
                     c.a = Int32(truncatingIfNeeded: x)
-                    c.b = Int32(fields.count)
+                    c.b = Int32(clamping: fields.count)
                     fields.append(f)
                 }
                 scalar[i] = true
@@ -288,7 +288,7 @@ final class FastTree {
         func emit(_ i: Int32) {
             let n = sc[Int(i)]
             var o = ScalarOp()
-            o.dst = UInt8(i)
+            o.dst = UInt8(clamping: i)
             switch n.kind {
             case ScalarNode.constant:
                 o.op = .constant
@@ -302,47 +302,47 @@ final class FastTree {
             case ScalarNode.field, ScalarNode.slotField:
                 o.op = n.kind == ScalarNode.field ? .field : .slotField
                 o.index = n.a
-                o.target = UInt16(n.b)
+                o.target = UInt16(clamping: n.b)
                 total += 2
             case ScalarNode.unary:
                 emit(n.a)
                 o.op = .unary
                 o.unary = n.unary
-                o.a = UInt8(n.a)
+                o.a = UInt8(clamping: n.a)
                 total += 1
             case ScalarNode.binary:
                 emit(n.a)
                 emit(n.b)
                 o.op = .binary
                 o.binary = n.binary
-                o.a = UInt8(n.a)
-                o.b = UInt8(n.b)
+                o.a = UInt8(clamping: n.a)
+                o.b = UInt8(clamping: n.b)
                 total += 1
             default:
                 emit(n.c)
                 var branch = ScalarOp()
                 branch.op = .branch
-                branch.a = UInt8(n.c)
+                branch.a = UInt8(clamping: n.c)
                 let at = code.count
                 code.append(branch)
                 total += 1
                 emit(n.a)
                 var take = ScalarOp()
                 take.op = .take
-                take.dst = UInt8(i)
-                take.a = UInt8(n.a)
+                take.dst = UInt8(clamping: i)
+                take.a = UInt8(clamping: n.a)
                 code.append(take)
                 total += 1
                 var jump = ScalarOp()
                 jump.op = .jump
                 let end = code.count
                 code.append(jump)
-                code[at].target = UInt16(code.count)
+                code[at].target = UInt16(clamping: code.count)
                 emit(n.b)
                 o.op = .takeQuiet
-                o.a = UInt8(n.b)
+                o.a = UInt8(clamping: n.b)
                 code.append(o)
-                code[end].target = UInt16(code.count)
+                code[end].target = UInt16(clamping: code.count)
                 return
             }
             code.append(o)

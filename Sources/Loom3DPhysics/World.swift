@@ -280,12 +280,12 @@ public final class P3World {
     public init(_ def: P3WorldDef = P3WorldDef()) {
         self.def = def.validated
         let t = P3HullBuilder.triangleTemplate()
-        triangleFaceStart = Int32(polyFaces.count)
+        triangleFaceStart = Int32(clamping: polyFaces.count)
         for f in t.faces {
-            polyFaces.append(P3Face(first: Int32(polyFaceVerts.count), count: Int32(f.count)))
+            polyFaces.append(P3Face(first: Int32(clamping: polyFaceVerts.count), count: Int32(clamping: f.count)))
             for v in f { polyFaceVerts.append(v) }
         }
-        triangleEdgeStart = Int32(polyEdges.count)
+        triangleEdgeStart = Int32(clamping: polyEdges.count)
         for e in t.edges { polyEdges.append(e) }
         for _ in 0..<max(1, P3WorkerPool.shared.maxWorkers) { scratch.append(P3Scratch()) }
     }
@@ -380,14 +380,14 @@ public final class P3World {
         sim.type = d.type
         sim.userData = d.userData
         let index: Int32
-        if freeBodies.count > 0 {
+        if !freeBodies.isEmpty {
             index = freeBodies[freeBodies.count - 1]
             freeBodies.removeLast()
             sim.generation = sims[index].generation &+ 1
             states[index] = st
             sims[index] = sim
         } else {
-            index = Int32(sims.count)
+            index = Int32(clamping: sims.count)
             states.append(st)
             sims.append(sim)
         }
@@ -610,16 +610,16 @@ public final class P3World {
                   && b.faces.indices.contains(Int($0.f1)) && b.faces.indices.contains(Int($0.f2)) }),
               polyFaces.count <= p3MaxGeometryRows - b.faces.count,
               polyFaceVerts.count <= p3MaxGeometryRows - b.faces.reduce(0, { $0 + $1.count }) else { return -1 }
-        let vStart = Int32(polyVerts.count)
+        let vStart = Int32(clamping: polyVerts.count)
         for v in b.verts { polyVerts.append(v) }
-        let planeStart = Int32(polyPlanes.count)
+        let planeStart = Int32(clamping: polyPlanes.count)
         for p in b.planes { polyPlanes.append(p) }
-        let faceStart = Int32(polyFaces.count)
+        let faceStart = Int32(clamping: polyFaces.count)
         for f in b.faces {
-            polyFaces.append(P3Face(first: Int32(polyFaceVerts.count), count: Int32(f.count)))
+            polyFaces.append(P3Face(first: Int32(clamping: polyFaceVerts.count), count: Int32(clamping: f.count)))
             for v in f { polyFaceVerts.append(v) }
         }
-        let eStart = Int32(polyEdges.count)
+        let eStart = Int32(clamping: polyEdges.count)
         for e in b.edges { polyEdges.append(e) }
         var lo = b.verts[0], hi = b.verts[0]
         for v in b.verts { lo = vmin3(lo, v); hi = vmax3(hi, v) }
@@ -627,9 +627,9 @@ public final class P3World {
         let interiorRadius = b.planes.reduce(Float.infinity) { radius, plane in
             min(radius, plane.w - dot3(centroid, V3(plane.x, plane.y, plane.z)))
         }
-        polys.append(P3PolyData(vStart: vStart, vCount: Int32(b.verts.count), planeStart: planeStart, fCount: Int32(b.faces.count), faceStart: faceStart, eStart: eStart, eCount: Int32(b.edges.count), flat: false, isBox: isBox, centerAndRadius: SIMD4(centroid, interiorRadius)))
+        polys.append(P3PolyData(vStart: vStart, vCount: Int32(clamping: b.verts.count), planeStart: planeStart, fCount: Int32(clamping: b.faces.count), faceStart: faceStart, eStart: eStart, eCount: Int32(clamping: b.edges.count), flat: false, isBox: isBox, centerAndRadius: SIMD4(centroid, interiorRadius)))
         polyLocalBox.append(P3AABB(lower: lo, upper: hi))
-        return Int32(polys.count - 1)
+        return Int32(clamping: polys.count - 1)
     }
 
     func addTriangle(_ body: Int32, _ a: V3, _ b: V3, _ c: V3, _ d: P3ShapeDef) -> Int32 {
@@ -656,10 +656,10 @@ public final class P3World {
         } else {
             guard polys.count < p3MaxGeometryRows, polyVerts.count <= p3MaxGeometryRows - 3,
                   polyPlanes.count <= p3MaxGeometryRows - 2 else { return -1 }
-            index = Int32(polys.count)
-            let vStart = Int32(polyVerts.count)
+            index = Int32(clamping: polys.count)
+            let vStart = Int32(clamping: polyVerts.count)
             polyVerts.append(a); polyVerts.append(b); polyVerts.append(c)
-            let planeStart = Int32(polyPlanes.count)
+            let planeStart = Int32(clamping: polyPlanes.count)
             polyPlanes.append(front); polyPlanes.append(-front)
             polys.append(P3PolyData(vStart: vStart, vCount: 3, planeStart: planeStart, fCount: 2, faceStart: triangleFaceStart, eStart: triangleEdgeStart, eCount: 3, flat: true, centerAndRadius: SIMD4(centroid, 0)))
             polyLocalBox.append(box)
@@ -690,13 +690,13 @@ public final class P3World {
                                category: d.category, mask: d.mask, proxy: -1, fat: P3AABB(lower: .zero, upper: .zero),
                                tight: P3AABB(lower: .zero, upper: .zero), userData: d.userData)
         let index: Int32
-        if freeShapes.count > 0 {
+        if !freeShapes.isEmpty {
             index = freeShapes[freeShapes.count - 1]
             freeShapes.removeLast()
             data.flags |= shapes[index].flags & P3ShapeFlags.moved
             shapes[index] = data
         } else {
-            index = Int32(shapes.count)
+            index = Int32(clamping: shapes.count)
             shapes.append(data)
         }
         sims[body].firstShape = index
@@ -959,15 +959,15 @@ public final class P3World {
         let t2 = now()
         awake.removeAll()
         for i in 0..<sims.count where states[i].flags & (P3BodyFlags.awake | P3BodyFlags.alive) == (P3BodyFlags.awake | P3BodyFlags.alive) {
-            awake.append(Int32(i))
+            awake.append(Int32(clamping: i))
         }
         awakeBodyCount = awake.count
-        if awake.count > 0 {
+        if !awake.isEmpty {
             solve(dt, max(1, min(substeps, 16)))
             let t3 = now()
             finalize(dt)
             let t4 = now()
-            if fast.count > 0 { continuous() }
+            if !fast.isEmpty { continuous() }
             let t5 = now()
             if def.enableSleep { sleepIslands(dt) }
             let t6 = now()
@@ -1063,7 +1063,7 @@ public final class P3World {
         if sa.flags & P3ShapeFlags.sensor != 0 || sb.flags & P3ShapeFlags.sensor != 0 { flags |= P3ContactFlags.sensor }
         if sa.flags & P3ShapeFlags.events != 0 || sb.flags & P3ShapeFlags.events != 0 { flags |= P3ContactFlags.events }
         let c = P3Contact(shapeA: a, shapeB: b, bodyA: sa.body, bodyB: sb.body, flags: flags, color: 0, friction: (sa.friction * sb.friction).squareRoot(), restitution: max(sa.restitution, sb.restitution), manifold: P3Manifold())
-        pairs.insert(key, Int32(contacts.count))
+        pairs.insert(key, Int32(clamping: contacts.count))
         contacts.append(c)
     }
 
@@ -1077,7 +1077,7 @@ public final class P3World {
         let last = contacts.count - 1
         if i != last {
             let moved = contacts[last]
-            pairs.update(pairKey(moved.shapeA, moved.shapeB), Int32(i))
+            pairs.update(pairKey(moved.shapeA, moved.shapeB), Int32(clamping: i))
         }
         contacts.swapRemove(i)
     }
@@ -1136,7 +1136,7 @@ public final class P3World {
         let cA = unsafe sm[Int(c.bodyA)].c, cB = unsafe sm[Int(c.bodyB)].c
         let old = c.manifold
         var m = P3Manifold()
-        m.count = Int32(lm.count)
+        m.count = Int32(clamping: lm.count)
         if lm.count > 0 {
             m.normal = rotate(xfA.q, lm.normal)
             var matched = false
@@ -1455,7 +1455,7 @@ public final class P3World {
         let st = unsafe states.base
         let sm = unsafe sims.base
         let parent = unsafe islandParent.base
-        for i in 0..<n where unsafe st[i].flags & (P3BodyFlags.alive | P3BodyFlags.dynamic) == (P3BodyFlags.alive | P3BodyFlags.dynamic) { unsafe parent[i] = Int32(i) }
+        for i in 0..<n where unsafe st[i].flags & (P3BodyFlags.alive | P3BodyFlags.dynamic) == (P3BodyFlags.alive | P3BodyFlags.dynamic) { unsafe parent[i] = Int32(clamping: i) }
         @inline(__always) func find(_ x: Int32) -> Int32 {
             var r = x
             while unsafe parent[Int(r)] != r { r = unsafe parent[Int(r)] }
@@ -1496,7 +1496,7 @@ public final class P3World {
             }
         }
         for i in 0..<n where unsafe parent[i] >= 0 {
-            let r = Int(find(Int32(i)))
+            let r = Int(find(Int32(clamping: i)))
             if unsafe st[i].flags & P3BodyFlags.awake != 0 {
                 islandAwake[r] = 1
                 islandMin[r] = unsafe min(islandMin[r], sm[i].sleepTime)
@@ -1509,12 +1509,12 @@ public final class P3World {
             if f & P3BodyFlags.alive == 0 { continue }
             if f & P3BodyFlags.kinematic != 0 {
                 if f & P3BodyFlags.awake != 0 {
-                    if unsafe sm[i].sleepTime >= timeToSleep { sleep(Int32(i)) } else { awakeCount += 1 }
+                    if unsafe sm[i].sleepTime >= timeToSleep { sleep(Int32(clamping: i)) } else { awakeCount += 1 }
                 }
                 continue
             }
             guard unsafe parent[i] >= 0 else { continue }
-            let r = Int(find(Int32(i)))
+            let r = Int(find(Int32(clamping: i)))
             guard islandAwake[r] != 0 else { continue }
             if islandMin[r] >= timeToSleep {
                 unsafe st[i].flags &= ~P3BodyFlags.awake
@@ -1531,5 +1531,5 @@ public final class P3World {
         awakeBodyCount = awakeCount
     }
 
-    public var isSleeping: Bool { awakeBodyCount == 0 && moveBuffer.count == 0 }
+    public var isSleeping: Bool { awakeBodyCount == 0 && moveBuffer.isEmpty }
 }

@@ -1,4 +1,5 @@
 import LoomCore
+import LoomSupport
 
 extension Codegen {
     struct CPSContext {
@@ -215,7 +216,7 @@ extension Codegen {
         }
         generatedActionCount += 1
         actions.append(Action(ops: []))
-        return Int32(actions.count - 1)
+        return Int32(clamping: actions.count - 1)
     }
 
     mutating func addCPSAction(_ ops: [ActionOp], animDuration: Int32) throws -> Int32 {
@@ -573,7 +574,7 @@ extension Codegen {
                 return ops
 
             case let .animate(duration, inner):
-                let dMs = Int32(max(0, min(60_000, duration * 1000)))
+                let dMs = Int32(saturating: max(0, min(60_000, duration * 1000)))
                 if !needsCPS(inner) {
                     var inlineCtx = ctx
                     inlineCtx.nextAction = -1
@@ -617,7 +618,7 @@ extension Codegen {
         if resultSlot >= 0 {
             ops.append(.setLocal(index: resultSlot, expr: try exprRef(.literal(.null), callerScope)))
         }
-        guard calleeScope.localCount + Int32(af.params.count) <= Self.maxLocals else { throw error("more than \(Self.maxLocals) locals in scope", loc) }
+        guard calleeScope.localCount + Int32(clamping: af.params.count) <= Self.maxLocals else { throw error("more than \(Self.maxLocals) locals in scope", loc) }
         for (param, arg) in zip(af.params, args) {
             let pSlot = calleeScope.localCount
             ops.append(.setLocal(index: pSlot, expr: try exprRef(arg, callerScope)))

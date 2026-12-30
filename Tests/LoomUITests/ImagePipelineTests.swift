@@ -1,4 +1,5 @@
 import AppKit
+import LoomSupport
 import XCTest
 @testable import LoomCore
 @testable import LoomUI
@@ -274,7 +275,7 @@ final class ImagePipelineTests: XCTestCase {
                     g += distance * colors[i][1]
                     b += distance * colors[i][2]
                 }
-                out += [b, g, r].map { UInt8(min($0 / sum * 255.0, 255)) } + [255]
+                out += [b, g, r].map { UInt8(saturating: min($0 / sum * 255.0, 255)) } + [255]
             }
         }
         return out

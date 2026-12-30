@@ -38,9 +38,9 @@ struct ListProjection {
             if operation == .sortBy {
                 guard accepts(key) else { return nil }
                 sortKeys.append(key)
-                positions.append(UInt32(position))
+                positions.append(UInt32(clamping: position))
             } else if key.isTruthy {
-                positions.append(UInt32(position))
+                positions.append(UInt32(clamping: position))
             }
         }
         if operation == .sortBy {
@@ -81,21 +81,21 @@ struct ListProjection {
 
     private mutating func take(_ position: Int, from items: inout [Value]) -> Value? {
         let index = insertionIndex(position)
-        guard positions.indices.contains(index), positions[index] == UInt32(position) else { return nil }
+        guard positions.indices.contains(index), positions[index] == UInt32(clamping: position) else { return nil }
         positions.remove(at: index)
         return items.remove(at: index)
     }
 
     private mutating func insert(_ position: Int, item: Value, into items: inout [Value]) {
         let index = insertionIndex(position)
-        positions.insert(UInt32(position), at: index)
+        positions.insert(UInt32(clamping: position), at: index)
         items.insert(item, at: index)
     }
 
     private mutating func shift(at position: Int, by delta: Int) {
-        let threshold = UInt32(position)
+        let threshold = UInt32(clamping: position)
         for index in positions.indices where positions[index] >= threshold {
-            positions[index] = UInt32(Int(positions[index]) + delta)
+            positions[index] = UInt32(clamping: Int(positions[index]) + delta)
         }
     }
 
@@ -133,7 +133,7 @@ struct ListProjection {
                 totalCost += cost - Int(costs[position])
                 costs[position] = storedCost
                 let index = insertionIndex(position)
-                let visible = positions.indices.contains(index) && positions[index] == UInt32(position)
+                let visible = positions.indices.contains(index) && positions[index] == UInt32(clamping: position)
                 if operation == .sortBy {
                     guard accepts(key), visible else { return nil }
                     if sortKeys[position] == key {
@@ -147,7 +147,7 @@ struct ListProjection {
                 } else if key.isTruthy && visible {
                     items[index] = item
                 } else if key.isTruthy {
-                    positions.insert(UInt32(position), at: index)
+                    positions.insert(UInt32(clamping: position), at: index)
                     items.insert(item, at: index)
                 } else if visible {
                     positions.remove(at: index)

@@ -1,4 +1,5 @@
 import Foundation
+import LoomSupport
 import os
 public import simd
 public import LoomCore
@@ -414,7 +415,7 @@ public final class Scene3DModel {
             }
         }
         guard let c = rgb else { return fallback }
-        return UInt32((c >> 16) & 255) | UInt32((c >> 8) & 255) << 8 | UInt32(c & 255) << 16 | 0xFF00_0000
+        return UInt32(truncatingIfNeeded: (c >> 16) & 255) | UInt32(truncatingIfNeeded: (c >> 8) & 255) << 8 | UInt32(truncatingIfNeeded: c & 255) << 16 | 0xFF00_0000
     }
 
     static let named: [String: Int] = ["white": 0xFFFFFF, "black": 0x000000, "red": 0xE5484D, "green": 0x30A46C, "blue": 0x0091FF, "yellow": 0xF5D90A, "orange": 0xF76808, "gray": 0x8B8D98, "grey": 0x8B8D98]
@@ -425,7 +426,7 @@ public final class Scene3DModel {
 
     func tagId(_ s: String) -> Int32 {
         if let t = tags[s] { return t }
-        let t = Int32(tags.count)
+        let t = Int32(clamping: tags.count)
         tags[s] = t
         return t
     }
@@ -719,8 +720,8 @@ public final class Scene3DModel {
                     n.color = Scene3DModel.color(c, n.color)
                     n.hasColorOverride = true
                 }
-                n.roughness = UInt8(max(0, min(1, Scene3DModel.float(mr["roughness"], 0.5))) * 255)
-                n.metalness = UInt8(max(0, min(1, Scene3DModel.float(mr["metalness"], 0))) * 255)
+                n.roughness = UInt8(saturating: max(0, min(1, Scene3DModel.float(mr["roughness"], 0.5))) * 255)
+                n.metalness = UInt8(saturating: max(0, min(1, Scene3DModel.float(mr["metalness"], 0))) * 255)
             } else if let s = m.asString {
                 n.material = s == "unlit" ? 0 : (s == "pbr" ? 2 : (s == "glyphs" || s == "water" ? 3 : 1))
                 n.glyph = s == "glyphs" ? GlyphMaterial3D(nil) : (s == "water" ? GlyphMaterial3D(water: nil) : nil)
@@ -1317,7 +1318,7 @@ public final class Scene3DModel {
             }
             if n.sway.kick != spec.kick {
                 if n.sway.kick != .null || n.sway.kicks > 0 {
-                    var h = n.id.utf8.reduce(UInt32(2_166_136_261)) { ($0 ^ UInt32($1)) &* 16_777_619 } &+ n.sway.kicks &* 0x9E37_79B9
+                    var h = n.id.utf8.reduce(UInt32(2_166_136_261)) { ($0 ^ UInt32(truncatingIfNeeded: $1)) &* 16_777_619 } &+ n.sway.kicks &* 0x9E37_79B9
                     h ^= h >> 15; h = h &* 0x2C1B_3C6D; h ^= h >> 12
                     let angle = Float(h & 0xFFFF) / 65535 * 2 * .pi
                     n.sway.velocity += SIMD2(cos(angle), sin(angle)) * (4 * spec.amount)

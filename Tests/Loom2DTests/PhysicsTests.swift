@@ -407,7 +407,7 @@ final class PhysicsTests: XCTestCase {
             let c = V2(next() * 50, next() * 50)
             let box = P2AABB(lower: c, upper: c + V2(0.5 + next(), 0.5 + next()))
             boxes.append(box)
-            proxies.append(tree.insert(box, data: Int32(i)))
+            proxies.append(tree.insert(box, data: Int32(clamping: i)))
         }
         for round in 0..<20 {
             for i in 0..<boxes.count where (i + round) % 3 == 0 {
@@ -421,7 +421,7 @@ final class PhysicsTests: XCTestCase {
                 let q = P2AABB(lower: c, upper: c + V2(3, 3))
                 var found = Set<Int32>()
                 tree.visit(q) { found.insert($0) }
-                let expected = Set(boxes.indices.filter { boxes[$0].overlaps(q) }.map { Int32($0) })
+                let expected = Set(boxes.indices.filter { boxes[$0].overlaps(q) }.map { Int32(clamping: $0) })
                 XCTAssertTrue(expected.isSubset(of: found), "round \(round)")
             }
         }

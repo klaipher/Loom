@@ -8,7 +8,7 @@ final class OverrideSigningTests: XCTestCase {
     let bundledSource = "state on = false\nVStack { Text(\"bundled\"); Toggle(value: on) }"
     let overrideSource = "state on = true\nHStack { Text(\"mine\"); Toggle(value: on) }"
     var fetches = 0
-    var key: Data? = Data((0..<32).map { UInt8($0 &* 7 &+ 3) })
+    var key: Data? = Data((0..<32).map { UInt8(clamping: $0 &* 7 &+ 3) })
 
     override func setUp() {
         super.setUp()

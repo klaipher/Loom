@@ -1,5 +1,6 @@
 public import CoreGraphics
 import Foundation
+import LoomSupport
 
 public enum ColorRef: Hashable, Sendable {
     case token(String)
@@ -60,7 +61,7 @@ public enum ColorRef: Hashable, Sendable {
         switch c {
         case let .rgba(v):
             let a = (Double(v & 0xff) * o).rounded()
-            return .rgba(v & 0xffffff00 | UInt32(a))
+            return .rgba(v & 0xffffff00 | UInt32(saturating: a))
         case let .alpha(base, existing): return o == 1 ? c : .alpha(base, existing * o)
         case let .themed(l, d): return .themed(withOpacity(l, o), withOpacity(d, o))
         case .token: return o == 1 ? c : .alpha(c, o)
@@ -93,9 +94,9 @@ public enum ColorRef: Hashable, Sendable {
             if t > 1 { t -= 1 }
             let v: Double
             if t < 1.0 / 6 { v = p + (q - p) * 6 * t } else if t < 0.5 { v = q } else if t < 2.0 / 3 { v = p + (q - p) * (2.0 / 3 - t) * 6 } else { v = p }
-            return UInt32((clamp(v) * 255).rounded())
+            return UInt32(saturating: (clamp(v) * 255).rounded())
         }
-        return channel(hue + 1.0 / 3) << 24 | channel(hue) << 16 | channel(hue - 1.0 / 3) << 8 | UInt32((clamp(a) * 255).rounded())
+        return channel(hue + 1.0 / 3) << 24 | channel(hue) << 16 | channel(hue - 1.0 / 3) << 8 | UInt32(saturating: (clamp(a) * 255).rounded())
     }
 }
 
@@ -131,7 +132,7 @@ public struct FontSpec: Hashable, Sendable {
     public static func designCode(_ v: Value) -> UInt8 {
         guard case let .string(name) = v else { return 0 }
         if name == "mono" { return 4 }
-        return designNames.firstIndex(of: name).map { UInt8($0 + 1) } ?? 0
+        return designNames.firstIndex(of: name).map { UInt8(clamping: $0 + 1) } ?? 0
     }
 
     public var designName: String? {
@@ -140,12 +141,12 @@ public struct FontSpec: Hashable, Sendable {
 
     public var lineHeightMultiple: CGFloat? {
         get { lineHeightBits != 0 && lineHeightBits & 0x8000 == 0 ? CGFloat(lineHeightBits) / 1000 : nil }
-        set { lineHeightBits = newValue.map { UInt16(max(1, min(32767, ($0 * 1000).rounded()))) } ?? 0 }
+        set { lineHeightBits = newValue.map { UInt16(saturating: max(1, min(32767, ($0 * 1000).rounded()))) } ?? 0 }
     }
 
     public var lineHeightPoints: CGFloat? {
         get { lineHeightBits & 0x8000 != 0 ? CGFloat(lineHeightBits & 0x7fff) / 16 : nil }
-        set { lineHeightBits = newValue.map { 0x8000 | UInt16(max(1, min(32767, ($0 * 16).rounded()))) } ?? 0 }
+        set { lineHeightBits = newValue.map { 0x8000 | UInt16(saturating: max(1, min(32767, ($0 * 16).rounded()))) } ?? 0 }
     }
 
     public func lineHeight(pointSize: CGFloat) -> CGFloat? {

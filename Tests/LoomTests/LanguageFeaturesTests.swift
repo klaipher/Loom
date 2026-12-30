@@ -468,7 +468,7 @@ final class LanguageFeaturesTests: XCTestCase {
         Text("")
         """))
         for size in [0, 1, 2, 3071, 3072, 3073, 6145] {
-            let bytes = Data((0..<size).map { UInt8(65 + $0 % 26) })
+            let bytes = Data((0..<size).map { UInt8(clamping: 65 + $0 % 26) })
             XCTAssertTrue(runtime.handle("decode", [.string(bytes.base64EncodedString())]))
             XCTAssertEqual(runtime.value(of: "result"), .string(String(decoding: bytes, as: UTF8.self)))
         }

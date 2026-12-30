@@ -31,13 +31,13 @@ final class ModelPartTests: XCTestCase {
                     var n = F3.zero
                     n[axis] = sign
                     let u = F3(axis == 0 ? 0 : 1, axis == 0 ? 1 : 0, 0), v = simd_cross(n, u)
-                    let base = UInt32(positions.count / 3)
+                    let base = UInt32(clamping: positions.count / 3)
                     for (du, dv) in [(-1, -1), (1, -1), (1, 1), (-1, 1)] as [(Float, Float)] {
                         let p = b.center + (n + u * du + v * dv) * 0.5
                         positions += [p.x, p.y, p.z]
                         normals += [n.x, n.y, n.z]
                         uvs += [0, 0]
-                        jointIndices += [UInt16(i + 1), 0, 0, 0]
+                        jointIndices += [UInt16(clamping: i + 1), 0, 0, 0]
                         weights += [1, 0, 0, 0]
                     }
                     indices += [base, base + 1, base + 2, base, base + 2, base + 3]

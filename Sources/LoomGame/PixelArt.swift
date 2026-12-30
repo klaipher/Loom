@@ -28,7 +28,7 @@ public struct LoomPixelArt: Equatable {
         var index: [Character: UInt8] = [:]
         for (i, p) in palette.enumerated() {
             guard p.key != ".", !p.key.isWhitespace, index[p.key] == nil else { throw LoomPixelArtError("pixels palette keys are distinct single characters other than \".\" and space") }
-            index[p.key] = UInt8(i + 1)
+            index[p.key] = UInt8(clamping: i + 1)
         }
         let count = width * height
         let colors = [0] + palette.map(\.rgba)
@@ -81,7 +81,7 @@ public struct LoomPixelArt: Equatable {
             var j = i + 1
             while j < indices.count && indices[j] == indices[i] { j += 1 }
             if j - i > 1 { out.append(contentsOf: String(j - i).unicodeScalars) }
-            out.append(UnicodeScalar(UInt8(65 + Int(indices[i]))))
+            out.append(UnicodeScalar(UInt8(clamping: 65 + Int(indices[i]))))
             i = j
         }
         return String(out)
@@ -104,7 +104,7 @@ public struct LoomPixelArt: Equatable {
             guard v >= 0, v < colors else { return nil }
             let n = max(run, 1)
             guard out.count + n <= total else { return nil }
-            out.append(contentsOf: repeatElement(UInt8(v), count: n))
+            out.append(contentsOf: repeatElement(UInt8(clamping: v), count: n))
             run = 0
         }
         guard run == 0, out.count == total else { return nil }
@@ -115,10 +115,10 @@ public struct LoomPixelArt: Equatable {
         var out = [UInt8](repeating: 0, count: width * height * 4)
         let colors = palette.prefix(256).map { p -> SIMD4<UInt8> in
             let a = p & 0xFF
-            let r = UInt8((p >> 24 & 0xFF) * a / 255)
-            let g = UInt8((p >> 16 & 0xFF) * a / 255)
-            let b = UInt8((p >> 8 & 0xFF) * a / 255)
-            return SIMD4(r, g, b, UInt8(a))
+            let r = UInt8(clamping: (p >> 24 & 0xFF) * a / 255)
+            let g = UInt8(clamping: (p >> 16 & 0xFF) * a / 255)
+            let b = UInt8(clamping: (p >> 8 & 0xFF) * a / 255)
+            return SIMD4(r, g, b, UInt8(clamping: a))
         }
         for (i, c) in indices.enumerated() where c != 0 && Int(c) < colors.count {
             let rgba = colors[Int(c)]

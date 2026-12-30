@@ -214,7 +214,7 @@ public struct LoomTilemap: Equatable {
         let table = LoomTileCodeTable(self, cells: count)
         var grid = [UInt8](repeating: 0, count: count)
         guard !table.isEmpty else { return grid }
-        let threshold = UInt32(Self.pathBlockingStrength) << 4
+        let threshold = UInt32(truncatingIfNeeded: Self.pathBlockingStrength) << 4
         for layer in layers where layer.collides && layer.hasValidExtent {
             let columns = min(layer.width, width)
             let rows = min(layer.height, height)
@@ -222,7 +222,7 @@ public struct LoomTilemap: Equatable {
             let mapWidth = width
             let gids = layer.gids.span, dense = table.dense.span
             var cells = grid.mutableSpan
-            let denseCount = UInt32(dense.count)
+            let denseCount = UInt32(clamping: dense.count)
             let hasSparse = !table.sparse.isEmpty
             var y = 0
             while y < rows {
@@ -306,7 +306,7 @@ public struct LoomTilemap: Equatable {
             let gid = gids[index]
             var end = index + 1
             while end < gids.count && gids[end] == gid { end += 1 }
-            Self.appendVarint(UInt32(end - index), to: &bytes)
+            Self.appendVarint(UInt32(clamping: end - index), to: &bytes)
             Self.appendVarint(gid, to: &bytes)
             index = end
         }
@@ -337,10 +337,10 @@ public struct LoomTilemap: Equatable {
     static func appendVarint(_ value: UInt32, to bytes: inout [UInt8]) {
         var remaining = value
         while remaining >= 0x80 {
-            bytes.append(UInt8(remaining & 0x7F) | 0x80)
+            bytes.append(UInt8(truncatingIfNeeded: remaining & 0x7F) | 0x80)
             remaining >>= 7
         }
-        bytes.append(UInt8(remaining))
+        bytes.append(UInt8(clamping: remaining))
     }
 
     private static func readVarint(_ bytes: Data, _ cursor: inout Int) -> UInt32? {
@@ -350,7 +350,7 @@ public struct LoomTilemap: Equatable {
             let byte = bytes[cursor]
             cursor += 1
             if shift == 28 && byte > 0x0F { return nil }
-            value |= UInt32(byte & 0x7F) << shift
+            value |= UInt32(truncatingIfNeeded: byte & 0x7F) << shift
             if byte & 0x80 == 0 { return value }
         }
         return nil
@@ -386,7 +386,7 @@ package struct LoomTileCodeTable {
     static let strengthBits: UInt32 = 0xF0
 
     static func code(_ collision: LoomTileCollision) -> UInt32 {
-        UInt32(collision.rawValue) | UInt32(collision.strength) << 4
+        UInt32(truncatingIfNeeded: collision.rawValue) | UInt32(truncatingIfNeeded: collision.strength) << 4
     }
     static let maxDenseGid: UInt32 = 1 << 20
 
@@ -399,9 +399,9 @@ package struct LoomTileCodeTable {
         var triggerIndex: [String: UInt32] = [:]
         for (index, tileset) in map.tilesets.enumerated() {
             for (local, info) in tileset.tiles.sorted(by: { $0.key < $1.key }) {
-                let wide = UInt64(tileset.firstGid) + UInt64(local)
-                guard wide <= UInt64(LoomTilemap.gidMask), wide > 0 else { continue }
-                let gid = UInt32(wide)
+                let wide = UInt64(truncatingIfNeeded: tileset.firstGid) + UInt64(truncatingIfNeeded: local)
+                guard wide <= UInt64(truncatingIfNeeded: LoomTilemap.gidMask), wide > 0 else { continue }
+                let gid = UInt32(clamping: wide)
                 guard map.tileset(for: gid)?.index == index else { continue }
                 var code = Self.code(info.collision)
                 if let trigger = info.trigger, !trigger.isEmpty {
@@ -410,7 +410,7 @@ package struct LoomTileCodeTable {
                         id = existing
                     } else {
                         triggerNames.append(trigger)
-                        id = UInt32(triggerNames.count)
+                        id = UInt32(clamping: triggerNames.count)
                         triggerIndex[trigger] = id
                     }
                     code |= id << 8

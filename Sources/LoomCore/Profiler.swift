@@ -304,7 +304,7 @@ public final class LoomProfiler {
         var rows: [Row] = []
         var functionCalls = 0
         for i in probe.calls.indices where probe.calls[i] > 0 {
-            let e = Int32(i)
+            let e = Int32(clamping: i)
             let evaluations = probe.evaluations[i]
             let named = symbols?.exprs[e]
             if named != nil { functionCalls += probe.calls[i] - evaluations }
@@ -357,7 +357,7 @@ public final class LoomProfiler {
             for prop in node.props {
                 switch prop.value {
                 case let .expr(e), let .binding(e):
-                    if owners[e] == nil { owners[e] = Owner(node: Int32(n), key: prop.key) }
+                    if owners[e] == nil { owners[e] = Owner(node: Int32(clamping: n), key: prop.key) }
                 default: break
                 }
             }

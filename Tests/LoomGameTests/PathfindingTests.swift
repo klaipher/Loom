@@ -60,7 +60,7 @@ final class PathfindingTests: XCTestCase {
         var path: [SIMD2<Int32>] = []
         let cells = [UInt8](repeating: 0, count: 10)
         XCTAssertTrue(finder.findPath(width: 10, height: 1, blocked: cells, from: [0, 0], to: [9, 0], into: &path))
-        XCTAssertEqual(path, (0..<10).map { SIMD2<Int32>(Int32($0), 0) })
+        XCTAssertEqual(path, (0..<10).map { SIMD2<Int32>(Int32(clamping: $0), 0) })
         XCTAssertTrue(finder.findPath(width: 10, height: 1, blocked: cells, from: [0, 0], to: [9, 0], smooth: true, into: &path))
         XCTAssertEqual(path, [[0, 0], [9, 0]])
         XCTAssertTrue(finder.findPath(width: 10, height: 1, blocked: cells, from: [3, 0], to: [3, 0], into: &path))
@@ -274,7 +274,7 @@ final class PathfindingTests: XCTestCase {
             if roll < 28 {
                 cells[index] = 255
             } else if roll < 35 {
-                cells[index] = UInt8(random.next() % 200)
+                cells[index] = UInt8(clamping: random.next() % 200)
             }
         }
         cells[0] = 0

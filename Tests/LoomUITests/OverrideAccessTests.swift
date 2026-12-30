@@ -5,7 +5,7 @@ import XCTest
 @testable import LoomTools
 
 final class OverrideAccessTests: XCTestCase {
-    let key = Data((0..<32).map { UInt8($0 &* 7 &+ 3) })
+    let key = Data((0..<32).map { UInt8(clamping: $0 &* 7 &+ 3) })
     var bases: [String: String] = [:]
     var build = "100"
 

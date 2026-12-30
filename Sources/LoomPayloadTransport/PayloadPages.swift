@@ -38,12 +38,13 @@ public enum LoomPayloadPages {
               let uuid = UUID(uuidString: request), uuid.uuidString == request else { return nil }
         let prefixBytes = min(inlineBytes, payload.count)
         let remaining = payload.count - prefixBytes
+        guard let pages = UInt32(exactly: remaining == 0 ? 0 : pageCount(remaining)) else { return nil }
         var data = Data(capacity: headerBytes + prefixBytes)
         LoomWireBytes.append(magic, to: &data)
         LoomWireBytes.append(UInt32(bitPattern: kind), to: &data)
         LoomWireBytes.append(count, to: &data)
-        LoomWireBytes.append(UInt32(remaining == 0 ? 0 : pageCount(remaining)), to: &data)
-        LoomWireBytes.append(UInt32(bulkBytes), to: &data)
+        LoomWireBytes.append(pages, to: &data)
+        LoomWireBytes.append(UInt32(clamping: bulkBytes), to: &data)
         data.append(contentsOf: request.utf8)
         data.append(contentsOf: SHA256.hash(data: payload))
         data.append(payload.prefix(prefixBytes))
@@ -63,7 +64,7 @@ public enum LoomPayloadPages {
             guard (headerBytes...maximumMetadataBytes).contains(header.count),
                   word(header, 0) == magic,
                   word(header, 4) == UInt32(bitPattern: kind),
-                  word(header, 16) == UInt32(bulkBytes),
+                  word(header, 16) == UInt32(clamping: bulkBytes),
                   request.utf8.count == 36,
                   header.dropFirst(20).prefix(36).elementsEqual(request.utf8) else { throw Failure.invalid }
             count = Int(word(header, 8))
@@ -107,7 +108,7 @@ public enum LoomPayloadPages {
             let window = Window(end: min(Int(index) + 2, pages))
             let held = Fetch(receiver: self, window: window, service: service, isActive: isActive, completion: completion)
             for pageIndex in Int(index)..<window.end {
-                service.readPayloadPage(request, index: Int32(pageIndex)) { received, page in
+                service.readPayloadPage(request, index: Int32(clamping: pageIndex)) { received, page in
                     queue.async {
                         let receiver = held.receiver, window = held.window, service = held.service
                         guard !window.closed else { return }
@@ -117,7 +118,7 @@ public enum LoomPayloadPages {
                             return
                         }
                         do {
-                            guard received == Int32(pageIndex), received >= receiver.index, let page, page.count <= bulkBytes,
+                            guard received == Int32(clamping: pageIndex), received >= receiver.index, let page, page.count <= bulkBytes,
                                   window.pages.updateValue(page, forKey: received) == nil else { throw Failure.invalid }
                             while let next = window.pages.removeValue(forKey: receiver.index) {
                                 try receiver.append(next, index: receiver.index)

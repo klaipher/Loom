@@ -46,10 +46,10 @@ final class SVGTests: XCTestCase {
             content.dashes = [negativeZero, 1.5, 2.25]
             var node = VectorNode()
             node.end = 1
-            node.verbCount = Int32(content.verbs.count)
+            node.verbCount = Int32(clamping: content.verbs.count)
             node.transform = 0
             node.stroke = .current
-            node.dashCount = Int32(content.dashes.count)
+            node.dashCount = Int32(clamping: content.dashes.count)
             content.nodes = [node]
 
             let source = LoomVector(content)

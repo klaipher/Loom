@@ -456,7 +456,7 @@ public enum LoomImageTransform {
         guard let tmpData = unsafe malloc(ctx.bytesPerRow * ctx.height) else { return }
         defer { unsafe free(tmpData) }
         var tmp = unsafe vImage_Buffer(data: tmpData, height: src.height, width: src.width, rowBytes: ctx.bytesPerRow)
-        var k = UInt32(max(3, Int(radius * 3 * sqrt(2 * .pi) / 4 + 0.5)))
+        var k = UInt32(clamping: max(3, Int(radius * 3 * sqrt(2 * .pi) / 4 + 0.5)))
         if k % 2 == 0 { k += 1 }
         unsafe vImageBoxConvolve_ARGB8888(&src, &tmp, nil, 0, 0, k, k, nil, vImage_Flags(kvImageEdgeExtend))
         unsafe vImageBoxConvolve_ARGB8888(&tmp, &src, nil, 0, 0, k, k, nil, vImage_Flags(kvImageEdgeExtend))
@@ -523,7 +523,7 @@ public enum LoomImageTransform {
                 let start = (dstY0 + row) * stride + dstX + left
                 for col in line.indices {
                     let base = pixels[start + col]
-                    let alpha = min((base >> 24) & 0xff, UInt32(line[col]))
+                    let alpha = min((base >> 24) & 0xff, UInt32(truncatingIfNeeded: line[col]))
                     let r = (((base >> 16) & 0xff) * alpha) / 255
                     let g = (((base >> 8) & 0xff) * alpha) / 255
                     let b = ((base & 0xff) * alpha) / 255

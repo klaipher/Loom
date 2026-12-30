@@ -314,7 +314,7 @@ public final class LoomNavGrid {
             for bj in range.j0...range.j1 {
                 for bi in range.i0...range.i1 {
                     let b = bj * bucketColumns + bi
-                    bucketItems[Int(cursor[b])] = Int32(k)
+                    bucketItems[Int(cursor[b])] = Int32(clamping: k)
                     cursor[b] += 1
                 }
             }
@@ -548,7 +548,7 @@ public final class LoomNavGrid {
         gScore[start] = 0
         parent[start] = -1
         openStamps[start] = stamp
-        push(LoomNavHeapEntry(score: heuristic(start % columns, start / columns), cost: 0, node: Int32(start)))
+        push(LoomNavHeapEntry(score: heuristic(start % columns, start / columns), cost: 0, node: Int32(clamping: start)))
         var best = start
         var bestDistance = Float.infinity
         var bestCost = Float.infinity
@@ -585,8 +585,8 @@ public final class LoomNavGrid {
                 guard edgeClear(c, n, r, step) else { continue }
                 openStamps[n] = stamp
                 gScore[n] = cost
-                parent[n] = Int32(c)
-                push(LoomNavHeapEntry(score: cost + heuristic(ni, nj), cost: cost, node: Int32(n)))
+                parent[n] = Int32(clamping: c)
+                push(LoomNavHeapEntry(score: cost + heuristic(ni, nj), cost: cost, node: Int32(clamping: n)))
             }
         }
         work += expanded
@@ -663,7 +663,7 @@ public final class LoomNavGrid {
         for seed in 0..<cellCount where components[seed] < 0 && clearance[seed] >= r {
             components[seed] = label
             queue.removeAll(keepingCapacity: true)
-            queue.append(Int32(seed))
+            queue.append(Int32(clamping: seed))
             var head = 0
             while head < queue.count {
                 let c = Int(queue[head])
@@ -675,7 +675,7 @@ public final class LoomNavGrid {
                     let n = nj * columns + ni
                     guard components[n] < 0, edgeClear(c, n, r, direction < 4 ? cell : diagonal) else { continue }
                     components[n] = label
-                    queue.append(Int32(n))
+                    queue.append(Int32(clamping: n))
                 }
             }
             work += queue.count

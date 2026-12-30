@@ -85,7 +85,7 @@ struct KS {
     }
 
     @inline(__always)
-    static func pair(_ a: KS, _ b: KS) -> UInt16 { UInt16(a.tag) << 8 | UInt16(b.tag) }
+    static func pair(_ a: KS, _ b: KS) -> UInt16 { UInt16(truncatingIfNeeded: a.tag) << 8 | UInt16(truncatingIfNeeded: b.tag) }
 
     static let dd: UInt16 = 0x0303
     static let ii: UInt16 = 0x0202
@@ -463,7 +463,7 @@ final class Kernel {
                 j += 1
             }
         } else {
-            regs = makeRegs(generation: UInt64(runs) << 20)
+            regs = makeRegs(generation: UInt64(clamping: runs) << 20)
         }
         let gen = regs.gen
         return (regs, KFrame(args: [], slots: slots, target: [], locals: locals, gen: gen,
@@ -1255,10 +1255,10 @@ enum KMath {
         let name = names[Int(n)]
         if case let .record(r) = base {
             guard let i = r.shape.index(of: name), i >= 0, i < r.values.count else {
-                cache = UInt64(r.shape.id) << 32 | UInt64(UInt32.max)
+                cache = UInt64(truncatingIfNeeded: r.shape.id) << 32 | UInt64(truncatingIfNeeded: UInt32.max)
                 return .null
             }
-            cache = UInt64(r.shape.id) << 32 | UInt64(i)
+            cache = UInt64(truncatingIfNeeded: r.shape.id) << 32 | UInt64(clamping: i)
             return r.values[i]
         }
         return VM.field(base, name)

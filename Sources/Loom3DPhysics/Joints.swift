@@ -125,12 +125,12 @@ extension P3World {
                         motorEnabled: d.enableMotor, motorSpeed: clean(d.motorSpeed, -1000, 1000), maxMotorForce: clean(d.maxMotorForce, 0, 1e9),
                         enableSpring: d.enableSpring, hertz: clean(d.hertz, 0, 1000), dampingRatio: clean(d.dampingRatio, 0, 100), length: clean(length, 0, big))
         let index: Int32
-        if freeJoints.count > 0 {
+        if !freeJoints.isEmpty {
             index = freeJoints[freeJoints.count - 1]
             freeJoints.removeLast()
             joints[index] = j
         } else {
-            index = Int32(joints.count)
+            index = Int32(clamping: joints.count)
             joints.append(j)
         }
         joints[index].nextA = sims[d.bodyA].firstJoint
@@ -222,7 +222,7 @@ extension P3World {
         for j in 0..<joints.count where joints[j].alive {
             let a = Int(joints[j].bodyA), b = Int(joints[j].bodyB)
             guard (states[a].flags | states[b].flags) & P3BodyFlags.awake != 0 else { continue }
-            activeJoints.append(Int32(j))
+            activeJoints.append(Int32(clamping: j))
             let sa = sims[a], sb = sims[b]
             let dynA = sa.type == .dynamic, dynB = sb.type == .dynamic
             let jp = unsafe joints.base + j
