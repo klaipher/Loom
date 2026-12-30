@@ -31,7 +31,7 @@ extension LoomEditorView {
 
 
     func consentState(_ document: Document, source: String) -> LoomEditorConsentState {
-        LoomEditorView.consent?.check(self, document, source) ?? .allowed
+        unsafe LoomEditorView.consent?.check(self, document, source) ?? .allowed
     }
 
     func recheckConsent() {
@@ -44,7 +44,7 @@ extension LoomEditorView {
 
     func reviewConsent() {
         guard let blocked = blockedCompilation, let consent = LoomEditorView.consent else { return }
-        consent.review(self, blocked.document, blocked.source) { [weak self] in
+        unsafe consent.review(self, blocked.document, blocked.source) { [weak self] in
             guard let self else { return }
             if self.blockedCompilation?.source == blocked.source {
                 self.applyCompilation(.success(blocked))
