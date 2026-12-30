@@ -436,10 +436,10 @@ final class PhysicsTests: XCTestCase {
         _ = pyramid(w, rows: 10)
         for _ in 0..<5 { w.step(1 / 60.0) }
         var before = malloc_statistics_t()
-        malloc_zone_statistics(nil, &before)
+        unsafe malloc_zone_statistics(nil, &before)
         for _ in 0..<60 { w.step(1 / 60.0) }
         var after = malloc_statistics_t()
-        malloc_zone_statistics(nil, &after)
+        unsafe malloc_zone_statistics(nil, &after)
         XCTAssertLessThanOrEqual(Int(after.blocks_in_use) - Int(before.blocks_in_use), 0)
     }
 

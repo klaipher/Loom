@@ -11,7 +11,7 @@ import LoomUI
 final class DrawableRelayTests: XCTestCase {
     override func setUp() {
         super.setUp()
-        Loom3D.install()
+        MainActor.assumeIsolated { Loom3D.install() }
     }
 
     private func layer(_ metal: Metal3D) -> CAMetalLayer {

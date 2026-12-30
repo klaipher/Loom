@@ -2,6 +2,11 @@ import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
 
+/// A field site is read from every renderer thread; `ManagedBuffer` rules out a `Sendable` conformance of its own.
+private struct SharedSite: @unchecked Sendable {
+    let value: LoomFieldSite
+}
+
 final class RecordTests: XCTestCase {
     func testEveryConstructionPathSharesOneShapeAndCompares() {
         let a: Value = .record(["b": 2, "a": 1])
@@ -67,14 +72,14 @@ final class RecordTests: XCTestCase {
     }
 
     func testFieldSiteIsSharedAcrossThreads() {
-        let site = LoomFieldSite.make("name")
+        let site = SharedSite(value: LoomFieldSite.make("name"))
         let shapes = [LoomRecord(["name": "p", "id": 1]), LoomRecord(["name": "q", "title": "t", "id": 2]), LoomRecord(["id": 3]), LoomRecord(["a": 0, "name": "r"])]
         let expected: [Value] = ["p", "q", .null, "r"]
         let wrong = loomLocked(0)
         DispatchQueue.concurrentPerform(iterations: 8) { t in
             for i in 0..<20_000 {
                 let k = (i + t) & 3
-                if site.read(shapes[k]) != expected[k] { wrong.update { $0 += 1 } }
+                if site.value.read(shapes[k]) != expected[k] { wrong.update { $0 += 1 } }
             }
         }
         XCTAssertEqual(wrong.read { $0 }, 0)

@@ -8,7 +8,7 @@ import LoomUI
 @MainActor
 final class SceneKeyRoutingTests: XCTestCase {
     override func setUp() {
-        Loom3D.install()
+        MainActor.assumeIsolated { Loom3D.install() }
         Loom3D.headless = true
     }
 

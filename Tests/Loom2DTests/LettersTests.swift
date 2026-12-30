@@ -8,7 +8,7 @@ import LoomCore
 @MainActor
 final class LettersTests: XCTestCase {
     override func setUp() {
-        Loom2D.install()
+        MainActor.assumeIsolated { Loom2D.install() }
     }
 
     func view(_ source: String, trust: LoomTrust = .app, size: CGSize = CGSize(width: 360, height: 300)) throws -> LoomView {
@@ -35,10 +35,10 @@ final class LettersTests: XCTestCase {
     func pixels(_ view: LoomView) -> [UInt8] {
         CATransaction.flush()
         let size = view.bounds.size
-        let ctx = CGContext(data: nil, width: Int(size.width) * 2, height: Int(size.height) * 2, bitsPerComponent: 8, bytesPerRow: Int(size.width) * 8, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+        let ctx = unsafe CGContext(data: nil, width: Int(size.width) * 2, height: Int(size.height) * 2, bitsPerComponent: 8, bytesPerRow: Int(size.width) * 8, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
         ctx.scaleBy(x: 2, y: 2)
         view.layer!.render(in: ctx)
-        return Array(UnsafeBufferPointer(start: ctx.data!.assumingMemoryBound(to: UInt8.self), count: ctx.bytesPerRow * ctx.height))
+        return unsafe Array(UnsafeBufferPointer(start: ctx.data!.assumingMemoryBound(to: UInt8.self), count: ctx.bytesPerRow * ctx.height))
     }
 
     func differing(_ a: [UInt8], _ b: [UInt8], over: Int = 2) -> Int {

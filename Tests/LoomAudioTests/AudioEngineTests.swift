@@ -27,11 +27,11 @@ final class AudioEngineTests: XCTestCase {
     }
 
     func rms(_ b: AVAudioPCMBuffer, channel: Int, from: Int = 0, to: Int? = nil) -> Float {
-        let data = b.floatChannelData![channel]
+        let data = unsafe b.floatChannelData![channel]
         let end = min(to ?? Int(b.frameLength), Int(b.frameLength))
         guard end > from else { return 0 }
         var s: Float = 0
-        for i in from..<end { s += data[i] * data[i] }
+        for i in from..<end { unsafe s += data[i] * data[i] }
         return (s / Float(end - from)).squareRoot()
     }
 
@@ -380,9 +380,9 @@ final class AudioEngineTests: XCTestCase {
             session.update()
             let buffer = try XCTUnwrap(engine.render(frames: framesPerUpdate))
             XCTAssertEqual(Int(buffer.frameLength), framesPerUpdate)
-            let channels = try XCTUnwrap(buffer.floatChannelData)
+            let channels = try unsafe XCTUnwrap(buffer.floatChannelData)
             for index in 0..<Int(buffer.frameLength) {
-                let sample = SIMD2(channels[0][index], channels[1][index])
+                let sample = unsafe SIMD2(channels[0][index], channels[1][index])
                 if frame >= 15 {
                     let jump = sample - previous
                     largestJump = max(largestJump, abs(jump.x), abs(jump.y))
@@ -400,7 +400,7 @@ final class AudioEngineTests: XCTestCase {
         for _ in 0..<40 {
             Thread.sleep(forTimeInterval: 0.1)
             var stats = malloc_statistics_t()
-            malloc_zone_statistics(nil, &stats)
+            unsafe malloc_zone_statistics(nil, &stats)
             let now = Int(stats.blocks_in_use)
             if now >= last - 2 { return min(now, last) }
             last = now

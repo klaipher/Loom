@@ -161,7 +161,7 @@ final class StaticStyleTests: XCTestCase {
                 for version in 0..<6 {
                     if version > 0 {
                         for runtime in [reference, candidate] {
-                            runtime.set("rows", .list((0..<40).map { .string("#\(String(format: "%06x", version * 1024 + $0))") }))
+                            runtime.set("rows", .list((0..<40).map { .string(unsafe "#\(String(format: "%06x", version * 1024 + $0))") }))
                             _ = runtime.flush()
                         }
                     }

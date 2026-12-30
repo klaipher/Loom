@@ -13,7 +13,7 @@ import LoomTools
 @MainActor
 final class Ascii3DTests: XCTestCase {
     override func setUp() {
-        Loom3D.install()
+        MainActor.assumeIsolated { Loom3D.install() }
     }
 
     func scene3d(_ source: String) throws -> LoomRecord {
@@ -374,7 +374,7 @@ final class Ascii3DTests: XCTestCase {
         let atlas = try XCTUnwrap(AsciiGlyphAtlas(device: device, slot: SIMD2(12, 20), config: config))
         let width = atlas.texture.width, height = atlas.texture.height
         var bytes = [UInt8](repeating: 0, count: width * height)
-        atlas.texture.getBytes(&bytes, bytesPerRow: width, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        unsafe atlas.texture.getBytes(&bytes, bytesPerRow: width, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
         func ink(_ slot: Int) -> Int {
             var total = 0
             for y in 0..<height { for x in slot * 12..<(slot + 1) * 12 { total += Int(bytes[y * width + x]) } }
@@ -407,13 +407,13 @@ final class Ascii3DTests: XCTestCase {
         plugin.render(dt: 0, snapshot: texture)
         let cpuMs = Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e6
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
-        texture.getBytes(&pixels, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        unsafe texture.getBytes(&pixels, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
         return (pixels, width, height, plugin, cpuMs)
     }
 
     static func writePNG(_ pixels: [UInt8], width: Int, height: Int, to url: URL) {
         guard let provider = CGDataProvider(data: Data(pixels) as CFData),
-              let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+              let image = unsafe CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
                                   space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue),
                                   provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent),
               let destination = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil) else { return }
@@ -502,7 +502,7 @@ final class Ascii3DTests: XCTestCase {
                 gpu.append(renderer.lastGPUMs)
             }
             gpu.sort()
-            report.append("\(name): cpu \(String(format: "%.2f", frame.cpuMs)) ms, gpu median \(String(format: "%.2f", gpu[gpu.count / 2])) ms, ascii textures \(renderer.ascii?.textureBytes ?? 0) B, grid \(renderer.ascii?.grid ?? .zero), scene \(renderer.ascii?.sceneSize ?? .zero), triangles \(renderer.stats.triangles), draws \(renderer.stats.drawCalls), device \(renderer.metal.device.currentAllocatedSize) B")
+            report.append(unsafe "\(name): cpu \(String(format: "%.2f", frame.cpuMs)) ms, gpu median \(String(format: "%.2f", gpu[gpu.count / 2])) ms, ascii textures \(renderer.ascii?.textureBytes ?? 0) B, grid \(renderer.ascii?.grid ?? .zero), scene \(renderer.ascii?.sceneSize ?? .zero), triangles \(renderer.stats.triangles), draws \(renderer.stats.drawCalls), device \(renderer.metal.device.currentAllocatedSize) B")
         }
         try report.joined(separator: "\n").write(toFile: URL(fileURLWithPath: directory).appendingPathComponent("report.txt").path, atomically: true, encoding: .utf8)
     }

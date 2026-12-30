@@ -9,7 +9,7 @@ import LoomCore
 @MainActor
 final class SceneVisibilityAndPanelTests: XCTestCase {
     override func setUp() {
-        Loom3D.install()
+        MainActor.assumeIsolated { Loom3D.install() }
     }
 
     func view(_ source: String, trust: LoomTrust = .app, size: CGSize = CGSize(width: 400, height: 300)) throws -> LoomView {
@@ -319,7 +319,7 @@ final class SceneVisibilityAndPanelTests: XCTestCase {
                 let event = NSEvent.mouseEvent(with: .mouseMoved, location: view.convert(point, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0)!
                 view.mouseMoved(with: event)
             } else {
-                let event = NSEvent.enterExitEvent(with: .mouseExited, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, trackingNumber: 0, userData: nil)!
+                let event = unsafe NSEvent.enterExitEvent(with: .mouseExited, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, trackingNumber: 0, userData: nil)!
                 view.mouseExited(with: event)
             }
             view.updateNow()

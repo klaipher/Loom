@@ -13,7 +13,7 @@ import LoomGalleryDemos
 @MainActor
 final class GameCore3DTests: XCTestCase {
     override func setUp() {
-        Loom3D.install()
+        MainActor.assumeIsolated { Loom3D.install() }
         Loom3D.headless = true
     }
 
@@ -223,7 +223,7 @@ final class GameCore3DTests: XCTestCase {
 @MainActor
 final class GameCoreGalleryTests: XCTestCase {
     override func setUp() {
-        Loom2D.install()
+        MainActor.assumeIsolated { Loom2D.install() }
         Loom3D.install()
         Loom3D.headless = true
     }

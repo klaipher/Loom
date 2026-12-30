@@ -10,8 +10,10 @@ import LoomCore
 @MainActor
 final class ComposeTests: XCTestCase {
     override func setUp() {
-        Loom3D.install()
-        Loom2D.install()
+        MainActor.assumeIsolated {
+            Loom3D.install()
+            Loom2D.install()
+        }
     }
 
     func view(_ source: String, trust: LoomTrust = .app, size: CGSize = CGSize(width: 400, height: 400)) throws -> LoomView {

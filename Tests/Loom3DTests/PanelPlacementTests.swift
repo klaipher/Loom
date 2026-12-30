@@ -10,8 +10,10 @@ import LoomCore
 @MainActor
 final class PanelPlacementTests: XCTestCase {
     override func setUp() {
-        Loom3D.install()
-        Loom2D.install()
+        MainActor.assumeIsolated {
+            Loom3D.install()
+            Loom2D.install()
+        }
     }
 
     func pluginView(_ source: String, size: CGSize = CGSize(width: 600, height: 400)) throws -> LoomView {

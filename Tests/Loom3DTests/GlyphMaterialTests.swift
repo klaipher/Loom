@@ -12,7 +12,7 @@ import LoomUI
 final class GlyphMaterialTests: XCTestCase {
     override func setUp() {
         super.setUp()
-        Loom3D.install()
+        MainActor.assumeIsolated { Loom3D.install() }
     }
 
     func testCompilerChecksGlyphMaterialsAndGrass() throws {
@@ -145,7 +145,7 @@ final class GlyphMaterialTests: XCTestCase {
         XCTAssertEqual(atlas.texture.arrayLength, GlyphAtlas3D.count * GlyphAtlas3D.weights)
         func coverage(_ slice: Int) -> Int {
             var pixels = [UInt8](repeating: 0, count: GlyphAtlas3D.slot.x * GlyphAtlas3D.slot.y)
-            atlas.texture.getBytes(&pixels, bytesPerRow: GlyphAtlas3D.slot.x, bytesPerImage: pixels.count, from: MTLRegionMake2D(0, 0, GlyphAtlas3D.slot.x, GlyphAtlas3D.slot.y), mipmapLevel: 0, slice: slice)
+            unsafe atlas.texture.getBytes(&pixels, bytesPerRow: GlyphAtlas3D.slot.x, bytesPerImage: pixels.count, from: MTLRegionMake2D(0, 0, GlyphAtlas3D.slot.x, GlyphAtlas3D.slot.y), mipmapLevel: 0, slice: slice)
             return pixels.reduce(0) { $0 + Int($1) }
         }
         let hash = Int(Character("#").asciiValue!) - 33

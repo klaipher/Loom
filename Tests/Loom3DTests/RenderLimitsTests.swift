@@ -14,7 +14,7 @@ final class RenderLimitsTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        Loom3D.install()
+        MainActor.assumeIsolated { Loom3D.install() }
         var payload = ModelPartTests.payload()
         payload.materials[0].name = "Hood.001"
         payload.materials[1].name = "Coat"
@@ -169,7 +169,7 @@ final class RenderLimitsTests: XCTestCase {
         func coverage(_ slice: Int) -> Int {
             let w = GlyphAtlas3D.slot.x, h = GlyphAtlas3D.slot.y
             var pixels = [UInt8](repeating: 0, count: w * h)
-            atlas.texture.getBytes(&pixels, bytesPerRow: w, bytesPerImage: w * h, from: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0, slice: slice)
+            unsafe atlas.texture.getBytes(&pixels, bytesPerRow: w, bytesPerImage: w * h, from: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0, slice: slice)
             return pixels.filter { $0 > 128 }.count
         }
         XCTAssertGreaterThan(coverage(0), 150, "₿ has ink")

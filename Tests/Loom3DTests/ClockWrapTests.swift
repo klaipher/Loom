@@ -10,7 +10,7 @@ import LoomUI
 final class ClockWrapTests: XCTestCase {
     override func setUp() {
         super.setUp()
-        Loom3D.install()
+        MainActor.assumeIsolated { Loom3D.install() }
     }
 
     @MainActor
@@ -38,7 +38,7 @@ final class ClockWrapTests: XCTestCase {
             plugin.render(dt: 0, snapshot: target)
             plugin.renderer?.waitIdle()
             var pixels = [UInt8](repeating: 0, count: 480 * 320 * 4)
-            target.getBytes(&pixels, bytesPerRow: 480 * 4, from: MTLRegionMake2D(0, 0, 480, 320), mipmapLevel: 0)
+            unsafe target.getBytes(&pixels, bytesPerRow: 480 * 4, from: MTLRegionMake2D(0, 0, 480, 320), mipmapLevel: 0)
             return pixels
         }
     }

@@ -11,7 +11,7 @@ import LoomUI
 final class CutoutAndCardsTests: XCTestCase {
     override func setUp() {
         super.setUp()
-        Loom3D.install()
+        MainActor.assumeIsolated { Loom3D.install() }
     }
 
     static func luma(_ p: [UInt8], _ i: Int) -> Int { Int(p[i * 4]) + Int(p[i * 4 + 1]) + Int(p[i * 4 + 2]) }

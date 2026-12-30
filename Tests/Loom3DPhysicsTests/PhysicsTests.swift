@@ -129,7 +129,7 @@ final class Loom3DPhysicsTests: XCTestCase {
         let scratch = P3Scratch()
         var cache = P3SatCache()
         for _ in 0..<2 {
-            let manifold = P3Collide.polys(a, b, transform, scratch, &cache)
+            let manifold = unsafe P3Collide.polys(a, b, transform, scratch, &cache)
             XCTAssertEqual(manifold.count, 1)
             XCTAssertEqual(manifold.p0.id, 0x8000_2000)
             XCTAssertEqual(manifold.p0.separation, -0.120826, accuracy: 1e-5)
@@ -175,8 +175,8 @@ final class Loom3DPhysicsTests: XCTestCase {
                         let rotation = simd_quatf(angle: random.range(-3, 3), axis: simd_normalize(vector(1)))
                         let xf = P3Transform(p: vector(0.5) - rotate(rotation, offset), q: rotation)
                         var first = P3SatCache(), second = P3SatCache()
-                        let reference = P3Collide.polys(hull, triangle, xf, scratch, &first)
-                        let result = P3Collide.polys(hull, triangle, xf, scratch, &second, terrainHull: w.polys[index])
+                        let reference = unsafe P3Collide.polys(hull, triangle, xf, scratch, &first)
+                        let result = unsafe P3Collide.polys(hull, triangle, xf, scratch, &second, terrainHull: w.polys[index])
                         guard reference.count == result.count else { return XCTFail("contact count at width \(width)") }
                         if result.count == 0 { continue }
                         contacts += 1
@@ -764,10 +764,10 @@ final class Loom3DPhysicsTests: XCTestCase {
             w.createJoint(jd)
             run(w, 120)
             var before = malloc_statistics_t()
-            malloc_zone_statistics(nil, &before)
+            unsafe malloc_zone_statistics(nil, &before)
             run(w, 60)
             var after = malloc_statistics_t()
-            malloc_zone_statistics(nil, &after)
+            unsafe malloc_zone_statistics(nil, &after)
             XCTAssertLessThanOrEqual(Int(after.blocks_in_use) - Int(before.blocks_in_use), 0, "workers \(workers)")
         }
     }

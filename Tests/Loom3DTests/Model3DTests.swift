@@ -13,7 +13,7 @@ final class Model3DTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        Loom3D.install()
+        MainActor.assumeIsolated { Loom3D.install() }
         DemoCharacter3D.register()
     }
 
@@ -516,9 +516,9 @@ final class Model3DTests: XCTestCase {
                 return []
             }
             let slot = (renderer.frame - 1) % renderer.buffers.count
-            let storage = renderer.buffers[slot].contents() + SceneRenderer.uniformBytes
-            let instances = storage.bindMemory(to: Instance3D.self, capacity: renderer.instanceCapacity)
-            return Array(UnsafeBufferPointer(start: instances, count: renderer.stats.instances))
+            let storage = unsafe renderer.buffers[slot].contents() + SceneRenderer.uniformBytes
+            let instances = unsafe storage.bindMemory(to: Instance3D.self, capacity: renderer.instanceCapacity)
+            return unsafe Array(UnsafeBufferPointer(start: instances, count: renderer.stats.instances))
         }
         let all = draw(5)
         XCTAssertEqual(all.map { $0.m.columns.3.x }, [-1, 1, -1, 1, 0])

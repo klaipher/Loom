@@ -9,7 +9,7 @@ import LoomCore
 @MainActor
 final class Loom3DTests: XCTestCase {
     override func setUp() {
-        Loom3D.install()
+        MainActor.assumeIsolated { Loom3D.install() }
     }
 
     func view(_ source: String, trust: LoomTrust = .app, size: CGSize = CGSize(width: 400, height: 300)) throws -> LoomView {
@@ -163,11 +163,11 @@ final class Loom3DTests: XCTestCase {
         let vp = M3D.perspective(fovY: 1, aspect: 1, near: 0.1, far: 50) * M3D.lookAt(eye: F3(0, 0, 10), target: F3(0, 0, 0))
         let planes = M3D.frustumPlanes(vp)
         planes.withUnsafeBufferPointer { p in
-            XCTAssertTrue(M3D.boxVisible(p.baseAddress!, F3(-1, -1, -1), F3(1, 1, 1), margin: 0))
-            XCTAssertFalse(M3D.boxVisible(p.baseAddress!, F3(-1, -1, 11), F3(1, 1, 13), margin: 0))
-            XCTAssertFalse(M3D.boxVisible(p.baseAddress!, F3(30, -1, -1), F3(32, 1, 1), margin: 0))
-            XCTAssertFalse(M3D.boxVisible(p.baseAddress!, F3(-1, -1, -60), F3(1, 1, -58), margin: 0))
-            XCTAssertTrue(M3D.boxVisible(p.baseAddress!, F3(4, -1, 0), F3(6, 1, 1), margin: 0))
+            unsafe XCTAssertTrue(M3D.boxVisible(p.baseAddress!, F3(-1, -1, -1), F3(1, 1, 1), margin: 0))
+            unsafe XCTAssertFalse(M3D.boxVisible(p.baseAddress!, F3(-1, -1, 11), F3(1, 1, 13), margin: 0))
+            unsafe XCTAssertFalse(M3D.boxVisible(p.baseAddress!, F3(30, -1, -1), F3(32, 1, 1), margin: 0))
+            unsafe XCTAssertFalse(M3D.boxVisible(p.baseAddress!, F3(-1, -1, -60), F3(1, 1, -58), margin: 0))
+            unsafe XCTAssertTrue(M3D.boxVisible(p.baseAddress!, F3(4, -1, 0), F3(6, 1, 1), margin: 0))
         }
     }
 

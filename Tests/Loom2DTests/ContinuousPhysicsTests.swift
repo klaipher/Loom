@@ -6,9 +6,14 @@ import LoomCore
 import LoomUI
 
 @MainActor
+private final class Focus {
+    var on = false
+}
+
+@MainActor
 final class ContinuousPhysicsTests: XCTestCase {
     override func setUp() {
-        Loom2D.install()
+        MainActor.assumeIsolated { Loom2D.install() }
     }
 
     func game(_ source: String, budget: LoomEffectBudget = .pluginGame, focused: Bool = true,
@@ -79,8 +84,8 @@ final class ContinuousPhysicsTests: XCTestCase {
         let (_, p) = try game(walker)
         p.perform("p2d.velocity", [.string("cow"), .int(20), .int(0)])
         run(p, seconds: 0.5)
-        var focused = false
-        p.isFocused = { _ in focused }
+        let focus = Focus()
+        p.isFocused = { _ in focus.on }
         let x = p.world.position(p.bodies[0].id).x
         p.tick(1 / 30)
         XCTAssertFalse(p.stats.running, "another app or window in front stops the clock")
@@ -88,7 +93,7 @@ final class ContinuousPhysicsTests: XCTestCase {
         XCTAssertEqual(p.world.position(p.bodies[0].id).x, x, "nothing steps while the page isn't focused")
         p.tick(1 / 30)
         XCTAssertEqual(p.world.position(p.bodies[0].id).x, x)
-        focused = true
+        focus.on = true
         NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: nil)
         XCTAssertTrue(p.stats.running, "focus coming back resumes the game without a click")
         XCTAssertEqual(p.stats.pause, "")

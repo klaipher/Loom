@@ -8,7 +8,7 @@ import LoomUI
 @MainActor
 final class BoundedPhysicsTests: XCTestCase {
     override func setUp() {
-        Loom2D.install()
+        MainActor.assumeIsolated { Loom2D.install() }
     }
 
     func bounded(_ source: String, size: CGSize = CGSize(width: 400, height: 600)) throws -> (LoomView, LoomPhysicsPlugin) {

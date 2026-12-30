@@ -10,7 +10,7 @@ import LoomUI
 final class TiltShiftTests: XCTestCase {
     override func setUp() {
         super.setUp()
-        Loom3D.install()
+        MainActor.assumeIsolated { Loom3D.install() }
     }
 
     func testTheArgumentCompilesParsesAndClamps() throws {
@@ -86,7 +86,7 @@ final class TiltShiftTests: XCTestCase {
             plugin.render(dt: 0, snapshot: target)
             plugin.render(dt: 0, snapshot: target)
             var pixels = [UInt8](repeating: 0, count: target.width * target.height * 4)
-            target.getBytes(&pixels, bytesPerRow: target.width * 4, from: MTLRegionMake2D(0, 0, target.width, target.height), mipmapLevel: 0)
+            unsafe target.getBytes(&pixels, bytesPerRow: target.width * 4, from: MTLRegionMake2D(0, 0, target.width, target.height), mipmapLevel: 0)
             return pixels
         }
     }
@@ -195,12 +195,12 @@ final class TiltShiftTests: XCTestCase {
             _ = s.frame(shift)
             let run = s.plugin.gpuThroughput(frames: 120)
             let gpu = run.gpuMs.dropFirst(20).sorted()
-            print(String(format: "tiltshift whole frame %@ at %.0fx%.0f: gpu median %.3f ms", shift == .null ? "off" : "on ", s.renderer.layer.drawableSize.width, s.renderer.layer.drawableSize.height, gpu[gpu.count / 2]))
+            unsafe print(String(format: "tiltshift whole frame %@ at %.0fx%.0f: gpu median %.3f ms", shift == .null ? "off" : "on ", s.renderer.layer.drawableSize.width, s.renderer.layer.drawableSize.height, gpu[gpu.count / 2]))
         }
         let compileStart = DispatchTime.now().uptimeNanoseconds
         XCTAssertNotNil(TiltShiftPipelines(device: s.renderer.metal.device))
         XCTAssertNotNil(TiltShiftPipelines.shared(s.renderer.metal.device, wait: false), "built once, shared after")
-        print(String(format: "tiltshift pipelines compile %.1f ms", Double(DispatchTime.now().uptimeNanoseconds - compileStart) / 1e6))
+        unsafe print(String(format: "tiltshift pipelines compile %.1f ms", Double(DispatchTime.now().uptimeNanoseconds - compileStart) / 1e6))
         for (focus, band, blur) in [(0.55, 0.12, 3.0), (0.55, 0.12, 6.0), (0.55, 0.12, 12.0), (0.5, 0.0, 24.0)] {
             let pass = TiltShiftPass()
             let frame = TiltShiftFrame(effect: TiltShift3D(focus: Float(focus), band: Float(band), blur: Float(blur)), pixelsPerPoint: 2)
@@ -215,7 +215,7 @@ final class TiltShiftTests: XCTestCase {
             let measured = Array(buffers.dropFirst(20))
             let sorted = measured.map { ($0.gpuEndTime - $0.gpuStartTime) * 1000 }.sorted()
             let throughput = ((measured.last?.gpuEndTime ?? 0) - (measured.first?.gpuStartTime ?? 0)) * 1000 / Double(max(1, measured.count))
-            print(String(format: "tiltshift 2200x1400 focus %.2f band %.2f blur %.0f pt: levels %d, %.2f MB, back to back %.3f ms a pass, buffer span median %.3f ms", focus, band, blur, pass.levels.count, Double(pass.textureBytes) / 1_048_576, throughput, sorted[sorted.count / 2]))
+            unsafe print(String(format: "tiltshift 2200x1400 focus %.2f band %.2f blur %.0f pt: levels %d, %.2f MB, back to back %.3f ms a pass, buffer span median %.3f ms", focus, band, blur, pass.levels.count, Double(pass.textureBytes) / 1_048_576, throughput, sorted[sorted.count / 2]))
         }
     }
 }

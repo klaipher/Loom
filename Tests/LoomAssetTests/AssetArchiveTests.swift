@@ -115,7 +115,7 @@ final class AssetArchiveTests: XCTestCase {
     }
 
     func testClientRejectsUnvalidatedFileRecords() {
-        let records: [NSDictionary] = [
+        let records: [NSDictionary] = unsafe [
             ["../outside": Data([1])] as NSDictionary,
             [NSData(bytes: [1], length: 1): NSString(string: "plugin.json")],
             ["plugin.json": NSString(string: "{}")],

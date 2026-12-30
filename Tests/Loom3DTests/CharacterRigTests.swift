@@ -10,7 +10,7 @@ import LoomCore
 @MainActor
 final class CharacterRigTests: XCTestCase {
     override func setUp() {
-        Loom3D.install()
+        MainActor.assumeIsolated { Loom3D.install() }
         DemoRig3D.register(named: "rig.glb")
     }
 
@@ -329,7 +329,7 @@ final class CharacterRigTests: XCTestCase {
                 let texture = try XCTUnwrap(renderer.metal.device.makeTexture(descriptor: descriptor))
                 plugin.render(dt: 0, snapshot: texture)
                 var pixels = [UInt8](repeating: 0, count: width * height * 4)
-                texture.getBytes(&pixels, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+                unsafe texture.getBytes(&pixels, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
                 for y in 0 ..< height {
                     let from = y * width * 4, to = (y * width * frames + f * width) * 4
                     strip.replaceSubrange(to ..< to + width * 4, with: pixels[from ..< from + width * 4])

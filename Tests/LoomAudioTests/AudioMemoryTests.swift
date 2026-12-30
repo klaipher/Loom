@@ -105,12 +105,12 @@ final class AudioMemoryTests: XCTestCase {
         let clip = try LoomAudioClip(name: "loop", data: data, limits: .plugin)
         session.playMusic(clip, fade: 0)
         let out = try XCTUnwrap(engine.render(frames: 48000))
-        let left = try XCTUnwrap(out.floatChannelData)[0]
+        let left = try unsafe XCTUnwrap(out.floatChannelData)[0]
         var jump: Float = 0
         var silent = 0
         for i in 1..<Int(out.frameLength) {
-            jump = max(jump, abs(left[i] - left[i - 1]))
-            if i > 2000, abs(left[i]) < 1e-6, abs(left[i - 1]) < 1e-6 { silent += 1 }
+            jump = unsafe max(jump, abs(left[i] - left[i - 1]))
+            if i > 2000, unsafe abs(left[i]) < 1e-6, unsafe abs(left[i - 1]) < 1e-6 { silent += 1 }
         }
         XCTAssertLessThan(jump, 0.01)
         XCTAssertLessThan(silent, 4)
@@ -127,12 +127,12 @@ final class AudioMemoryTests: XCTestCase {
         XCTAssertEqual(clip.ownedByteCost, 0)
         session.play(clip, loop: true)
         let out = try XCTUnwrap(engine.render(frames: 48000 * 3))
-        let left = try XCTUnwrap(out.floatChannelData)[0]
+        let left = try unsafe XCTUnwrap(out.floatChannelData)[0]
         var crossings = 0
-        for i in 48000..<96000 where left[i - 1] < 0 && left[i] >= 0 { crossings += 1 }
+        for i in 48000..<96000 where unsafe left[i - 1] < 0 && left[i] >= 0 { crossings += 1 }
         XCTAssertEqual(crossings, 441, accuracy: 2)
         var jump: Float = 0
-        for i in 1..<Int(out.frameLength) { jump = max(jump, abs(left[i] - left[i - 1])) }
+        for i in 1..<Int(out.frameLength) { jump = unsafe max(jump, abs(left[i] - left[i - 1])) }
         XCTAssertLessThan(jump, 0.05)
     }
 }

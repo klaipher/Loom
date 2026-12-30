@@ -201,7 +201,7 @@ final class ReactivityTests: XCTestCase {
                 evaluations = (rt.stats.evaluations - before) / 400
             }
             try assertMatchesFresh(rt, source, states[(399 * 7 + 1) % 40], "\(name) after the timed scroll")
-            lines.append("\(name) \(evaluations) evaluations \(String(format: "%.1f", best)) us")
+            lines.append(unsafe "\(name) \(evaluations) evaluations \(String(format: "%.1f", best)) us")
         }
         print("farm scroll per event: " + lines.joined(separator: ", "))
     }

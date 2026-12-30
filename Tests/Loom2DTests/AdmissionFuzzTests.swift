@@ -75,7 +75,7 @@ final class Physics2DAdmissionFuzzTests: XCTestCase {
     static let operations = 160
 
     override func setUp() {
-        Loom2D.install()
+        MainActor.assumeIsolated { Loom2D.install() }
     }
 
     func randomGeometry(_ r: inout P2FuzzRandom) -> P2Geometry {

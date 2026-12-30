@@ -10,7 +10,7 @@ import LoomUI
 final class SwayTests: XCTestCase {
     override func setUp() {
         super.setUp()
-        Loom3D.install()
+        MainActor.assumeIsolated { Loom3D.install() }
     }
 
     func scene(_ nodes: String, states: String = "") throws -> (LoomView, LoomScenePlugin) {

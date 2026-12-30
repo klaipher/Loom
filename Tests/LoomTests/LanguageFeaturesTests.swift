@@ -553,7 +553,7 @@ final class LanguageFeaturesTests: XCTestCase {
         Text(output)
         """
         let document = try compile(source)
-        let hex = document.encoded().map { String(format: "%02x", $0) }.joined()
+        let hex = document.encoded().map { unsafe String(format: "%02x", $0) }.joined()
         XCTAssertEqual(hex, "4c4f4f4d0700050005696e70757403616263066f75747075740372756e0000020105020305000003010101010004000000000000e03f02010009330101010c00010000010001020103000100010000000104000000070000")
         var malformed = document.encoded()
         malformed[4] = 6

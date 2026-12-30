@@ -541,14 +541,14 @@ final class TilemapTests: XCTestCase {
 
     func layerData(_ gids: [UInt32]) -> Data {
         var bytes = Data(capacity: gids.count * 4)
-        for gid in gids { withUnsafeBytes(of: gid.littleEndian) { bytes.append(contentsOf: $0) } }
+        for gid in gids { withUnsafeBytes(of: gid.littleEndian) { unsafe bytes.append(contentsOf: $0) } }
         return bytes
     }
 
     func zlib(_ data: Data) -> Data {
         let input = [UInt8](data)
         var output = [UInt8](repeating: 0, count: input.count + 1024)
-        let written = compression_encode_buffer(&output, output.count, input, input.count, nil, COMPRESSION_ZLIB)
+        let written = unsafe compression_encode_buffer(&output, output.count, input, input.count, nil, COMPRESSION_ZLIB)
         var a: UInt32 = 1
         var b: UInt32 = 0
         for byte in input {

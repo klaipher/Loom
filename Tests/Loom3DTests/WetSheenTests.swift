@@ -8,7 +8,7 @@ import LoomCore
 final class WetSheenTests: XCTestCase {
     override func setUp() {
         super.setUp()
-        Loom3D.install()
+        MainActor.assumeIsolated { Loom3D.install() }
     }
 
     func testWetSheenNeverWashesAFaceToWhite() throws {

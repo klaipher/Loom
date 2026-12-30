@@ -162,12 +162,12 @@ final class AudioPayloadTests: XCTestCase {
         reserved[7] = 1
         expect(reserved, .badFormat)
         var rate = good
-        rate.replaceSubrange(8..<12, with: withUnsafeBytes(of: UInt32(96000).littleEndian) { Data($0) })
+        rate.replaceSubrange(8..<12, with: withUnsafeBytes(of: UInt32(96000).littleEndian) { unsafe Data($0) })
         expect(rate, .badFormat)
         var frames = good
-        frames.replaceSubrange(12..<16, with: withUnsafeBytes(of: UInt32(0).littleEndian) { Data($0) })
+        frames.replaceSubrange(12..<16, with: withUnsafeBytes(of: UInt32(0).littleEndian) { unsafe Data($0) })
         expect(frames, .badFormat)
-        frames.replaceSubrange(12..<16, with: withUnsafeBytes(of: UInt32.max.littleEndian) { Data($0) })
+        frames.replaceSubrange(12..<16, with: withUnsafeBytes(of: UInt32.max.littleEndian) { unsafe Data($0) })
         expect(frames, .limitExceeded)
     }
 
@@ -221,13 +221,13 @@ final class AudioPayloadTests: XCTestCase {
             case 3:
                 let o = Int(next() % 4) * 4
                 let v: [UInt32] = [0, 1, 0x7fff_ffff, 0xffff_ffff, 0x7fc0_0000, 0x7f80_0000, 48000, 8000]
-                data.replaceSubrange(o..<(o + 4), with: withUnsafeBytes(of: v[Int(next() % UInt64(v.count))].littleEndian) { Data($0) })
+                data.replaceSubrange(o..<(o + 4), with: withUnsafeBytes(of: v[Int(next() % UInt64(v.count))].littleEndian) { unsafe Data($0) })
             case 4:
                 data = Data((0..<Int(next() % 64)).map { _ in UInt8(truncatingIfNeeded: next()) })
             default:
                 if data.count > 20 {
                     let o = 16 + Int(next() % UInt64(data.count - 19)) / 4 * 4
-                    if o + 4 <= data.count { data.replaceSubrange(o..<(o + 4), with: withUnsafeBytes(of: Float.nan.bitPattern) { Data($0) }) }
+                    if o + 4 <= data.count { data.replaceSubrange(o..<(o + 4), with: withUnsafeBytes(of: Float.nan.bitPattern) { unsafe Data($0) }) }
                 }
             }
             for limits in [LoomAudioLimits.untrusted, .plugin, .standard] {

@@ -10,7 +10,7 @@ import LoomUI
 final class AmbientCadenceTests: XCTestCase {
     override func setUp() {
         super.setUp()
-        Loom3D.install()
+        MainActor.assumeIsolated { Loom3D.install() }
     }
 
     func testAmbientOnlyScenesRunAt60HzUntilTheUserActs() throws {

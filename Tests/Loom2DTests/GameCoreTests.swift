@@ -9,7 +9,7 @@ import LoomGame
 @MainActor
 final class GameCoreTests: XCTestCase {
     override func setUp() {
-        Loom2D.install()
+        MainActor.assumeIsolated { Loom2D.install() }
     }
 
     static let art = #"""

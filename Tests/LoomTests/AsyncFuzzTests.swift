@@ -206,7 +206,8 @@ final class AsyncFuzzTests: XCTestCase {
                 let step = actualOp
                 actualOp += 1
                 let useBg = replyRng.bool()
-                let deliver = {
+                let call = HostReply(call)
+                let deliver: @Sendable () -> Void = {
                     if shouldFail {
                         call.fail(.string("fail:\(input):\(step)"))
                     } else {

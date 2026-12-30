@@ -73,7 +73,7 @@ final class GLTFImportTests: XCTestCase {
 
     func testSharedMaterialImageKeepsFactorsAndExternalResolverBehavior() throws {
         let colorSpace = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
-        let context = try XCTUnwrap(CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8,
+        let context = try unsafe XCTUnwrap(CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8,
                                              bytesPerRow: 4, space: colorSpace,
                                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         context.setFillColor(red: 0, green: 0.5, blue: 0.25, alpha: 1)
@@ -288,7 +288,7 @@ final class GLTFImportTests: XCTestCase {
         let base = w.uint8([0, 0, 0, 255, 0, 0, 0, 255, 0], type: "VEC3", normalized: true)
         let sparseIdx = w.view(Data([2, 0]))
         var values = Data()
-        for f: Float in [0, 0.5, 0.25] { withUnsafeBytes(of: f.bitPattern.littleEndian) { values.append(contentsOf: $0) } }
+        for f: Float in [0, 0.5, 0.25] { withUnsafeBytes(of: f.bitPattern.littleEndian) { unsafe values.append(contentsOf: $0) } }
         let sparseVals = w.view(values)
         let sparsePos = w.floats([0, 0, 0, 1, 0, 0, 0, 1, 0], type: "VEC3")
         w.accessors[sparsePos]["sparse"] = ["count": 1, "indices": ["bufferView": sparseIdx, "componentType": 5123], "values": ["bufferView": sparseVals]]

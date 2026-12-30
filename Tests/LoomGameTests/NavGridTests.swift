@@ -252,7 +252,7 @@ final class NavGridTests: XCTestCase {
             block()
             return Double(DispatchTime.now().uptimeNanoseconds - start) / 1e6
         }
-        func text(_ v: Double) -> String { String(format: "%.3f ms", v) }
+        func text(_ v: Double) -> String { unsafe String(format: "%.3f ms", v) }
         for cell: Float in [1, 0.5] {
             var g = LoomNavGrid(originX: -30, originZ: -30, sizeX: 60, sizeZ: 60, cell: cell)!
             let build = ms {

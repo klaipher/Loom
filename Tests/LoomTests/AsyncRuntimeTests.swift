@@ -2,6 +2,14 @@ import XCTest
 @testable import LoomCompiler
 @testable import LoomCore
 
+/// Lets a test reply from a background queue, as a host does: `reply` and `fail` are safe on any thread.
+struct HostReply: @unchecked Sendable {
+    let call: LoomCall
+    init(_ call: LoomCall) { self.call = call }
+    func reply(_ value: Value) { call.reply(value) }
+    func fail(_ error: Value) { call.fail(error) }
+}
+
 final class AsyncRuntimeTests: XCTestCase {
     private final class ProbeDelegate: LoomRuntimeDelegate {
         var emitted: [(String, [Value], Bool)] = []
@@ -282,6 +290,7 @@ final class AsyncRuntimeTests: XCTestCase {
     func testBackgroundQueueReplyResumesOnMainThread() throws {
         let delegate = ProbeDelegate()
         let libs = makeLibraries(onFetch: { args, call in
+            let call = HostReply(call)
             DispatchQueue.global(qos: .userInitiated).async {
                 call.reply(.string("bg-\(args[0].text)"))
             }
@@ -312,6 +321,7 @@ final class AsyncRuntimeTests: XCTestCase {
         var calls: [(Value, LoomCall)] = []
         let libs = makeLibraries(onFetch: { args, call in
             calls.append((args[0], call))
+            let call = HostReply(call)
             DispatchQueue.global().async {
                 call.reply(.int((args[0].asInt ?? 0) * 10))
             }

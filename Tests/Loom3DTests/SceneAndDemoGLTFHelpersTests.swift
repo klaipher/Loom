@@ -10,7 +10,7 @@ import LoomUI
 final class SceneAndDemoGLTFHelpersTests: XCTestCase {
     override func setUp() {
         super.setUp()
-        Loom3D.install()
+        MainActor.assumeIsolated { Loom3D.install() }
     }
 
     func testDemoGLTFOutputIsDeterministicAcrossBuilds() throws {

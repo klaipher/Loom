@@ -11,7 +11,7 @@ import LoomCore
 final class SeveralScenesTests: XCTestCase {
     override func setUp() {
         super.setUp()
-        Loom3D.install()
+        MainActor.assumeIsolated { Loom3D.install() }
     }
 
     static let farmAndTool = """
@@ -58,7 +58,7 @@ final class SeveralScenesTests: XCTestCase {
         plugin.render(dt: 0, snapshot: texture)
         renderer.waitIdle()
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
-        texture.getBytes(&bytes, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        unsafe texture.getBytes(&bytes, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
         return (bytes, width, height)
     }
 

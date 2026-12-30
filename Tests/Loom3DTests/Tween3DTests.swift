@@ -9,7 +9,7 @@ import LoomCore
 @MainActor
 final class Tween3DTests: XCTestCase {
     override func setUp() {
-        Loom3D.install()
+        MainActor.assumeIsolated { Loom3D.install() }
         DemoRig3D.register(named: "rig.glb")
     }
 

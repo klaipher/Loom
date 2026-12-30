@@ -8,7 +8,7 @@ import LoomUI
 @MainActor
 final class PhysicsKeyRoutingTests: XCTestCase {
     override func setUp() {
-        Loom2D.install()
+        MainActor.assumeIsolated { Loom2D.install() }
     }
 
     static let host = LoomLibrary(name: "host", summary: "Test host.", functions: [

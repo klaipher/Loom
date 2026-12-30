@@ -52,7 +52,7 @@ final class ModelPartTests: XCTestCase {
     }
 
     override func setUp() {
-        Loom3D.install()
+        MainActor.assumeIsolated { Loom3D.install() }
         ModelLibrary.register(name: "parts.glb", payload: Self.payload())
     }
 

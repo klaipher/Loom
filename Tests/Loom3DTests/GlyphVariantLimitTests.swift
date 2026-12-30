@@ -10,7 +10,7 @@ import LoomUI
 final class GlyphVariantLimitTests: XCTestCase {
     override func setUp() {
         super.setUp()
-        Loom3D.install()
+        MainActor.assumeIsolated { Loom3D.install() }
     }
 
     static func manyMaterials(_ count: Int) -> ModelPreviewPayload {
@@ -20,7 +20,7 @@ final class GlyphVariantLimitTests: XCTestCase {
             let mesh = ModelPreviewPayload.Mesh(positions: [x, 0, z, x + 1, 0, z, x + 1, 0, z + 1, x, 0, z + 1], normals: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], texcoords: [], indices: [0, 2, 1, 0, 3, 2], material: Int32(k))
             meshes.append(mesh)
             var material = ModelPreviewPayload.Material(color: SIMD4(1, 1, 1, 1), metalness: 0, roughness: 1, texture: -1, lighting: .lambert, isDoubleSided: true)
-            material.name = String(format: "Part%02d.001", k)
+            material.name = unsafe String(format: "Part%02d.001", k)
             materials.append(material)
         }
         return ModelPreviewPayload(meshes: meshes, materials: materials, textures: [], skeleton: nil, animations: [])
@@ -28,7 +28,7 @@ final class GlyphVariantLimitTests: XCTestCase {
 
     func testAlphabetsMapsUpTo32MaterialsAndRejectsMore() throws {
         ModelLibrary.register(name: "many.glb", payload: try ModelPreviewPayload.decode(Self.manyMaterials(20).encoded(), limits: .standard))
-        let entries = (0..<20).map { String(format: "\"part%02d\": [\"alphabet\": \"%@\", \"cutout\": 0.%d]", $0, String(repeating: "#", count: $0 % 8 + 1), $0 % 9 + 1) }
+        let entries = (0..<20).map { unsafe String(format: "\"part%02d\": [\"alphabet\": \"%@\", \"cutout\": 0.%d]", $0, String(repeating: "#", count: $0 % 8 + 1), $0 % 9 + 1) }
         let doc = try LoomCompiler.compile("""
         state map = [\(entries.joined(separator: ", "))]
         Scene3D(background: "#000") {

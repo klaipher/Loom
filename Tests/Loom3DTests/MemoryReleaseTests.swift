@@ -11,7 +11,7 @@ import LoomUI
 final class MemoryReleaseTests: XCTestCase {
     override func setUp() {
         super.setUp()
-        Loom3D.install()
+        MainActor.assumeIsolated { Loom3D.install() }
     }
 
     func testModelCopiesLeaveTheCPUAfterUploadAndPartBoundsStay() throws {
