@@ -82,13 +82,13 @@ public struct ModelMaterial3D: Sendable {
     init(_ material: ModelPreviewPayload.Material) {
         glyphKey = GlyphMaterial3D.materialKey(material.name)
         color = material.color
-        let r = UInt32(clamping: max(0, min(255, Int((material.color.x * 255).rounded()))))
-        let g = UInt32(clamping: max(0, min(255, Int((material.color.y * 255).rounded()))))
-        let b = UInt32(clamping: max(0, min(255, Int((material.color.z * 255).rounded()))))
-        let a = UInt32(clamping: max(0, min(255, Int((material.color.w * 255).rounded()))))
+        let r = UInt32(clamping: max(0, min(255, Int(saturating: (material.color.x * 255).rounded()))))
+        let g = UInt32(clamping: max(0, min(255, Int(saturating: (material.color.y * 255).rounded()))))
+        let b = UInt32(clamping: max(0, min(255, Int(saturating: (material.color.z * 255).rounded()))))
+        let a = UInt32(clamping: max(0, min(255, Int(saturating: (material.color.w * 255).rounded()))))
         packedColor = r | (g << 8) | (b << 16) | (a << 24)
-        metalness = UInt8(clamping: max(0, min(255, Int((material.metalness * 255).rounded()))))
-        roughness = UInt8(clamping: max(0, min(255, Int((material.roughness * 255).rounded()))))
+        metalness = UInt8(clamping: max(0, min(255, Int(saturating: (material.metalness * 255).rounded()))))
+        roughness = UInt8(clamping: max(0, min(255, Int(saturating: (material.roughness * 255).rounded()))))
         switch material.lighting {
         case .constant: materialKind = 0
         case .physicallyBased: materialKind = 2

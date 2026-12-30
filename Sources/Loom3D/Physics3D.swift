@@ -1,3 +1,4 @@
+import LoomSupport
 import Foundation
 import simd
 import LoomCore
@@ -33,7 +34,7 @@ final class ScenePhysics {
     var owners: ContiguousArray<Node3D?> = []
     var live: [Node3D] = []
     var ground: Int32 = -1
-    var clock = LoomFixedClock(hz: Int(ScenePhysics.hz), maxSteps: ScenePhysics.maxStepsPerFrame)
+    var clock = LoomFixedClock(hz: Int(saturating: ScenePhysics.hz), maxSteps: ScenePhysics.maxStepsPerFrame)
     var tickEvery = Int.max
     var fixedTick: (() -> Void)?
     var layerNames: [String] = []
@@ -673,7 +674,7 @@ final class ScenePhysics {
 
     func setTiming(timeScale: Double, tickHz: Double?, ticking: Bool, cap: Double) {
         clock.setTimeScale(timeScale)
-        clock.maxSteps = min(16, ScenePhysics.maxStepsPerFrame * max(1, Int(clock.timeScale.rounded(.up))))
+        clock.maxSteps = min(16, ScenePhysics.maxStepsPerFrame * max(1, Int(saturating: clock.timeScale.rounded(.up))))
         tickEvery = ticking ? LoomFixedClock.ticksEvery(hz: clock.hz, tickHz: min(tickHz ?? 60, cap > 0 ? cap : 1000)) : Int.max
     }
 

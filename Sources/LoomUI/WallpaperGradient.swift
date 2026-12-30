@@ -123,7 +123,7 @@ enum LoomWallpaperGradient {
     }
 
     static func still(size: CGSize, colors: [[Float]], phase: Int) -> CGImage? {
-        let key = Key(width: Int(size.width), height: Int(size.height), colors: colors, from: phase, to: phase, duration: 0)
+        let key = Key(width: Int(saturating: size.width), height: Int(saturating: size.height), colors: colors, from: phase, to: phase, duration: 0)
         if let hit = stills.read({ $0[key] }) { return hit }
         guard let made = image(size: size, colors: colors, positions: positions(phase)) else { return nil }
         stills.update { entries in
@@ -134,7 +134,7 @@ enum LoomWallpaperGradient {
     }
 
     static func morph(size: CGSize, colors: [[Float]], from: Int, to: Int, duration: Double) -> [CGImage] {
-        let key = Key(width: Int(size.width), height: Int(size.height), colors: colors, from: from, to: to, duration: duration)
+        let key = Key(width: Int(saturating: size.width), height: Int(saturating: size.height), colors: colors, from: from, to: to, duration: duration)
         if let hit = morphs.read({ $0[key] }) { return hit }
         let made = frames(size: size, colors: colors, from: from, to: to, duration: duration)
         morphs.update { entries in
@@ -145,7 +145,7 @@ enum LoomWallpaperGradient {
     }
 
     static func image(size: CGSize, colors: [[Float]], positions: [CGPoint]) -> CGImage? {
-        let width = Int(max(1, size.width)), height = Int(max(1, size.height))
+        let width = Int(saturating: max(1, size.width)), height = Int(saturating: max(1, size.height))
         guard let ctx = LoomRasterSpace.context(width: width, height: height), let data = unsafe ctx.data else { return nil }
         var points = InlineArray<4, Point>(repeating: Point())
         for i in 0 ..< min(colors.count, positions.count, 4) {
@@ -225,14 +225,14 @@ enum LoomWallpaperGradient {
     static func frames(size: CGSize, colors: [[Float]], from: Int, to: Int, duration: Double) -> [CGImage] {
         let start = positions(from), end = positions(to)
         // The duration comes from a document: a huge one must neither trap nor fill the memory.
-        let maxFrame = Int(max(0, min(duration * 30, 3600)))
+        let maxFrame = Int(saturating: max(0, min(duration * 30, 3600)))
         guard maxFrame > 1 else { return [] }
         var images: [CGImage] = []
         images.reserveCapacity(maxFrame)
         var previousStep: CGFloat?
         for frameIndex in 0 ..< maxFrame {
             let t = curve(CGFloat(frameIndex) / CGFloat(maxFrame - 1))
-            let globalStep = Int(t * CGFloat(maxFrame))
+            let globalStep = Int(saturating: t * CGFloat(maxFrame))
             let stepT = min(1, CGFloat(globalStep) / CGFloat(maxFrame - 1))
             if stepT == previousStep, let previous = images.last {
                 images.append(previous)

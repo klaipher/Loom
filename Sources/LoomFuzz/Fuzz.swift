@@ -1,3 +1,4 @@
+import LoomSupport
 public import AppKit
 import simd
 public import LoomCore
@@ -480,7 +481,7 @@ public enum LoomFuzz {
             let started = Date()
             view.updateNow()
             if ProcessInfo.processInfo.environment["LOOM_FUZZ_VERBOSE"] != nil {
-                FileHandle.standardError.write(Data("update \(Int(Date().timeIntervalSince(started) * 1000)) ms, \(view.runtime.liveElements) elements, \(view.subviews.count) views, frame \(view.frame.size), exceeded \(view.runtime.exceeded ?? "-")\n".utf8))
+                FileHandle.standardError.write(Data("update \(Int(saturating: Date().timeIntervalSince(started) * 1000)) ms, \(view.runtime.liveElements) elements, \(view.subviews.count) views, frame \(view.frame.size), exceeded \(view.runtime.exceeded ?? "-")\n".utf8))
             }
         }
         _ = view.runtime.exceeded

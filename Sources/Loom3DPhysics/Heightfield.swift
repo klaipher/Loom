@@ -1,3 +1,4 @@
+import LoomSupport
 import simd
 
 package final class P3HeightSamples {
@@ -81,7 +82,7 @@ struct P3HeightfieldPatch {
         func cells(_ lo: Float, _ hi: Float, _ range: Range<Int>) -> Range<Int> {
             let first = max(Float(range.lowerBound), lo.rounded(.up) - 1)
             let last = min(Float(range.upperBound - 1), hi.rounded(.down))
-            return first <= last ? Int(first)..<(Int(last) + 1) : 0..<0
+            return first <= last ? Int(saturating: first)..<(Int(saturating: last) + 1) : 0..<0
         }
         for j in cells(z0 + min(dz, 0), z1 + max(dz, 0), z) {
             var enter: Float = 0, exit: Float = 1
@@ -129,7 +130,7 @@ struct P3HeightfieldPatch {
         }
         guard clip(u, du, x), clip(v, dv, z) else { return }
         func index(_ p: Float, _ range: Range<Int>) -> Int {
-            Int(min(Float(range.upperBound - 1), max(Float(range.lowerBound), p)))
+            Int(saturating: min(Float(range.upperBound - 1), max(Float(range.lowerBound), p)))
         }
         let startX = u + du * enter, startZ = v + dv * enter
         guard startX.isFinite, startZ.isFinite else { return }

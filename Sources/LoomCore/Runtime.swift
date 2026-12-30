@@ -480,7 +480,7 @@ public final class Element {
     }
     public var isPager: Bool { kind == .hscroll && style.pager }
     public var pageCount: Int { layoutChildren.count }
-    public var selectedPage: Int { max(0, min(layoutChildren.count - 1, Int(style.value))) }
+    public var selectedPage: Int { max(0, min(layoutChildren.count - 1, Int(saturating: style.value))) }
     public var pagerOffset: CGFloat {
         get { scroll?.pagerOffset ?? 0 }
         set { scrollState.pagerOffset = newValue }

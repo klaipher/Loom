@@ -1,3 +1,4 @@
+import LoomSupport
 public import AppKit
 
 enum LoomImageThumbnails {
@@ -20,8 +21,8 @@ enum LoomImageThumbnails {
         let width = image.width, height = image.height
         guard width > 0, height > 0 else { return nil }
         let factor = Swift.min(1, CGFloat(side) / CGFloat(Swift.max(width, height)))
-        let w = Swift.max(1, Int((CGFloat(width) * factor).rounded()))
-        let h = Swift.max(1, Int((CGFloat(height) * factor).rounded()))
+        let w = Swift.max(1, Int(saturating: (CGFloat(width) * factor).rounded()))
+        let h = Swift.max(1, Int(saturating: (CGFloat(height) * factor).rounded()))
         guard let context = unsafe CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: LoomRasterSpace.sRGB,
                                       bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return nil }
         context.interpolationQuality = .medium

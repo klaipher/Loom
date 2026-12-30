@@ -1,3 +1,4 @@
+import LoomSupport
 public import AppKit
 
 private let loomHexUpperDigits: [UInt8] = Array("0123456789ABCDEF".utf8)
@@ -5,7 +6,7 @@ private let loomHexLowerDigits: [UInt8] = Array("0123456789abcdef".utf8)
 
 @inline(__always)
 private func loomColorByte(_ component: CGFloat) -> Int {
-    Int((min(1, max(0, component)) * 255).rounded())
+    Int(saturating: (min(1, max(0, component)) * 255).rounded())
 }
 
 @inline(__always)

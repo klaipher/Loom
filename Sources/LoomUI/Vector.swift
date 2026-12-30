@@ -173,7 +173,7 @@ enum LoomVectorRender {
     }
 
     static func raster(_ v: LoomVector, size: CGSize, scale: CGFloat, current: CGColor, tint: CGColor?) -> CGImage? {
-        let pw = Int((size.width * scale).rounded(.up)), ph = Int((size.height * scale).rounded(.up))
+        let pw = Int(saturating: (size.width * scale).rounded(.up)), ph = Int(saturating: (size.height * scale).rounded(.up))
         guard pw > 0, ph > 0, pw <= 8192, ph <= 8192 else { return nil }
         let key = VectorRasterKey(digest: v.digest, width: pw, height: ph, current: rgba(current), tint: tint.map(rgba) ?? 1)
         if let hit = cache.get(key) { return hit }
@@ -352,7 +352,7 @@ enum LoomVectorRender {
                 t0 = ts.min() ?? 0
                 t1 = ts.max() ?? 1
             }
-            let k0 = Int(floor(max(-256, t0))), k1 = max(k0 + 1, Int(ceil(min(256, t1))))
+            let k0 = Int(saturating: floor(max(-256, t0))), k1 = max(k0 + 1, Int(saturating: ceil(min(256, t1))))
             var offsets: [Float] = [], colors: [UInt32] = []
             for period in k0..<k1 {
                 let reflected = g.spread == 1 && period & 1 != 0
@@ -607,7 +607,7 @@ extension Renderer {
         let animated = s.stroke != .null || s.dash != .null || !s.lineCap.isEmpty || !s.lineJoin.isEmpty
         let forced: Bool? = s.rasterize == .null ? nil : s.rasterize.isTruthy
         var layers = prepared.layerable && (forced == false || (forced == nil && (animated || (prepared.cost <= LoomVectorRender.layerBudget && !prepared.gradientPaint))))
-        let key = VectorRasterKey(digest: v.digest, width: Int((l.bounds.width * scale).rounded(.up)), height: Int((l.bounds.height * scale).rounded(.up)), current: LoomVectorRender.rgba(current), tint: tint.map(LoomVectorRender.rgba) ?? 1)
+        let key = VectorRasterKey(digest: v.digest, width: Int(saturating: (l.bounds.width * scale).rounded(.up)), height: Int(saturating: (l.bounds.height * scale).rounded(.up)), current: LoomVectorRender.rgba(current), tint: tint.map(LoomVectorRender.rgba) ?? 1)
         let style = animated ? "\(s.lineCap)|\(s.lineJoin)|\(s.dash)" : ""
         if layers {
             if host.builtKey != key || !host.builtLayers || host.builtStyle != style {

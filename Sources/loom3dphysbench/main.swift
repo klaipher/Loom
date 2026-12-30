@@ -1,3 +1,4 @@
+import LoomSupport
 import Foundation
 import Loom3DPhysics
 
@@ -115,7 +116,7 @@ func run(_ name: String, _ make: () -> (P3World, [Int32]), steps: Int, hz: Float
     let instr = Double(instructions() - startInstructions) / Double(steps - warm)
     let sorted = times[warm...].sorted()
     let avg = times[warm...].reduce(0, +) / Double(steps - warm)
-    return Result(name: name, bodies: w.bodyCount, steps: steps, avg: avg, median: sorted[sorted.count / 2], p95: sorted[Int(Double(sorted.count) * 0.95)], maxStep: sorted.last ?? 0,
+    return Result(name: name, bodies: w.bodyCount, steps: steps, avg: avg, median: sorted[sorted.count / 2], p95: sorted[Int(saturating: Double(sorted.count) * 0.95)], maxStep: sorted.last ?? 0,
                   instructions: instr, awake: w.awakeBodyCount, allocations: max(0, endBlocks - startBlocks), steadyAllocations: max(0, endBlocks - halfBlocks),
                   bytesPerBody: w.memoryBytes / max(1, w.bodyCount), contacts: w.touchingContactCount, note: check?(w, bodies) ?? "")
 }

@@ -48,7 +48,7 @@ public enum LoomRuntimeLimits {
     public static func bitmap(width: CGFloat, height: CGFloat, scale: CGFloat, rounding: FloatingPointRoundingRule = .up) -> (width: Int, height: Int)? {
         let w = (width * scale).rounded(rounding), h = (height * scale).rounded(rounding)
         guard w.isFinite, h.isFinite, w >= 1, h >= 1, w <= CGFloat(bitmapSide), h <= CGFloat(bitmapSide) else { return nil }
-        let pw = Int(w), ph = Int(h)
+        let pw = Int(saturating: w), ph = Int(saturating: h)
         guard pw * ph <= bitmapPixels else { return nil }
         return (pw, ph)
     }

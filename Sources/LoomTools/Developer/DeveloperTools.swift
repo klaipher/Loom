@@ -1,3 +1,4 @@
+import LoomSupport
 public import AppKit
 import LoomCompiler
 @_spi(LoomTools) public import LoomCore
@@ -198,8 +199,8 @@ public final class LoomDeveloperTools {
             try data.write(to: output, options: .atomic)
             return ShotSummary(
                 png: output.path,
-                width: Int(view.bounds.width * 2),
-                height: Int(view.bounds.height * 2),
+                width: Int(saturating: view.bounds.width * 2),
+                height: Int(saturating: view.bounds.height * 2),
                 scenario: name,
                 theme: scenario.theme ?? "light",
                 layers: view.metrics.liveLayers

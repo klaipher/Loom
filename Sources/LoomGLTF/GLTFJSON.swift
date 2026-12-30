@@ -1,3 +1,4 @@
+import LoomSupport
 import Foundation
 import LoomWireBytes
 
@@ -74,7 +75,7 @@ enum J {
 
     static func index(_ v: Any?) -> Int? {
         guard let d = number(v), d >= 0, d <= Double(Int32.max), d.rounded(.towardZero) == d else { return nil }
-        return Int(d)
+        return Int(saturating: d)
     }
 
     static func bool(_ v: Any?) -> Bool? {

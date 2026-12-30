@@ -1154,7 +1154,7 @@ final class Renderer {
         let size = l.bounds.size
         guard size.width >= 1, size.height >= 1 else { return nil }
         let scale = unsafe max(1, hostView?.window?.backingScaleFactor ?? 2)
-        let width = Int((size.width * scale).rounded(.up)), height = Int((size.height * scale).rounded(.up))
+        let width = Int(saturating: (size.width * scale).rounded(.up)), height = Int(saturating: (size.height * scale).rounded(.up))
         guard width * height <= Renderer.ghostPixelLimit, let space = CGColorSpace(name: CGColorSpace.sRGB),
               let context = unsafe CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
                                       bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return nil }

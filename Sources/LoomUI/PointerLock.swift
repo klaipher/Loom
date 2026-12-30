@@ -1,3 +1,4 @@
+import LoomSupport
 public import AppKit
 import LoomCore
 
@@ -130,8 +131,8 @@ final class LoomCaptureHintPill {
         let measured = attributed.size()
         let size = CGSize(width: ceil(measured.width), height: ceil(measured.height))
         if let rendered, rendered.text == text, rendered.scale == scale, rendered.color == ink { return size }
-        let pixelWidth = max(1, Int(size.width * scale))
-        let pixelHeight = max(1, Int(size.height * scale))
+        let pixelWidth = max(1, Int(saturating: size.width * scale))
+        let pixelHeight = max(1, Int(saturating: size.height * scale))
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),
               let context = unsafe CGContext(data: nil, width: pixelWidth, height: pixelHeight, bitsPerComponent: 8, bytesPerRow: 0, space: space,
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return size }

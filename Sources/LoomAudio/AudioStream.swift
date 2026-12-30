@@ -1,3 +1,4 @@
+import LoomSupport
 import AVFoundation
 
 enum LoomAudioBufferWriter {
@@ -108,7 +109,7 @@ final class LoomAudioStream {
             }
             slotEnds = [AVAudioFramePosition](repeating: -1, count: ring.count)
         }
-        if let converter, let input, Int(converter.inputFormat.sampleRate) == clip.sourceRate, Int(input.format.channelCount) == clip.channels {
+        if let converter, let input, Int(saturating: converter.inputFormat.sampleRate) == clip.sourceRate, Int(input.format.channelCount) == clip.channels {
             converter.reset()
             return
         }

@@ -153,7 +153,7 @@ public extension LoomView {
         let frame = rect(of: e)
         guard frame.width > 0, frame.height > 0, let root = layer else { return nil }
         let scale = unsafe window?.backingScaleFactor ?? 2
-        let width = Int((frame.width * scale).rounded(.up)), height = Int((frame.height * scale).rounded(.up))
+        let width = Int(saturating: (frame.width * scale).rounded(.up)), height = Int(saturating: (frame.height * scale).rounded(.up))
         guard let ctx = unsafe CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: LoomBitmap.rowBytes(width), space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return nil }
         ctx.scaleBy(x: scale, y: scale)
         ctx.translateBy(x: 0, y: frame.height)

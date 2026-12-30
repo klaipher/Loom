@@ -1,3 +1,4 @@
+import LoomSupport
 import AppKit
 import LoomCore
 
@@ -36,7 +37,7 @@ final class FireTimerSparks {
         }
 
         birthRemainder += step * 60
-        let births = Int(birthRemainder)
+        let births = Int(saturating: birthRemainder)
         birthRemainder -= Double(births)
         for _ in 0..<births {
             let offset = (CGFloat(random(140)) - 40) * .pi / 180

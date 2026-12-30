@@ -1,3 +1,4 @@
+import LoomSupport
 import Foundation
 import LoomCore
 import LoomDeformables
@@ -87,7 +88,7 @@ extension ScenePhysics {
         let available = cap - deformables.reduce(0) { $0 + $1.body.positions.count }
         guard available >= 8 else { return false }
         let limit = Float(min(available, ParticleBody.maxParticles))
-        let count = Int(Self.float(spec, "particles", min(limit, 24), 4...limit))
+        let count = Int(saturating: Self.float(spec, "particles", min(limit, 24), 4...limit))
         let pose = docPose(node)
         let scale = Self.worldScale(node.world)
         let size = simd_clamp(simd_abs(node.size * scale), F3(repeating: 0.01), F3(repeating: limits.maxExtent))
@@ -118,7 +119,7 @@ extension ScenePhysics {
         guard !deformables.isEmpty, deformablesAwake else { return }
         let h = 1.0 / 240
         deformableTime += min(max(dt, 0), 0.1)
-        let steps = min(8, Int(deformableTime / h))
+        let steps = min(8, Int(saturating: deformableTime / h))
         guard steps > 0 else { return }
         deformableTime = (deformableTime - Double(steps) * h).truncatingRemainder(dividingBy: h)
         let tracksSensors = handlers.contains("physicsSensorEnter3d") || handlers.contains("physicsSensorExit3d")

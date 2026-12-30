@@ -541,13 +541,13 @@ public final class LoomPhysicsPlugin: @MainActor LoomViewPlugin {
             if let b = r["bounds"] { c.bounds = b.isTruthy }
             if let p = r["paused"] { c.paused = p.isTruthy }
             if let p = r["pauseAnimations"] { c.pauseAnimations = p.isTruthy }
-            if let s = r["substeps"]?.asDouble, s.isFinite { c.substeps = Int(max(1, min(8, s))) }
+            if let s = r["substeps"]?.asDouble, s.isFinite { c.substeps = Int(saturating: max(1, min(8, s))) }
             if let h = r["hz"]?.asDouble, h.isFinite {
                 c.displayHz = max(30, min(240, h))
                 c.hz = Float(c.displayHz)
             }
             if let s = r["seed"]?.asDouble, s.isFinite { c.seed = UInt64(saturating: max(1, min(abs(s), 9_007_199_254_740_991))) }
-            if let m = r["maxBodies"]?.asDouble, m.isFinite { c.maxBodies = Int(max(0, min(4000, m))) }
+            if let m = r["maxBodies"]?.asDouble, m.isFinite { c.maxBodies = Int(saturating: max(0, min(4000, m))) }
             if let k = r["inertia"]?.asDouble, k.isFinite { c.inertia = Float(max(0, min(1, k))) }
             c.continuous = r["continuous"]?.isTruthy ?? false
         }
@@ -1532,7 +1532,7 @@ public final class LoomPhysicsPlugin: @MainActor LoomViewPlugin {
             rebuildAll()
         case "p2d.burst":
             guard let x = num(0), let y = num(1) else { return }
-            let n = Int(max(1, min(num(2) ?? 80, 6000)))
+            let n = Int(saturating: max(1, min(num(2) ?? 80, 6000)))
             let power = max(0, min(num(3) ?? 900, 5000))
             emit(n, colors: pieceColors(args.count > 4 ? args[4] : .null)) { _ in
                 let a = -Float.pi / 2 + (self.random() - 0.5) * 1.8
@@ -1541,7 +1541,7 @@ public final class LoomPhysicsPlugin: @MainActor LoomViewPlugin {
             }
             return
         case "p2d.confetti":
-            let n = Int(max(1, min(num(0) ?? 150, 6000)))
+            let n = Int(saturating: max(1, min(num(0) ?? 150, 6000)))
             let w = Float(containerSize.width)
             emit(n) { _ in
                 (self.random() * w, -10 - self.random() * 120, (self.random() - 0.5) * 200, 100 + self.random() * 200)
@@ -1801,7 +1801,7 @@ extension LoomPhysicsPlugin {
         rec.breakImpulse = clamp(r["breakImpulse"], 0, 0...1_000_000)
         rec.localA = d.localAnchorA
         rec.base = d.localAnchorA
-        let links = kind == "rope" ? Int(max(0, min(64, num("links") ?? 0))) : 0
+        let links = kind == "rope" ? Int(saturating: max(0, min(64, num("links") ?? 0))) : 0
         if links >= 2 {
             guard stats.joints + links + 2 <= limit, world.bodyCount + links <= config.maxBodies else { return false }
             buildChain(&rec, r, A: A, B: B, pA: pA, pB: pB, links: links, maxLength: d.maxLength)

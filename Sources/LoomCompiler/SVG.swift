@@ -1248,7 +1248,7 @@ struct PathSink {
         if !sweep && delta > 0 { delta -= 2 * .pi }
         if sweep && delta < 0 { delta += 2 * .pi }
         guard delta.isFinite else { line(x2, y2); return }
-        let segments = max(1, Int((abs(delta) / (.pi / 2)).rounded(.up)))
+        let segments = max(1, Int(saturating: (abs(delta) / (.pi / 2)).rounded(.up)))
         let step = delta / Double(segments)
         let t = 4.0 / 3 * tan(step / 4)
         func map(_ px: Double, _ py: Double) -> (Double, Double) {

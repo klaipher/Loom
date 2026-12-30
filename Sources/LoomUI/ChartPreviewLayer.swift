@@ -1,3 +1,4 @@
+import LoomSupport
 import AppKit
 import LoomCore
 
@@ -287,8 +288,8 @@ final class ChartPreviewLayer: LoomLayer {
         lastHandleKey = key
 
         let padding = Self.handlePadding
-        let width = Int(ceil((size.width + 2 * padding) * scale))
-        let height = Int(ceil((size.height + 2 * padding) * scale))
+        let width = Int(saturating: ceil((size.width + 2 * padding) * scale))
+        let height = Int(saturating: ceil((size.height + 2 * padding) * scale))
         guard let bitmap = LoomBitmap(width: width, height: height, space: rasterSpace) else { return }
         let context = bitmap.context
         context.translateBy(x: 0, y: CGFloat(height))

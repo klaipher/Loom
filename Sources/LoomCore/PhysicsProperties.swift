@@ -1,3 +1,4 @@
+import LoomSupport
 import Foundation
 import simd
 
@@ -19,7 +20,7 @@ public struct LoomPhysicsMaterial {
 
     public static func bits(_ value: Value?, default fallback: UInt32) -> UInt32 {
         guard let n = value?.asDouble, n.isFinite else { return fallback }
-        return UInt32(clamping: Int64(min(max(n, 0), Double(UInt32.max))))
+        return UInt32(clamping: Int64(saturating: min(max(n, 0), Double(UInt32.max))))
     }
 
     public static func pairs(_ value: Value?) -> [(UInt32, UInt32)] {

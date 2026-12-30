@@ -1,3 +1,4 @@
+import LoomSupport
 import AppKit
 import LoomCompiler
 import LoomUI
@@ -65,7 +66,7 @@ final class CodeMinimapView: NSView {
     private func rebuildBitmap() {
         pendingRender = nil
         guard !isHidden, let tv = textView else { return }
-        let width = max(48, Int(bounds.width > 0 ? bounds.width : Self.defaultWidth))
+        let width = max(48, Int(saturating: bounds.width > 0 ? bounds.width : Self.defaultWidth))
         let text = tv.string
         let dark = isDark
         renderedDark = dark

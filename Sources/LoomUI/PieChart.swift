@@ -1,3 +1,4 @@
+import LoomSupport
 import AppKit
 import LoomCore
 
@@ -206,7 +207,7 @@ final class PieChartLayer: LoomLayer {
             for (i, v) in list.enumerated() {
                 guard case let .record(r) = v else { continue }
                 let id = r["id"].map { $0.text } ?? String(i)
-                let count = r["count"]?.asDouble.map { $0.isFinite ? Int(max(-9.2e18, min(9.2e18, $0))) : 0 } ?? 0
+                let count = r["count"]?.asDouble.map { $0.isFinite ? Int(saturating: max(-9.2e18, min(9.2e18, $0))) : 0 } ?? 0
                 let color = theme.color(r["color"].flatMap { ColorRef($0) }, default: "accent")
                 m.items.append(Item(id: id, count: count, color: color, badge: r["badge"].flatMap { PieChartText.badge($0, theme: theme) }, particle: r["particle"]?.asString.flatMap { $0.isEmpty ? nil : theme.images?($0) }))
             }
@@ -294,7 +295,7 @@ final class PieChartLayer: LoomLayer {
             let d = CGFloat(target - value.value)
             let time = value.time + 0.016 / 3
             let result = d * PieChartLayer.easeInOut(time)
-            let current = Int(result < 0 ? floor(result) : ceil(result))
+            let current = Int(saturating: result < 0 ? floor(result) : ceil(result))
             if current == 0 {
                 counting[key] = nil
             } else {
@@ -306,7 +307,7 @@ final class PieChartLayer: LoomLayer {
     func tick(at time: CFTimeInterval) {
         var changed = false
         if !counting.isEmpty {
-            let due = 1 + Int(((time - countStart) * PieChartLayer.countRate + 0.0001).rounded(.down))
+            let due = 1 + Int(saturating: ((time - countStart) * PieChartLayer.countRate + 0.0001).rounded(.down))
             if due > countSteps {
                 while countSteps < due, !counting.isEmpty {
                     stepCount()
@@ -417,7 +418,7 @@ final class PieChartLayer: LoomLayer {
     }
 
     private func hoverFrame(at t: CFTimeInterval) -> Int {
-        max(0, min(hoverCount - 1, Int(((t - hoverStart) * CFTimeInterval(PieChartLayer.hoverRate) + 0.0001).rounded(.down))))
+        max(0, min(hoverCount - 1, Int(saturating: ((t - hoverStart) * CFTimeInterval(PieChartLayer.hoverRate) + 0.0001).rounded(.down))))
     }
 
     private var shownHoverFrame = 0
@@ -708,7 +709,7 @@ final class PieChartLayer: LoomLayer {
                 }
                 section.updateParticles(item.particle, imageScale: model.particleScale, frozen: particlesFrozen || PieChartLayer.reduceMotion())
                 let (fontSize, labelCenter) = label(middle, r)
-                let text = fraction >= 0.04 && fraction != 1 ? "\(Int(fraction * 100))%" : nil
+                let text = fraction >= 0.04 && fraction != 1 ? "\(Int(saturating: fraction * 100))%" : nil
                 section.updateLabel(text, fontSize: fontSize, color: labelColor, center: labelCenter, scale: scale, space: rasterSpace)
                 start = end
             }
@@ -1037,7 +1038,7 @@ enum PieChartText {
     }
 
     private static func render(size: CGSize, scale: CGFloat, space: CGColorSpace, _ draw: (CGContext) -> Void) -> CGImage? {
-        let w = Int(ceil(size.width * scale)), h = Int(ceil(size.height * scale))
+        let w = Int(saturating: ceil(size.width * scale)), h = Int(saturating: ceil(size.height * scale))
         guard w > 0, h > 0, w <= LoomRuntimeLimits.bitmapSide, h <= LoomRuntimeLimits.bitmapSide, let bitmap = LoomBitmap(width: w, height: h, space: space) else { return nil }
         let ctx = bitmap.context
         ctx.translateBy(x: 0, y: CGFloat(h))

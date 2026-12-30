@@ -1,3 +1,4 @@
+import LoomSupport
 import AppKit
 import LoomCore
 @_spi(LoomTools) import LoomUI
@@ -84,7 +85,7 @@ final class EditorPalettePanel: NSObject, NSTextFieldDelegate {
             guard let self, name == "pick", let first = args.first else { return }
             let idx: Int?
             if case let .int(v) = first { idx = v }
-            else if case let .double(v) = first { idx = Int(v) }
+            else if case let .double(v) = first { idx = Int(saturating: v) }
             else { idx = nil }
             if let idx, self.filtered.indices.contains(idx) {
                 self.selectedIndex = idx

@@ -1,3 +1,4 @@
+import LoomSupport
 import AppKit
 import LoomCore
 
@@ -118,7 +119,7 @@ enum LoomSegmentsGeometry {
 
     static func selectionFrame(at position: CGFloat, slots: [CGRect]) -> CGRect {
         let clamped = min(max(position, 0), CGFloat(slots.count - 1))
-        let lower = Int(clamped.rounded(.down))
+        let lower = Int(saturating: clamped.rounded(.down))
         let upper = min(lower + 1, slots.count - 1)
         let progress = clamped - CGFloat(lower)
         let minX = slots[lower].minX + (slots[upper].minX - slots[lower].minX) * progress
@@ -469,7 +470,7 @@ final class SegmentsLayer: LoomLayer {
             }
         } else if !s.value.isNaN, !nextTitles.isEmpty {
             let last = nextTitles.count - 1
-            index = s.value >= Double(last) ? last : Int(max(0, s.value))
+            index = s.value >= Double(last) ? last : Int(saturating: max(0, s.value))
         } else {
             index = nil
         }

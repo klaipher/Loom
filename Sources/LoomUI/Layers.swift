@@ -352,7 +352,7 @@ final class TextRasterizer {
     static func draw(_ box: TextBox, color: CGColor, size: CGSize, scale: CGFloat, inset: Insets, align: Align, space: CGColorSpace, selection: (range: NSRange, color: CGColor)? = nil, spoiler: TextBox.SpoilerMode = .hidden) -> CGImage? {
         let o = TextLayer.outset
         guard size.width > 0, size.height > 0, let (bw, bh) = LoomRuntimeLimits.bitmap(width: size.width, height: size.height, scale: scale) else { return nil }
-        let pw = bw + Int(o.width * 2 * scale), ph = bh + Int(o.height * 2 * scale)
+        let pw = bw + Int(saturating: o.width * 2 * scale), ph = bh + Int(saturating: o.height * 2 * scale)
         guard pw <= LoomRuntimeLimits.bitmapSide, ph <= LoomRuntimeLimits.bitmapSide, pw * ph <= LoomRuntimeLimits.bitmapPixels else { return nil }
         guard let bitmap = LoomBitmap(width: pw, height: ph, space: space) else { return nil }
         let ctx = bitmap.context
@@ -368,10 +368,10 @@ final class TextRasterizer {
         let o = TextLayer.outset
         let at = TextLayer.origin(box, bounds: CGRect(origin: .zero, size: size), inset: inset, align: align)
         let pad = box.smoothFonts(at: scale) ? TextBox.inkPad + 1 : TextBox.inkPad
-        let minX = Int(((ink.minX + at.x + o.width) * scale).rounded(.down)) - pad
-        let maxX = Int(((ink.maxX + at.x + o.width) * scale).rounded(.up)) + pad
-        let minY = Int(((ink.minY + at.y + o.height) * scale).rounded(.down)) - pad
-        let maxY = Int(((ink.maxY + at.y + o.height) * scale).rounded(.up)) + pad
+        let minX = Int(saturating: ((ink.minX + at.x + o.width) * scale).rounded(.down)) - pad
+        let maxX = Int(saturating: ((ink.maxX + at.x + o.width) * scale).rounded(.up)) + pad
+        let minY = Int(saturating: ((ink.minY + at.y + o.height) * scale).rounded(.down)) - pad
+        let maxY = Int(saturating: ((ink.maxY + at.y + o.height) * scale).rounded(.up)) + pad
         let mx = max(0, min(minX, pw - maxX)), my = max(0, min(minY, ph - maxY))
         guard mx > 0 || my > 0, pw - 2 * mx > 0, ph - 2 * my > 0 else { return nil }
         return (mx, my)
@@ -380,7 +380,7 @@ final class TextRasterizer {
     static func raster(_ box: TextBox, color: CGColor, size: CGSize, scale: CGFloat, inset: Insets, align: Align, space: CGColorSpace) -> CGImage? {
         let o = TextLayer.outset
         guard size.width > 0, size.height > 0, let (bw, bh) = LoomRuntimeLimits.bitmap(width: size.width, height: size.height, scale: scale) else { return nil }
-        let pw = bw + Int(o.width * 2 * scale), ph = bh + Int(o.height * 2 * scale)
+        let pw = bw + Int(saturating: o.width * 2 * scale), ph = bh + Int(saturating: o.height * 2 * scale)
         guard pw <= LoomRuntimeLimits.bitmapSide, ph <= LoomRuntimeLimits.bitmapSide, pw * ph <= LoomRuntimeLimits.bitmapPixels else { return nil }
         if size == PickerEmojiRaster.size, let image = PickerEmojiRaster.raster(box, color: color, scale: scale, inset: inset, width: pw, height: ph, space: space) {
             return image
@@ -403,14 +403,14 @@ final class TextRasterizer {
         }
         let o = TextLayer.outset
         guard plan.size.width > 0, plan.size.height > 0, let (pw, bh) = LoomRuntimeLimits.bitmap(width: plan.size.width, height: plan.size.height, scale: scale) else { return nil }
-        let ph = bh + Int(o.height * 2 * scale)
+        let ph = bh + Int(saturating: o.height * 2 * scale)
         guard pw <= LoomRuntimeLimits.bitmapSide, ph <= LoomRuntimeLimits.bitmapSide, pw * ph <= LoomRuntimeLimits.bitmapPixels else { return nil }
         var my = 0
         if LoomBitmap.rowBytes(pw) * ph < LoomBitmap.ownedLimit, let ink = box.ink(), !ink.isEmpty {
             let at = TextLayer.origin(box, bounds: CGRect(origin: .zero, size: plan.size), inset: plan.inset, align: plan.align)
             let pad = box.smoothFonts(at: scale) ? TextBox.inkPad + 1 : TextBox.inkPad
-            let minY = Int(((ink.minY + at.y + o.height) * scale).rounded(.down)) - pad
-            let maxY = Int(((ink.maxY + at.y + o.height) * scale).rounded(.up)) + pad
+            let minY = Int(saturating: ((ink.minY + at.y + o.height) * scale).rounded(.down)) - pad
+            let maxY = Int(saturating: ((ink.maxY + at.y + o.height) * scale).rounded(.up)) + pad
             let candidate = max(0, min(minY, ph - maxY))
             if candidate > 0, ph - 2 * candidate > 0 { my = candidate }
         }
@@ -1549,7 +1549,7 @@ final class ImageLayer: LoomLayer {
 
     static func number(_ v: CGFloat) -> String {
         guard v.isFinite, abs(v) < 1_000_000_000, v == v.rounded() else { return "\(v)" }
-        return String(Int(v))
+        return String(Int(saturating: v))
     }
 
     private func load(_ e: Element, from source: any LoomImageSource) {
@@ -2271,7 +2271,7 @@ final class BarLayer: LoomLayer {
         let key = "s|\(d)|\(shift)|\(scale)|\(clipLeft)|\(clipRight)"
         if let hit = knobs.get(key), let image = hit { return image }
         let side = d + knobPad * 2
-        let w = Int(((side + 1 / scale) * scale).rounded(.up)), h = Int((side * scale).rounded(.up))
+        let w = Int(saturating: ((side + 1 / scale) * scale).rounded(.up)), h = Int(saturating: (side * scale).rounded(.up))
         guard w > 0, w < 1024, h < 1024, let bitmap = LoomBitmap(width: w, height: h, space: LoomRasterSpace.sRGB) else { return nil }
         let ctx = bitmap.context
         ctx.scaleBy(x: scale, y: scale)
@@ -2377,7 +2377,7 @@ final class BarLayer: LoomLayer {
     static func knobImage(_ d: CGFloat, scale: CGFloat, ring: CGColor, disc: CGColor) -> CGImage? {
         let key = "\(d)|\(scale)|\(ImageLayer.colorKey(ring))|\(ImageLayer.colorKey(disc))"
         if let hit = knobs.get(key), let image = hit { return image }
-        let px = Int((d * scale).rounded(.up))
+        let px = Int(saturating: (d * scale).rounded(.up))
         guard px > 0, px < 1024, let bitmap = LoomBitmap(width: px, height: px, space: LoomRasterSpace.sRGB) else { return nil }
         let ctx = bitmap.context
         ctx.scaleBy(x: scale, y: scale)

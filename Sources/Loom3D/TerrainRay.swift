@@ -1,3 +1,4 @@
+import LoomSupport
 import simd
 
 extension TerrainGrid {
@@ -22,7 +23,7 @@ extension TerrainGrid {
         let entry = o + d * start
         func index(_ p: Float, _ origin: Float, _ count: Int) -> Int? {
             guard p.isFinite else { return nil }
-            return Int(max(0, min(Float(count - 1), (p - origin) / cell)))
+            return Int(saturating: max(0, min(Float(count - 1), (p - origin) / cell)))
         }
         guard var i = index(entry.x, originX, width), var j = index(entry.z, originZ, depth) else { return nil }
         let dx = d.x > 0 ? 1 : -1, dz = d.z > 0 ? 1 : -1

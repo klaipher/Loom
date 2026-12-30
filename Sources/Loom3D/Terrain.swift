@@ -23,7 +23,7 @@ struct TerrainNoise {
         var u = x / scale, v = z / scale
         var sum: Float = 0, total: Float = 0, weight: Float = 1
         for _ in 0..<octaves {
-            let i = Int(u.rounded(.down)), j = Int(v.rounded(.down))
+            let i = Int(saturating: u.rounded(.down)), j = Int(saturating: v.rounded(.down))
             let a = TerrainGrid.ease(u - Float(i)), b = TerrainGrid.ease(v - Float(j))
             let p = lattice(i, j), q = lattice(i, j + 1)
             let near = p + (lattice(i + 1, j) - p) * a
@@ -47,7 +47,7 @@ struct TerrainNoise {
         var total: Float = 0, weight: Float = 1, frequency: Float = 1
         for _ in 0..<octaves {
             for x in 0...width {
-                let u = coordinates[x] * frequency, i = Int(u.rounded(.down))
+                let u = coordinates[x] * frequency, i = Int(saturating: u.rounded(.down))
                 cells[x] = i
                 fractions[x] = TerrainGrid.ease(u - Float(i))
             }
@@ -65,7 +65,7 @@ struct TerrainNoise {
             }
             var previous = -2
             for z in 0...depth {
-                let v = (Float(z) * cell / scale) * frequency, j = Int(v.rounded(.down))
+                let v = (Float(z) * cell / scale) * frequency, j = Int(saturating: v.rounded(.down))
                 if j != previous {
                     if j == previous + 1 { swap(&near, &far) }
                     else { interpolate(j, into: &near) }
@@ -116,7 +116,7 @@ struct TerrainGrid {
         let dims = record["size"]?.asList
         func dimension(_ index: Int, _ samples: Int?) -> Int {
             let fallback = min(limit, Double(max(1, (samples ?? 33) - 1)))
-            return Int(Self.bounded(dims.flatMap { index < $0.count ? $0[index] : nil }, fallback, 1...limit))
+            return Int(saturating: Self.bounded(dims.flatMap { index < $0.count ? $0[index] : nil }, fallback, 1...limit))
         }
         width = dimension(0, rows?.first?.asList?.count)
         depth = dimension(1, rows?.count)
@@ -130,7 +130,7 @@ struct TerrainGrid {
             source = .noise(TerrainNoise(seed: UInt32(bitPattern: seed),
                 amplitude: Float(Self.bounded(height?["amplitude"], 1, LoomTerrainLimits.amplitude)),
                 scale: Float(Self.bounded(height?["scale"], 16, LoomTerrainLimits.wavelength)),
-                octaves: Int(Self.bounded(height?["octaves"], 4, 1...8))))
+                octaves: Int(saturating: Self.bounded(height?["octaves"], 4, 1...8))))
         default: source = .flat(Float(Self.bounded(height?["_0"], 0, LoomTerrainLimits.elevation)))
         }
         var colors: [Float: F3] = [:]
@@ -223,7 +223,7 @@ struct TerrainGrid {
     func coordinates(_ x: Float, _ z: Float) -> (Int, Int, Float, Float)? {
         let u = (x - originX) / cell, v = (z - originZ) / cell
         guard u >= 0, v >= 0, u <= Float(width), v <= Float(depth) else { return nil }
-        let i = min(Int(u), width - 1), j = min(Int(v), depth - 1)
+        let i = min(Int(saturating: u), width - 1), j = min(Int(saturating: v), depth - 1)
         return (i, j, u - Float(i), v - Float(j))
     }
 
@@ -250,7 +250,7 @@ struct TerrainGrid {
             guard low.isFinite, high.isFinite else { return nil }
             let a = max(0, ((low - origin) / cell).rounded(.up))
             let b = min(Float(limit), ((high - origin) / cell).rounded(.down))
-            return a <= b ? Int(a)...Int(b) : nil
+            return a <= b ? Int(saturating: a)...Int(saturating: b) : nil
         }
         guard let xs = range(local.0.x, local.1.x, origin: originX, limit: width),
               let zs = range(local.0.z, local.1.z, origin: originZ, limit: depth) else { return [] }

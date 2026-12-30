@@ -1,3 +1,4 @@
+import LoomSupport
 import AppKit
 import CoreText
 import LoomCore
@@ -100,7 +101,7 @@ enum ChartTextCache {
     }
 
     static func measureWidth(_ text: String, size: CGFloat, weight: NSFont.Weight) -> CGFloat {
-        let wk = WidthKey(text: text, sizeTenths: Int((size * 10).rounded()), weightRaw: weightCode(weight))
+        let wk = WidthKey(text: text, sizeTenths: Int(saturating: (size * 10).rounded()), weightRaw: weightCode(weight))
         if let hit = widths.read({ $0[wk] }) { return hit }
         let f = font(size: size, weight: weight)
         let attr = NSAttributedString(string: text, attributes: [.font: f])
@@ -127,10 +128,10 @@ enum ChartTextCache {
         let s = max(1, scale)
         let key = Key(
             text: text,
-            sizeTenths: Int((size * 10).rounded()) + (rounded ? 10000 : 0),
+            sizeTenths: Int(saturating: (size * 10).rounded()) + (rounded ? 10000 : 0),
             weightRaw: weightCode(weight),
             color: color,
-            scaleTenths: Int((s * 10).rounded()),
+            scaleTenths: Int(saturating: (s * 10).rounded()),
             currencyIcon: currencyIcon,
             space: space
         )
@@ -149,8 +150,8 @@ enum ChartTextCache {
         let iconLead: CGFloat = currencyIcon.isEmpty ? 0 : 11
         let ptW = ceil(rawW + iconLead + 2)
         let ptH = ceil(ascent + descent + 2)
-        let pw = Int(ceil(ptW * s))
-        let ph = Int(ceil(ptH * s))
+        let pw = Int(saturating: ceil(ptW * s))
+        let ph = Int(saturating: ceil(ptH * s))
         guard pw > 0, ph > 0, let bitmap = LoomBitmap(width: pw, height: ph, space: space) else { return nil }
         let ctx = bitmap.context
         ctx.translateBy(x: 0, y: CGFloat(ph))

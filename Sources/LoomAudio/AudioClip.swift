@@ -15,7 +15,7 @@ public final class LoomAudioClip: Sendable {
     public let sourceRate: Int
     let storage: Storage
 
-    public var frames: Int { Int((Double(sourceFrames) * LoomAudioEngine.sampleRate / Double(sourceRate)).rounded()) }
+    public var frames: Int { Int(saturating: (Double(sourceFrames) * LoomAudioEngine.sampleRate / Double(sourceRate)).rounded()) }
     public var duration: Double { Double(sourceFrames) / Double(sourceRate) }
 
     public var byteCost: Int {
@@ -65,13 +65,13 @@ public final class LoomAudioClip: Sendable {
     }
 
     public static func mono(name: String, samples: [Float]) -> LoomAudioClip {
-        LoomAudioClip(name: name, samples: samples.isEmpty ? [0] : samples, channels: 1, sourceRate: Int(LoomAudioEngine.sampleRate))
+        LoomAudioClip(name: name, samples: samples.isEmpty ? [0] : samples, channels: 1, sourceRate: Int(saturating: LoomAudioEngine.sampleRate))
     }
 
     public static func stereo(name: String, left: [Float], right: [Float]) -> LoomAudioClip {
         let count = min(left.count, right.count)
-        guard count > 0 else { return LoomAudioClip(name: name, samples: [0, 0], channels: 2, sourceRate: Int(LoomAudioEngine.sampleRate)) }
-        return LoomAudioClip(name: name, samples: Array(left.prefix(count)) + Array(right.prefix(count)), channels: 2, sourceRate: Int(LoomAudioEngine.sampleRate))
+        guard count > 0 else { return LoomAudioClip(name: name, samples: [0, 0], channels: 2, sourceRate: Int(saturating: LoomAudioEngine.sampleRate)) }
+        return LoomAudioClip(name: name, samples: Array(left.prefix(count)) + Array(right.prefix(count)), channels: 2, sourceRate: Int(saturating: LoomAudioEngine.sampleRate))
     }
 
     func read(channel: Int, from frame: Int, count: Int, into output: inout [Float], at offset: Int) {

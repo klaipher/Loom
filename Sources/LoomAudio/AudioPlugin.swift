@@ -1,3 +1,4 @@
+import LoomSupport
 public import AppKit
 import LoomAudioPayload
 public import LoomCore
@@ -211,7 +212,7 @@ public final class LoomAudioPlugin: @MainActor LoomViewPlugin {
         s.music = clamp(num("musicVolume") ?? 1, 0, 1) * (overrides["music"] ?? 1)
         s.effects = clamp(num("effectsVolume") ?? 1, 0, 1) * (overrides["effects"] ?? 1)
         let trustMax = LoomAudio.maxVoices[trust] ?? 4
-        s.maxVoices = max(1, min(trustMax, Int(num("voices") ?? Float(trustMax))))
+        s.maxVoices = max(1, min(trustMax, Int(saturating: num("voices") ?? Float(trustMax))))
         if let range = num("range") {
             s.range = max(0, range)
             config.rangeSet = true
@@ -305,7 +306,7 @@ public final class LoomAudioPlugin: @MainActor LoomViewPlugin {
         }
         let positional = r["spatial"].map { $0.isTruthy } ?? true
         let is3D = positional && spatial3D?.spatialContains(e) == true
-        let limit = max(1, min(LoomAudio.maxPerSound, Int(num("voices", 4))))
+        let limit = max(1, min(LoomAudio.maxPerSound, Int(saturating: num("voices", 4))))
         return (num("volume", 1), num("pitch", 1), num("pan", 0), limit, positional, is3D, max(0, num("range", 0)), r["pitch"] != nil)
     }
 

@@ -1,3 +1,4 @@
+import LoomSupport
 import Foundation
 
 public struct LoomFixedClock: Equatable {
@@ -62,7 +63,7 @@ public struct LoomFixedClock: Equatable {
             whole = raw.rounded(.down)
             carry = raw - whole
         }
-        pending += Int64(whole)
+        pending += Int64(saturating: whole)
         var n = Int(pending / Self.subticks)
         pending -= Int64(n) * Self.subticks
         if n > maxSteps {

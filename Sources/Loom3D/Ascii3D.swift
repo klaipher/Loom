@@ -1,3 +1,4 @@
+import LoomSupport
 import AppKit
 import CoreText
 public import LoomCore
@@ -91,7 +92,7 @@ public struct Ascii3DConfig: Equatable {
         if let a = r["animate"] { animate = a.isTruthy }
         if let b = r["bold"] { bold = b.isTruthy }
         if let c = r["crisp"] { crisp = c.isTruthy }
-        if let l = r["levels"]?.asDouble, l.isFinite { levels = l < 2 ? 0 : Int(Float(l).clamped(2...64)) }
+        if let l = r["levels"]?.asDouble, l.isFinite { levels = l < 2 ? 0 : Int(saturating: Float(l).clamped(2...64)) }
         quiet = Self.number(r["quiet"], quiet, 0...1)
         (outline, outlineColor) = Self.outline(r["outline"])
         focus = Self.number(r["focus"], focus, 0...1)
@@ -825,7 +826,7 @@ final class AsciiRenderer {
     }
 
     static func cellPixels(_ config: Ascii3DConfig, scale: Float) -> SIMD2<Int> {
-        SIMD2(max(2, Int((config.cell.x * scale).rounded())), max(2, Int((config.cell.y * scale).rounded())))
+        SIMD2(max(2, Int(saturating: (config.cell.x * scale).rounded())), max(2, Int(saturating: (config.cell.y * scale).rounded())))
     }
 
     static let sceneBytesPerPixel = 14
@@ -843,8 +844,8 @@ final class AsciiRenderer {
         let available = max(1 << 18, budget - cellBytes - 64 * cellPx.x * cellPx.y)
         if sw * sh * perPixel > available {
             let k = (Double(available) / Double(sw * sh * perPixel)).squareRoot()
-            sw = max(cols, Int(Double(sw) * k))
-            sh = max(rows, Int(Double(sh) * k))
+            sw = max(cols, Int(saturating: Double(sw) * k))
+            sh = max(rows, Int(saturating: Double(sh) * k))
         }
         sw = min(sw, 16_384)
         sh = min(sh, 16_384)
@@ -974,7 +975,7 @@ final class AsciiRenderer {
             }
             if fineA == nil || fineB == nil || fineAtlas == nil { fine = [] }
         }
-        fineCells = fine.reduce(0) { $0 + Int(($1.z - $1.x) * ($1.w - $1.y)) }
+        fineCells = fine.reduce(0) { $0 + Int(saturating: ($1.z - $1.x) * ($1.w - $1.y)) }
         let u = uniforms(config, background: background, fogColor: fogColor, time: time, target: SIMD2(target.width, target.height), fine: fine, fineLevel: level, nodeSets: nodeSets, nodeTints: nodeTints)
         guard u.count == AsciiRenderer.uniformCount else { return 0 }
         let length = u.count * MemoryLayout<F4>.stride
@@ -1023,8 +1024,8 @@ final class AsciiRenderer {
             if let enc = commands.makeRenderCommandEncoder(descriptor: finePass) {
                 let lo = fine.reduce(SIMD2<Float>(repeating: .greatestFiniteMagnitude)) { simd_min($0, SIMD2($1.x, $1.y)) }
                 let hi = fine.reduce(SIMD2<Float>(repeating: 0)) { simd_max($0, SIMD2($1.z, $1.w)) }
-                let x = Int(lo.x) * level, y = Int(lo.y) * level
-                let w = min(Int(hi.x) * level, fineA.width) - x, h = min(Int(hi.y) * level, fineA.height) - y
+                let x = Int(saturating: lo.x) * level, y = Int(saturating: lo.y) * level
+                let w = min(Int(saturating: hi.x) * level, fineA.width) - x, h = min(Int(saturating: hi.y) * level, fineA.height) - y
                 if w > 0, h > 0 {
                     enc.setScissorRect(MTLScissorRect(x: x, y: y, width: w, height: h))
                     enc.setRenderPipelineState(pipelines.fine)

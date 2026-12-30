@@ -1,3 +1,4 @@
+import LoomSupport
 public import AppKit
 import LoomCompiler
 @_spi(LoomTools) public import LoomUI
@@ -438,7 +439,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         diagnosticsHost.onEmit = { [weak self] name, args in
             guard let self, let first = args.first else { return }
             let idx: Int?
-            if case let .int(v) = first { idx = v } else if case let .double(v) = first { idx = Int(v) } else { idx = nil }
+            if case let .int(v) = first { idx = v } else if case let .double(v) = first { idx = Int(saturating: v) } else { idx = nil }
             guard let idx else { return }
             self.diagnosticIndex = idx
             if name == "jump" { self.jumpToDiagnostic() }
@@ -464,7 +465,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
                 }
             case "fixRow":
                 let idx: Int?
-                if case let .int(v)? = args.first { idx = v } else if case let .double(v)? = args.first { idx = Int(v) } else { idx = nil }
+                if case let .int(v)? = args.first { idx = v } else if case let .double(v)? = args.first { idx = Int(saturating: v) } else { idx = nil }
                 if let idx, self.testResults.indices.contains(idx) {
                     let test = self.testResults[idx]
                     if let handler = self.onFixTestFailure {
@@ -1242,7 +1243,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         for preset in LoomPreviewDevicePreset.allCases {
             let suffix: String
             if let s = preset.size {
-                suffix = s.height > 0 ? "  (\(Int(s.width))×\(Int(s.height)))" : "  (\(Int(s.width)) pt)"
+                suffix = s.height > 0 ? "  (\(Int(saturating: s.width))×\(Int(saturating: s.height)))" : "  (\(Int(saturating: s.width)) pt)"
             } else {
                 suffix = ""
             }
@@ -1490,7 +1491,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
 
         let unifiedWindow = unsafe window?.styleMask.contains(.fullSizeContentView) ?? false
         let needsTrafficLightInset = unifiedWindow && (!sidebarAvailable || !sidebarVisible || isFocusMode)
-        toolbarHost.set("leadingInset", .int(needsTrafficLightInset ? Int(LoomEditorWindowStyle.trafficLightInset) : 12))
+        toolbarHost.set("leadingInset", .int(needsTrafficLightInset ? Int(saturating: LoomEditorWindowStyle.trafficLightInset) : 12))
         toolbarHost.set("showSidebarToggle", .bool(sidebarAvailable && (!sidebarVisible || isFocusMode)))
         toolbarHost.set("sidebarOpen", .bool(sidebarVisible && !isFocusMode))
         toolbarHost.set("title", .string(config.title))
@@ -1521,7 +1522,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         previewBarHost.set("inspecting", .bool(inspecting))
         previewBarHost.set("presetTitle", .string(canvas.preset.shortTitle))
         previewBarHost.set("presetIcon", .string(canvas.preset.symbolName))
-        previewBarHost.set("zoomLabel", .string("\(Int(round(canvas.zoom * 100)))%"))
+        previewBarHost.set("zoomLabel", .string("\(Int(saturating: round(canvas.zoom * 100)))%"))
         previewBarHost.set("themes", .list(config.themes.map { .string($0.name) }))
         previewBarHost.set("selectedTheme", .int(selectedThemeIndex))
         previewBarHost.set("rtl", .bool(rtl))

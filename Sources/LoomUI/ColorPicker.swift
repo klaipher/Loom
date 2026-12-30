@@ -27,7 +27,7 @@ public struct LoomHSV: Equatable {
         guard s > 0 else { return (v, v, v) }
         var h = hue * 6
         if h >= 6 { h = 0 }
-        let i = Int(h), f = h - CGFloat(i)
+        let i = Int(saturating: h), f = h - CGFloat(i)
         let p = v * (1 - s), q = v * (1 - s * f), t = v * (1 - s * (1 - f))
         switch i {
         case 0: return (v, t, p)
@@ -306,7 +306,7 @@ public final class LoomColorPickerView: NSView {
     nonisolated static let deviceSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
 
     static func render(_ size: CGSize, scale: CGFloat, space: CGColorSpace, _ draw: (CGContext, CGSize) -> Void) -> CGImage? {
-        let w = Int((size.width * scale).rounded(.up)), h = Int((size.height * scale).rounded(.up))
+        let w = Int(saturating: (size.width * scale).rounded(.up)), h = Int(saturating: (size.height * scale).rounded(.up))
         guard w > 0, h > 0, w <= 8192, h <= 8192, let ctx = LoomRasterSpace.context(width: w, height: h, space: space) else { return nil }
         ctx.clear(CGRect(x: 0, y: 0, width: w, height: h))
         ctx.scaleBy(x: scale, y: scale)
@@ -405,7 +405,7 @@ final class PlaneBitmap {
     let image: CGImage
 
     init?(_ size: CGSize, scale: CGFloat, space: CGColorSpace) {
-        let w = Int((size.width * scale).rounded(.up)), h = Int((size.height * scale).rounded(.up))
+        let w = Int(saturating: (size.width * scale).rounded(.up)), h = Int(saturating: (size.height * scale).rounded(.up))
         guard w > 0, h > 0, w <= 8192, h <= 8192, let ctx = LoomRasterSpace.context(width: w, height: h, space: space), let data = unsafe ctx.data else { return nil }
         ctx.clear(CGRect(x: 0, y: 0, width: w, height: h))
         ctx.scaleBy(x: scale, y: scale)
@@ -421,7 +421,7 @@ final class PlaneBitmap {
     }
 
     func dimmed(_ alpha: CGFloat, space: CGColorSpace) -> CGImage? {
-        let ia = Int((max(0, min(1, alpha)) * 255).rounded())
+        let ia = Int(saturating: (max(0, min(1, alpha)) * 255).rounded())
         if ia == 0 { return image }
         let k = Int16(clamping: 255 - ia)
         guard let ctx = LoomRasterSpace.context(width: width, height: height, space: space), let out = unsafe ctx.data else { return nil }

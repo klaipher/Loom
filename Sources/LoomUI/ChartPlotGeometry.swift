@@ -1,3 +1,4 @@
+import LoomSupport
 import CoreGraphics
 import Foundation
 import LoomCore
@@ -70,7 +71,7 @@ final class ChartPlotGeometry {
         let hi = xStart + input.range.upperBound * span
         let xScale = size.width / max(1e-9, hi - lo)
         let window = ChartMath.visibleIndexWindow(x: data.x, range: input.range, leadingInterval: leading)
-        let columns = max(1, Int(ceil(size.width * input.scale)))
+        let columns = max(1, Int(saturating: ceil(size.width * input.scale)))
 
         func mapX(_ x: Double) -> CGFloat { (x - lo) * xScale }
         func mapY(_ y: Double, _ range: ClosedRange<Double>) -> CGFloat {
@@ -240,7 +241,7 @@ final class ChartPlotGeometry {
         let width = input.size.width * input.scale
         let height = input.size.height * input.scale
         guard width > 0, height > 0, width <= 16_384, height <= 16_384,
-              let bitmap = LoomBitmap(width: Int(ceil(width)), height: Int(ceil(height)), space: space) else { return nil }
+              let bitmap = LoomBitmap(width: Int(saturating: ceil(width)), height: Int(saturating: ceil(height)), space: space) else { return nil }
         let ctx = bitmap.context
         ctx.translateBy(x: 0, y: height)
         ctx.scaleBy(x: input.scale, y: -input.scale)

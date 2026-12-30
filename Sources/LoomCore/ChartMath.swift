@@ -1,3 +1,4 @@
+import LoomSupport
 public import CoreGraphics
 import Foundation
 import os
@@ -329,7 +330,7 @@ public enum ChartMath {
                     let b: Int
                     if useXAxis {
                         let fraction = unsafe Swift.max(0, Swift.min(1, (xb[i] - xStart) / span))
-                        b = Swift.min(buckets - 1, Int(fraction * Double(buckets)))
+                        b = Swift.min(buckets - 1, Int(saturating: fraction * Double(buckets)))
                     } else {
                         b = ((i - lo) * buckets) / count
                     }
@@ -399,8 +400,8 @@ public enum ChartMath {
         out.reserveCapacity(buckets)
         let stride = Double(count) / Double(buckets)
         for b in 0..<buckets {
-            let bLo = lo + Int(Double(b) * stride)
-            let bHi = Swift.min(hi, lo + Int(Double(b + 1) * stride))
+            let bLo = lo + Int(saturating: Double(b) * stride)
+            let bHi = Swift.min(hi, lo + Int(saturating: Double(b + 1) * stride))
             guard bLo < bHi else { continue }
             var bestIdx = bLo
             var bestSum = -1.0
@@ -448,7 +449,7 @@ public enum ChartMath {
         func sampleIndex(_ col: Int) -> Int {
             if count <= buckets { return lo + col }
             let fraction = Double(col) / Double(sampleCount - 1)
-            return lo + Int((fraction * Double(count - 1)).rounded())
+            return lo + Int(saturating: (fraction * Double(count - 1)).rounded())
         }
         if sCount == 1 {
             let weight = weights.first ?? 1
@@ -533,7 +534,7 @@ public enum ChartMath {
         guard start.isFinite, step.isFinite, step > 0, intervals > 0, intervals <= 512 else {
             return ChartVerticalScale()
         }
-        let count = Int(intervals)
+        let count = Int(saturating: intervals)
         return ChartVerticalScale(start: start, step: step, count: count, intervals: count, fractionDigits: fractionDigits)
     }
 
@@ -613,7 +614,7 @@ public enum ChartMath {
             return sign + trimFraction(absVal / 1_000, digits: 1) + "K"
         }
         if abs(absVal - absVal.rounded()) < 1e-6 {
-            return sign + String(Int64(absVal.rounded()))
+            return sign + String(Int64(saturating: absVal.rounded()))
         }
         if absVal < 1 {
             return sign + trimFraction(absVal, digits: 2)
@@ -647,7 +648,7 @@ public enum ChartMath {
     public static func formatDetailNumber(_ value: Double) -> String {
         if !value.isFinite { return "0" }
         if abs(value - value.rounded()) < 1e-6 && abs(value) < 9e15 {
-            return formatGroupedInteger(Int64(value.rounded()))
+            return formatGroupedInteger(Int64(saturating: value.rounded()))
         }
         return trimFraction(value, digits: 2)
     }
@@ -854,7 +855,7 @@ public enum ChartMath {
 
     public static func pagedIndex(center: Double, count: Int) -> Int {
         guard count > 0, center.isFinite else { return 0 }
-        return min(count - 1, Int(max(0, min(1, center)) * Double(count)))
+        return min(count - 1, Int(saturating: max(0, min(1, center)) * Double(count)))
     }
 
     public static func pieSlices(
@@ -897,7 +898,7 @@ public enum ChartMath {
         for si in data.series.indices where sums[si] > 0 {
             let frac = sums[si] / grandTotal
             let sweep = frac * Double.pi * 2.0
-            let pct = Int((frac * 100.0).rounded())
+            let pct = Int(saturating: (frac * 100.0).rounded())
             slices.append(ChartPieSlice(
                 seriesIndex: si,
                 sum: sums[si],

@@ -1,3 +1,4 @@
+import LoomSupport
 public import AppKit
 import LoomCore
 
@@ -486,7 +487,7 @@ final class LoomSwipeButton {
         let line = CTLineCreateWithAttributedString(string)
         var ascent: CGFloat = 0, descent: CGFloat = 0, leading: CGFloat = 0
         let width = unsafe CGFloat(CTLineGetTypographicBounds(line, &ascent, &descent, &leading))
-        let pw = max(1, Int(ceil(width * scale))), ph = max(1, Int(ceil((ascent + descent) * scale)))
+        let pw = max(1, Int(saturating: ceil(width * scale))), ph = max(1, Int(saturating: ceil((ascent + descent) * scale)))
         let size = CGSize(width: CGFloat(pw) / scale, height: CGFloat(ph) / scale)
         guard let ctx = unsafe CGContext(data: nil, width: pw, height: ph, bitsPerComponent: 8, bytesPerRow: LoomBitmap.rowBytes(pw), space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return (nil, size) }
         ctx.setAllowsAntialiasing(true)

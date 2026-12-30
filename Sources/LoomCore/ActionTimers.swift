@@ -1,3 +1,4 @@
+import LoomSupport
 import Foundation
 
 public extension LoomRuntimeDelegate {
@@ -86,7 +87,7 @@ final class LoomActionTimers {
         } else {
             let timer = DispatchSource.makeTimerSource(queue: .main)
             let start = DispatchTime.now()
-            let delay = DispatchTimeInterval.milliseconds(Int((interval * 1000).rounded(.up)))
+            let delay = DispatchTimeInterval.milliseconds(Int(saturating: (interval * 1000).rounded(.up)))
             let leeway = DispatchTimeInterval.milliseconds(1)
             switch kind {
             case .every:

@@ -143,11 +143,11 @@ extension LoomPhysicsPlugin {
     func applyGameConfig(_ r: LoomRecord?) {
         let g = game
         g.layerNames = (r?["layers"]?.asList ?? []).prefix(29).compactMap { $0.asString }
-        g.clock.setHz(Int(config.hz.rounded()))
+        g.clock.setHz(Int(saturating: config.hz.rounded()))
         let timeScale = r?["timeScale"]?.asDouble ?? 1
         let bounded = view?.trust == .untrusted || view?.effectBudget != nil
         g.clock.setTimeScale(bounded ? min(1, timeScale) : timeScale)
-        g.clock.maxSteps = min(view?.effectBudget?.stepsPerFrame ?? 16, LoomPhysicsPlugin.maxStepsPerFrame * max(1, Int(g.clock.timeScale.rounded(.up))))
+        g.clock.maxSteps = min(view?.effectBudget?.stepsPerFrame ?? 16, LoomPhysicsPlugin.maxStepsPerFrame * max(1, Int(saturating: g.clock.timeScale.rounded(.up))))
         let cap = Loom2D.maxTicksPerSecond[view?.trust ?? .untrusted] ?? 15
         let wanted = min(r?["tickHz"]?.asDouble ?? 60, cap)
         g.tickEvery = LoomFixedClock.ticksEvery(hz: g.clock.hz, tickHz: wanted)
@@ -304,7 +304,7 @@ extension LoomPhysicsPlugin {
         t.coyoteTime = LoomPhysicsPlugin.float(r["coyote"], 0.1, 0...1)
         t.jumpBuffer = LoomPhysicsPlugin.float(r["buffer"], 0.12, 0...1)
         t.slopeDegrees = LoomPhysicsPlugin.float(r["slope"], 50, 0...89)
-        t.airJumps = Int(LoomPhysicsPlugin.float(r["airJumps"], 0, 0...8))
+        t.airJumps = Int(saturating: LoomPhysicsPlugin.float(r["airJumps"], 0, 0...8))
         t.snap = LoomPhysicsPlugin.float(r["snap"], 8, 0...200) / s
         t.maxFallSpeed = LoomPhysicsPlugin.float(r["maxFall"], 1200, 1...20_000) / s
         t.lowJumpGravity = LoomPhysicsPlugin.float(r["lowJumpGravity"], 2.6, 1...10)
@@ -887,7 +887,7 @@ extension LoomPhysicsPlugin {
             let l: Int?
             if let layer { l = t.map.layers.firstIndex { $0.name == layer } } else { l = t.map.layers.firstIndex { $0.collides } ?? (t.map.layers.isEmpty ? nil : 0) }
             guard let l else { continue }
-            return (i, l, Int(lx), Int(ly))
+            return (i, l, Int(saturating: lx), Int(saturating: ly))
         }
         return nil
     }

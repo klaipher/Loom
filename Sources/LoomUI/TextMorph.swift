@@ -1,3 +1,4 @@
+import LoomSupport
 import AppKit
 import CoreText
 public import LoomCore
@@ -409,7 +410,7 @@ final class TextMorph {
         var a1: CGFloat = 0, d1: CGFloat = 0, l1: CGFloat = 0
         unsafe CTLineGetTypographicBounds(box.lines[i + 1], &a1, &d1, &l1)
         let top = at.y + box.origins[i + 1].y + o.height - a1
-        return max(0, min(pixels, Int((((bottom + top) / 2) * scale).rounded())))
+        return max(0, min(pixels, Int(saturating: (((bottom + top) / 2) * scale).rounded())))
     }
 
     private static func moveLayer(_ l: CALayer, from: CGPoint, duration: Double, curve: LoomCurve?) {
@@ -589,7 +590,7 @@ final class TextMorph {
             unsafe CTLineGetTypographicBounds(line, &ascent, &descent, &leading)
             let baseline = at.y + box.origins[i].y + o.height
             if let bottom = previousBottom {
-                let cut = Int((((bottom + baseline - ascent) / 2) * scale).rounded())
+                let cut = Int(saturating: (((bottom + baseline - ascent) / 2) * scale).rounded())
                 if cut > edges[edges.count - 1], cut < pixels { edges.append(cut) }
             }
             previousBottom = baseline + descent
@@ -795,7 +796,7 @@ final class TextMorph {
                 let lineEndB = lineStartB + rangesB[j].length
 
                 func pixelX(_ x: CGFloat) -> Int {
-                    max(0, min(imgW, Int(((newAt.x + originB.x + x + o.width) * scale).rounded())))
+                    max(0, min(imgW, Int(saturating: ((newAt.x + originB.x + x + o.width) * scale).rounded())))
                 }
 
                 func leftCut(_ pStartB: Int, atLineStart: Bool) -> Int {

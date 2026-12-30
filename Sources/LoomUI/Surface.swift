@@ -1,3 +1,4 @@
+import LoomSupport
 import AppKit
 import LoomCore
 
@@ -239,7 +240,7 @@ extension Renderer {
             surface.hostChanged = true
         }
         r.frame = l.bounds
-        let count = Int(LoomSurfaceValues.number(v, "count", "value", default: v.asDouble.map { CGFloat($0) } ?? 1))
+        let count = Int(saturating: LoomSurfaceValues.number(v, "count", "value", default: v.asDouble.map { CGFloat($0) } ?? 1))
         r.instanceCount = max(1, min(count, limits.replicas))
         var t = CATransform3DIdentity
         let x = LoomSurfaceValues.number(v, "x", default: 0), y = LoomSurfaceValues.number(v, "y", default: 0)
@@ -428,7 +429,7 @@ extension Renderer {
     }
 
     static func dot(size: CGFloat, scale: CGFloat) -> CGImage? {
-        let px = max(1, Int(size * scale))
+        let px = max(1, Int(saturating: size * scale))
         guard let bitmap = LoomBitmap(width: px, height: px, space: LoomRasterSpace.sRGB) else { return nil }
         let ctx = bitmap.context
         ctx.setFillColor(LoomTheme.rgb(0xFFFFFF))

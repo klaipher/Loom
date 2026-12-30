@@ -1,3 +1,4 @@
+import LoomSupport
 import Foundation
 public import LoomGame
 
@@ -17,7 +18,7 @@ public enum LoomGameValues {
 
     public static func layerBits(_ v: Value?, names: inout [String], limit: Int) -> UInt32? {
         guard let v else { return nil }
-        if let n = v.asDouble, n.isFinite { return UInt32(clamping: Int64(min(max(n, 0), Double(UInt32.max)))) }
+        if let n = v.asDouble, n.isFinite { return UInt32(clamping: Int64(saturating: min(max(n, 0), Double(UInt32.max)))) }
         let wanted: [String]
         if let s = v.asString { wanted = [s] } else if let l = v.asList { wanted = l.prefix(64).compactMap { $0.asString } } else { return nil }
         var out: UInt32 = 0

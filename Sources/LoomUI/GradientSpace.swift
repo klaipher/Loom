@@ -1,3 +1,4 @@
+import LoomSupport
 public import AppKit
 import LoomCore
 
@@ -109,7 +110,7 @@ struct LoomGradientSpaces {
 
     static func samples(_ g: LoomRecord) -> Int {
         guard let n = g["samples"]?.asDouble, n.isFinite else { return defaultSamples }
-        return max(2, min(maxSamples, Int(n)))
+        return max(2, min(maxSamples, Int(saturating: n)))
     }
 }
 

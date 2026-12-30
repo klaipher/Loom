@@ -1,3 +1,4 @@
+import LoomSupport
 import Foundation
 import Loom2D
 
@@ -45,7 +46,7 @@ func manyBodies(_ n: Int) -> P2World {
     w.addShape(g, .box(halfWidth: side, halfHeight: 0.5, center: V2(0, -0.5), angle: 0, radius: 0))
     w.addShape(g, .box(halfWidth: 0.5, halfHeight: side * 2, center: V2(-side, side * 2), angle: 0, radius: 0))
     w.addShape(g, .box(halfWidth: 0.5, halfHeight: side * 2, center: V2(side, side * 2), angle: 0, radius: 0))
-    let columns = Int(side * 2 / 0.9) - 1
+    let columns = Int(saturating: side * 2 / 0.9) - 1
     for i in 0..<n {
         let x = -side + 0.9 + Float(i % columns) * 0.9
         let y = 0.6 + Float(i / columns) * 0.9
@@ -162,7 +163,7 @@ func run(_ name: String, _ make: () -> P2World, steps: Int, hz: Float, substeps:
     let instr = Double(instructions() - startInstructions) / Double(steps - warm)
     let sorted = times.sorted()
     let avg = times.reduce(0, +) / Double(times.count)
-    return Result(name: name, bodies: w.bodyCount, steps: steps, avg: avg, median: sorted[sorted.count / 2], minStep: sorted[0], instructions: instr, p95: sorted[Int(Double(sorted.count) * 0.95)], maxStep: sorted.last ?? 0, awake: w.awakeBodyCount, allocations: allocations, bytesPerBody: w.memoryBytes / max(1, w.bodyCount), steadyAllocations: steadyAllocations, perAwake: awakeSum > 0 ? (instructions() > 0 ? instr * Double(steps - warm) / Double(awakeSum) : 0) : 0)
+    return Result(name: name, bodies: w.bodyCount, steps: steps, avg: avg, median: sorted[sorted.count / 2], minStep: sorted[0], instructions: instr, p95: sorted[Int(saturating: Double(sorted.count) * 0.95)], maxStep: sorted.last ?? 0, awake: w.awakeBodyCount, allocations: allocations, bytesPerBody: w.memoryBytes / max(1, w.bodyCount), steadyAllocations: steadyAllocations, perAwake: awakeSum > 0 ? (instructions() > 0 ? instr * Double(steps - warm) / Double(awakeSum) : 0) : 0)
 }
 
 let args = CommandLine.arguments

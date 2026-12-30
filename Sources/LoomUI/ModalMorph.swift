@@ -364,7 +364,7 @@ public final class LoomModalMorph {
         let controlLayer = self.controlLayer
         let duration = segment.duration
         let play = max(0.0001, duration * LoomModalMorph.durationScale())
-        let count = max(2, Int(ceil(play * LoomModalMorph.sampleRate)) + 1)
+        let count = max(2, Int(saturating: ceil(play * LoomModalMorph.sampleRate)) + 1)
 
         var keyTimes: [NSNumber] = []
         var positions: [Any] = []
@@ -627,8 +627,8 @@ public final class LoomModalMorph {
             return nil
         }
         let scale = unsafe view.window?.backingScaleFactor ?? 2
-        let width = Int((view.bounds.width * scale).rounded())
-        let height = Int((view.bounds.height * scale).rounded())
+        let width = Int(saturating: (view.bounds.width * scale).rounded())
+        let height = Int(saturating: (view.bounds.height * scale).rounded())
         guard width > 0, height > 0, let ctx = unsafe CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
             return nil
         }

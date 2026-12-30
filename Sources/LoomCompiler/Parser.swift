@@ -1,3 +1,4 @@
+import LoomSupport
 import LoomCore
 
 struct Parser {
@@ -845,7 +846,7 @@ struct Parser {
         switch tok.kind {
         case let .number(v, isInt):
             next()
-            return .literal(isInt && v < 9e15 ? .int(Int(v)) : .double(v))
+            return .literal(isInt && v < 9e15 ? .int(Int(saturating: v)) : .double(v))
         case let .string(s):
             let starts = tok.interpolations
             next()

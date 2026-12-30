@@ -1,3 +1,4 @@
+import LoomSupport
 import LoomWireBytes
 import CommonCrypto
 import Foundation
@@ -146,7 +147,7 @@ extension VM {
         case .parseInt:
             switch first {
             case let .int(n): return .int(n)
-            case let .double(d): return d.isFinite && abs(d) < 9.2e18 ? .int(Int(d)) : .null
+            case let .double(d): return d.isFinite && abs(d) < 9.2e18 ? .int(Int(saturating: d)) : .null
             case let .string(s):
                 guard let text = numericText(s, limit: 32), let n = Int(text) else { return .null }
                 return .int(n)
@@ -514,7 +515,7 @@ enum LoomFormatters {
 
     @available(macOS 10.15, *)
     static func formatFileSize(_ value: Double, locale: Locale) -> String {
-        let exponent = value >= 1 ? min(Modern.units.count - 1, Int(log10(value) / 3)) : 0
+        let exponent = value >= 1 ? min(Modern.units.count - 1, Int(saturating: log10(value) / 3)) : 0
         let measurement = Measurement(value: value / Modern.powers[exponent], unit: Modern.units[exponent])
         return Modern.fileSizeCache.format(locale, {
             let f = MeasurementFormatter()

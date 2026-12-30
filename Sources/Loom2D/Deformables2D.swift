@@ -1,3 +1,4 @@
+import LoomSupport
 import AppKit
 import LoomCore
 import LoomDeformables
@@ -54,7 +55,7 @@ extension LoomPhysicsPlugin {
         let used = deformables.reduce(0) { $0 + $1.body.positions.count }
         guard used + 8 <= limit, e.frame.width > 0, e.frame.height > 0 else { return false }
         let maximum = min(limit - used, ParticleBody.maxParticles)
-        let count = Int(clamp(spec["particles"], Float(min(24, maximum)), 4...Float(maximum)))
+        let count = Int(saturating: clamp(spec["particles"], Float(min(24, maximum)), 4...Float(maximum)))
         let initial = SIMD3(Float(start.x), Float(start.y), 0)
         let dimensions = SIMD3(Float(e.frame.width), Float(e.frame.height), 0)
         let velocity = LoomPhysicsMaterial.vector(spec["velocity"], dimensions: 2, limit: 20_000) ?? .zero
@@ -87,7 +88,7 @@ extension LoomPhysicsPlugin {
         let h = 1.0 / 240
         deformableTime += min(max(elapsed, 0), 0.1)
         guard deformableTime >= h, deformablesAwake else { return (1, []) }
-        let steps = min(8, Int(deformableTime / h))
+        let steps = min(8, Int(saturating: deformableTime / h))
         deformableTime = (deformableTime - Double(steps) * h).truncatingRemainder(dividingBy: h)
         let tracksSensors = handlers.contains("physicsSensorEnter") || handlers.contains("physicsSensorExit")
         var colliders: [ParticleCollider] = []

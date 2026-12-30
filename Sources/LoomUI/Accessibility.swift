@@ -1,3 +1,4 @@
+import LoomSupport
 public import AppKit
 import LoomCore
 
@@ -409,8 +410,8 @@ extension LoomView {
             return LoomAccessibilityInfo(role: role, label: label, value: value, help: explicitHelp, enabled: enabled)
         case .chartPreview:
             let r = (e.renderObject as? ChartPreviewLayer)?.range ?? ChartRange.parse(e.style.chartRange)
-            let lo = Int((r.lowerBound * 100).rounded())
-            let hi = Int((r.upperBound * 100).rounded())
+            let lo = Int(saturating: (r.lowerBound * 100).rounded())
+            let hi = Int(saturating: (r.upperBound * 100).rounded())
             return LoomAccessibilityInfo(role: role, label: explicitLabel.isEmpty ? "Chart range" : explicitLabel, value: "\(lo)%–\(hi)%", help: explicitHelp, enabled: enabled)
         case .chartLegend:
             let l = e.renderObject as? ChartLegendLayer

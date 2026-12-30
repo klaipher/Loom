@@ -1,3 +1,4 @@
+import LoomSupport
 import AppKit
 import LoomCore
 
@@ -135,7 +136,7 @@ final class WaveformLayer: LoomLayer {
         let outside = CGMutablePath()
         let inside = CGMutablePath()
         guard step > 0, width > 0 else { return (outside, inside) }
-        let count = min(d.peaks.count, Int(floor((width + m.gap) / step)))
+        let count = min(d.peaks.count, Int(saturating: floor((width + m.gap) / step)))
         for i in 0 ..< max(0, count) {
             let x = CGFloat(i) * step
             let h = min(m.maxHeight, max(m.minHeight, d.peaks[i] * m.maxHeight))

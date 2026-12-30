@@ -1,3 +1,4 @@
+import LoomSupport
 import Foundation
 import LoomCore
 import Metal
@@ -59,8 +60,8 @@ struct TiltShift3D: Equatable {
 
     func blurredRows(height: Int) -> [Range<Int>] {
         guard height > 0 else { return [] }
-        let top = min(height, max(0, Int((Float(height) * (focus - band)).rounded(.up)) + 1))
-        let bottom = min(height, max(0, Int((Float(height) * (focus + band)).rounded(.down)) - 1))
+        let top = min(height, max(0, Int(saturating: (Float(height) * (focus - band)).rounded(.up)) + 1))
+        let bottom = min(height, max(0, Int(saturating: (Float(height) * (focus + band)).rounded(.down)) - 1))
         if top >= bottom { return [0 ..< height] }
         return [0 ..< top, bottom ..< height].filter { !$0.isEmpty }
     }

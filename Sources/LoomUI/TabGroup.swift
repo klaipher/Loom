@@ -1,3 +1,4 @@
+import LoomSupport
 public import AppKit
 import LoomCore
 
@@ -57,7 +58,7 @@ struct LoomTabGroupLayout {
     func selectionFrame(at position: CGFloat, lifted: Bool, nativeLens: Bool) -> CGRect {
         guard !itemFrames.isEmpty else { return .zero }
         let position = min(CGFloat(itemFrames.count - 1), max(0, position))
-        let lower = Int(position.rounded(.down))
+        let lower = Int(saturating: position.rounded(.down))
         let upper = min(lower + 1, itemFrames.count - 1)
         let progress = position - CGFloat(lower)
         let first = itemFrames[lower]
@@ -585,7 +586,7 @@ extension LoomTabGroupPlugin: @MainActor LoomViewPlugin {
         let position = layout.position(at: x)
         if gesture.reordersTabs {
             let direction: CGFloat = position >= CGFloat(gesture.destination) ? 1 : -1
-            let destination = Int(layout.position(at: x - direction * 4).rounded())
+            let destination = Int(saturating: layout.position(at: x - direction * 4).rounded())
             if CGFloat(destination - gesture.destination) * direction > 0 {
                 gesture.destination = destination
             }
@@ -620,7 +621,7 @@ extension LoomTabGroupPlugin: @MainActor LoomViewPlugin {
         if gesture.isDragging {
             updateSelection(at: point, timestamp: LoomTabGroup.now())
         }
-        let index = max(0, min(items.count - 1, Int((self.gesture ?? gesture).position.rounded())))
+        let index = max(0, min(items.count - 1, Int(saturating: (self.gesture ?? gesture).position.rounded())))
         finishGesture(transition: reorderTransition)
         if index == selectedIndex {
             updateSelection(animated: true, emitsPreview: false)
@@ -721,7 +722,7 @@ extension LoomTabGroupPlugin: @MainActor LoomViewPlugin {
     }
 
     private var currentPreview: Int? {
-        selectionGesture.map { max(0, min(items.count - 1, Int($0.position.rounded()))) }
+        selectionGesture.map { max(0, min(items.count - 1, Int(saturating: $0.position.rounded()))) }
     }
 
     private func emitPreview(animated: Bool) {

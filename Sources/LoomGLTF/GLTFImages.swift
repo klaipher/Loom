@@ -1,3 +1,4 @@
+import LoomSupport
 import Foundation
 import CoreGraphics
 import ImageIO
@@ -33,8 +34,8 @@ enum GLTFImages {
         ]
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbOptions as CFDictionary) else { return nil }
         let scale = min(1, Double(maxDimension) / Double(max(image.width, image.height)))
-        let width = max(1, min(maxDimension, Int((Double(image.width) * scale).rounded())))
-        let height = max(1, min(maxDimension, Int((Double(image.height) * scale).rounded())))
+        let width = max(1, min(maxDimension, Int(saturating: (Double(image.width) * scale).rounded())))
+        let height = max(1, min(maxDimension, Int(saturating: (Double(image.height) * scale).rounded())))
         let count = width * height * 4
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),
               let context = unsafe CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),

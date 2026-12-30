@@ -1,3 +1,4 @@
+import LoomSupport
 import Foundation
 import simd
 
@@ -101,7 +102,7 @@ public enum P3Scenes {
         guard count > 0, count <= w.def.limits.maxBodies else { return [] }
         var rng = Random(seed)
         var out: [Int32] = []
-        let per = Int(ceil(Float(count).squareRoot() * 0.6))
+        let per = Int(saturating: ceil(Float(count).squareRoot() * 0.6))
         let spacing: Float = 1.3
         var i = 0
         var layer = 0

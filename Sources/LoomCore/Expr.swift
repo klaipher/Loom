@@ -1,3 +1,4 @@
+import LoomSupport
 public import Foundation
 
 public enum UnaryOp: UInt8, Sendable { case not, neg }
@@ -1323,7 +1324,7 @@ public enum VM {
         case .pow:
             guard let x = a0.asDouble, let y = a1.asDouble else { return .null }
             let r = Foundation.pow(x, y)
-            if case .int = a0, case let .int(e) = a1, e >= 0, r.magnitude < 9e15 { return .int(Int(r)) }
+            if case .int = a0, case let .int(e) = a1, e >= 0, r.magnitude < 9e15 { return .int(Int(saturating: r)) }
             return r.isFinite ? .double(r) : .null
         case .random:
             var z = UInt64(bitPattern: Int64(a0.asInt ?? 0)) &+ 0x9E3779B97F4A7C15
@@ -1331,7 +1332,7 @@ public enum VM {
             z = (z ^ (z >> 27)) &* 0x94D049BB133111EB
             z ^= z >> 31
             let unit = Double(z >> 11) / Double(1 << 53)
-            if let n = a1.asInt, args.count > 1, n > 0 { return .int(Int(unit * Double(n))) }
+            if let n = a1.asInt, args.count > 1, n > 0 { return .int(Int(saturating: unit * Double(n))) }
             return .double(unit)
         default: return standardCall(fn, args, env)
         }

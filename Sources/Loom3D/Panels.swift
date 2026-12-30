@@ -1,3 +1,4 @@
+import LoomSupport
 import AppKit
 import IOSurface
 import Metal
@@ -237,7 +238,7 @@ extension LoomScenePlugin {
             panelTextures[id] = t
             let width = (e.frame.width * s).rounded(.up), height = (e.frame.height * s).rounded(.up)
             guard width >= 1, width <= 16_384, height >= 1, height <= 16_384, width * height * 8 <= cap else { continue }
-            guard t.ensure(width: Int(width), height: Int(height), device: r.metal.device) else { continue }
+            guard t.ensure(width: Int(saturating: width), height: Int(saturating: height), device: r.metal.device) else { continue }
             ready.append((n, e, l, t))
         }
         var rastered = 0

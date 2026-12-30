@@ -1,3 +1,4 @@
+import LoomSupport
 import AppKit
 
 final class LoomCardFlip {
@@ -34,7 +35,7 @@ final class LoomCardFlip {
     static func snapshot(_ layer: CALayer) -> CGImage? {
         let bounds = layer.bounds
         let scale = max(1, layer.contentsScale)
-        let width = Int((bounds.width * scale).rounded(.up)), height = Int((bounds.height * scale).rounded(.up))
+        let width = Int(saturating: (bounds.width * scale).rounded(.up)), height = Int(saturating: (bounds.height * scale).rounded(.up))
         guard width > 0, height > 0,
               let ctx = LoomRasterSpace.context(width: width, height: height) else { return nil }
         ctx.scaleBy(x: scale, y: scale)

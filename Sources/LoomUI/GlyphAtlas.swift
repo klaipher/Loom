@@ -1,3 +1,4 @@
+import LoomSupport
 import AppKit
 import CoreText
 import LoomCore
@@ -96,10 +97,10 @@ struct LoomGlyphAtlas {
                     probe.textPosition = .zero
                     let r = CTRunGetImageBounds(run, probe, glyphRange)
                     guard !r.isNull, r.width > 0, r.height > 0, r.width.isFinite, r.height.isFinite else { continue }
-                    let x0 = Int(((at.x + o.x + r.minX) * scale).rounded(.down)) - pad
-                    let x1 = Int(((at.x + o.x + r.maxX) * scale).rounded(.up)) + pad
-                    let y0 = Int(((at.y + o.y - r.maxY) * scale).rounded(.down)) - pad
-                    let y1 = Int(((at.y + o.y - r.minY) * scale).rounded(.up)) + pad
+                    let x0 = Int(saturating: ((at.x + o.x + r.minX) * scale).rounded(.down)) - pad
+                    let x1 = Int(saturating: ((at.x + o.x + r.maxX) * scale).rounded(.up)) + pad
+                    let y0 = Int(saturating: ((at.y + o.y - r.maxY) * scale).rounded(.down)) - pad
+                    let y1 = Int(saturating: ((at.y + o.y - r.minY) * scale).rounded(.up)) + pad
                     clusters.append(Cluster(line: li, run: run, range: glyphRange, location: cluster.location, style: runStyle, ink: CGPoint(x: at.x + o.x + r.minX, y: at.y + o.y - r.maxY), pixels: (x0, y0, x1 - x0, y1 - y0)))
                     if clusters.count > limit { return .failed }
                 }
@@ -109,7 +110,7 @@ struct LoomGlyphAtlas {
         let gap = 1
         let widest = clusters.reduce(0) { max($0, $1.pixels.w) }
         let total = clusters.reduce(0) { $0 + ($1.pixels.w + gap) * ($1.pixels.h + gap) }
-        let side = min(LoomGlyphAtlas.side, max(widest + gap, Int(Double(total).squareRoot() * 1.15) + widest))
+        let side = min(LoomGlyphAtlas.side, max(widest + gap, Int(saturating: Double(total).squareRoot() * 1.15) + widest))
         var cells: [(x: Int, y: Int)] = []
         cells.reserveCapacity(clusters.count)
         var cx = 0, cy = 0, row = 0

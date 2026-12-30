@@ -1,3 +1,4 @@
+import LoomSupport
 import AppKit
 import LoomCore
 
@@ -27,7 +28,7 @@ enum LoomMultilineField {
         manager.ensureLayout(for: container)
         var used = manager.usedRect(for: container).height
         if manager.extraLineFragmentTextContainer != nil { used = max(used, manager.extraLineFragmentRect.maxY) }
-        let count = Int((used / max(1, line)).rounded())
+        let count = Int(saturating: (used / max(1, line)).rounded())
         return min(max(1, count), max(1, limit))
     }
 

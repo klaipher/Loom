@@ -1,3 +1,4 @@
+import LoomSupport
 import AppKit
 import LoomCore
 
@@ -6,7 +7,7 @@ extension LoomView {
 
     static func number(_ v: CGFloat) -> Value {
         guard v.isFinite else { return .int(0) }
-        return v == v.rounded() && abs(v) < 1e15 ? .int(Int(v)) : .double(Double(v))
+        return v == v.rounded() && abs(v) < 1e15 ? .int(Int(saturating: v)) : .double(Double(v))
     }
 
     static func geometryValue(_ e: Element) -> Value {

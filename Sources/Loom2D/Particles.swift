@@ -81,7 +81,7 @@ final class P2Particles {
             let size = 4 + random() * 4
             halfW[i] = kind == 1 ? size * 0.35 : size * 0.6
             halfH[i] = kind == 2 ? size * 0.5 : size
-            let rgb = palette[Int(random() * Float(palette.count)) % palette.count]
+            let rgb = palette[Int(saturating: random() * Float(palette.count)) % palette.count]
             color[i] = (rgb >> 16 & 0xFF) | (rgb & 0xFF00) | (rgb & 0xFF) << 16 | 0xFF00_0000
         }
         count += n

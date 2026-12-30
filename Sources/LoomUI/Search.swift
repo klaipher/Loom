@@ -1,3 +1,4 @@
+import LoomSupport
 public import AppKit
 
 public final class LoomSearchView: NSView, NSTextViewDelegate {
@@ -201,7 +202,7 @@ public final class LoomSearchView: NSView, NSTextViewDelegate {
         let width = ceil(CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil) - CTLineGetTrailingWhitespaceWidth(line)))
         let text = NSSize(width: width, height: ceil(lineHeight))
         let size = NSSize(width: text.width + 4, height: text.height)
-        let pw = Int((size.width * scale).rounded()), ph = Int((size.height * scale).rounded())
+        let pw = Int(saturating: (size.width * scale).rounded()), ph = Int(saturating: (size.height * scale).rounded())
         guard pw > 0, ph > 0, let ctx = LoomRasterSpace.context(width: pw, height: ph) else { return (nil, size) }
         ctx.translateBy(x: 0, y: CGFloat(ph))
         ctx.scaleBy(x: scale, y: -scale)

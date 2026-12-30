@@ -1,3 +1,4 @@
+import LoomSupport
 import AppKit
 import LoomCore
 
@@ -42,7 +43,7 @@ enum LoomBakedGlass {
     static func image(_ key: LoomBakedGlassKey) -> CGImage? {
         if let image = cache[key] { return image }
         let side = 2 * (pad + key.radius) + 1
-        let px = Int((side * key.scale).rounded(.up))
+        let px = Int(saturating: (side * key.scale).rounded(.up))
         guard px > 0,
               let ctx = unsafe CGContext(data: nil, width: px, height: px, bitsPerComponent: 8, bytesPerRow: 0, space: LoomRasterSpace.sRGB, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         ctx.scaleBy(x: key.scale, y: key.scale)

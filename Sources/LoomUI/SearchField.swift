@@ -1,3 +1,4 @@
+import LoomSupport
 import AppKit
 import LoomCore
 
@@ -99,7 +100,7 @@ final class LoomSearchFieldControl: @MainActor LoomNativeTextInput {
     private static func glyph(clear: Bool, color: CGColor, scale: CGFloat) -> CGImage {
         let side = clear ? 16 : 20
         let factor = max(1, scale)
-        let pixelSide = max(1, Int((CGFloat(side) * factor).rounded()))
+        let pixelSide = max(1, Int(saturating: (CGFloat(side) * factor).rounded()))
         guard let ctx = LoomRasterSpace.context(width: pixelSide, height: pixelSide) else {
             preconditionFailure("failed to allocate bitmap context for search glyph")
         }

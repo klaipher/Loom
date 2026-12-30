@@ -17,7 +17,7 @@ struct TextRollSpec: Equatable {
         if let a = r["at"]?.asDouble, a.isFinite, a > 0 { at = a }
         if let d = r["duration"]?.asDouble, d.isFinite { duration = max(0, min(10, d)) }
         if let d = r["delay"]?.asDouble, d.isFinite { delay = max(0, min(10, d)) }
-        if let t = r["turns"]?.asDouble, t.isFinite { turns = max(0, min(5, Int(t))) }
+        if let t = r["turns"]?.asDouble, t.isFinite { turns = max(0, min(5, Int(saturating: t))) }
         if let c = LoomTiming.parse(r["curve"]) { curve = c }
     }
 
@@ -195,7 +195,7 @@ final class TextRoll {
     }
 
     static func render(_ line: CTLine, at position: CGPoint, size: CGSize, scale: CGFloat, space: CGColorSpace, smooth: Bool) -> CGImage? {
-        let pw = Int((size.width * scale).rounded(.up)), ph = Int((size.height * scale).rounded(.up))
+        let pw = Int(saturating: (size.width * scale).rounded(.up)), ph = Int(saturating: (size.height * scale).rounded(.up))
         guard pw > 0, ph > 0, pw <= LoomRuntimeLimits.bitmapSide, ph <= LoomRuntimeLimits.bitmapSide, let bitmap = LoomBitmap(width: pw, height: ph, space: space) else { return nil }
         let ctx = bitmap.context
         ctx.scaleBy(x: scale, y: scale)
@@ -245,7 +245,7 @@ final class TextRoll {
             completion()
             return
         }
-        let samples = max(2, Int(ceil(duration * 120)))
+        let samples = max(2, Int(saturating: ceil(duration * 120)))
         let progress = (0...samples).map { TextRoll.progress(Double($0) / Double(samples), timing) }
         let begin = container.convertTime(start, from: nil)
         var first = true

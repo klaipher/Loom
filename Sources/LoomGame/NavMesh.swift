@@ -1,3 +1,4 @@
+import LoomSupport
 import Foundation
 import simd
 
@@ -173,7 +174,7 @@ public final class LoomNavMesh {
         let value = ((x - gridOriginX) / gridCell).rounded(.down)
         if !(value > 0) { return 0 }
         if value >= Float(gridCellsX - 1) { return gridCellsX - 1 }
-        return Int(value)
+        return Int(saturating: value)
     }
 
     @inline(__always)
@@ -181,14 +182,14 @@ public final class LoomNavMesh {
         let value = ((z - gridOriginZ) / gridCell).rounded(.down)
         if !(value > 0) { return 0 }
         if value >= Float(gridCellsZ - 1) { return gridCellsZ - 1 }
-        return Int(value)
+        return Int(saturating: value)
     }
 
     private func configureGrid(cell: Float, low: SIMD2<Float>, high: SIMD2<Float>) {
         var size = cell
         while true {
-            let cellsX = max(1, Int(min(((high.x - low.x) / size).rounded(.up), 1e6)))
-            let cellsZ = max(1, Int(min(((high.y - low.y) / size).rounded(.up), 1e6)))
+            let cellsX = max(1, Int(saturating: min(((high.x - low.x) / size).rounded(.up), 1e6)))
+            let cellsZ = max(1, Int(saturating: min(((high.y - low.y) / size).rounded(.up), 1e6)))
             if cellsX * cellsZ <= Self.maxGridCells {
                 gridCellsX = cellsX
                 gridCellsZ = cellsZ
@@ -468,7 +469,7 @@ public final class LoomNavMesh {
         let fx = ((point.x - gridOriginX) / gridCell).rounded(.down)
         let fz = ((point.z - gridOriginZ) / gridCell).rounded(.down)
         guard fx >= 0, fz >= 0, fx < Float(gridCellsX), fz < Float(gridCellsZ) else { return nil }
-        let cellIndex = Int(fz) * gridCellsX + Int(fx)
+        let cellIndex = Int(saturating: fz) * gridCellsX + Int(saturating: fx)
         var best = -1
         var bestDistance = maxDistance
         for entry in Int(gridFirst[cellIndex])..<Int(gridFirst[cellIndex + 1]) {

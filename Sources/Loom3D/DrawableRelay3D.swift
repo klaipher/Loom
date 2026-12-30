@@ -1,3 +1,4 @@
+import LoomSupport
 import Foundation
 import Metal
 import QuartzCore
@@ -30,7 +31,7 @@ final class DrawableRelay3D: @unchecked Sendable {
     }
 
     func take(_ layer: CAMetalLayer, patience: TimeInterval) -> Take {
-        let width = Int(layer.drawableSize.width), height = Int(layer.drawableSize.height)
+        let width = Int(saturating: layer.drawableSize.width), height = Int(saturating: layer.drawableSize.height)
         let framebufferOnly = layer.framebufferOnly
         condition.lock()
         if fetching, ready == nil, patience > 0 {

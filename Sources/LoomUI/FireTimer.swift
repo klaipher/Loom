@@ -1,3 +1,4 @@
+import LoomSupport
 import AppKit
 import LoomCore
 
@@ -7,7 +8,7 @@ final class FireTimerLayer: LoomLayer {
     static let noActions: [String: any CAAction & Sendable] = ["position": NSNull(), "bounds": NSNull(), "opacity": NSNull(), "transform": NSNull(), "backgroundColor": NSNull(), "cornerRadius": NSNull(), "hidden": NSNull(), "frame": NSNull(), "anchorPoint": NSNull(), "emitterPosition": NSNull(), "emitterCells": NSNull(), "birthRate": NSNull(), "contents": NSNull(), "contentsScale": NSNull(), "sublayers": NSNull(), "speed": NSNull(), "timeOffset": NSNull(), "beginTime": NSNull(), "onOrderIn": NSNull(), "onOrderOut": NSNull()]
     static let sparkSide: CGFloat = 16
     static let spark: CGImage? = {
-        let side = Int(sparkSide)
+        let side = Int(saturating: sparkSide)
         guard let ctx = LoomRasterSpace.context(width: side, height: side, space: LoomRasterSpace.sRGB) else { return nil }
         ctx.setFillColor(CGColor(gray: 1, alpha: 1))
         ctx.fillEllipse(in: CGRect(x: 0, y: 0, width: side, height: side))
@@ -81,7 +82,7 @@ final class FireTimerLayer: LoomLayer {
         func blend(_ progress: CGFloat) -> CGColor {
             guard colors.count > 1 else { return colors.first ?? CGColor(gray: 0, alpha: 1) }
             let p = max(0, min(1, progress)) * CGFloat(colors.count - 1)
-            let i = min(Int(p), colors.count - 2)
+            let i = min(Int(saturating: p), colors.count - 2)
             let t = p - CGFloat(i)
             guard let a = components[i], let b = components[i + 1] else { return colors[i] }
             return unsafe CGColor(colorSpace: FireTimerLayer.device, components: [(1 - t) * a.0 + t * b.0, (1 - t) * a.1 + t * b.1, (1 - t) * a.2 + t * b.2, (1 - t) * a.3 + t * b.3]) ?? colors[i]

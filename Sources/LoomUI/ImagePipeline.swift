@@ -1,3 +1,4 @@
+import LoomSupport
 public import AppKit
 import Accelerate
 import LoomCore
@@ -364,7 +365,7 @@ public final class LoomImagePipeline: LoomImageSource {
 
 public enum LoomImageTransform {
     public static func apply(_ image: CGImage, size: CGSize, scale: CGFloat, options: LoomImageOptions) -> CGImage? {
-        let pw = Int((size.width * scale).rounded()), ph = Int((size.height * scale).rounded())
+        let pw = Int(saturating: (size.width * scale).rounded()), ph = Int(saturating: (size.height * scale).rounded())
         guard pw > 0, ph > 0, let bitmap = LoomBitmap(width: pw, height: ph, space: LoomRasterSpace.sRGB) else { return nil }
         let ctx = bitmap.context
         ctx.scaleBy(x: scale, y: scale)
@@ -456,7 +457,7 @@ public enum LoomImageTransform {
         guard let tmpData = unsafe malloc(ctx.bytesPerRow * ctx.height) else { return }
         defer { unsafe free(tmpData) }
         var tmp = unsafe vImage_Buffer(data: tmpData, height: src.height, width: src.width, rowBytes: ctx.bytesPerRow)
-        var k = UInt32(clamping: max(3, Int(radius * 3 * sqrt(2 * .pi) / 4 + 0.5)))
+        var k = UInt32(clamping: max(3, Int(saturating: radius * 3 * sqrt(2 * .pi) / 4 + 0.5)))
         if k % 2 == 0 { k += 1 }
         unsafe vImageBoxConvolve_ARGB8888(&src, &tmp, nil, 0, 0, k, k, nil, vImage_Flags(kvImageEdgeExtend))
         unsafe vImageBoxConvolve_ARGB8888(&tmp, &src, nil, 0, 0, k, k, nil, vImage_Flags(kvImageEdgeExtend))
@@ -470,7 +471,7 @@ public enum LoomImageTransform {
     private static func mask(kind: Int, radius: Int, scale: CGFloat) -> (alpha: [UInt8], side: Int)? {
         let key = MaskKey(kind: kind, radius: radius, scale: scale)
         if let cached = masks.read({ $0[key] }) { return cached }
-        let side = Int(CGFloat(radius) * scale)
+        let side = Int(saturating: CGFloat(radius) * scale)
         guard side > 0, let ctx = unsafe CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: LoomRasterSpace.sRGB, bitmapInfo: LoomBitmap.bgra), let data = unsafe ctx.data else { return nil }
         ctx.scaleBy(x: scale, y: scale)
         ctx.setBlendMode(.copy)
@@ -512,8 +513,8 @@ public enum LoomImageTransform {
         let width = ctx.width, height = ctx.height, stride = ctx.bytesPerRow / 4
         var pixels = unsafe MutableSpan<UInt32>(_unsafeStart: data.assumingMemoryBound(to: UInt32.self), count: stride * height)
         for (kind, radius, at) in corners where radius > .ulpOfOne {
-            guard let m = mask(kind: kind, radius: Int(radius), scale: scale) else { continue }
-            let dstX = Int(at.x * scale), dstY0 = Int(at.y * scale)
+            guard let m = mask(kind: kind, radius: Int(saturating: radius), scale: scale) else { continue }
+            let dstX = Int(saturating: at.x * scale), dstY0 = Int(saturating: at.y * scale)
             let w = min(width - dstX, m.side), h = min(height - dstY0, m.side)
             let left = max(0, -dstX), top = max(0, -dstY0)
             guard left < w, top < h else { continue }

@@ -1790,7 +1790,7 @@ final class SceneRenderer {
 
     static func surfaceParams(_ n: Node3D, material: UInt8, roughness: UInt8, metalness: UInt8, glyphIndex: Int? = nil) -> UInt32 {
         let glyph = glyphIndex ?? n.glyphIndex
-        if material == 3 { return glyph >= 0 ? 3 | UInt32(clamping: glyph) << 8 | UInt32(clamping: min(255, max(0, Int(n.livePhase * 8)))) << 16 : 1 | 128 << 8 }
+        if material == 3 { return glyph >= 0 ? 3 | UInt32(clamping: glyph) << 8 | UInt32(clamping: min(255, max(0, Int(saturating: n.livePhase * 8)))) << 16 : 1 | 128 << 8 }
         return UInt32(truncatingIfNeeded: material) | UInt32(truncatingIfNeeded: roughness) << 8 | UInt32(truncatingIfNeeded: metalness) << 16
     }
     private var shadowFringe: [Node3D] = []
@@ -1847,7 +1847,7 @@ final class SceneRenderer {
             msaaColor = nil
             msaaDepth = nil
         } else if msaaColor == nil {
-            let w = Int(drawable.width), h = Int(drawable.height)
+            let w = Int(saturating: drawable.width), h = Int(saturating: drawable.height)
             let c = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: w, height: h, mipmapped: false)
             c.textureType = .type2DMultisample
             c.sampleCount = Metal3D.sampleCount
@@ -1861,7 +1861,7 @@ final class SceneRenderer {
             d.storageMode = Metal3D.attachmentStorage(memoryless: metal.memoryless)
             msaaDepth = metal.device.makeTexture(descriptor: d)
         }
-        stats.drawableBytes = Int(Double(drawable.width * drawable.height) * perPixel) + shadowSize * shadowSize * 4
+        stats.drawableBytes = Int(saturating: Double(drawable.width * drawable.height) * perPixel) + shadowSize * shadowSize * 4
         return drawable
     }
 
@@ -1962,7 +1962,7 @@ final class SceneRenderer {
             drawablePending = false
         }
         let nodes = scene.nodes
-        let targetSize = snapshot.map { SIMD2($0.width, $0.height) } ?? SIMD2(Int(layer.drawableSize.width), Int(layer.drawableSize.height))
+        let targetSize = snapshot.map { SIMD2($0.width, $0.height) } ?? SIMD2(Int(saturating: layer.drawableSize.width), Int(saturating: layer.drawableSize.height))
         let asciiRenderer = prepareAscii(asciiFrame, target: targetSize, textureCap: textureCap)
         let pipes = asciiRenderer == nil ? nil : metal.gbufferPipelines
         if let asciiRenderer, snapshot == nil {

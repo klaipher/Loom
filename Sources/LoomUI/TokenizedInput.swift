@@ -1,3 +1,4 @@
+import LoomSupport
 public import AppKit
 
 public struct LoomInputToken: Equatable {
@@ -261,7 +262,7 @@ public final class LoomTokenizedView: NSView, NSTextViewDelegate, NSViewToolTipO
         let baseline = metrics.baseline
         let size = NSSize(width: width, height: metrics.height)
         let full = padded(NSRect(origin: .zero, size: size)).size
-        let pw = Int((full.width * scale).rounded()), ph = Int((full.height * scale).rounded())
+        let pw = Int(saturating: (full.width * scale).rounded()), ph = Int(saturating: (full.height * scale).rounded())
         guard pw > 0, ph > 0, let ctx = LoomRasterSpace.context(width: pw, height: ph) else {
             return TitleRaster(image: nil, size: size, fittingWidth: nil, scale: scale)
         }

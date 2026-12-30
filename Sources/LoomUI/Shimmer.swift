@@ -1,3 +1,4 @@
+import LoomSupport
 import AppKit
 import LoomCore
 
@@ -121,7 +122,7 @@ enum LoomShimmer {
 
     private static func draw(_ key: LoomShimmerImageKey) -> CGImage? {
         let size = key.vertical ? CGSize(width: 16, height: key.band) : CGSize(width: key.band, height: 16)
-        let w = Int(size.width.rounded(.up)), h = Int(size.height.rounded(.up))
+        let w = Int(saturating: size.width.rounded(.up)), h = Int(saturating: size.height.rounded(.up))
         guard w > 0, h > 0, let ctx = LoomRasterSpace.context(width: w, height: h, space: key.space) else { return nil }
         let rect = CGRect(origin: .zero, size: size)
         ctx.translateBy(x: 0, y: size.height)
@@ -178,7 +179,7 @@ enum LoomShimmer {
 
     private static func nineSlice(radius: CGFloat, scale: CGFloat, space: CGColorSpace, draw: (CGContext, CGRect, CGFloat) -> Void) -> CGImage? {
         let r = radius * scale
-        let c = Int(r.rounded(.up))
+        let c = Int(saturating: r.rounded(.up))
         let n = 2 * c + 1
         guard c > 0, c <= 512, let ctx = LoomRasterSpace.context(width: n, height: n, space: space) else { return nil }
         draw(ctx, CGRect(x: 0, y: 0, width: n, height: n), r)

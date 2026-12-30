@@ -1,3 +1,4 @@
+import LoomSupport
 public import CoreGraphics
 import Foundation
 
@@ -99,7 +100,7 @@ public enum LoomSelectionShape {
         var out = ""
         func f(_ v: CGFloat) -> String {
             let r = (v * 100).rounded() / 100
-            return unsafe r == r.rounded() ? String(Int(r)) : String(format: "%.2f", Double(r))
+            return unsafe r == r.rounded() ? String(Int(saturating: r)) : String(format: "%.2f", Double(r))
         }
         func p(_ pt: CGPoint) -> String { f(pt.x + offset.x) + " " + f(pt.y + offset.y) }
         unsafe path.applyWithBlock { element in

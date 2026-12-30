@@ -1,3 +1,4 @@
+import LoomSupport
 public import AppKit
 import LoomCore
 import LoomUI
@@ -226,8 +227,8 @@ struct EditorDesign {
 
     static func renderedSymbolCGImage(_ name: String, pointSize: CGFloat, weight: NSFont.Weight, color: NSColor, canvasSize: NSSize) -> CGImage {
         let scale: CGFloat = 2
-        let pw = max(2, Int((canvasSize.width * scale).rounded()))
-        let ph = max(2, Int((canvasSize.height * scale).rounded()))
+        let pw = max(2, Int(saturating: (canvasSize.width * scale).rounded()))
+        let ph = max(2, Int(saturating: (canvasSize.height * scale).rounded()))
         guard let ctx = unsafe CGContext(
             data: nil,
             width: pw,
@@ -363,12 +364,12 @@ struct EditorDesign {
     static func hexString(_ color: CGColor) -> String {
         guard let rgb = color.converted(to: sRGBColorSpace, intent: .defaultIntent, options: nil),
               let comps = rgb.components, comps.count >= 3 else { return "" }
-        let r = Int(round(min(1, max(0, comps[0])) * 255))
-        let g = Int(round(min(1, max(0, comps[1])) * 255))
-        let b = Int(round(min(1, max(0, comps[2])) * 255))
+        let r = Int(saturating: round(min(1, max(0, comps[0])) * 255))
+        let g = Int(saturating: round(min(1, max(0, comps[1])) * 255))
+        let b = Int(saturating: round(min(1, max(0, comps[2])) * 255))
         let a = comps.count >= 4 ? comps[3] : 1
         if a < 0.995 {
-            return unsafe String(format: "#%02X%02X%02X (%d%%)", r, g, b, Int(round(a * 100)))
+            return unsafe String(format: "#%02X%02X%02X (%d%%)", r, g, b, Int(saturating: round(a * 100)))
         }
         return unsafe String(format: "#%02X%02X%02X", r, g, b)
     }

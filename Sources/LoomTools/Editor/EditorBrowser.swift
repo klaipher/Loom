@@ -1,3 +1,4 @@
+import LoomSupport
 public import AppKit
 import LoomCore
 public import LoomUI
@@ -293,7 +294,7 @@ public final class LoomEditorBrowserView: NSView, NSTableViewDataSource, NSTable
         tabsBarHost.onEmit = { [weak self] name, args in
             guard let self, let first = args.first else { return }
             let idx: Int?
-            if case let .int(v) = first { idx = v } else if case let .double(v) = first { idx = Int(v) } else { idx = nil }
+            if case let .int(v) = first { idx = v } else if case let .double(v) = first { idx = Int(saturating: v) } else { idx = nil }
             guard let idx else { return }
             if name == "select" { self.select(idx) }
             else if name == "close" { self.closeTab(at: idx) }

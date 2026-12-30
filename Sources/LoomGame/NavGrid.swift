@@ -1,3 +1,4 @@
+import LoomSupport
 import Foundation
 
 public struct LoomNavShape: Hashable {
@@ -169,8 +170,8 @@ public final class LoomNavGrid {
     public init?(originX: Float, originZ: Float, sizeX: Float, sizeZ: Float, cell: Float, maxCells: Int = 1 << 20, shapeCellBudget: Int? = nil) {
         guard LoomNavShape.valid(originX, originZ), cell.isFinite, cell >= 0.01, cell <= 100,
               sizeX.isFinite, sizeZ.isFinite, sizeX > 0, sizeZ > 0, sizeX <= LoomNavShape.sizeLimit, sizeZ <= LoomNavShape.sizeLimit, maxCells > 0 else { return nil }
-        let columns = max(1, Int((sizeX / cell - 0.001).rounded(.up)))
-        let rows = max(1, Int((sizeZ / cell - 0.001).rounded(.up)))
+        let columns = max(1, Int(saturating: (sizeX / cell - 0.001).rounded(.up)))
+        let rows = max(1, Int(saturating: (sizeZ / cell - 0.001).rounded(.up)))
         guard columns <= maxCells, rows <= maxCells, columns * rows <= maxCells else { return nil }
         self.originX = originX
         self.originZ = originZ
@@ -202,11 +203,11 @@ public final class LoomNavGrid {
     }
 
     func column(_ x: Float) -> Int {
-        Int(min(max(((x - originX) / cell).rounded(.down), 0), Float(columns - 1)))
+        Int(saturating: min(max(((x - originX) / cell).rounded(.down), 0), Float(columns - 1)))
     }
 
     func row(_ z: Float) -> Int {
-        Int(min(max(((z - originZ) / cell).rounded(.down), 0), Float(rows - 1)))
+        Int(saturating: min(max(((z - originZ) / cell).rounded(.down), 0), Float(rows - 1)))
     }
 
     func cellIndex(_ p: SIMD2<Float>) -> Int { row(p.y) * columns + column(p.x) }
@@ -217,10 +218,10 @@ public final class LoomNavGrid {
 
     func cells(minX: Float, maxX: Float, minZ: Float, maxZ: Float) -> LoomNavCellRect {
         func first(_ v: Float, _ origin: Float, _ count: Int) -> Int {
-            Int(min(max(((v - origin) / cell - 0.5).rounded(.up), 0), Float(count)))
+            Int(saturating: min(max(((v - origin) / cell - 0.5).rounded(.up), 0), Float(count)))
         }
         func last(_ v: Float, _ origin: Float, _ count: Int) -> Int {
-            Int(min(max(((v - origin) / cell - 0.5).rounded(.down), -1), Float(count - 1)))
+            Int(saturating: min(max(((v - origin) / cell - 0.5).rounded(.down), -1), Float(count - 1)))
         }
         return LoomNavCellRect(i0: first(minX, originX, columns), j0: first(minZ, originZ, rows), i1: last(maxX, originX, columns), j1: last(maxZ, originZ, rows))
     }

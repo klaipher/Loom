@@ -1,3 +1,4 @@
+import LoomSupport
 public import AppKit
 import LoomBenchSupport
 public import LoomCore
@@ -133,7 +134,7 @@ extension LoomDeveloperTools {
             let end = LoomBenchCounters.counters()
             let elapsed = (CACurrentMediaTime() - start) * 1000
             let instructions = count.flatMap { start in end.map { $0.instructions &- start.instructions } }
-            return (result, instructions, elapsed, Int((LoomBenchCounters.footprintKB() - memory) * 1024))
+            return (result, instructions, elapsed, Int(saturating: (LoomBenchCounters.footprintKB() - memory) * 1024))
         }
 
         func phase<T>(_ name: String, _ session: LoomDeveloperSession, _ sample: (T, UInt64?, Double, Int),

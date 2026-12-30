@@ -1,3 +1,4 @@
+import LoomSupport
 import AppKit
 import LoomCore
 
@@ -93,8 +94,8 @@ final class LoomVariableBlur {
     static func maskImage(height: CGFloat, edgeSize: CGFloat, fade: Fade, scale: CGFloat) -> CGImage? {
         let maskHeight = max(1, min(maxMaskHeight, height))
         let verticalScale = maskHeight / max(1, height)
-        let pixelHeight = max(1, Int((maskHeight * scale).rounded(.up)))
-        let pixelWidth = max(1, Int(scale.rounded(.up)))
+        let pixelHeight = max(1, Int(saturating: (maskHeight * scale).rounded(.up)))
+        let pixelWidth = max(1, Int(saturating: scale.rounded(.up)))
         guard let ctx = unsafe CGContext(data: nil, width: pixelWidth, height: pixelHeight, bitsPerComponent: 8, bytesPerRow: LoomBitmap.rowBytes(pixelWidth), space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: LoomBitmap.bgra) else { return nil }
         ctx.scaleBy(x: CGFloat(pixelWidth), y: CGFloat(pixelHeight) / maskHeight)
         ctx.translateBy(x: 0, y: maskHeight)

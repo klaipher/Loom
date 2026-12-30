@@ -262,7 +262,7 @@ final class GlyphAtlas3D {
         self.scalars = scalars
         let glyphCount = scalars.count
         let w = Self.slot.x, h = Self.slot.y
-        let levels = Int(log2(Double(max(w, h)))) + 1
+        let levels = Int(saturating: log2(Double(max(w, h)))) + 1
         let d = MTLTextureDescriptor()
         d.textureType = .type2DArray
         d.pixelFormat = .r8Unorm
@@ -392,7 +392,7 @@ final class GlyphGrass3D {
         pushRadius = Scene3DModel.float(r["pushRadius"], 1).clamped(0.1...10)
         live = LiveGlyphs3D(r["live"])
         let patches = Scene3DModel.float(r["patches"], 0.35).clamped(0...0.95)
-        let seed = UInt32(truncatingIfNeeded: Int(Scene3DModel.float(r["seed"], 1)))
+        let seed = UInt32(truncatingIfNeeded: Int(saturating: Scene3DModel.float(r["seed"], 1)))
         var glyphs = codes.codes(r["glyphs"]?.asString ?? Self.defaultGlyphs).filter { $0 > 32 }
         if glyphs.isEmpty { glyphs = Array(Self.defaultGlyphs.utf8) }
         var packed = SIMD4<UInt32>(repeating: 0)
@@ -416,7 +416,7 @@ final class GlyphGrass3D {
         }
         var out: [GrassCard] = []
         if step > 0, cap > 0 {
-            let nx = Int(width / step), nz = Int(depth / step)
+            let nx = Int(saturating: width / step), nz = Int(saturating: depth / step)
             out.reserveCapacity(min(cap, nx * nz))
             func hash(_ x: Int, _ z: Int, _ salt: UInt32) -> UInt32 {
                 var h = UInt32(truncatingIfNeeded: x) &* 0x8DA6_B343 &+ UInt32(truncatingIfNeeded: z) &* 0xD816_3841 &+ (seed ^ salt) &* 0xCB1A_B31F
@@ -425,7 +425,7 @@ final class GlyphGrass3D {
             }
             func unit(_ h: UInt32) -> Float { Float(h & 0xFFFF) / 65535 }
             func noise(_ x: Float, _ z: Float) -> Float {
-                let ix = Int(x.rounded(.down)), iz = Int(z.rounded(.down))
+                let ix = Int(saturating: x.rounded(.down)), iz = Int(saturating: z.rounded(.down))
                 let fx = x - Float(ix), fz = z - Float(iz)
                 let sx = fx * fx * (3 - 2 * fx), sz = fz * fz * (3 - 2 * fz)
                 let a = unit(hash(ix, iz, 77)), b = unit(hash(ix + 1, iz, 77)), c = unit(hash(ix, iz + 1, 77)), d = unit(hash(ix + 1, iz + 1, 77))
@@ -572,7 +572,7 @@ struct SwayState3D {
     }
 
     mutating func step(target: SIMD2<Float>, spec: SwaySpec3D, dt: Float) {
-        let steps = min(8, max(1, Int((dt * 120).rounded(.up))))
+        let steps = min(8, max(1, Int(saturating: (dt * 120).rounded(.up))))
         let h = dt / Float(steps)
         let w = spec.stiffness
         for _ in 0..<steps {

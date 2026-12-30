@@ -752,7 +752,7 @@ final class TextBox: @unchecked Sendable {
                 if lineRange.location != start, rawLeft == 0 { continue }
                 guard abs(right - left) < 200 else { continue }
                 var width = floor(abs(right - left))
-                if Int(width) % 2 != 0 { width += 1 }
+                if Int(saturating: width) % 2 != 0 { width += 1 }
                 let rect = CGRect(x: floor(min(left, right)) + 1, y: floor(descent - (ascent + descent)), width: width, height: ceil(ascent + descent)).insetBy(dx: -2, dy: -2)
                 out[n] = rect.offsetBy(dx: floor(origins[i].x), dy: origins[i].y)
             }
@@ -1724,7 +1724,7 @@ public final class TextSystem: TextMeasurer, @unchecked Sendable {
         if let b = e.textLayout as? TextBox, b.key == k, b.serves(width) { return nil }
         guard cached(k, width: width) == nil, let ideal = cached(k, width: .greatestFiniteMagnitude), ideal.lineHeight > 0 else { return nil }
         deferred.append((e, k, width))
-        var lines = max(1, Int((ideal.size.width / max(1, width)).rounded(.up)))
+        var lines = max(1, Int(saturating: (ideal.size.width / max(1, width)).rounded(.up)))
         if k.lineLimit > 0 { lines = min(lines, k.lineLimit) } else if k.truncates { lines = 1 }
         let spacing = k.font.lineHeightBits != 0 ? 0 : floor(ideal.lineHeight * 0.12)
         return CGSize(width: min(ideal.size.width, width), height: CGFloat(lines) * (ideal.lineHeight + spacing))

@@ -1,3 +1,4 @@
+import LoomSupport
 public import AppKit
 import CoreText
 public import LoomCore
@@ -1316,10 +1317,10 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
             }
             let meta = runtime.document.meta
             if let slot = meta["widthState"]?.asString {
-                runtime.set(slot, .int(Int(newSize.width)))
+                runtime.set(slot, .int(Int(saturating: newSize.width)))
             }
             if let slot = meta["heightState"]?.asString {
-                runtime.set(slot, .int(Int(newSize.height)))
+                runtime.set(slot, .int(Int(saturating: newSize.height)))
             }
             update(force: !keepsLayoutOnResize || !committed)
             frameClock?.refresh()
@@ -4823,7 +4824,7 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
                 return grid ? fe.gridRowStart(max(0, a - 1)) : max(0, a - 1)
             }
             if prewarmsListText, !isLiveResizing, let first = firstIndexInView(offsets, top) {
-                let rowsPerViewport = max(4, Int(viewport / max(1, fe.rowHeightEstimate)) * (fe.gridGeometry?.columns ?? 1))
+                let rowsPerViewport = max(4, Int(saturating: viewport / max(1, fe.rowHeightEstimate)) * (fe.gridGeometry?.columns ?? 1))
                 warmTexts(fe, around: first, viewportRows: rowsPerViewport)
             }
             var pinned = -1

@@ -1,3 +1,4 @@
+import LoomSupport
 public import AppKit
 
 public enum LoomFrameRateMode: Equatable {
@@ -20,7 +21,7 @@ public enum LoomFrameRateMode: Equatable {
         switch self {
         case .auto: return nil
         case .native: return 1
-        case .fixed(let rate): return min(LoomFramePacer.lowest, max(1, Int((top / rate).rounded())))
+        case .fixed(let rate): return min(LoomFramePacer.lowest, max(1, Int(saturating: (top / rate).rounded())))
         }
     }
 }

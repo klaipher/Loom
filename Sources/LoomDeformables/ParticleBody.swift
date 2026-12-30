@@ -1,3 +1,4 @@
+import LoomSupport
 import Foundation
 public import simd
 
@@ -114,7 +115,7 @@ public struct ParticleBody {
             if pinned { pins.insert(0) }
             radius = min(half.y, half.x / Float(count))
         case .cloth:
-            let columns = Int(Float(count).squareRoot())
+            let columns = Int(saturating: Float(count).squareRoot())
             let rows = count / columns
             for row in 0..<rows {
                 for col in 0..<columns {
@@ -135,7 +136,7 @@ public struct ParticleBody {
             if pinned { pins = [0, columns - 1] }
             radius = min(half.x, half.y) / Float(max(columns, rows)) * 0.25
         case .fluid, .particles:
-            let columns = Int(Float(count).squareRoot())
+            let columns = Int(saturating: Float(count).squareRoot())
             let rows = (count + columns - 1) / columns
             let spacing = min(2 * half.x / Float(columns), 2 * half.y / Float(rows))
             var random = seed

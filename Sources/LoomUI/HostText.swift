@@ -603,7 +603,7 @@ final class HostTextBoxCache: NSObject, @unchecked Sendable {
         let width = ceil(bounds.width * scale), height = ceil(bounds.height * scale)
         guard !bounds.isNull, width > 0, height > 0, width <= 4096, height <= 4096 else { return false }
         let space = ctx.colorSpace.flatMap { $0.model == .rgb ? $0 : nil } ?? LoomRasterSpace.sRGB
-        guard let offscreen = unsafe CGContext(data: nil, width: Int(width), height: Int(height), bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: LoomBitmap.bgra),
+        guard let offscreen = unsafe CGContext(data: nil, width: Int(saturating: width), height: Int(saturating: height), bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: LoomBitmap.bgra),
               let pixels = unsafe offscreen.data else { return false }
         offscreen.scaleBy(x: scale, y: scale)
         if ctm.d < 0 {
@@ -614,7 +614,7 @@ final class HostTextBoxCache: NSObject, @unchecked Sendable {
         offscreen.textMatrix = ctx.textMatrix
         offscreen.textPosition = ctx.textPosition
         CTRunDraw(run, offscreen, range)
-        unsafe applyBGRA(pixels, Int(width), Int(height), offscreen.bytesPerRow)
+        unsafe applyBGRA(pixels, Int(saturating: width), Int(saturating: height), offscreen.bytesPerRow)
         guard let image = offscreen.makeImage() else { return false }
         ctx.saveGState()
         if ctm.d < 0 {

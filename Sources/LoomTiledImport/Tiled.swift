@@ -300,7 +300,7 @@ struct LoomTiledParser {
         if CFGetTypeID(number) == CFBooleanGetTypeID() { return number.boolValue ? "true" : "false" }
         let double = number.doubleValue
         guard double.isFinite else { return nil }
-        if double == double.rounded(), abs(double) < 1e15 { return String(Int64(double)) }
+        if double == double.rounded(), abs(double) < 1e15 { return String(Int64(saturating: double)) }
         return String(double)
     }
 
@@ -415,7 +415,7 @@ struct LoomTiledParser {
 
     static func float(_ object: Object, _ key: String) throws(LoomTilemapError) -> Float? {
         guard let value = object[key], !(value is NSNull) else { return nil }
-        guard let double = number(value), abs(double) <= LoomTiled.maxCoordinate else { throw LoomTilemapError("\(key) must be a finite number within ±\(Int(LoomTiled.maxCoordinate))") }
+        guard let double = number(value), abs(double) <= LoomTiled.maxCoordinate else { throw LoomTilemapError("\(key) must be a finite number within ±\(Int(saturating: LoomTiled.maxCoordinate))") }
         return Float(double)
     }
 
@@ -424,7 +424,7 @@ struct LoomTiledParser {
         guard let double = number(value), double >= Double(range.lowerBound), double <= Double(range.upperBound) else {
             throw LoomTilemapError("\(key) must be a number in \(range.lowerBound)...\(range.upperBound)")
         }
-        return Int(double)
+        return Int(saturating: double)
     }
 
     static func requiredInt(_ object: Object, _ key: String, _ range: ClosedRange<Int>) throws(LoomTilemapError) -> Int {

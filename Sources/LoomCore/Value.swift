@@ -1,3 +1,4 @@
+import LoomSupport
 import Foundation
 
 public enum Value: Hashable, Sendable {
@@ -89,7 +90,7 @@ public enum Value: Hashable, Sendable {
         case let .bool(b): return b ? "true" : "false"
         case let .int(i): return String(i)
         case let .double(d):
-            if d.rounded() == d, abs(d) < 1e15 { return String(Int(d)) }
+            if d.rounded() == d, abs(d) < 1e15 { return String(Int(saturating: d)) }
             return String(d)
         case let .string(s): return s
         case let .spans(s): return s.string

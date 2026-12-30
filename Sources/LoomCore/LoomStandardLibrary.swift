@@ -1,3 +1,4 @@
+import LoomSupport
 import Foundation
 import os
 #if canImport(AppKit)
@@ -206,7 +207,7 @@ public enum LoomStandardLibrary {
         let interval = max(minimumTickMs, intervalMs.isFinite ? intervalMs : 1000) / 1000
         let timer = DispatchSource.makeTimerSource(queue: .main)
         let first = aligned ? interval - Date().timeIntervalSince1970.truncatingRemainder(dividingBy: interval) : interval
-        timer.schedule(deadline: .now() + first, repeating: interval, leeway: .milliseconds(Int(min(interval * 100, 50))))
+        timer.schedule(deadline: .now() + first, repeating: interval, leeway: .milliseconds(Int(saturating: min(interval * 100, 50))))
         timer.setEventHandler { if !fire() { timer.cancel() } }
         timer.resume()
         return { timer.cancel() }
@@ -417,10 +418,10 @@ public enum LoomStandardLibrary {
             v /= 1024
             i += 1
         }
-        if i == 0 { return "\(Int(v)) B" }
+        if i == 0 { return "\(Int(saturating: v)) B" }
         let tenths = (v * 10).rounded()
         if tenths < 9_007_199_254_740_992 {
-            let scaled = Int64(tenths)
+            let scaled = Int64(saturating: tenths)
             let whole = scaled / 10
             let frac = scaled % 10
             return frac == 0 ? "\(whole) \(byteUnits[i])" : "\(whole).\(frac) \(byteUnits[i])"
@@ -430,7 +431,7 @@ public enum LoomStandardLibrary {
     }
 
     private static func formatDuration(_ n: Double) -> String {
-        let total = Int(max(0, min(n, 1e9)))
+        let total = Int(saturating: max(0, min(n, 1e9)))
         let h = total / 3600
         let m = total / 60 % 60
         let s = total % 60
@@ -454,7 +455,7 @@ public enum LoomStandardLibrary {
         let pct = f * 100
         if digits == 0 && abs(pct) < 9_007_199_254_740_992 {
             let rounded = pct.rounded(.toNearestOrEven)
-            let integer = Int64(rounded)
+            let integer = Int64(saturating: rounded)
             if integer == 0 && rounded.sign == .minus { return "-0%" }
             return "\(integer)%"
         }
@@ -623,7 +624,7 @@ public enum LoomStandardLibrary {
             return driver.loomFrames(maxFps: args.first?.asDouble ?? 0) { dt in
                 guard dt > 0 else { return }
                 elapsed += min(dt, 0.25) * 1000
-                emit(.int(Int(elapsed.rounded())))
+                emit(.int(Int(saturating: elapsed.rounded())))
             }
         }
         l.implement("format.dateTime") { args in
@@ -655,7 +656,7 @@ public enum LoomStandardLibrary {
         }
         l.implement("format.number") { args in
             guard let n = args.first?.asDouble, n.isFinite, abs(n) < 1e18 else { return .null }
-            return .string(formatNumber(Int64(n.rounded())))
+            return .string(formatNumber(Int64(saturating: n.rounded())))
         }
         l.implement("format.percent") { args in
             guard let f = args.first?.asDouble, f.isFinite else { return .null }

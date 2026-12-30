@@ -37,7 +37,7 @@ public enum LoomAudioSynth {
         })
         case "powerup": return .mono(name: full, samples: tone(seconds: 0.48) { t in
             let notes: [Double] = [523.25, 659.25, 783.99, 1046.5]
-            let i = min(notes.count - 1, Int(t / 0.12))
+            let i = min(notes.count - 1, Int(saturating: t / 0.12))
             return square(notes[i], t) * env(t - Double(i) * 0.12, 0.002, 0.12) * 0.25
         })
         case "engine": return .mono(name: full, samples: tone(seconds: 2) { t in
@@ -54,14 +54,14 @@ public enum LoomAudioSynth {
     }
 
     static func tone(seconds: Double, _ f: (Double) -> Double) -> [Float] {
-        let n = Int(seconds * rate)
+        let n = Int(saturating: seconds * rate)
         var out = [Float](repeating: 0, count: n)
         for i in 0..<n { out[i] = Float(f(Double(i) / rate)) }
         return out
     }
 
     static func noise(seconds: Double, cutoff: Double, seed: UInt64, _ gain: (Double) -> Double) -> [Float] {
-        let n = Int(seconds * rate)
+        let n = Int(saturating: seconds * rate)
         var out = [Float](repeating: 0, count: n)
         var state = seed &* 0x9E37_79B9_7F4A_7C15
         let a = 1 - exp(-2 * Double.pi * cutoff / rate)
@@ -127,7 +127,7 @@ public enum LoomAudioSynth {
         let beat = 60 / bpm
         let bars = progression.count
         let eighthDuration = beat / 2
-        let eighthFrames = Int(eighthDuration * rate)
+        let eighthFrames = Int(saturating: eighthDuration * rate)
         let n = bars * 8 * eighthFrames
         var left = [Float](repeating: 0, count: n)
         var right = [Float](repeating: 0, count: n)

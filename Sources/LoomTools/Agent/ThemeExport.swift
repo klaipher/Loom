@@ -9,7 +9,7 @@ extension LoomTheme {
             for (name, color) in self.colors {
                 guard let c = color.converted(to: srgb, intent: .defaultIntent, options: nil), let p = c.components, p.count >= 3 else { continue }
                 let a = p.count > 3 ? p[3] : 1
-                colors[name] = unsafe String(format: "#%02x%02x%02x%02x", Int(round(p[0] * 255)), Int(round(p[1] * 255)), Int(round(p[2] * 255)), Int(round(a * 255)))
+                colors[name] = unsafe String(format: "#%02x%02x%02x%02x", Int(saturating: round(p[0] * 255)), Int(saturating: round(p[1] * 255)), Int(saturating: round(p[2] * 255)), Int(saturating: round(a * 255)))
             }
         }
         var fonts: [String: [Any]] = [:]

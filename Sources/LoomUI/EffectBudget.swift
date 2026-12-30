@@ -1,3 +1,4 @@
+import LoomSupport
 import Foundation
 
 public struct LoomEffectBudget: Equatable, Sendable {
@@ -48,8 +49,8 @@ public struct LoomEffectBudget: Equatable, Sendable {
         return budget
     }()
 
-    public var runFrames: Int { Int((runSeconds * framesPerSecond).rounded(.up)) + 2 }
-    public var runSteps: Int { Int((runSeconds * stepHz).rounded(.up)) }
+    public var runFrames: Int { Int(saturating: (runSeconds * framesPerSecond).rounded(.up)) + 2 }
+    public var runSteps: Int { Int(saturating: (runSeconds * stepHz).rounded(.up)) }
     public var runMilliseconds: Double { runSeconds * framesPerSecond * frameMilliseconds }
 }
 

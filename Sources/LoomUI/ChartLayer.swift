@@ -1,3 +1,4 @@
+import LoomSupport
 import AppKit
 import CoreText
 import LoomCore
@@ -1104,9 +1105,9 @@ final class ChartLayer: LoomLayer {
         }
 
         var wHasher = Hasher()
-        for w in currentWeights { wHasher.combine(Int((w * 1000).rounded())) }
+        for w in currentWeights { wHasher.combine(Int(saturating: (w * 1000).rounded())) }
         var pHasher = Hasher()
-        for p in currentPiePop { pHasher.combine(Int((p * 1000).rounded())) }
+        for p in currentPiePop { pHasher.combine(Int(saturating: (p * 1000).rounded())) }
 
         let scale = max(1, contentsScale)
         let key = PlotKey(
@@ -1400,7 +1401,7 @@ final class ChartLayer: LoomLayer {
                     let v = s.values[index]
                     let pctPrefix: String
                     if type == .percent && sum > 0 {
-                        pctPrefix = "\(Int((max(0, v) / sum * 100).rounded()))%"
+                        pctPrefix = "\(Int(saturating: (max(0, v) / sum * 100).rounded()))%"
                     } else {
                         pctPrefix = ""
                     }
@@ -1446,8 +1447,8 @@ final class ChartLayer: LoomLayer {
         let width = ceil(2 * (padH + inset) + prefixW + max(60, labelColumn, valueWidth(header)) + valueColumn)
         let height = ceil(padV * 2 + headerH + CGFloat(rows.count) * rowH)
 
-        let pw = Int(ceil(width * scale))
-        let ph = Int(ceil(height * scale))
+        let pw = Int(saturating: ceil(width * scale))
+        let ph = Int(saturating: ceil(height * scale))
         guard pw > 0, ph > 0, let bitmap = LoomBitmap(width: pw, height: ph, space: rasterSpace) else { return nil }
         let ctx = bitmap.context
         ctx.translateBy(x: 0, y: CGFloat(ph))
@@ -1567,7 +1568,7 @@ final class ChartSkeletonLayer: CALayer {
     required init?(coder: NSCoder) { nil }
 
     func configure(seriesCount: Int, palette: ChartPalette, animated: Bool) {
-        let key = (Int(bounds.width.rounded()), Int(bounds.height.rounded()), seriesCount, palette.isDark, animated)
+        let key = (Int(saturating: bounds.width.rounded()), Int(saturating: bounds.height.rounded()), seriesCount, palette.isDark, animated)
         if let last = lastKey, last == key { return }
         lastKey = key
 

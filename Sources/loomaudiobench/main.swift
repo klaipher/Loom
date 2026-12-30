@@ -1,3 +1,4 @@
+import LoomSupport
 import Foundation
 import LoomAudio
 import LoomAudioPayload
@@ -18,7 +19,7 @@ func blocks() -> Int {
 }
 
 func tone(_ seconds: Double, freq: Double, channels: Int = 1, rate: Int = 48000) -> LoomAudioPayload {
-    let frames = Int(seconds * Double(rate))
+    let frames = Int(saturating: seconds * Double(rate))
     var samples = [Float](repeating: 0, count: frames * channels)
     for c in 0..<channels {
         for i in 0..<frames { samples[c * frames + i] = Float(sin(Double(i) * 2 * .pi * freq / Double(rate))) * 0.3 }
@@ -28,7 +29,7 @@ func tone(_ seconds: Double, freq: Double, channels: Int = 1, rate: Int = 48000)
 
 func percentile(_ v: [Double], _ q: Double) -> Double {
     let s = v.sorted()
-    return s[min(s.count - 1, Int(Double(s.count - 1) * q))]
+    return s[min(s.count - 1, Int(saturating: Double(s.count - 1) * q))]
 }
 
 let frameSize = 256

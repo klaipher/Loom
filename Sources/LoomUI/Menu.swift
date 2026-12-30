@@ -1,3 +1,4 @@
+import LoomSupport
 public import AppKit
 public import QuartzCore
 public import LoomCore
@@ -325,7 +326,7 @@ public final class LoomMenuPanel: NSView {
     static let bubbleOpenness: [CGFloat] = {
         let spring = LoomMenuBubbleSpring.open
         let duration = bubbleDuration
-        let count = max(2, Int(ceil(duration * 120)) + 1)
+        let count = max(2, Int(saturating: ceil(duration * 120)) + 1)
         return (0 ..< count).map { index in
             index == count - 1 ? 1 : 1 - spring.remaining(at: Double(index) / Double(count - 1) * duration)
         }

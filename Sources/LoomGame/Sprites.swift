@@ -1,3 +1,4 @@
+import LoomSupport
 import Foundation
 
 enum LoomAtlasGeometry {
@@ -116,10 +117,10 @@ public struct LoomSpriteAnimator: Equatable {
             } else {
                 let cycle = Double(c.frames.count) / rate
                 let progress = seconds.truncatingRemainder(dividingBy: cycle)
-                index = Int(min(Double(last), (progress * rate).rounded(.down)))
+                index = Int(saturating: min(Double(last), (progress * rate).rounded(.down)))
             }
         } else {
-            index = Int(min(Double(last), raw))
+            index = Int(saturating: min(Double(last), raw))
         }
         time = seconds.truncatingRemainder(dividingBy: 1 / rate)
         finished = !c.loop && raw >= Double(last)

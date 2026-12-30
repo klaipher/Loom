@@ -1,3 +1,4 @@
+import LoomSupport
 import simd
 
 enum TerrainVisibility {
@@ -38,7 +39,7 @@ struct TerrainShadowRect: Equatable {
         func pixel(_ value: Float, lower: Bool) -> Int {
             guard value.isFinite else { return lower ? 0 : size }
             let rounded = lower ? value.rounded(.down) - 1 : value.rounded(.up) + 1
-            return Int(max(0, min(Float(size), rounded)))
+            return Int(saturating: max(0, min(Float(size), rounded)))
         }
         return Self(lo: SIMD2(pixel((1 + a.x) * half, lower: true), pixel((1 - b.y) * half, lower: true)),
                     hi: SIMD2(pixel((1 + b.x) * half, lower: false), pixel((1 - a.y) * half, lower: false)))

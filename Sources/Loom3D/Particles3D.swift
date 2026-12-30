@@ -1,3 +1,4 @@
+import LoomSupport
 import LoomCore
 import Metal
 import simd
@@ -60,7 +61,7 @@ struct ParticlesSpec3D: Equatable {
 
     init(_ value: Value?, codes: GlyphCodes3D = .ascii) {
         guard case let .record(r)? = value else { return }
-        count = Int(Scene3DModel.float(r["count"], 0).clamped(0...Float(Self.maxCount)))
+        count = Int(saturating: Scene3DModel.float(r["count"], 0).clamped(0...Float(Self.maxCount)))
         followCamera = r["follow"]?.asString == "camera"
         at = Self.vector(r["at"], .zero, limit: 1000)
         if let d = r["area"]?.asDouble, d.isFinite { area = F3(repeating: Float(d).clamped(0.1...200)) } else { area = Scene3DModel.vec(r["area"], area).clamped(lowerBound: F3(repeating: 0.1), upperBound: F3(repeating: 200)) }
@@ -95,7 +96,7 @@ struct ParticlesSpec3D: Equatable {
         if let s = r["splash"] {
             if case let .record(sr) = s {
                 splashGlyphs = codes.codes(sr["glyphs"]?.asString ?? ".,'").filter { $0 > 32 }
-                splashCount = Int(Scene3DModel.float(sr["count"], 1).clamped(1...3))
+                splashCount = Int(saturating: Scene3DModel.float(sr["count"], 1).clamped(1...3))
                 splashSize = Scene3DModel.float(sr["size"], 0.12).clamped(0.01...2)
                 splashLife = Scene3DModel.float(sr["life"], 0.16).clamped(0.02...2)
             } else if let glyphs = s.asString {
@@ -215,8 +216,8 @@ final class ParticleHeights3D {
         for n in scene.nodes where n.hasBounds && n.shown && n.castShadow && (n.kind == .mesh || n.kind == .model || n.kind == .voxels) {
             if n.parent >= 0, scene.nodes[n.parent].kind == .terrain { continue }
             guard n.hi.y - n.lo.y < 30, n.lo.y < 6, n.hi.x > origin.x, n.hi.z > origin.y, n.lo.x < origin.x + span, n.lo.z < origin.y + span else { continue }
-            let i0 = max(0, Int(((n.lo.x - origin.x) / cell).rounded(.down))), i1 = min(Self.side - 1, Int(((n.hi.x - origin.x) / cell).rounded(.down)))
-            let j0 = max(0, Int(((n.lo.z - origin.y) / cell).rounded(.down))), j1 = min(Self.side - 1, Int(((n.hi.z - origin.y) / cell).rounded(.down)))
+            let i0 = max(0, Int(saturating: ((n.lo.x - origin.x) / cell).rounded(.down))), i1 = min(Self.side - 1, Int(saturating: ((n.hi.x - origin.x) / cell).rounded(.down)))
+            let j0 = max(0, Int(saturating: ((n.lo.z - origin.y) / cell).rounded(.down))), j1 = min(Self.side - 1, Int(saturating: ((n.hi.z - origin.y) / cell).rounded(.down)))
             guard i0 <= i1, j0 <= j1 else { continue }
             for j in j0...j1 {
                 for i in i0...i1 where heights[j * Self.side + i] < n.hi.y { heights[j * Self.side + i] = n.hi.y }
@@ -225,8 +226,8 @@ final class ParticleHeights3D {
     }
 
     func height(_ x: Float, _ z: Float) -> Float {
-        let i = min(Self.side - 1, max(0, Int(((x - origin.x) / cell).rounded(.down))))
-        let j = min(Self.side - 1, max(0, Int(((z - origin.y) / cell).rounded(.down))))
+        let i = min(Self.side - 1, max(0, Int(saturating: ((x - origin.x) / cell).rounded(.down))))
+        let j = min(Self.side - 1, max(0, Int(saturating: ((z - origin.y) / cell).rounded(.down))))
         return heights[j * Self.side + i]
     }
 }

@@ -1,3 +1,4 @@
+import LoomSupport
 import Foundation
 import simd
 import LoomCore
@@ -730,7 +731,7 @@ final class CharacterRig3D {
             for i in chains.indices { chains[i].tails = [] }
         } else if dt > 0 {
             springClock += dt
-            steps = min(Self.maxSpringSteps, Int(springClock / Self.springStep))
+            steps = min(Self.maxSpringSteps, Int(saturating: springClock / Self.springStep))
             springClock -= Float(steps) * Self.springStep
             if springClock > Self.springStep { springClock = 0 }
         }

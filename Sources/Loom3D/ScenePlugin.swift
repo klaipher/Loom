@@ -1130,7 +1130,7 @@ public final class LoomScenePlugin: @MainActor LoomViewPlugin {
         let scale = unsafe view.window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
         let dimensions = renderer.resize(size, scale: scale, textureCap: scene.limits.textureBytes, tiltShift: config.tiltShift != nil)
         guard dimensions.width > 0, dimensions.height > 0 else { return nil }
-        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: Int(dimensions.width), height: Int(dimensions.height), mipmapped: false)
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: Int(saturating: dimensions.width), height: Int(saturating: dimensions.height), mipmapped: false)
         descriptor.usage = [.renderTarget, .shaderRead]
         guard let texture = renderer.metal.device.makeTexture(descriptor: descriptor) else { return nil }
         let draws = stats.draws
@@ -1216,7 +1216,7 @@ public final class LoomScenePlugin: @MainActor LoomViewPlugin {
     @_spi(Benchmark) public func gpuThroughput(frames: Int) -> (msPerFrame: Double, gpuMs: [Double]) {
         guard let renderer, frames > 0 else { return (0, []) }
         let size = renderer.layer.drawableSize
-        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: max(1, Int(size.width)), height: max(1, Int(size.height)), mipmapped: false)
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: max(1, Int(saturating: size.width)), height: max(1, Int(saturating: size.height)), mipmapped: false)
         d.usage = [.renderTarget, .shaderRead]
         d.storageMode = .private
         guard let target = renderer.metal.device.makeTexture(descriptor: d) else { return (0, []) }

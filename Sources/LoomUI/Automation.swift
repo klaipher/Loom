@@ -1,3 +1,4 @@
+import LoomSupport
 public import AppKit
 public import LoomCore
 
@@ -34,7 +35,7 @@ extension LoomView {
             guard out.count < limit, !e.style.hidden else { return }
             if !e.kind.isTransparent {
                 let f = drawnFrameInRoot(e)
-                func clamp(_ v: CGFloat) -> Int { v.isFinite ? Int(max(-1_000_000, min(1_000_000, v))) : 0 }
+                func clamp(_ v: CGFloat) -> Int { v.isFinite ? Int(saturating: max(-1_000_000, min(1_000_000, v))) : 0 }
                 var item: [String: Any] = ["kind": "\(e.kind)", "depth": depth, "frame": [clamp(f.minX), clamp(f.minY), clamp(f.width), clamp(f.height)]]
                 if e.style.secure || !e.style.secretField.isEmpty || !e.style.secretText.isEmpty {
                     item["secure"] = true
@@ -82,7 +83,7 @@ extension LoomView {
         let width = (size.width * scale).rounded(.down)
         let height = (size.height * scale).rounded(.down)
         guard (1...8192).contains(width), (1...8192).contains(height), width * height <= 16_777_216 else { return nil }
-        let w = Int(width), h = Int(height)
+        let w = Int(saturating: width), h = Int(saturating: height)
         guard let ctx = unsafe CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: LoomRasterSpace.sRGB, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         ctx.setFillColor(theme.color(nil, default: "background"))
         ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
@@ -210,10 +211,10 @@ extension LoomView {
             ancestor = current.parent
         }
         let frame = drawnFrameInRoot(element)
-        func describe(_ r: CGRect) -> String { "x \(Int(r.minX)), y \(Int(r.minY)), \(Int(r.width))×\(Int(r.height))" }
+        func describe(_ r: CGRect) -> String { "x \(Int(saturating: r.minX)), y \(Int(saturating: r.minY)), \(Int(saturating: r.width))×\(Int(saturating: r.height))" }
         if frame.isEmpty { return "it has no size (\(describe(frame)))" }
         if frame.intersection(bounds).isEmpty {
-            return "it is outside the \(Int(bounds.width))×\(Int(bounds.height)) viewport (\(describe(frame))); scroll to it with scroll(…) or set width and height in the mock file"
+            return "it is outside the \(Int(saturating: bounds.width))×\(Int(saturating: bounds.height)) viewport (\(describe(frame))); scroll to it with scroll(…) or set width and height in the mock file"
         }
         ancestor = element.parent
         while let current = ancestor {
@@ -228,7 +229,7 @@ extension LoomView {
 
     @_spi(LoomTools) public func automationSelect(_ element: Element, index: Int) -> Bool {
         guard element.kind == .segments, !element.style.disabled else { return false }
-        pickSegment(element, index, changed: index != Int(element.style.value))
+        pickSegment(element, index, changed: index != Int(saturating: element.style.value))
         return true
     }
 

@@ -1,3 +1,4 @@
+import LoomSupport
 public import AppKit
 import Metal
 import QuartzCore
@@ -250,7 +251,7 @@ public final class LoomShaders {
     public static func renderImage(_ name: String, content: CGImage?, size: CGSize, scale: CGFloat, args: [Value] = [], time: Double = 0, theme: LoomTheme = .light, library: Int? = nil) -> CGImage? {
         let s = shared
         guard let device = s.device, let queue = s.queue, let pipeline = s.pipeline(name, library: library) else { return nil }
-        let pw = Int((size.width * scale).rounded(.up)), ph = Int((size.height * scale).rounded(.up))
+        let pw = Int(saturating: (size.width * scale).rounded(.up)), ph = Int(saturating: (size.height * scale).rounded(.up))
         guard pw > 0, ph > 0 else { return nil }
         let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: pw, height: ph, mipmapped: false)
         d.usage = [.renderTarget, .shaderRead]
@@ -559,7 +560,7 @@ final class LoomShaderState {
     @MainActor func prepareCapture() {
         guard needsCapture, let owner = owner else { return }
         let scale = owner.contentsScale
-        let pw = Int((owner.bounds.width * scale).rounded(.up)), ph = Int((owner.bounds.height * scale).rounded(.up))
+        let pw = Int(saturating: (owner.bounds.width * scale).rounded(.up)), ph = Int(saturating: (owner.bounds.height * scale).rounded(.up))
         let shaders = LoomShaders.shared
         guard pw > 0, ph > 0, pw <= 8192, ph <= 8192, let queue = shaders.queue else {
             texture = nil
@@ -588,7 +589,7 @@ final class LoomShaderState {
     }
 
     @MainActor private func capture() {
-        guard let renderer = renderer, let texture = texture, texture.width == Int(renderer.bounds.width), texture.height == Int(renderer.bounds.height) else { return }
+        guard let renderer = renderer, let texture = texture, texture.width == Int(saturating: renderer.bounds.width), texture.height == Int(saturating: renderer.bounds.height) else { return }
         unsafe renderer.beginFrame(atTime: CACurrentMediaTime(), timeStamp: nil)
         renderer.addUpdate(renderer.bounds)
         renderer.render()
@@ -623,7 +624,7 @@ final class LoomShaderState {
         }
         let scale = owner.contentsScale
         let size = owner.bounds.size
-        let pw = Int((size.width * scale).rounded(.up)), ph = Int((size.height * scale).rounded(.up))
+        let pw = Int(saturating: (size.width * scale).rounded(.up)), ph = Int(saturating: (size.height * scale).rounded(.up))
         guard pw > 0, ph > 0 else { return }
         if !fill && texture == nil {
             needsCapture = true
