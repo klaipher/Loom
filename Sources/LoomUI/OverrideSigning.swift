@@ -56,7 +56,7 @@ public final class LoomOverrideSigner {
     }
 
     public static func encode(_ signature: Data) -> Data {
-        Data((signature.map { unsafe String(format: "%02x", $0) }.joined() + "\n").utf8)
+        Data((LoomOverrideRecord.hex(signature) + "\n").utf8)
     }
 
     public static func decode(_ sidecar: Data) -> Data? {

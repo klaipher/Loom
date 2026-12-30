@@ -463,9 +463,9 @@ public enum LoomImageTransform {
     }
 
     private struct MaskKey: Hashable { let kind: Int; let radius: Int; let scale: CGFloat }
-    private static let masks = loomLocked([MaskKey: (bytes: [UInt8], side: Int, rowBytes: Int)]())
+    private static let masks = loomLocked([MaskKey: (alpha: [UInt8], side: Int)]())
 
-    private static func mask(kind: Int, radius: Int, scale: CGFloat) -> (bytes: [UInt8], side: Int, rowBytes: Int)? {
+    private static func mask(kind: Int, radius: Int, scale: CGFloat) -> (alpha: [UInt8], side: Int)? {
         let key = MaskKey(kind: kind, radius: radius, scale: scale)
         if let cached = masks.read({ $0[key] }) { return cached }
         let side = Int(CGFloat(radius) * scale)
@@ -482,8 +482,13 @@ public enum LoomImageTransform {
         default: rect = CGRect(x: -r, y: 0, width: d, height: d)
         }
         ctx.fillEllipse(in: rect)
-        let bytes = unsafe Array(UnsafeBufferPointer(start: data.assumingMemoryBound(to: UInt8.self), count: ctx.bytesPerRow * side))
-        let m = (bytes, side, ctx.bytesPerRow)
+        let rowBytes = ctx.bytesPerRow
+        let pixels = unsafe UnsafeRawBufferPointer(start: data, count: rowBytes * side)
+        var alpha = [UInt8](repeating: 0, count: side * side)
+        for row in 0 ..< side {
+            for col in 0 ..< side { alpha[row * side + col] = unsafe pixels[row * rowBytes + col * 4 + 3] }
+        }
+        let m = (alpha, side)
         masks.update { cache in
             if cache.count >= 64 { cache.removeAll() }
             cache[key] = m
@@ -499,29 +504,25 @@ public enum LoomImageTransform {
             (3, options.bottomRight, CGPoint(x: size.width - options.bottomRight, y: size.height - options.bottomRight)),
         ]
         guard let data = unsafe ctx.data else { return }
-        let width = ctx.width, height = ctx.height, rowBytes = ctx.bytesPerRow
-        let dst = unsafe data.assumingMemoryBound(to: UInt32.self)
+        let width = ctx.width, height = ctx.height, stride = ctx.bytesPerRow / 4
+        var pixels = unsafe MutableSpan<UInt32>(_unsafeStart: data.assumingMemoryBound(to: UInt32.self), count: stride * height)
         for (kind, radius, at) in corners where radius > .ulpOfOne {
             guard let m = mask(kind: kind, radius: Int(radius), scale: scale) else { continue }
             let dstX = Int(at.x * scale), dstY0 = Int(at.y * scale)
             let w = min(width - dstX, m.side), h = min(height - dstY0, m.side)
-            guard w > 0, h > 0 else { continue }
-            m.bytes.withUnsafeBytes { raw in
-                let src = raw.baseAddress!
-                for row in 0 ..< h {
-                    let dy = dstY0 + row
-                    guard dy >= 0 else { continue }
-                    let srcLine = unsafe (src + row * m.rowBytes).assumingMemoryBound(to: UInt32.self)
-                    let dstLine = unsafe dst + dy * (rowBytes / 4)
-                    for col in 0 ..< w where dstX + col >= 0 {
-                        let p = unsafe dstLine + dstX + col
-                        let base = unsafe p.pointee
-                        let alpha = unsafe min((base >> 24) & 0xff, srcLine[col] >> 24)
-                        let r = (((base >> 16) & 0xff) * alpha) / 255
-                        let g = (((base >> 8) & 0xff) * alpha) / 255
-                        let b = ((base & 0xff) * alpha) / 255
-                        unsafe p.pointee = (alpha << 24) | (r << 16) | (g << 8) | b
-                    }
+            let left = max(0, -dstX), top = max(0, -dstY0)
+            guard left < w, top < h else { continue }
+            let alphas = m.alpha.span
+            for row in top ..< h {
+                let line = alphas.extracting(row * m.side + left ..< row * m.side + w)
+                let start = (dstY0 + row) * stride + dstX + left
+                for col in line.indices {
+                    let base = pixels[start + col]
+                    let alpha = min((base >> 24) & 0xff, UInt32(line[col]))
+                    let r = (((base >> 16) & 0xff) * alpha) / 255
+                    let g = (((base >> 8) & 0xff) * alpha) / 255
+                    let b = ((base & 0xff) * alpha) / 255
+                    pixels[start + col] = (alpha << 24) | (r << 16) | (g << 8) | b
                 }
             }
         }

@@ -9,18 +9,24 @@ private func loomColorByte(_ component: CGFloat) -> Int {
 }
 
 @inline(__always)
+private func loomASCIIString(_ bytes: Span<UInt8>) -> String {
+    guard let text = try? UTF8Span(validating: bytes) else { return "" }
+    return String(copying: text)
+}
+
+@inline(__always)
 func loomFormatRGBHex(red: CGFloat, green: CGFloat, blue: CGFloat, uppercase: Bool = false) -> String {
     let r = loomColorByte(red)
     let g = loomColorByte(green)
     let b = loomColorByte(blue)
     let digits = uppercase ? loomHexUpperDigits : loomHexLowerDigits
-    var bytes: (UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8) = (
+    let bytes: InlineArray<7, UInt8> = [
         0x23,
         digits[r >> 4], digits[r & 15],
         digits[g >> 4], digits[g & 15],
         digits[b >> 4], digits[b & 15]
-    )
-    return withUnsafeBytes(of: &bytes) { unsafe String(decoding: $0, as: UTF8.self) }
+    ]
+    return loomASCIIString(bytes.span)
 }
 
 extension NSColor {
@@ -40,14 +46,14 @@ extension NSColor {
         let b = loomColorByte(blue)
         let a = loomColorByte(alpha)
         let digits = uppercase ? loomHexUpperDigits : loomHexLowerDigits
-        var bytes: (UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8) = (
+        let bytes: InlineArray<9, UInt8> = [
             0x23,
             digits[r >> 4], digits[r & 15],
             digits[g >> 4], digits[g & 15],
             digits[b >> 4], digits[b & 15],
             digits[a >> 4], digits[a & 15]
-        )
-        return withUnsafeBytes(of: &bytes) { unsafe String(decoding: $0, as: UTF8.self) }
+        ]
+        return loomASCIIString(bytes.span)
     }
 
     public func loomSRGBHex(uppercase: Bool = true, fallback: String = "#00000000") -> String {

@@ -1,4 +1,4 @@
-import CommonCrypto
+import CryptoKit
 import Foundation
 import LoomCore
 
@@ -123,11 +123,18 @@ public struct LoomOverrideRecord: Equatable {
     }
 
     public static func sha256(_ data: Data) -> String {
-        var digest = [UInt8](repeating: 0, count: Int(CC_SHA256_DIGEST_LENGTH))
-        unsafe data.withUnsafeBytes { bytes in
-            _ = unsafe CC_SHA256(bytes.baseAddress, CC_LONG(bytes.count), &digest)
+        hex(SHA256.hash(data: data))
+    }
+
+    static func hex(_ bytes: some Sequence<UInt8>) -> String {
+        let digits: InlineArray<16, UInt8> = [48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 97, 98, 99, 100, 101, 102]
+        var out: [UInt8] = []
+        out.reserveCapacity(64)
+        for byte in bytes {
+            out.append(digits[Int(byte >> 4)])
+            out.append(digits[Int(byte & 15)])
         }
-        return digest.map { unsafe String(format: "%02x", $0) }.joined()
+        return String(decoding: out, as: UTF8.self)
     }
 
     public static func sha256(_ text: String) -> String {
