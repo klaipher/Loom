@@ -1,4 +1,5 @@
 import AppKit
+import os
 
 /// Layers and the renderer only run on the main thread, but CALayer has no actor to say so. This is where such
 /// code hands work to the main queue (or hands a value it owns to another queue).
@@ -42,14 +43,28 @@ func loomOnMainLater(after delay: Double, _ body: @escaping () -> Void) {
     DispatchQueue.main.asyncAfter(deadline: .now() + delay) { body.value() }
 }
 
+private let loomMainLog = Logger(subsystem: "Loom", category: "main thread")
+
+/// `MainActor.assumeIsolated` that ends only a debug build: off the main thread a release build logs a fault and runs the
+/// closure where it is, as this code did before it was annotated.
+@inline(__always)
+private func loomOnAssumedMain<T>(_ body: @escaping @MainActor () -> T) -> T {
+    if !Thread.isMainThread { loomReportOffMain() }
+    // The cast the standard library does: the isolation is not part of the calling convention.
+    return unsafe unsafeBitCast(body, to: (() -> T).self)()
+}
+
+@inline(never)
+private func loomReportOffMain() {
+    assertionFailure("main-actor code ran off the main thread")
+    loomMainLog.fault("main-actor code ran off the main thread")
+}
+
 /// For code that only runs on the main thread while its declaration cannot say so: AppKit's nonisolated
-/// accessibility overrides, and layers that LoomView updates. Traps off the main thread.
+/// accessibility overrides, and layers that LoomView updates. Stops a debug build off the main thread.
 @inline(__always)
 func loomAssumeMain<T>(_ body: @MainActor () -> T) -> T {
-    withoutActuallyEscaping(body) { body in
-        let body = LoomHandover(body)
-        return MainActor.assumeIsolated { LoomHandover(body.value()) }.value
-    }
+    withoutActuallyEscaping(body) { loomOnAssumedMain($0) }
 }
 
 /// The same for a main-actor object's nonisolated entry point: the object is handed to the closure.
@@ -58,7 +73,7 @@ func loomAssumeMain<Owner: AnyObject, T>(_ owner: Owner, _ body: @MainActor (Own
     let owner = LoomHandover(owner)
     return withoutActuallyEscaping(body) { body in
         let body = LoomHandover(body)
-        return MainActor.assumeIsolated { LoomHandover(body.value(owner.value)) }.value
+        return loomOnAssumedMain { body.value(owner.value) }
     }
 }
 
@@ -71,6 +86,6 @@ extension LoomView {
     /// `loomFrames` for a layer that LoomView is updating (main thread).
     nonisolated func loomLayerFrames(maxFps: Double, _ tick: @escaping (Double) -> Void) -> () -> Void {
         let tick = LoomHandover(tick)
-        return MainActor.assumeIsolated { LoomHandover(loomFrames(maxFps: maxFps, tick.value)) }.value
+        return loomOnAssumedMain { self.loomFrames(maxFps: maxFps, tick.value) }
     }
 }

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `loomAssumeMain` (accessibility overrides and layer updates) no longer ends a release build when it runs off the main thread:
+  it logs a fault ("Loom", "main thread") and runs in place, as before the annotations. A debug build still stops.
 - Every Swift target turns on the six upcoming features `ExistentialAny`, `InternalImportsByDefault`, `MemberImportVisibility`,
   `NonisolatedNonsendingByDefault`, `InferIsolatedConformances` and `ImmutableWeakCaptures`, and a new use of a deprecated call
   and six other clean diagnostic groups is an error; so is a deprecated call in the two C targets. The sources say `any`, import
