@@ -59,7 +59,7 @@ public enum LoomPayloadPages {
         private var data: Data
         public private(set) var index: Int32 = 0
 
-        public init(header: Data, request: String, kind: Int32, maximumBytes: Int) throws {
+        public init(header: Data, request: String, kind: Int32, maximumBytes: Int) throws(Failure) {
             guard (headerBytes...maximumMetadataBytes).contains(header.count),
                   word(header, 0) == magic,
                   word(header, 4) == UInt32(bitPattern: kind),
@@ -81,7 +81,7 @@ public enum LoomPayloadPages {
         public var declaredBytes: Int { count }
         public var needsPage: Bool { Int(index) < pages }
 
-        public func append(_ page: Data, index pageIndex: Int32) throws {
+        public func append(_ page: Data, index pageIndex: Int32) throws(Failure) {
             guard needsPage, page.count == min(bulkBytes, count - data.count),
                   pageIndex == index else { throw Failure.invalid }
             if index == 0 { data.reserveCapacity(count) }
@@ -90,7 +90,7 @@ public enum LoomPayloadPages {
             index += 1
         }
 
-        public func finish() throws -> Data {
+        public func finish() throws(Failure) -> Data {
             guard !needsPage, data.count == count, hash.finalize().elementsEqual(digest) else { throw Failure.invalid }
             return data
         }

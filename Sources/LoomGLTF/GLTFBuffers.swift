@@ -8,7 +8,7 @@ struct GLTFContainer {
     static let jsonChunk: UInt32 = 0x4E4F_534A
     static let binChunk: UInt32 = 0x004E_4942
 
-    init(_ input: Data, options: GLTFImportOptions) throws {
+    init(_ input: Data, options: GLTFImportOptions) throws(GLTFError) {
         let data = input.startIndex == 0 ? input : Data(input)
         if GLTFImporter.isGLB(data) {
             guard data.count >= 20 else { throw GLTFError.malformed("GLB header is truncated") }
@@ -172,7 +172,7 @@ final class GLTFStore {
     private var budget: Int
     private var floatCache: [Int: [Float]] = [:]
 
-    init(json: JObject, bin: Data?, options: GLTFImportOptions) throws {
+    init(json: JObject, bin: Data?, options: GLTFImportOptions) throws(GLTFError) {
         let bufferList = try J.list(json, "buffers", max: options.maxBuffers, what: "buffers")
         var loaded: [Data] = []
         loaded.reserveCapacity(bufferList.count)
@@ -255,7 +255,7 @@ final class GLTFStore {
         budget = options.maxReadComponents
     }
 
-    static func load(uri: String, maxBytes: Int, options: GLTFImportOptions) throws -> Data {
+    static func load(uri: String, maxBytes: Int, options: GLTFImportOptions) throws(GLTFError) -> Data {
         if uri.hasPrefix("data:") {
             guard let comma = uri.firstIndex(of: ",") else { throw GLTFError.malformed("data URI has no payload") }
             let header = uri[uri.index(uri.startIndex, offsetBy: 5) ..< comma]
@@ -279,7 +279,7 @@ final class GLTFStore {
         return !decoded.split(separator: "/", omittingEmptySubsequences: false).contains { $0 == ".." || $0 == "." || $0.isEmpty }
     }
 
-    private func spend(_ n: Int) throws {
+    private func spend(_ n: Int) throws(GLTFError) {
         guard n <= budget else { throw GLTFError.limitExceeded("accessor data exceeds the read budget") }
         budget -= n
     }
@@ -287,12 +287,12 @@ final class GLTFStore {
     func element(_ index: Int) -> GLTFElement { accessors[index].element }
     func count(_ index: Int) -> Int { accessors[index].count }
 
-    func viewBytes(_ index: Int) throws -> Data {
+    func viewBytes(_ index: Int) throws(GLTFError) -> Data {
         let v = views[index]
         return buffers[v.buffer].subdata(in: v.offset ..< v.offset + v.length)
     }
 
-    func floats(_ index: Int, _ allowed: Set<GLTFElement>, what: String) throws -> [Float] {
+    func floats(_ index: Int, _ allowed: Set<GLTFElement>, what: String) throws(GLTFError) -> [Float] {
         let a = accessors[index]
         guard allowed.contains(a.element) else { throw GLTFError.malformed("\(what) accessor has type \(a.element.rawValue)") }
         if let cached = floatCache[index] { return cached }
@@ -324,7 +324,7 @@ final class GLTFStore {
         return out
     }
 
-    func uints(_ index: Int, _ allowed: Set<GLTFElement>, what: String) throws -> [UInt32] {
+    func uints(_ index: Int, _ allowed: Set<GLTFElement>, what: String) throws(GLTFError) -> [UInt32] {
         let a = accessors[index]
         guard allowed.contains(a.element) else { throw GLTFError.malformed("\(what) accessor has type \(a.element.rawValue)") }
         guard a.component == .ubyte || a.component == .ushort || a.component == .uint else {
@@ -358,7 +358,7 @@ final class GLTFStore {
         let stride: Int
     }
 
-    private func readRanges(for accessor: GLTFAccessor, what: String) throws -> (dense: ReadRange?, sparse: (source: ReadRange, targets: [Int])?) {
+    private func readRanges(for accessor: GLTFAccessor, what: String) throws(GLTFError) -> (dense: ReadRange?, sparse: (source: ReadRange, targets: [Int])?) {
         let elementBytes = accessor.component.size * accessor.element.components
         let dense = accessor.view.map { index in
             let view = views[index]
@@ -378,7 +378,7 @@ final class GLTFStore {
         return (dense, (source, try sparseIndices(sparse, limit: accessor.count)))
     }
 
-    private func sparseIndices(_ s: GLTFSparse, limit: Int) throws -> [Int] {
+    private func sparseIndices(_ s: GLTFSparse, limit: Int) throws(GLTFError) -> [Int] {
         let v = views[s.indicesView]
         let size = s.indicesType.size
         let (bytes, o1) = size.multipliedReportingOverflow(by: s.count)
@@ -427,7 +427,7 @@ final class GLTFStore {
 }
 
 extension Optional where Wrapped == Int {
-    func orThrow(_ what: String) throws -> Int {
+    func orThrow(_ what: String) throws(GLTFError) -> Int {
         guard let v = self else { throw GLTFError.malformed("\(what) is invalid") }
         return v
     }

@@ -109,7 +109,7 @@ public struct LoomAudioPayload: Equatable, Sendable {
         return samples[start..<(start + frames)]
     }
 
-    public func validate(limits: LoomAudioLimits) throws {
+    public func validate(limits: LoomAudioLimits) throws(LoomAudioPayloadError) {
         guard Self.validFormat(channels: channels, rate: sampleRate, frames: frames, limits: limits),
               let count = Self.sampleCount(frames: frames, channels: channels),
               samples.count == count else { throw LoomAudioPayloadError.badFormat }
@@ -133,7 +133,7 @@ public struct LoomAudioPayload: Equatable, Sendable {
         return out
     }
 
-    public static func decode(_ data: Data, limits: LoomAudioLimits) throws -> LoomAudioPayload {
+    public static func decode(_ data: Data, limits: LoomAudioLimits) throws(LoomAudioPayloadError) -> LoomAudioPayload {
         let header = try readHeader(data, limits: limits)
         let (samples, peakBits) = readSamples(data, in: header.samples)
         guard peakBits <= maxAmplitude.bitPattern else { throw LoomAudioPayloadError.badSamples }
@@ -161,19 +161,19 @@ public struct LoomAudioPayload: Equatable, Sendable {
         return (samples, samples.reduce(UInt32(0)) { max($0, $1.bitPattern & 0x7fff_ffff) })
     }
 
-    public static func pcm(_ data: Data, limits: LoomAudioLimits) throws -> LoomAudioPCM {
+    public static func pcm(_ data: Data, limits: LoomAudioLimits) throws(LoomAudioPayloadError) -> LoomAudioPCM {
         let header = try readHeader(data, limits: limits)
         try validateSamples(data, header.samples)
         return LoomAudioPCM(data: data, sampleRate: header.rate, channels: header.channels, frames: header.frames,
                             sampleStart: header.samples.lowerBound - data.startIndex)
     }
 
-    public static func validateEncoded(_ data: Data, limits: LoomAudioLimits) throws {
+    public static func validateEncoded(_ data: Data, limits: LoomAudioLimits) throws(LoomAudioPayloadError) {
         let header = try readHeader(data, limits: limits)
         try validateSamples(data, header.samples)
     }
 
-    private static func validateSamples(_ data: Data, _ range: Range<Int>) throws {
+    private static func validateSamples(_ data: Data, _ range: Range<Int>) throws(LoomAudioPayloadError) {
         if #available(macOS 10.14.4, *) {
             let bytes = data.span.extracting(headerSize..<data.count)
             for offset in stride(from: 0, to: bytes.count, by: 4) {
@@ -190,7 +190,7 @@ public struct LoomAudioPayload: Equatable, Sendable {
         }
     }
 
-    private static func readHeader(_ data: Data, limits: LoomAudioLimits) throws -> (rate: Int, channels: Int, frames: Int, samples: Range<Int>) {
+    private static func readHeader(_ data: Data, limits: LoomAudioLimits) throws(LoomAudioPayloadError) -> (rate: Int, channels: Int, frames: Int, samples: Range<Int>) {
         guard data.count >= headerSize else { throw LoomAudioPayloadError.truncated }
         let start = data.startIndex
         guard LoomWireBytes.word(data, at: start, as: UInt32.self) == magic else {

@@ -4,7 +4,7 @@ import LoomWireBytes
 typealias JObject = [String: Any]
 
 enum J {
-    static func parse(_ data: Data, maxDepth: Int) throws -> JObject {
+    static func parse(_ data: Data, maxDepth: Int) throws(GLTFError) -> JObject {
         guard scanDepth(data, maxDepth: maxDepth) else {
             throw GLTFError.limitExceeded("JSON nesting is deeper than \(maxDepth)")
         }
@@ -92,7 +92,7 @@ enum J {
         return out
     }
 
-    static func list(_ root: JObject, _ key: String, max: Int, what: String) throws -> [JObject] {
+    static func list(_ root: JObject, _ key: String, max: Int, what: String) throws(GLTFError) -> [JObject] {
         guard let raw = root[key] else { return [] }
         guard let list = raw as? [Any] else { throw GLTFError.malformed("\(what) is not an array") }
         guard list.count <= max else { throw GLTFError.limitExceeded("more than \(max) \(what)") }
@@ -105,13 +105,13 @@ enum J {
         return out
     }
 
-    static func optionalIndex(_ o: JObject, _ key: String, below count: Int, what: String) throws -> Int? {
+    static func optionalIndex(_ o: JObject, _ key: String, below count: Int, what: String) throws(GLTFError) -> Int? {
         guard let raw = o[key] else { return nil }
         guard let i = index(raw), i < count else { throw GLTFError.malformed("\(what) \(key) is out of range") }
         return i
     }
 
-    static func requiredIndex(_ o: JObject, _ key: String, below count: Int, what: String) throws -> Int {
+    static func requiredIndex(_ o: JObject, _ key: String, below count: Int, what: String) throws(GLTFError) -> Int {
         guard let i = try optionalIndex(o, key, below: count, what: what) else {
             throw GLTFError.malformed("\(what) has no \(key)")
         }

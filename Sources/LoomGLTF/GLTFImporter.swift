@@ -74,7 +74,7 @@ public enum GLTFImporter {
         return false
     }
 
-    public static func payload(from data: Data, options: GLTFImportOptions = .standard) throws -> ModelPreviewPayload {
+    public static func payload(from data: Data, options: GLTFImportOptions = .standard) throws(GLTFError) -> ModelPreviewPayload {
         guard Int64(data.count) <= options.limits.maxFileSize else {
             throw GLTFError.limitExceeded("file is larger than \(options.limits.maxFileSize) bytes")
         }
@@ -93,7 +93,7 @@ public enum GLTFImporter {
         return payload
     }
 
-    public static func encodedPayload(from data: Data, options: GLTFImportOptions = .standard) throws -> Data {
+    public static func encodedPayload(from data: Data, options: GLTFImportOptions = .standard) throws(GLTFError) -> Data {
         try payload(from: data, options: options).encoded()
     }
 }

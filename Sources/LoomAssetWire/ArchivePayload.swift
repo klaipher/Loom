@@ -29,7 +29,7 @@ public enum LoomAssetArchivePayload {
         return maximumSourceBytes
     }
 
-    public static func encode(_ files: [String: Data]) throws -> Data {
+    public static func encode(_ files: [String: Data]) throws(Failure) -> Data {
         let total = try checkedSize(files)
         var payload = Data(capacity: total)
         LoomWireBytes.append(magic, to: &payload)
@@ -44,7 +44,7 @@ public enum LoomAssetArchivePayload {
     }
 
     @discardableResult
-    public static func checkedSize(_ files: [String: Data]) throws -> Int {
+    public static func checkedSize(_ files: [String: Data]) throws(Failure) -> Int {
         guard (1...maximumFiles).contains(files.count) else { throw Failure.malformed }
         var total = 8
         var remaining = maximumInputBytes
@@ -63,7 +63,7 @@ public enum LoomAssetArchivePayload {
         payload.count >= 4 && LoomWireBytes.word(payload, at: payload.startIndex, as: UInt32.self) == magic
     }
 
-    public static func decode(_ payload: Data) throws -> [String: Data] {
+    public static func decode(_ payload: Data) throws(Failure) -> [String: Data] {
         guard (8...maximumReplyBytes).contains(payload.count) else { throw Failure.malformed }
         let start = payload.startIndex
         guard recognizes(payload) else { throw Failure.malformed }

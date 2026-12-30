@@ -28,10 +28,8 @@ final class GLTFImportTests: XCTestCase {
         do {
             _ = try GLTFImporter.payload(from: data, options: options)
             XCTFail("expected an error", file: file, line: line)
-        } catch let e as GLTFError {
-            XCTAssertTrue(match(e), "unexpected \(e)", file: file, line: line)
         } catch {
-            XCTFail("unexpected \(error)", file: file, line: line)
+            XCTAssertTrue(match(error), "unexpected \(error)", file: file, line: line)
         }
     }
 

@@ -22,7 +22,7 @@ public struct LoomPixelArt: Equatable {
         self.indices = indices
     }
 
-    public static func parse(_ data: String, width: Int, height: Int, palette: [(key: Character, rgba: UInt32)]) throws -> LoomPixelArt {
+    public static func parse(_ data: String, width: Int, height: Int, palette: [(key: Character, rgba: UInt32)]) throws(LoomPixelArtError) -> LoomPixelArt {
         guard width >= 1, height >= 1, width <= maxSide, height <= maxSide else { throw LoomPixelArtError("pixels size: is [width, height], each 1…\(maxSide)") }
         guard !palette.isEmpty, palette.count <= maxColors else { throw LoomPixelArtError("pixels palette: has 1…\(maxColors) colours") }
         var index: [Character: UInt8] = [:]

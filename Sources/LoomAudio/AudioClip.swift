@@ -47,7 +47,7 @@ public final class LoomAudioClip: Sendable {
         self.storage = .pcm(pcm)
     }
 
-    public convenience init(name: String, payload: LoomAudioPayload) throws {
+    public convenience init(name: String, payload: LoomAudioPayload) throws(LoomAudioPayloadError) {
         let (sampleCount, overflow) = payload.frames.multipliedReportingOverflow(by: payload.channels)
         guard (1...2).contains(payload.channels), payload.frames > 0, payload.frames <= Int(AVAudioFrameCount.max), payload.sampleRate > 0,
               !overflow, payload.samples.count == sampleCount,
@@ -57,7 +57,7 @@ public final class LoomAudioClip: Sendable {
         self.init(name: name, samples: payload.samples, channels: payload.channels, sourceRate: payload.sampleRate)
     }
 
-    public convenience init(name: String, data: Data, limits: LoomAudioLimits) throws {
+    public convenience init(name: String, data: Data, limits: LoomAudioLimits) throws(LoomAudioPayloadError) {
         let pcm = try LoomAudioPayload.pcm(data, limits: limits)
         guard (1...2).contains(pcm.channels) else { throw LoomAudioPayloadError.badFormat }
         self.init(name: name, pcm: pcm)

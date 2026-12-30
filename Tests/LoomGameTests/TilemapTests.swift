@@ -740,9 +740,8 @@ final class TilemapTests: XCTestCase {
                     let encoded = map.encodedGids(layer: index)
                     XCTAssertEqual(LoomTilemap.decodeGids(encoded, count: map.layers[index].gids.count), map.layers[index].gids)
                 }
-            } catch is LoomTilemapError {
             } catch {
-                XCTFail("unexpected error type \(error)")
+                // Typed: only a LoomTilemapError can get here.
             }
         }
         print("tiled fuzz: \(parsed) of 2000 byte mutations parsed")
@@ -763,9 +762,8 @@ final class TilemapTests: XCTestCase {
                 _ = map.colliders()
                 _ = map.colliders(region: LoomTileRect(x: 1, y: 1, width: 3, height: 2))
                 _ = map.blockedGrid()
-            } catch is LoomTilemapError {
             } catch {
-                XCTFail("unexpected error type \(error)")
+                // Typed: only a LoomTilemapError can get here.
             }
         }
         print("tiled fuzz: \(structuralParsed) of 2000 structural mutations parsed")

@@ -45,7 +45,7 @@ struct GLTFAnimationSet {
     var animations: [GLTFAnimationDef] = []
     var animatedNodes = Set<Int>()
 
-    init(json: JObject, nodeCount: Int, store: GLTFStore, options: GLTFImportOptions) throws {
+    init(json: JObject, nodeCount: Int, store: GLTFStore, options: GLTFImportOptions) throws(GLTFError) {
         self.store = store
         self.options = options
         let list = try J.list(json, "animations", max: options.maxAnimations * 4, what: "animations")
@@ -92,7 +92,7 @@ struct GLTFAnimationSet {
         }
     }
 
-    private func data(_ def: GLTFSamplerDef, path: GLTFPath, what: String) throws -> GLTFSamplerData {
+    private func data(_ def: GLTFSamplerDef, path: GLTFPath, what: String) throws(GLTFError) -> GLTFSamplerData {
         guard store.element(def.input) == .scalar else { throw GLTFError.malformed("\(what) input is not scalar") }
         let times = try store.floats(def.input, [.scalar], what: "\(what) input")
         var prev: Float = 0
@@ -108,7 +108,7 @@ struct GLTFAnimationSet {
         return GLTFSamplerData(times: times, values: values, interpolation: def.interpolation, comps: comps)
     }
 
-    func clips(nodeJoints: [[Int]]) throws -> [ModelPreviewPayload.AnimationClip] {
+    func clips(nodeJoints: [[Int]]) throws(GLTFError) -> [ModelPreviewPayload.AnimationClip] {
         let limits = options.limits
         var clips: [ModelPreviewPayload.AnimationClip] = []
         var names = Set<String>()

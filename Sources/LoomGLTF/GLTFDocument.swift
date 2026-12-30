@@ -55,14 +55,14 @@ struct GLTFDocument {
     var vertexTotal = 0
     var triangleTotal = 0
 
-    init(_ container: GLTFContainer, options: GLTFImportOptions) throws {
+    init(_ container: GLTFContainer, options: GLTFImportOptions) throws(GLTFError) {
         json = container.json
         self.options = options
         limits = options.limits
         store = try GLTFStore(json: container.json, bin: container.bin, options: options)
     }
 
-    mutating func build() throws -> ModelPreviewPayload {
+    mutating func build() throws(GLTFError) -> ModelPreviewPayload {
         try parseNodes()
         try parseScene()
         meshesJSON = try J.list(json, "meshes", max: max(1, limits.maxMeshes * 4), what: "meshes")
@@ -108,7 +108,7 @@ struct GLTFDocument {
         return ModelPreviewPayload(meshes: meshes, materials: materials, textures: textures, skeleton: skeleton, animations: clips)
     }
 
-    private mutating func parseNodes() throws {
+    private mutating func parseNodes() throws(GLTFError) {
         let list = try J.list(json, "nodes", max: options.maxNodes, what: "nodes")
         let count = list.count
         nodes.reserveCapacity(count)
@@ -183,7 +183,7 @@ struct GLTFDocument {
         }
     }
 
-    private mutating func parseScene() throws {
+    private mutating func parseScene() throws(GLTFError) {
         let count = nodes.count
         inScene = [Bool](repeating: false, count: count)
         let scenes = try J.list(json, "scenes", max: 1024, what: "scenes")
@@ -205,7 +205,7 @@ struct GLTFDocument {
         for n in order where parent[n] >= 0 && inScene[parent[n]] { inScene[n] = true }
     }
 
-    private mutating func parseSkins() throws {
+    private mutating func parseSkins() throws(GLTFError) {
         let list = try J.list(json, "skins", max: 1024, what: "skins")
         skins.reserveCapacity(list.count)
         for (i, o) in list.enumerated() {
@@ -231,7 +231,7 @@ struct GLTFDocument {
         }
     }
 
-    private mutating func buildSkeleton(animated: Set<Int>) throws {
+    private mutating func buildSkeleton(animated: Set<Int>) throws(GLTFError) {
         let count = nodes.count
         var usedSkins = Set<Int>()
         for n in order where inScene[n] {
@@ -286,7 +286,7 @@ struct GLTFDocument {
         return -1
     }
 
-    private mutating func primitive(_ p: JObject, node: Int, meshIndex: Int, primitiveIndex: Int) throws -> ModelPreviewPayload.Mesh? {
+    private mutating func primitive(_ p: JObject, node: Int, meshIndex: Int, primitiveIndex: Int) throws(GLTFError) -> ModelPreviewPayload.Mesh? {
         let what = "mesh \(meshIndex) primitive \(primitiveIndex)"
         let mode = p["mode"] == nil ? 4 : try J.index(p["mode"]).orThrow("\(what) mode")
         guard mode <= 6 else { throw GLTFError.malformed("\(what) mode is invalid") }
@@ -374,7 +374,7 @@ struct GLTFDocument {
         return ModelPreviewPayload.Mesh(positions: positions, normals: normals, texcoords: uvs, indices: indices, material: materialIndex, jointIndices: jointIndices, jointWeights: jointWeights, name: nodes[node].name, cards: cards.map { min(max($0, -ModelPreviewPayload.maxCardOffset), ModelPreviewPayload.maxCardOffset) })
     }
 
-    private func applyMorphs(_ p: JObject, node: Int, meshIndex: Int, vertexCount vc: Int, positions: inout [Float], normals: inout [Float], what: String) throws {
+    private func applyMorphs(_ p: JObject, node: Int, meshIndex: Int, vertexCount vc: Int, positions: inout [Float], normals: inout [Float], what: String) throws(GLTFError) {
         guard let rawTargets = p["targets"] else { return }
         guard let targets = J.array(rawTargets), targets.count <= options.maxMorphTargets else { throw GLTFError.malformed("\(what) morph targets are invalid") }
         var weights = nodes[node].weights
@@ -401,7 +401,7 @@ struct GLTFDocument {
         for v in normals where !v.isFinite { throw GLTFError.malformed("\(what) morphed normals are not finite") }
     }
 
-    private func skinWeights(_ sets: [(Int, Int)], map: [UInt16], vertexCount vc: Int, what: String) throws -> ([UInt16], [Float]) {
+    private func skinWeights(_ sets: [(Int, Int)], map: [UInt16], vertexCount vc: Int, what: String) throws(GLTFError) -> ([UInt16], [Float]) {
         var js: [[UInt32]] = []
         var ws: [[Float]] = []
         for (ji, wi) in sets {
@@ -451,7 +451,7 @@ struct GLTFDocument {
         return (outJ, outW)
     }
 
-    private mutating func material(_ m: JObject, index: Int) throws -> ModelPreviewPayload.Material {
+    private mutating func material(_ m: JObject, index: Int) throws(GLTFError) -> ModelPreviewPayload.Material {
         let pbr = J.object(m["pbrMetallicRoughness"]) ?? [:]
         var color = GF4(1, 1, 1, 1)
         if let raw = pbr["baseColorFactor"] {
@@ -484,7 +484,7 @@ struct GLTFDocument {
         return nil
     }
 
-    private func imageData(_ ii: Int) throws -> Data? {
+    private func imageData(_ ii: Int) throws(GLTFError) -> Data? {
         let image = imagesJSON[ii]
         if let vi = try J.optionalIndex(image, "bufferView", below: store.views.count, what: "image \(ii)") {
             let length = store.views[vi].length
@@ -501,7 +501,7 @@ struct GLTFDocument {
         }
     }
 
-    private mutating func loadTexture(_ ti: Int) throws -> Int32 {
+    private mutating func loadTexture(_ ti: Int) throws(GLTFError) -> Int32 {
         guard let ii = imageIndex(forTexture: ti) else { return -1 }
         if let found = textureForImage[ii] { return found }
         textureForImage[ii] = -1
@@ -515,7 +515,7 @@ struct GLTFDocument {
         return index
     }
 
-    private mutating func averageMetalRough(_ ti: Int) throws -> (Float, Float)? {
+    private mutating func averageMetalRough(_ ti: Int) throws(GLTFError) -> (Float, Float)? {
         guard let ii = imageIndex(forTexture: ti) else { return nil }
         if let cached = metalRoughAverages[ii] { return cached }
         guard let data = try imageData(ii),

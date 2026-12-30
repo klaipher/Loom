@@ -245,7 +245,7 @@ public struct LoomTilemap: Equatable {
         return grid
     }
 
-    public static func ascii(rows: [String], legend: [Character: UInt32]) throws -> (width: Int, height: Int, gids: [UInt32]) {
+    public static func ascii(rows: [String], legend: [Character: UInt32]) throws(LoomTilemapError) -> (width: Int, height: Int, gids: [UInt32]) {
         guard !rows.isEmpty else { throw LoomTilemapError("ascii map has no rows") }
         guard rows.count <= maxSide else { throw LoomTilemapError("ascii map has \(rows.count) rows, limit \(maxSide)") }
         var width = 0

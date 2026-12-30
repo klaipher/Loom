@@ -15,7 +15,7 @@ public enum LoomTiled {
     static let maxImageSize = 1 << 16
     static let maxCoordinate = 1e7
 
-    public static func parse(_ data: Data) throws -> LoomTilemap {
+    public static func parse(_ data: Data) throws(LoomTilemapError) -> LoomTilemap {
         guard data.count <= maxBytes else { throw LoomTilemapError("map is \(data.count) bytes, limit \(maxBytes)") }
         let root: Any
         do {
@@ -28,7 +28,7 @@ public enum LoomTiled {
         return try parser.parseMap(map)
     }
 
-    public static func parse(_ text: String) throws -> LoomTilemap {
+    public static func parse(_ text: String) throws(LoomTilemapError) -> LoomTilemap {
         guard text.utf8.count <= maxBytes else { throw LoomTilemapError("map is \(text.utf8.count) bytes, limit \(maxBytes)") }
         return try parse(Data(text.utf8))
     }
@@ -46,7 +46,7 @@ struct LoomTiledParser {
     var objects: [LoomMapObject] = []
     var totalCells = 0
 
-    mutating func parseMap(_ map: Object) throws -> LoomTilemap {
+    mutating func parseMap(_ map: Object) throws(LoomTilemapError) -> LoomTilemap {
         let orientation = try Self.string(map, "orientation") ?? "orthogonal"
         guard orientation == "orthogonal" else { throw LoomTilemapError("orientation \(orientation) is not supported; only orthogonal maps are") }
         if try Self.bool(map, "infinite") == true { throw LoomTilemapError("infinite maps are not supported; disable Infinite in the map properties") }
@@ -74,7 +74,7 @@ struct LoomTiledParser {
         return LoomTilemap(width: width, height: height, tileWidth: tileWidth, tileHeight: tileHeight, tilesets: tilesets, layers: layers, objects: objects)
     }
 
-    mutating func parseLayers(_ entries: [Any], depth: Int, prefix: String, offset: SIMD2<Float>, visible: Bool, opacity: Float, parallax: SIMD2<Float>, inheritedCollides: Bool?) throws {
+    mutating func parseLayers(_ entries: [Any], depth: Int, prefix: String, offset: SIMD2<Float>, visible: Bool, opacity: Float, parallax: SIMD2<Float>, inheritedCollides: Bool?) throws(LoomTilemapError) {
         guard depth <= LoomTiled.maxGroupDepth else { throw LoomTilemapError("layer groups nest deeper than \(LoomTiled.maxGroupDepth)") }
         for entry in entries {
             guard let layer = entry as? Object else { throw LoomTilemapError("layer must be an object") }
@@ -127,7 +127,7 @@ struct LoomTiledParser {
         }
     }
 
-    func parseTileset(_ object: Object) throws -> LoomTileset {
+    func parseTileset(_ object: Object) throws(LoomTilemapError) -> LoomTileset {
         if let source = object["source"] {
             let name = (source as? String).map(Self.lastPathComponent) ?? "?"
             throw LoomTilemapError("external tileset \(name.prefix(LoomTiled.maxString)); embed it in the map")
@@ -160,7 +160,7 @@ struct LoomTiledParser {
         return LoomTileset(firstGid: UInt32(firstGid), image: image, imageWidth: imageWidth, imageHeight: imageHeight, tileWidth: width, tileHeight: height, columns: columns, tileCount: tileCount, margin: margin, spacing: spacing, tiles: tiles)
     }
 
-    static func tileInfo(_ tile: Object, tileWidth: Int, tileHeight: Int) throws -> LoomTileInfo? {
+    static func tileInfo(_ tile: Object, tileWidth: Int, tileHeight: Int) throws(LoomTilemapError) -> LoomTileInfo? {
         let properties = try Self.properties(tile)
         var collision: LoomTileCollision?
         if let value = properties["collision"] {
@@ -171,7 +171,7 @@ struct LoomTiledParser {
             collision = .solid
         } else if try boolValue(properties["oneWay"] ?? properties["oneway"], "oneWay") == true {
             collision = .oneWay
-        } else if let kind = try string(tile, "type") ?? string(tile, "class"), let parsed = collisionNamed(kind) {
+        } else if let kind = try kind(tile), let parsed = collisionNamed(kind) {
             collision = parsed
         }
         var trigger: String?
@@ -195,7 +195,7 @@ struct LoomTiledParser {
         return info == LoomTileInfo() ? nil : info
     }
 
-    static func shapeOf(_ object: Object, scale: SIMD2<Float>) throws -> LoomTilePolygon? {
+    static func shapeOf(_ object: Object, scale: SIMD2<Float>) throws(LoomTilemapError) -> LoomTilePolygon? {
         let origin = SIMD2(try float(object, "x") ?? 0, try float(object, "y") ?? 0)
         var points: [SIMD2<Float>] = []
         let isPoint = try bool(object, "point") ?? false
@@ -268,10 +268,16 @@ struct LoomTiledParser {
         }
     }
 
-    static func mapObject(_ object: Object) throws -> LoomMapObject {
+    /// The user's type of a tile or object; Tiled 1.9 wrote it as "class".
+    private static func kind(_ object: Object) throws(LoomTilemapError) -> String? {
+        if let type = try string(object, "type") { return type }
+        return try string(object, "class")
+    }
+
+    static func mapObject(_ object: Object) throws(LoomTilemapError) -> LoomMapObject {
         let id = try int(object, "id", 0...Int(Int32.max)) ?? 0
         let name = try string(object, "name") ?? ""
-        let type = try string(object, "type") ?? string(object, "class") ?? ""
+        let type = try kind(object) ?? ""
         let x = try float(object, "x") ?? 0
         var y = try float(object, "y") ?? 0
         let width = max(0, try float(object, "width") ?? 0)
@@ -297,7 +303,7 @@ struct LoomTiledParser {
         return String(double)
     }
 
-    static func gids(_ layer: Object, count: Int) throws -> [UInt32] {
+    static func gids(_ layer: Object, count: Int) throws(LoomTilemapError) -> [UInt32] {
         guard let data = layer["data"] else { throw LoomTilemapError("tile layer has no data") }
         let encoding = try string(layer, "encoding") ?? "csv"
         if encoding == "csv" {
@@ -330,7 +336,7 @@ struct LoomTiledParser {
         return LoomWireBytes.words32(raw, in: raw.startIndex..<raw.endIndex)
     }
 
-    static func inflateZlib(_ data: Data, expected: Int) throws -> Data {
+    static func inflateZlib(_ data: Data, expected: Int) throws(LoomTilemapError) -> Data {
         guard data.count > 6 else { throw LoomTilemapError("zlib data is truncated") }
         let cmf = data[data.startIndex]
         let flg = data[data.startIndex + 1]
@@ -342,7 +348,7 @@ struct LoomTiledParser {
         return output
     }
 
-    static func properties(_ object: Object) throws -> [String: Any] {
+    static func properties(_ object: Object) throws(LoomTilemapError) -> [String: Any] {
         guard let raw = object["properties"] else { return [:] }
         var result: [String: Any] = [:]
         if let list = raw as? [Any] {
@@ -378,25 +384,25 @@ struct LoomTiledParser {
         return double.isFinite ? double : nil
     }
 
-    static func string(_ object: Object, _ key: String) throws -> String? {
+    static func string(_ object: Object, _ key: String) throws(LoomTilemapError) -> String? {
         guard let value = object[key], !(value is NSNull) else { return nil }
         guard let text = value as? String else { throw LoomTilemapError("\(key) must be a string") }
         guard text.utf8.count <= LoomTiled.maxString else { throw LoomTilemapError("\(key) is longer than \(LoomTiled.maxString) bytes") }
         return text
     }
 
-    static func array(_ object: Object, _ key: String) throws -> [Any]? {
+    static func array(_ object: Object, _ key: String) throws(LoomTilemapError) -> [Any]? {
         guard let value = object[key], !(value is NSNull) else { return nil }
         guard let list = value as? [Any] else { throw LoomTilemapError("\(key) must be an array") }
         return list
     }
 
-    static func bool(_ object: Object, _ key: String) throws -> Bool? {
+    static func bool(_ object: Object, _ key: String) throws(LoomTilemapError) -> Bool? {
         guard let value = object[key], !(value is NSNull) else { return nil }
         return try boolValue(value, key)
     }
 
-    static func boolValue(_ value: Any?, _ key: String) throws -> Bool? {
+    static func boolValue(_ value: Any?, _ key: String) throws(LoomTilemapError) -> Bool? {
         guard let value else { return nil }
         if let number = value as? NSNumber { return number.boolValue }
         if let text = value as? String {
@@ -406,13 +412,13 @@ struct LoomTiledParser {
         throw LoomTilemapError("\(key) must be a bool")
     }
 
-    static func float(_ object: Object, _ key: String) throws -> Float? {
+    static func float(_ object: Object, _ key: String) throws(LoomTilemapError) -> Float? {
         guard let value = object[key], !(value is NSNull) else { return nil }
         guard let double = number(value), abs(double) <= LoomTiled.maxCoordinate else { throw LoomTilemapError("\(key) must be a finite number within ±\(Int(LoomTiled.maxCoordinate))") }
         return Float(double)
     }
 
-    static func int(_ object: Object, _ key: String, _ range: ClosedRange<Int>) throws -> Int? {
+    static func int(_ object: Object, _ key: String, _ range: ClosedRange<Int>) throws(LoomTilemapError) -> Int? {
         guard let value = object[key], !(value is NSNull) else { return nil }
         guard let double = number(value), double >= Double(range.lowerBound), double <= Double(range.upperBound) else {
             throw LoomTilemapError("\(key) must be a number in \(range.lowerBound)...\(range.upperBound)")
@@ -420,7 +426,7 @@ struct LoomTiledParser {
         return Int(double)
     }
 
-    static func requiredInt(_ object: Object, _ key: String, _ range: ClosedRange<Int>) throws -> Int {
+    static func requiredInt(_ object: Object, _ key: String, _ range: ClosedRange<Int>) throws(LoomTilemapError) -> Int {
         guard let value = try int(object, key, range) else { throw LoomTilemapError("\(key) is missing") }
         return value
     }

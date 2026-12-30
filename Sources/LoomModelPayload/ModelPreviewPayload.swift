@@ -306,7 +306,7 @@ public struct ModelPreviewPayload: Equatable {
         return largest < Float.infinity.bitPattern
     }
 
-    public func validate(limits: ModelPreviewLimits) throws {
+    public func validate(limits: ModelPreviewLimits) throws(ModelPreviewPayloadError) {
         guard let encodedBytes = estimatedEncodedBytes(), encodedBytes <= limits.maxPayloadBytes else {
             throw ModelPreviewPayloadError.limitExceeded
         }
