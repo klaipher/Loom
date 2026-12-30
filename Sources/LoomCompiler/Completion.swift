@@ -1,4 +1,5 @@
 import Foundation
+import os
 import LoomCore
 
 public struct LoomCompletionItem: Equatable, Sendable {
@@ -56,7 +57,7 @@ public struct LoomCompletionItem: Equatable, Sendable {
 }
 
 private final class LoomDocumentSymbolCache {
-    private let lock = NSLock()
+    private let lock = OSAllocatedUnfairLock()
     private var entry: (symbols: DocumentSymbols, tokens: CompletionTokenSnapshot)?
 
     func symbols(for source: String) -> DocumentSymbols {

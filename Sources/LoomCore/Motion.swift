@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 public enum LoomTiming: Hashable, Sendable {
     case named(String)
@@ -281,21 +282,17 @@ public struct LoomKeyframes: Hashable {
 
     public var trackCount: Int { values.count + colors.count + lists.count }
 
-    private static let memoLock = NSLock()
-    nonisolated(unsafe) private static var memo: (Value, LoomKeyframes?)?
+    private static let memo = OSAllocatedUnfairLock<(Value, LoomKeyframes?)?>(uncheckedState: nil)
 
     public static func parse(_ v: Value) -> LoomKeyframes? {
         guard case .record = v else { return nil }
-        memoLock.lock()
-        if let memo = unsafe memo, memo.0 == v {
-            memoLock.unlock()
-            return memo.1
+        let hit = memo.withLockUnchecked { memo -> LoomKeyframes?? in
+            if let memo, memo.0 == v { return .some(memo.1) }
+            return nil
         }
-        memoLock.unlock()
+        if let hit { return hit }
         let parsed = parseRecord(v)
-        memoLock.lock()
-        unsafe memo = (v, parsed)
-        memoLock.unlock()
+        memo.withLockUnchecked { $0 = (v, parsed) }
         return parsed
     }
 

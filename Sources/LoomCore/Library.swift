@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 public enum LoomAccess: UInt8, CaseIterable, Comparable, Sendable {
     case `public` = 0
@@ -137,7 +138,7 @@ public struct LoomCallError: Error {
 }
 
 public final class LoomCallToken {
-    private let lock = NSLock()
+    private let lock = OSAllocatedUnfairLock()
     private var completed = false
     private var cancelled = false
     private var cancelHandlers: [() -> Void] = []

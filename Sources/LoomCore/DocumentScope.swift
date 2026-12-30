@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// `lock` guards the messages and the journal; destinations change on the main thread only, under the lock.
 public final class LoomDocumentScope: @unchecked Sendable {
@@ -18,7 +19,7 @@ public final class LoomDocumentScope: @unchecked Sendable {
         }
     }
 
-    private let lock = NSLock()
+    private let lock = OSAllocatedUnfairLock()
     private var destinations: [Destination] = []
     private var messages: [(Value, Value)] = []
     private var scheduled = false

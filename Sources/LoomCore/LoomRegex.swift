@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 package enum LoomRegex {
     static let patternLimit = 128
@@ -207,7 +208,7 @@ package enum LoomRegex {
 
     package final class ProgramCache {
         static let capacity = 64
-        private let lock = NSLock()
+        private let lock = OSAllocatedUnfairLock()
         private var entries: [ProgramEntry?] = []
 
         fileprivate func lookup(_ pattern: String, captures: Bool, index: Int) -> Program? {

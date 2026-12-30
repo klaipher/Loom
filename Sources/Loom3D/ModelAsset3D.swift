@@ -421,7 +421,7 @@ public final class Model3DAsset {
     let subtreeSize: [Int32]
     private var partCache: [String: Model3DPart] = [:]
     private var missingParts: Set<String> = []
-    private let partLock = NSLock()
+    private let partLock = OSAllocatedUnfairLock()
     static let maxCachedParts = 512
 
     public func part(named name: String) -> Model3DPart? {

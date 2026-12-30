@@ -1,4 +1,5 @@
 import Foundation
+import os
 import LoomCore
 
 private struct ModuleFailure: Error, CustomStringConvertible {
@@ -23,7 +24,7 @@ package final class ModuleParseCache {
         }
     }
 
-    private let lock = NSLock()
+    private let lock = OSAllocatedUnfairLock()
     private var entries: [Entry] = []
 
     package init() {}

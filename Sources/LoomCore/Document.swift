@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 public enum NodeKind: UInt8, CaseIterable, Sendable {
     case vstack, hstack, zstack, text, image, spacer, divider, button, toggle, textField, slider, progress, scroll, list, grid, conditional, forEach, rect, circle, group, wrap, spinner, stepSlider, media, scene3D, particles, segments, fits, bind
@@ -500,7 +501,7 @@ struct LoomSlotIndex: Hashable {
 }
 
 final class LoomDocumentFacts {
-    private let lock = NSLock()
+    private let lock = OSAllocatedUnfairLock()
     private var tooltips: Set<Int32>?
     private var tooltipsKnown = false
     private var scans = 0

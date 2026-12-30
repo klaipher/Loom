@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import os
 
 public enum ChartMath {
     public static func visibleIndexWindow(x: [Double], range: ClosedRange<Double>, bleed: Int = 1, leadingInterval: Double = 0) -> Range<Int> {
@@ -941,7 +942,7 @@ private enum ChartFormatters {
     }
 
     private static let limit = 64
-    private static let lock = NSLock()
+    private static let lock = OSAllocatedUnfairLock()
     private static let tickCache = loomLocked([TickKey: NumberFormatter]())
 
     private static let dateCalendar: Calendar = {

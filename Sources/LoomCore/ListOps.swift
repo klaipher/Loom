@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 public enum LoomListOps {
     private static let listOps = loomLocked(ProcessInfo.processInfo.environment["TG_LOOM_LIST_OPS"] != "0")
@@ -1018,7 +1019,7 @@ extension ArraySlice {
 }
 
 final class LoomUnfairLock: Sendable {
-    private let mutex = NSLock()
+    private let mutex = OSAllocatedUnfairLock()
 
     @inline(__always)
     func lock() {

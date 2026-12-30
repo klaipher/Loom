@@ -1,4 +1,5 @@
 import Foundation
+import os
 #if canImport(AppKit)
 import AppKit
 #endif
@@ -211,7 +212,7 @@ public enum LoomStandardLibrary {
         return { timer.cancel() }
     }
 
-    private static let formatLock = NSLock()
+    private static let formatLock = OSAllocatedUnfairLock()
     private static let utcTimeZone = TimeZone(secondsFromGMT: 0) ?? .current
     private static let utcCalendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)

@@ -1,3 +1,4 @@
+import os
 import AppKit
 import LoomCore
 import Metal
@@ -289,22 +290,22 @@ final class Metal3D: @unchecked Sendable {
         return ScenePipelineSet(main: main, terrain: make("loom3dTerrainVertex", "loom3dTerrainFragmentG"),
                                 panel: make("loom3dPanelVertex", "loom3dPanelFragmentG", blend: true), model: make("loom3dModelVertex", "loom3dModelFragmentG"))
     }()
-    private let glyphLock = NSLock()
+    private let glyphLock = OSAllocatedUnfairLock()
     private var glyphBuilt: GlyphResources?
     private var glyphBuilding = false
     private var glyphFailed = false
-    var glyphsUnavailable: Bool { glyphLock.withLock { glyphFailed } }
+    var glyphsUnavailable: Bool { glyphLock.withLockUnchecked { glyphFailed } }
 
-    var builtGlyphAtlasBytes: Int { glyphLock.withLock { glyphBuilt?.atlas.texture.allocatedSize ?? 0 } }
+    var builtGlyphAtlasBytes: Int { glyphLock.withLockUnchecked { glyphBuilt?.atlas.texture.allocatedSize ?? 0 } }
 
     static let extraAtlasCacheLimit = 4
     private var extraAtlases: [GlyphAtlas3D] = []
     private var extraBuilding: [UInt32] = []
     private var extraFailed: [UInt32] = []
 
-    func extraGlyphsFailed(_ scalars: [UInt32]) -> Bool { glyphLock.withLock { !extraFailed.isEmpty && extraFailed == scalars } }
+    func extraGlyphsFailed(_ scalars: [UInt32]) -> Bool { glyphLock.withLockUnchecked { !extraFailed.isEmpty && extraFailed == scalars } }
 
-    var cachedExtraAtlasBytes: Int { glyphLock.withLock { extraAtlases.reduce(0) { $0 + $1.texture.allocatedSize } } }
+    var cachedExtraAtlasBytes: Int { glyphLock.withLockUnchecked { extraAtlases.reduce(0) { $0 + $1.texture.allocatedSize } } }
 
     lazy var blankGlyphs: MTLTexture? = {
         let d = MTLTextureDescriptor()
@@ -322,7 +323,7 @@ final class Metal3D: @unchecked Sendable {
 
     func extraGlyphAtlas(_ scalars: [UInt32], wait: Bool) -> GlyphAtlas3D? {
         guard !scalars.isEmpty, scalars.count <= LoomGlyphScalars.maxPerScene else { return nil }
-        let cached = glyphLock.withLock { () -> GlyphAtlas3D? in
+        let cached = glyphLock.withLockUnchecked { () -> GlyphAtlas3D? in
             guard let index = extraAtlases.firstIndex(where: { $0.scalars == scalars }) else { return nil }
             let hit = extraAtlases.remove(at: index)
             extraAtlases.append(hit)
@@ -336,13 +337,13 @@ final class Metal3D: @unchecked Sendable {
         }
         if wait {
             guard let built = GlyphAtlas3D(device: device, scalars: scalars) else {
-                glyphLock.withLock { extraFailed = scalars }
+                glyphLock.withLockUnchecked { extraFailed = scalars }
                 return nil
             }
-            glyphLock.withLock { store(built) }
+            glyphLock.withLockUnchecked { store(built) }
             return built
         }
-        let starts = glyphLock.withLock { () -> Bool in
+        let starts = glyphLock.withLockUnchecked { () -> Bool in
             guard extraBuilding.isEmpty, extraFailed != scalars else { return false }
             extraBuilding = scalars
             return true
@@ -350,7 +351,7 @@ final class Metal3D: @unchecked Sendable {
         if starts {
             DispatchQueue.global(qos: .userInitiated).async { [self] in
                 let built = GlyphAtlas3D(device: device, scalars: scalars)
-                glyphLock.withLock {
+                glyphLock.withLockUnchecked {
                     if let built { store(built) } else { extraFailed = scalars }
                     extraBuilding = []
                 }
@@ -360,16 +361,16 @@ final class Metal3D: @unchecked Sendable {
     }
 
     func glyphResources(wait: Bool) -> GlyphResources? {
-        if let ready = glyphLock.withLock({ glyphBuilt }) { return ready }
+        if let ready = glyphLock.withLockUnchecked({ glyphBuilt }) { return ready }
         if wait {
             let built = makeGlyphResources()
-            return glyphLock.withLock {
+            return glyphLock.withLockUnchecked {
                 if glyphBuilt == nil { glyphBuilt = built }
                 if built == nil { glyphFailed = true }
                 return glyphBuilt
             }
         }
-        let starts = glyphLock.withLock { () -> Bool in
+        let starts = glyphLock.withLockUnchecked { () -> Bool in
             guard !glyphBuilding, !glyphFailed else { return false }
             glyphBuilding = true
             return true
@@ -377,7 +378,7 @@ final class Metal3D: @unchecked Sendable {
         if starts {
             DispatchQueue.global(qos: .userInitiated).async { [self] in
                 let built = makeGlyphResources()
-                glyphLock.withLock {
+                glyphLock.withLockUnchecked {
                     if glyphBuilt == nil { glyphBuilt = built }
                     if built == nil { glyphFailed = true }
                     glyphBuilding = false
