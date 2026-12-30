@@ -2,11 +2,22 @@ import Foundation
 import Security
 import LoomAssetWire
 import LoomServiceSandbox
+import os
 
-public final class LoomCMSVerifier: NSObject, NSXPCListenerDelegate, LoomCMSVerifierProtocol {
-    private let lock = NSLock()
-    private var connections: [ObjectIdentifier: NSXPCConnection] = [:]
-    private var active = false
+/// Sendable: everything mutable is behind `state`.
+public final class LoomCMSVerifier: NSObject, NSXPCListenerDelegate, LoomCMSVerifierProtocol, @unchecked Sendable {
+    private struct State {
+        var connections: [ObjectIdentifier: NSXPCConnection] = [:]
+        var active = false
+    }
+
+    /// The reply block (callable from any thread) and the timeout, carried to the worker queue.
+    private struct Pending: @unchecked Sendable {
+        let reply: (Data?) -> Void
+        let timeout: DispatchWorkItem
+    }
+
+    private let state = OSAllocatedUnfairLock(uncheckedState: State())
     private let worker = DispatchQueue(label: "loom.cms-verifier")
     private let watchdog = DispatchQueue(label: "loom.cms-verifier.watchdog")
 
@@ -21,10 +32,12 @@ public final class LoomCMSVerifier: NSObject, NSXPCListenerDelegate, LoomCMSVeri
     public func listener(_ listener: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
         guard LoomServiceSandbox.isActive else { return false }
         let id = ObjectIdentifier(connection)
-        lock.lock()
-        guard connections.count < LoomCMSVerifierInterface.maxRequests else { lock.unlock(); return false }
-        connections[id] = connection
-        lock.unlock()
+        let admitted = state.withLockUnchecked { state in
+            guard state.connections.count < LoomCMSVerifierInterface.maxRequests else { return false }
+            state.connections[id] = connection
+            return true
+        }
+        guard admitted else { return false }
         connection.exportedInterface = LoomCMSVerifierInterface.make()
         connection.exportedObject = self
         connection.interruptionHandler = { [weak connection] in connection?.invalidate() }
@@ -34,9 +47,7 @@ public final class LoomCMSVerifier: NSObject, NSXPCListenerDelegate, LoomCMSVeri
     }
 
     private func remove(_ id: ObjectIdentifier) {
-        lock.lock()
-        connections.removeValue(forKey: id)
-        lock.unlock()
+        state.withLockUnchecked { _ = $0.connections.removeValue(forKey: id) }
     }
 
     public func verify(_ signature: Data, digest: Data, certificate: Data, reply: @escaping (Data?) -> Void) {
@@ -44,30 +55,31 @@ public final class LoomCMSVerifier: NSObject, NSXPCListenerDelegate, LoomCMSVeri
             reply(nil)
             return
         }
-        lock.lock()
-        guard !active else { lock.unlock(); reply(nil); return }
-        active = true
-        lock.unlock()
+        let started = state.withLockUnchecked { state in
+            guard !state.active else { return false }
+            state.active = true
+            return true
+        }
+        guard started else { reply(nil); return }
         let timeout = DispatchWorkItem { exit(EXIT_FAILURE) }
         watchdog.asyncAfter(deadline: .now() + LoomCMSVerifierInterface.serviceTimeout, execute: timeout)
+        let pending = Pending(reply: reply, timeout: timeout)
         worker.async {
             let record = Self.verifySignature(signature, digest: digest, certificate: certificate)
                 ? LoomCMSSignerExtractor.record(signature)?.encoded : nil
-            timeout.cancel()
-            self.lock.lock()
-            self.active = false
-            self.lock.unlock()
-            reply(record)
+            pending.timeout.cancel()
+            self.state.withLockUnchecked { $0.active = false }
+            pending.reply(record)
         }
     }
 
     public static func verifySignature(_ signature: Data, digest: Data, certificate: Data) -> Bool {
         guard LoomCMSVerifierInterface.acceptable(signature, digest: digest, certificate: certificate) else { return false }
         var decoder: CMSDecoder?
-        guard CMSDecoderCreate(&decoder) == errSecSuccess, let decoder,
-              signature.withUnsafeBytes({ bytes in
+        guard unsafe CMSDecoderCreate(&decoder) == errSecSuccess, let decoder,
+              unsafe signature.withUnsafeBytes({ bytes in
                   guard let address = bytes.baseAddress else { return errSecParam }
-                  return CMSDecoderUpdateMessage(decoder, address, bytes.count)
+                  return unsafe CMSDecoderUpdateMessage(decoder, address, bytes.count)
               }) == errSecSuccess,
               CMSDecoderFinalizeMessage(decoder) == errSecSuccess else { return false }
         var count = 0
@@ -75,7 +87,7 @@ public final class LoomCMSVerifier: NSObject, NSXPCListenerDelegate, LoomCMSVeri
         var signer: SecCertificate?
         var trust: SecTrust?
         var status = CMSSignerStatus.unsigned
-        return CMSDecoderGetNumSigners(decoder, &count) == errSecSuccess && count == 1 &&
+        return unsafe CMSDecoderGetNumSigners(decoder, &count) == errSecSuccess && count == 1 &&
             CMSDecoderCopyContent(decoder, &content) == errSecSuccess && (content as Data?) == digest &&
             CMSDecoderCopySignerStatus(decoder, 0, SecPolicyCreateBasicX509(), false, &status, &trust, nil) == errSecSuccess &&
             status == .valid &&

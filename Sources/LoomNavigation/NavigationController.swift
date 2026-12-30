@@ -1,6 +1,6 @@
 import AppKit
 
-public final class LoomNavigationController<Screen: AnyObject> {
+@MainActor public final class LoomNavigationController<Screen: AnyObject> {
     public let stage: LoomNavigationStage
     public var screens: [Screen]
 
@@ -72,7 +72,7 @@ public final class LoomNavigationController<Screen: AnyObject> {
     @discardableResult
     public func restoreFocus(for screen: Screen, in page: NSView, window: NSWindow) -> Bool {
         guard let view = focus.removeValue(forKey: ObjectIdentifier(screen))?.view,
-              view.window === window, !view.isHiddenOrHasHiddenAncestor, view.isDescendant(of: page) else { return false }
+              unsafe view.window === window, !view.isHiddenOrHasHiddenAncestor, view.isDescendant(of: page) else { return false }
         return window.makeFirstResponder(view)
     }
 }
@@ -136,7 +136,7 @@ public final class LoomNavigationStage: NSView {
         let detached = layer?.superlayer == nil
         let opacity = layer?.opacity ?? 1
         if detached { layer?.opacity = 0 }
-        addSubview(incoming, positioned: isPush ? .above : .below, relativeTo: outgoing.superview === self ? outgoing : nil)
+        unsafe addSubview(incoming, positioned: isPush ? .above : .below, relativeTo: outgoing.superview === self ? outgoing : nil)
         updateHeaders()
         if detached { CATransaction.flush() }
         return {
@@ -162,7 +162,7 @@ public final class LoomNavigationStage: NSView {
         var bottom: CGFloat = 0
         for header in headers {
             let top = max(reserved, bottom)
-            if header.view.superview !== self {
+            if unsafe header.view.superview !== self {
                 addSubview(header.view)
             }
             place(header.view, NSRect(x: x, y: top, width: width, height: header.realHeight))

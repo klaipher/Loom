@@ -1,7 +1,10 @@
 import Foundation
 import LoomAssetWire
+import os
+import Synchronization
 
-public final class LoomAssetClient {
+/// Sendable: everything mutable is behind `state`.
+public final class LoomAssetClient: @unchecked Sendable {
     public static let shared = LoomAssetClient {
         let services = Bundle.main.bundleURL.appendingPathComponent("Contents/XPCServices", isDirectory: true)
         let url = services.appendingPathComponent(LoomAssetServiceInterface.bundleName, isDirectory: true)
@@ -16,14 +19,17 @@ public final class LoomAssetClient {
         case busy
     }
 
-    private let makeConnection: () -> NSXPCConnection?
-    private let lock = NSLock()
-    private var connection: NSXPCConnection?
-    private var requests = 0
-    private var pendingBytes = 0
-    private var reconnectAfter = DispatchTime.now()
+    private struct State {
+        var connection: NSXPCConnection?
+        var requests = 0
+        var pendingBytes = 0
+        var reconnectAfter = DispatchTime.now()
+    }
 
-    public init(makeConnection: @escaping () -> NSXPCConnection?) {
+    private let makeConnection: @Sendable () -> NSXPCConnection?
+    private let state = OSAllocatedUnfairLock(uncheckedState: State())
+
+    public init(makeConnection: @escaping @Sendable () -> NSXPCConnection?) {
         self.makeConnection = makeConnection
     }
 
@@ -89,9 +95,7 @@ public final class LoomAssetClient {
             invalidate(connection, retryDelay: 2)
         }
         let payload = try outcome.get()
-        lock.lock()
-        defer { lock.unlock() }
-        guard self.connection === connection else { throw Failure.unavailable }
+        guard state.withLockUnchecked({ $0.connection === connection }) else { throw Failure.unavailable }
         return payload
     }
 
@@ -107,64 +111,63 @@ public final class LoomAssetClient {
     }
 
     private func reserve(_ count: Int) throws -> NSXPCConnection {
-        lock.lock()
-        defer { lock.unlock() }
-        guard requests < LoomAssetServiceInterface.maxRequests,
-              count <= LoomAssetServiceInterface.maxPendingBytes - pendingBytes else { throw Failure.busy }
-        guard DispatchTime.now() >= reconnectAfter else { throw Failure.unavailable }
-        let current: NSXPCConnection
-        if let connection {
-            current = connection
-        } else {
-            guard let created = makeConnection() else { throw Failure.unavailable }
-            created.remoteObjectInterface = LoomAssetServiceInterface.make()
-            created.invalidationHandler = { [weak self, weak created] in
-                if let created { self?.invalidate(created, retryDelay: 1) }
+        try state.withLockUnchecked { state in
+            guard state.requests < LoomAssetServiceInterface.maxRequests,
+                  count <= LoomAssetServiceInterface.maxPendingBytes - state.pendingBytes else { throw Failure.busy }
+            guard DispatchTime.now() >= state.reconnectAfter else { throw Failure.unavailable }
+            let current: NSXPCConnection
+            if let connection = state.connection {
+                current = connection
+            } else {
+                guard let created = makeConnection() else { throw Failure.unavailable }
+                created.remoteObjectInterface = LoomAssetServiceInterface.make()
+                created.invalidationHandler = { [weak self, weak created] in
+                    if let created { self?.invalidate(created, retryDelay: 1) }
+                }
+                created.interruptionHandler = created.invalidationHandler
+                created.resume()
+                state.connection = created
+                current = created
             }
-            created.interruptionHandler = created.invalidationHandler
-            created.resume()
-            connection = created
-            current = created
+            state.requests += 1
+            state.pendingBytes += count
+            return current
         }
-        requests += 1
-        pendingBytes += count
-        return current
     }
 
     private func invalidate(_ disconnected: NSXPCConnection, retryDelay: TimeInterval) {
-        lock.lock()
-        guard connection === disconnected else { lock.unlock(); return }
-        connection = nil
-        reconnectAfter = .now() + retryDelay
-        lock.unlock()
-        disconnected.invalidate()
+        let owned = state.withLockUnchecked { state in
+            guard state.connection === disconnected else { return false }
+            state.connection = nil
+            state.reconnectAfter = .now() + retryDelay
+            return true
+        }
+        if owned { disconnected.invalidate() }
     }
 
     private func release(_ count: Int) {
-        lock.lock()
-        requests -= 1
-        pendingBytes -= count
-        lock.unlock()
+        state.withLockUnchecked { state in
+            state.requests -= 1
+            state.pendingBytes -= count
+        }
     }
 
-    private final class Reply {
-        private let lock = NSLock()
+    private final class Reply: Sendable {
         private let semaphore = DispatchSemaphore(value: 0)
-        private var result: Result<Payload, Failure>?
+        private let result = Mutex<Result<Payload, Failure>?>(nil)
 
         func resolve(_ outcome: Result<Payload, Failure>) {
-            lock.lock()
-            guard result == nil else { lock.unlock(); return }
-            result = outcome
-            lock.unlock()
-            semaphore.signal()
+            let first = result.withLock { result in
+                guard result == nil else { return false }
+                result = outcome
+                return true
+            }
+            if first { semaphore.signal() }
         }
 
         func wait(until deadline: DispatchTime) -> Result<Payload, Failure>? {
             guard semaphore.wait(timeout: deadline) == .success else { return nil }
-            lock.lock()
-            defer { lock.unlock() }
-            return result
+            return result.withLock { $0 }
         }
     }
 }

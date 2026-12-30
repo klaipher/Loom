@@ -1,14 +1,18 @@
 import Foundation
+import Synchronization
 
-final class LoomAssetWatchdog {
-    private let lock = NSLock()
+final class LoomAssetWatchdog: Sendable {
+    private struct State {
+        var active: [Int: DispatchTime] = [:]
+        var nextID = 0
+        var armed: DispatchTime?
+    }
+
+    private let state = Mutex(State())
     private let timer: DispatchSourceTimer
-    private let terminate: () -> Void
-    private var active: [Int: DispatchTime] = [:]
-    private var nextID = 0
-    private var armed: DispatchTime?
+    private let terminate: @Sendable () -> Void
 
-    init(queue: DispatchQueue, terminate: @escaping () -> Void) {
+    init(queue: DispatchQueue, terminate: @escaping @Sendable () -> Void) {
         self.terminate = terminate
         timer = DispatchSource.makeTimerSource(queue: queue)
         timer.setEventHandler { [weak self] in self?.fire() }
@@ -17,41 +21,33 @@ final class LoomAssetWatchdog {
 
     deinit { timer.cancel() }
 
-    var pending: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        return active.count
-    }
+    var pending: Int { state.withLock { $0.active.count } }
 
     func begin(until deadline: DispatchTime) -> Int {
-        lock.lock()
-        defer { lock.unlock() }
-        let id = nextID
-        nextID &+= 1
-        active[id] = deadline
-        if armed.map({ deadline < $0 }) ?? true {
-            armed = deadline
-            timer.schedule(deadline: deadline)
+        state.withLock { state in
+            let id = state.nextID
+            state.nextID &+= 1
+            state.active[id] = deadline
+            if state.armed.map({ deadline < $0 }) ?? true {
+                state.armed = deadline
+                timer.schedule(deadline: deadline)
+            }
+            return id
         }
-        return id
     }
 
     func end(_ id: Int) {
-        lock.lock()
-        active.removeValue(forKey: id)
-        lock.unlock()
+        state.withLock { _ = $0.active.removeValue(forKey: id) }
     }
 
     private func fire() {
-        lock.lock()
-        let now = DispatchTime.now()
-        guard !active.values.contains(where: { $0 <= now }) else {
-            lock.unlock()
-            terminate()
-            return
+        let expired = state.withLock { state in
+            let now = DispatchTime.now()
+            guard !state.active.values.contains(where: { $0 <= now }) else { return true }
+            state.armed = state.active.values.min()
+            if let armed = state.armed { timer.schedule(deadline: armed) }
+            return false
         }
-        armed = active.values.min()
-        if let armed { timer.schedule(deadline: armed) }
-        lock.unlock()
+        if expired { terminate() }
     }
 }

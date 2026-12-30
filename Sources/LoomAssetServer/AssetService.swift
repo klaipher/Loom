@@ -1,12 +1,22 @@
 import Foundation
 import LoomAssetWire
 import LoomServiceSandbox
+import os
 
-public final class LoomAssetService: NSObject, NSXPCListenerDelegate, LoomAssetServiceProtocol {
-    private let lock = NSLock()
-    private var connections: [ObjectIdentifier: NSXPCConnection] = [:]
-    private var requests = 0
-    private var pendingBytes = 0
+/// Sendable: everything mutable is behind `state`.
+public final class LoomAssetService: NSObject, NSXPCListenerDelegate, LoomAssetServiceProtocol, @unchecked Sendable {
+    private struct State {
+        var connections: [ObjectIdentifier: NSXPCConnection] = [:]
+        var requests = 0
+        var pendingBytes = 0
+    }
+
+    private let state = OSAllocatedUnfairLock(uncheckedState: State())
+
+    /// An XPC reply block may be called from any thread.
+    private struct Reply: @unchecked Sendable {
+        let send: (Int32, Data?, NSDictionary?) -> Void
+    }
     private let queue = DispatchQueue(label: "loom.assets", attributes: .concurrent)
     private let workers = DispatchSemaphore(value: 2)
     private let watchdog = LoomAssetWatchdog(queue: DispatchQueue(label: "loom.assets.watchdog")) { exit(EXIT_FAILURE) }
@@ -22,13 +32,12 @@ public final class LoomAssetService: NSObject, NSXPCListenerDelegate, LoomAssetS
 
     public func listener(_ listener: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
         let id = ObjectIdentifier(connection)
-        lock.lock()
-        guard Self.sandboxed, connections.count < LoomAssetServiceInterface.maxRequests else {
-            lock.unlock()
-            return false
+        let admitted = state.withLockUnchecked { state in
+            guard Self.sandboxed, state.connections.count < LoomAssetServiceInterface.maxRequests else { return false }
+            state.connections[id] = connection
+            return true
         }
-        connections[id] = connection
-        lock.unlock()
+        guard admitted else { return false }
         connection.invalidationHandler = { [weak self] in self?.removeConnection(id) }
         connection.interruptionHandler = { [weak connection] in connection?.invalidate() }
         connection.exportedInterface = LoomAssetServiceInterface.make()
@@ -38,9 +47,7 @@ public final class LoomAssetService: NSObject, NSXPCListenerDelegate, LoomAssetS
     }
 
     private func removeConnection(_ id: ObjectIdentifier) {
-        lock.lock()
-        connections.removeValue(forKey: id)
-        lock.unlock()
+        state.withLockUnchecked { _ = $0.connections.removeValue(forKey: id) }
     }
 
     public func prepare(_ input: Data, operation rawOperation: Int32, reply: @escaping (Int32, Data?, NSDictionary?) -> Void) {
@@ -54,7 +61,9 @@ public final class LoomAssetService: NSObject, NSXPCListenerDelegate, LoomAssetS
         let reservedBytes = input.count + operation.maxReplyBytes
         guard reserve(reservedBytes) else { reply(Status.busy.rawValue, nil, nil); return }
         let deadline = DispatchTime.now() + operation.executionSeconds
+        let answer = Reply(send: reply)
         queue.async {
+            let reply = answer.send
             defer { self.release(reservedBytes) }
             guard self.workers.wait(timeout: deadline) == .success else {
                 reply(Status.busy.rawValue, nil, nil)
@@ -97,26 +106,26 @@ public final class LoomAssetService: NSObject, NSXPCListenerDelegate, LoomAssetS
     package static func localization(_ input: Data) throws -> Data {
         let limits = LoomAssetValuePayload.Limits.storeRegistry
         guard !input.isEmpty, input.count <= limits.inputBytes,
-              let strings = try PropertyListSerialization.propertyList(from: input, options: [], format: nil) as? [String: String],
+              let strings = try unsafe PropertyListSerialization.propertyList(from: input, options: [], format: nil) as? [String: String],
               strings.count < limits.nodes else { throw LoomAssetValuePayload.Failure.malformed }
         return try LoomAssetValuePayload.encode(.record(strings.mapValues(LoomAssetValue.string)), limits: limits)
     }
 
     private func reserve(_ count: Int) -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        guard requests < LoomAssetServiceInterface.maxRequests,
-              count <= LoomAssetServiceInterface.maxPendingBytes - pendingBytes else { return false }
-        requests += 1
-        pendingBytes += count
-        return true
+        state.withLockUnchecked { state in
+            guard state.requests < LoomAssetServiceInterface.maxRequests,
+                  count <= LoomAssetServiceInterface.maxPendingBytes - state.pendingBytes else { return false }
+            state.requests += 1
+            state.pendingBytes += count
+            return true
+        }
     }
 
     private func release(_ count: Int) {
-        lock.lock()
-        requests -= 1
-        pendingBytes -= count
-        lock.unlock()
+        state.withLockUnchecked { state in
+            state.requests -= 1
+            state.pendingBytes -= count
+        }
     }
 
 }

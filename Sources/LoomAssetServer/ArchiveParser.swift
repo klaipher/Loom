@@ -74,7 +74,7 @@ public enum LoomAssetArchiveParser {
 
     public static func installedFiles(_ data: Data) throws -> [String: Data] {
         guard data.count <= LoomAssetServiceInterface.Operation.installedPackage.maxInputBytes,
-              let package = try PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any],
+              let package = try unsafe PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any],
               let files = package["files"] as? [String: Data] else {
             throw LoomAssetArchivePayload.Failure.malformed
         }
@@ -84,24 +84,24 @@ public enum LoomAssetArchiveParser {
 
 private enum ArchiveCompression {
     static func checksum(_ data: Data) -> Int {
-        data.withUnsafeBytes { Int(crc32(0, $0.bindMemory(to: UInt8.self).baseAddress, UInt32(data.count))) }
+        unsafe data.withUnsafeBytes { unsafe Int(crc32(0, $0.bindMemory(to: UInt8.self).baseAddress, UInt32(data.count))) }
     }
 
     static func inflateRaw(_ input: Data, length: Int) -> Data? {
-        var stream = z_stream()
-        guard inflateInit2_(&stream, -MAX_WBITS, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size)) == Z_OK else { return nil }
-        defer { inflateEnd(&stream) }
+        var stream = unsafe z_stream()
+        guard unsafe inflateInit2_(&stream, -MAX_WBITS, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size)) == Z_OK else { return nil }
+        defer { unsafe inflateEnd(&stream) }
         var output = Data(count: length + 1)
-        let result = input.withUnsafeBytes { source in
-            output.withUnsafeMutableBytes { destination in
-                stream.next_in = UnsafeMutablePointer(mutating: source.bindMemory(to: UInt8.self).baseAddress)
-                stream.avail_in = UInt32(input.count)
-                stream.next_out = destination.bindMemory(to: UInt8.self).baseAddress
-                stream.avail_out = UInt32(destination.count)
-                return inflate(&stream, Z_FINISH)
+        let result = unsafe input.withUnsafeBytes { source in
+            unsafe output.withUnsafeMutableBytes { destination in
+                unsafe stream.next_in = unsafe UnsafeMutablePointer(mutating: source.bindMemory(to: UInt8.self).baseAddress)
+                unsafe stream.avail_in = UInt32(input.count)
+                unsafe stream.next_out = unsafe destination.bindMemory(to: UInt8.self).baseAddress
+                unsafe stream.avail_out = UInt32(destination.count)
+                return unsafe inflate(&stream, Z_FINISH)
             }
         }
-        guard result == Z_STREAM_END, stream.total_out == length, stream.total_in == input.count else { return nil }
+        guard result == Z_STREAM_END, unsafe stream.total_out == length, unsafe stream.total_in == input.count else { return nil }
         output.count = length
         return output
     }

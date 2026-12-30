@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import Synchronization
 import LoomWireBytes
 
 @objc public protocol LoomPayloadPagingProtocol {
@@ -104,32 +105,51 @@ public enum LoomPayloadPages {
             guard isActive() else { service.discardPayload(request); return }
             guard needsPage else { completion(Result { try finish() }); return }
             let window = Window(end: min(Int(index) + 2, pages))
+            let held = Fetch(receiver: self, window: window, service: service, isActive: isActive, completion: completion)
             for pageIndex in Int(index)..<window.end {
                 service.readPayloadPage(request, index: Int32(pageIndex)) { received, page in
                     queue.async {
+                        let receiver = held.receiver, window = held.window, service = held.service
                         guard !window.closed else { return }
-                        guard isActive() else {
+                        guard held.isActive() else {
                             window.closed = true
                             service.discardPayload(request)
                             return
                         }
                         do {
-                            guard received == Int32(pageIndex), received >= self.index, let page, page.count <= bulkBytes,
+                            guard received == Int32(pageIndex), received >= receiver.index, let page, page.count <= bulkBytes,
                                   window.pages.updateValue(page, forKey: received) == nil else { throw Failure.invalid }
-                            while let next = window.pages.removeValue(forKey: self.index) {
-                                try self.append(next, index: self.index)
+                            while let next = window.pages.removeValue(forKey: receiver.index) {
+                                try receiver.append(next, index: receiver.index)
                             }
-                            if Int(self.index) == window.end {
+                            if Int(receiver.index) == window.end {
                                 window.closed = true
-                                self.fetch(request: request, service: service, on: queue, isActive: isActive, completion: completion)
+                                receiver.fetch(request: request, service: service, on: queue, isActive: held.isActive, completion: held.completion)
                             }
                         } catch {
                             window.closed = true
                             service.discardPayload(request)
-                            completion(.failure(error))
+                            held.completion(.failure(error))
                         }
                     }
                 }
+            }
+        }
+
+        /// One round of a fetch. Read only on the caller's queue, where the receiver and its window live.
+        private final class Fetch: @unchecked Sendable {
+            let receiver: Receiver
+            let window: Window
+            let service: LoomPayloadPagingProtocol
+            let isActive: () -> Bool
+            let completion: (Result<Data, Error>) -> Void
+
+            init(receiver: Receiver, window: Window, service: LoomPayloadPagingProtocol, isActive: @escaping () -> Bool, completion: @escaping (Result<Data, Error>) -> Void) {
+                self.receiver = receiver
+                self.window = window
+                self.service = service
+                self.isActive = isActive
+                self.completion = completion
             }
         }
 
@@ -142,7 +162,7 @@ public enum LoomPayloadPages {
         }
     }
 
-    public final class Store {
+    public final class Store: Sendable {
         private struct Key: Hashable {
             let request: String
             let owner: ObjectIdentifier
@@ -154,13 +174,20 @@ public enum LoomPayloadPages {
             var next = 0
         }
 
-        private let lock = NSLock()
+        private struct State {
+            var bytes = 0
+            var transfers: [Key: Transfer] = [:]
+            var owners = Set<ObjectIdentifier>()
+
+            mutating func remove(_ key: Key) {
+                if let entry = transfers.removeValue(forKey: key) { bytes -= entry.data.count }
+            }
+        }
+
+        private let state = Mutex(State())
         private let expiryQueue = DispatchQueue(label: "loom.payload.expiry")
         private let maximumBytes: Int
         private let maximumTransfers: Int
-        private var bytes = 0
-        private var transfers: [Key: Transfer] = [:]
-        private var owners = Set<ObjectIdentifier>()
 
         public init(maximumBytes: Int, maximumTransfers: Int) {
             self.maximumBytes = maximumBytes
@@ -168,71 +195,61 @@ public enum LoomPayloadPages {
         }
 
         public func add(_ owner: ObjectIdentifier) {
-            lock.lock()
-            owners.insert(owner)
-            lock.unlock()
+            state.withLock { _ = $0.owners.insert(owner) }
         }
 
         public func remove(_ owner: ObjectIdentifier) {
-            lock.lock()
-            owners.remove(owner)
-            for key in Array(transfers.keys) where key.owner == owner { remove(key) }
-            lock.unlock()
+            state.withLock { state in
+                state.owners.remove(owner)
+                for key in Array(state.transfers.keys) where key.owner == owner { state.remove(key) }
+            }
         }
 
         @available(macOS 10.15, *)
         public func offer(_ data: Data, request: String, kind: Int32, owner: ObjectIdentifier, deadline: DispatchTime) -> Data? {
             guard DispatchTime.now() < deadline,
                   let header = LoomPayloadPages.header(data, request: request, kind: kind) else { return nil }
-            lock.lock()
-            defer { lock.unlock() }
-            guard owners.contains(owner) else { return nil }
-            if data.count <= inlineBytes { return header }
-            let key = Key(request: request, owner: owner)
-            guard transfers[key] == nil, transfers.count < maximumTransfers, data.count <= maximumBytes - bytes else { return nil }
-            let generation = UUID()
-            transfers[key] = Transfer(data: data, generation: generation)
-            bytes += data.count
-            expiryQueue.asyncAfter(deadline: deadline) { [weak self] in
-                guard let self else { return }
-                self.lock.lock()
-                if self.transfers[key]?.generation == generation { self.remove(key) }
-                self.lock.unlock()
+            return state.withLock { state -> Data? in
+                guard state.owners.contains(owner) else { return nil }
+                if data.count <= inlineBytes { return header }
+                let key = Key(request: request, owner: owner)
+                guard state.transfers[key] == nil, state.transfers.count < maximumTransfers, data.count <= maximumBytes - state.bytes else { return nil }
+                let generation = UUID()
+                state.transfers[key] = Transfer(data: data, generation: generation)
+                state.bytes += data.count
+                expiryQueue.asyncAfter(deadline: deadline) { [weak self] in
+                    self?.state.withLock { state in
+                        if state.transfers[key]?.generation == generation { state.remove(key) }
+                    }
+                }
+                return header
             }
-            return header
         }
 
         public func page(_ request: String, index: Int32, owner: ObjectIdentifier) -> Data? {
             guard request.utf8.count == 36, index >= 0 else { return nil }
             let key = Key(request: request, owner: owner)
-            lock.lock()
-            guard var transfer = transfers[key], transfer.next == Int(index) else {
-                remove(key)
-                lock.unlock()
-                return nil
+            return state.withLock { state -> Data? in
+                guard var transfer = state.transfers[key], transfer.next == Int(index) else {
+                    state.remove(key)
+                    return nil
+                }
+                let start = inlineBytes + transfer.next * bulkBytes
+                let count = min(bulkBytes, transfer.data.count - start)
+                if start + count == transfer.data.count {
+                    state.remove(key)
+                } else {
+                    transfer.next += 1
+                    state.transfers[key] = transfer
+                }
+                let offset = transfer.data.startIndex + start
+                return transfer.data[offset..<(offset + count)]
             }
-            let start = inlineBytes + transfer.next * bulkBytes
-            let count = min(bulkBytes, transfer.data.count - start)
-            if start + count == transfer.data.count {
-                remove(key)
-            } else {
-                transfer.next += 1
-                transfers[key] = transfer
-            }
-            lock.unlock()
-            let offset = transfer.data.startIndex + start
-            return transfer.data[offset..<(offset + count)]
         }
 
         public func discard(_ request: String, owner: ObjectIdentifier) {
             guard request.utf8.count == 36 else { return }
-            lock.lock()
-            remove(Key(request: request, owner: owner))
-            lock.unlock()
-        }
-
-        private func remove(_ key: Key) {
-            if let entry = transfers.removeValue(forKey: key) { bytes -= entry.data.count }
+            state.withLock { $0.remove(Key(request: request, owner: owner)) }
         }
     }
 }
