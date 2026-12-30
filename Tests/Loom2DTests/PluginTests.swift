@@ -55,6 +55,22 @@ final class PluginTests: XCTestCase {
         }
     }
 
+    func testSecondBurstKeepsTheLiveParticlesWhenTheBuffersGrow() {
+        let particles = P2Particles(limit: 400)
+        particles.spawn(64, colors: [0xFF0000], random: { 0.5 }) { (Float($0), Float(-$0), 1, 2) }
+        particles.spawn(100, colors: [0x0000FF], random: { 0.25 }) { _ in (1000, 1000, 0, 0) }
+        XCTAssertEqual(particles.count, 164)
+        for i in 0..<64 {
+            let p = particles.instance(i)
+            XCTAssertEqual(p.px, Float(i))
+            XCTAssertEqual(p.py, Float(-i))
+            XCTAssertEqual(particles.vx[i], 1)
+            XCTAssertEqual(particles.life[i], 3.2, accuracy: 0.001)
+            XCTAssertEqual(p.color & 0xFF_FFFF, 0x0000FF, "red, little-endian")
+        }
+        XCTAssertEqual(particles.instance(64).px, 1000)
+    }
+
     func testLayerParticlesUpdateColorWhenAHiddenSlotIsReused() throws {
         let particles = P2Particles(limit: 4)
         let renderer = P2LayerParticleRenderer()

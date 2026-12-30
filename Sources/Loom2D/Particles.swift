@@ -34,27 +34,28 @@ final class P2Particles {
         unsafe color.free(); unsafe shape.free()
     }
 
+    /// Every buffer holds `capacity` initialized elements, so growing moves the live particles along.
     private func reserve(_ n: Int) {
         guard n > capacity else { return }
         let c = max(n, capacity * 2, 64)
         for k in 0..<12 {
             switch k {
-            case 0: px.reserve(c)
-            case 1: py.reserve(c)
-            case 2: vx.reserve(c)
-            case 3: vy.reserve(c)
-            case 4: angle.reserve(c)
-            case 5: spin.reserve(c)
-            case 6: phase.reserve(c)
-            case 7: flipSpeed.reserve(c)
-            case 8: life.reserve(c)
-            case 9: maxLife.reserve(c)
-            case 10: halfW.reserve(c)
-            default: halfH.reserve(c)
+            case 0: px.resize(c, 0)
+            case 1: py.resize(c, 0)
+            case 2: vx.resize(c, 0)
+            case 3: vy.resize(c, 0)
+            case 4: angle.resize(c, 0)
+            case 5: spin.resize(c, 0)
+            case 6: phase.resize(c, 0)
+            case 7: flipSpeed.resize(c, 0)
+            case 8: life.resize(c, 0)
+            case 9: maxLife.resize(c, 0)
+            case 10: halfW.resize(c, 0)
+            default: halfH.resize(c, 0)
             }
         }
-        color.reserve(c)
-        shape.reserve(c)
+        color.resize(c, 0)
+        shape.resize(c, 0)
         capacity = c
     }
 
