@@ -1189,9 +1189,10 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
         runtime.cancelPendingAwaits()
     }
 
-    public func publish(_ name: String, _ value: Value) {
+    /// Callable from any thread: off the main one the value goes through the runtime's queue.
+    nonisolated public func publish(_ name: String, _ value: Value) {
         if Thread.isMainThread {
-            runtime.set(name, value)
+            loomAssumeMain(self) { $0.runtime.set(name, value) }
         } else {
             let current = publishedRuntime.withLock { $0 }
             current.publish(name, value)
