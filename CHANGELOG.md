@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The editor's background compile and the preview's capture no longer inherit the main actor: a debug build stopped at the first
+  compile, a release build logged it.
 - `loomAssumeMain` (accessibility overrides and layer updates) no longer ends a release build when it runs off the main thread:
   it logs a fault ("Loom", "main thread") and runs in place, as before the annotations. A debug build still stops.
 - Every Swift target turns on the six upcoming features `ExistentialAny`, `InternalImportsByDefault`, `MemberImportVisibility`,

@@ -1,4 +1,5 @@
 import Dispatch
+import Foundation
 import XCTest
 import LoomCompiler
 import LoomCore
@@ -54,11 +55,20 @@ final class BuiltinModuleCacheTests: XCTestCase {
             """#,
         ]
         let expected = try originals.map { try LoomCompiler.compile($0).encoded() }
-        DispatchQueue.concurrentPerform(iterations: 16) { index in
-            let variant = index % originals.count
-            let compiled = try? LoomCompiler.compile(originals[variant]).encoded()
-            XCTAssertEqual(compiled, expected[variant])
+        let finished = DispatchGroup()
+        for index in 0..<16 {
+            finished.enter()
+            let thread = Thread { @Sendable in
+                let variant = index % originals.count
+                let compiled = try? LoomCompiler.compile(originals[variant]).encoded()
+                XCTAssertEqual(compiled, expected[variant])
+                finished.leave()
+            }
+            // The stack the compile service gives its thread: a debug build uses about 40 KB for one level of an expression.
+            thread.stackSize = 64 * 1024 * 1024
+            thread.start()
         }
+        XCTAssertEqual(finished.wait(timeout: .now() + 60), .success)
     }
 
     func testWarmBuiltinStillChecksDuplicateImports() throws {

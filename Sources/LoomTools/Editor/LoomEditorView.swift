@@ -1808,7 +1808,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
             finish(job.run())
             return
         }
-        let work = DispatchWorkItem {
+        let work = DispatchWorkItem { @Sendable () -> Void in
             let done = DispatchSemaphore(value: 0)
             let thread = Thread {
                 defer { done.signal() }
@@ -2573,13 +2573,14 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         let trust: LoomTrust = config.trust == .app ? .user : config.trust
         let edit = UUID()
         let revision = compileRevision
+        let edited = ObjectIdentifier(preview)
         stateEdits[name]?.1.cancel()
-        let work = DispatchWorkItem { [weak self, weak preview] in
+        let work = DispatchWorkItem { @Sendable [weak self] in
             let value = try? EditorCompilation.stateValue(text, trust: trust)
-            DispatchQueue.main.async { [weak self, weak preview] in
+            DispatchQueue.main.async { [weak self] in
                 guard let self, self.stateEdits[name]?.0 == edit else { return }
                 self.stateEdits[name] = nil
-                guard let preview, self.preview === preview, self.compileRevision == revision else { return }
+                guard let preview = self.preview, ObjectIdentifier(preview) == edited, self.compileRevision == revision else { return }
                 guard let value else {
                     NSSound.beep()
                     return

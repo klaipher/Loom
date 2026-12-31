@@ -109,7 +109,7 @@ public final class LoomPreviewPane: NSView, @unsafe @MainActor LoomConsentSubjec
         let config = configuration
         let job = EditorCompileJob(text, isolatedCompiler: config.isolatedCompiler, prelude: config.prelude, libraries: config.context.libraries,
                                    trust: config.trust, modules: config.moduleResolver, sourceID: config.sourceID)
-        let work = DispatchWorkItem { [weak self] in
+        let work = DispatchWorkItem { @Sendable [weak self] in
             let done = DispatchSemaphore(value: 0)
             let thread = Thread { [weak self] in
                 defer { done.signal() }
