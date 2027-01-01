@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2027-01-01 (`0927f332a`). Background list producers deliver through the current runtime without sending an AppKit view to a worker. The same producer follows runtime replacement.
+
 - 2027-01-01 (`f90503fc0`). Set up the tool inspector and library browser at the correct size on the first frame.
 
 - 2027-01-01 (`51c48c456`). Give the editor split views and documentation panels their initial geometry before Auto Layout runs.

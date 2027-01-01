@@ -2,6 +2,8 @@
 
 ## Swift 6 and strict memory safety
 
+- `LoomView.backgroundPublisher` captures the synchronized runtime reference, reads it anew for each update and releases the lock before delivery. Keep the runtime replacement and 5,000-row tests when syncing upstream (`0927f332a`).
+
 - `Package.swift` applies the settings to every Swift target in one loop. Keep new upstream code clean under them: state shared
   between threads sits inside its lock, hosts' hooks stay on the main actor, and `docs/unsafe-inventory.json` only goes down.
 - New upstream code needs explicit `any`, an `import` of every module whose members it uses, and `public import` where its
