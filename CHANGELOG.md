@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2027-01-01 (`f90503fc0`). Set up the tool inspector and library browser at the correct size on the first frame.
+
 - 2027-01-01 (`51c48c456`). Give the editor split views and documentation panels their initial geometry before Auto Layout runs.
 
 - 2027-01-01 (`b77398604`). The editor can collapse and reopen a pane without conflicting side margins.

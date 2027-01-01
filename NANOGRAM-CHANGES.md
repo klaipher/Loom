@@ -80,3 +80,5 @@ changes require a source compatibility check of each host application.
 The side margins of EmptyHintView in LoomEditorWindow.swift yield when a pane is narrower than their combined width. The stack stays centered at zero width. The 24-point margins remain in effect when space permits. This is suitable for upstream. On sync, run the collapse and reopen case in EditorFocusLayoutTests.
 
 The browser, text editor and completion panels initialize child frames from their available bounds and stored divider positions. This avoids a temporary zero-width constraint on the text ruler, sidebar or documentation panel. Layout after the first pass stays under the existing constraints. On sync, check initial layout and the drag-and-drop, editor and panel UI tests.
+
+The inspector and library browser use the same dimensions during initialization and after divider placement. The initial layout can now accommodate the toolbar and the documentation content. On sync, check text-field snapshots and the library search and insertion tests.
