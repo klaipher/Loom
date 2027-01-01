@@ -26,14 +26,15 @@ final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegat
     var selectedDoc: LoomDocEntry? { selected?.doc }
 
     override init() {
-        panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: CompletionPopup.width, height: 274), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        let initialFrame = NSRect(x: 0, y: 0, width: CompletionPopup.width, height: 274)
+        panel = NSPanel(contentRect: initialFrame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         super.init()
         panel.isFloatingPanel = true
         panel.hasShadow = true
         panel.backgroundColor = .clear
         panel.isOpaque = false
         panel.hidesOnDeactivate = true
-        let effect = NSVisualEffectView()
+        let effect = NSVisualEffectView(frame: initialFrame)
         effect.material = .menu
         effect.state = .active
         effect.wantsLayer = true
@@ -66,6 +67,7 @@ final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegat
 
         effect.addSubview(scroll)
         effect.addSubview(divider)
+        detailView.frame = NSRect(x: CompletionPopup.listWidth + 1, y: 0, width: CompletionPopup.detailWidth, height: initialFrame.height)
         effect.addSubview(detailView)
         panel.contentView = effect
     }

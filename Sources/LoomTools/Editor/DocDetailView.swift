@@ -457,13 +457,14 @@ final class DocPopover {
     var isVisible: Bool { panel.isVisible }
 
     init() {
-        panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: DocPopover.width, height: 220), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        let initialFrame = NSRect(x: 0, y: 0, width: DocPopover.width, height: 220)
+        panel = NSPanel(contentRect: initialFrame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         panel.isFloatingPanel = true
         panel.hasShadow = true
         panel.backgroundColor = .clear
         panel.isOpaque = false
         panel.hidesOnDeactivate = true
-        let effect = NSVisualEffectView()
+        let effect = NSVisualEffectView(frame: initialFrame)
         effect.material = .popover
         effect.state = .active
         effect.wantsLayer = true
@@ -472,6 +473,7 @@ final class DocPopover {
         effect.layer?.borderWidth = 0.5
         effect.layer?.borderColor = NSColor.loomSeparator.cgColor
         detailView.footerHint = "⌘-click or ⌥-click to jump to declaration / docs"
+        detailView.frame = effect.bounds
         detailView.autoresizingMask = [.width, .height]
         effect.addSubview(detailView)
         panel.contentView = effect

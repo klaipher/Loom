@@ -350,6 +350,10 @@ public final class LoomEditorBrowserView: NSView, NSTableViewDataSource, NSTable
         split.isVertical = true
         split.dividerStyle = .thin
         split.delegate = self
+        split.frame = bounds
+        let initialSidebar = min(360, max(228, layoutStore.sidebarWidth))
+        sidebarEffect.setFrameSize(NSSize(width: initialSidebar, height: bounds.height))
+        workspaceContainer.setFrameSize(NSSize(width: max(0, bounds.width - initialSidebar - split.dividerThickness), height: bounds.height))
         split.addArrangedSubview(sidebarEffect)
         split.addArrangedSubview(workspaceContainer)
         split.setHoldingPriority(.defaultLow + 2, forSubviewAt: 0)

@@ -536,6 +536,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         split.isVertical = true
         split.dividerStyle = .thin
         split.delegate = self
+        codeZone.setFrameSize(NSSize(width: max(260, bounds.width * layoutStore.editorFraction), height: bounds.height))
         split.addArrangedSubview(codeZone)
         split.addArrangedSubview(previewColumn)
         split.setHoldingPriority(.defaultLow, forSubviewAt: 0)
