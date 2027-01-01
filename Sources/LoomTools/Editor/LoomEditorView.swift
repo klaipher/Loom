@@ -530,6 +530,8 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
             canvas.bottomAnchor.constraint(equalTo: previewColumn.bottomAnchor),
         ])
 
+        let initialPanelHeight = min(bounds.height * 0.55, max(120, layoutStore.bottomPanelHeight))
+        bottomPanel.setFrameSize(NSSize(width: bounds.width, height: initialPanelHeight))
         buildBottomPanel()
 
         let split = NSSplitView(frame: bounds)
@@ -776,6 +778,10 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         }
     }
 
+    private func initialBrowserWidth(in split: NSSplitView) -> CGFloat {
+        min(340, max(260, (split.bounds.width * 0.27).rounded()))
+    }
+
     func applyMainSplitPositions() {
         guard let split = mainSplit, split.bounds.width > 0 else { return }
         let wasPlacing = placingDividers
@@ -783,7 +789,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         defer { placingDividers = wasPlacing }
         let editorFraction = layoutStore.editorFraction
         if libraryBrowserVisible {
-            let browserWidth = min(340, max(260, (split.bounds.width * 0.27).rounded()))
+            let browserWidth = initialBrowserWidth(in: split)
             split.setPosition(browserWidth, ofDividerAt: 0)
             split.setPosition((browserWidth + (split.bounds.width - browserWidth) * editorFraction).rounded(), ofDividerAt: 1)
         } else if split.arrangedSubviews.count >= 2 {
@@ -2449,6 +2455,7 @@ public final class LoomEditorView: NSView, NSTextViewDelegate, NSTableViewDataSo
         guard let split = mainSplit else { syncChromeBars(); return }
         placingDividers = true
         if visible {
+            libraryBrowser.setFrameSize(NSSize(width: initialBrowserWidth(in: split), height: split.bounds.height))
             libraryBrowser.update(source: codeView.string, data: config.completion)
             split.insertArrangedSubview(libraryBrowser, at: 0)
             split.setHoldingPriority(.defaultLow + 2, forSubviewAt: 0)
