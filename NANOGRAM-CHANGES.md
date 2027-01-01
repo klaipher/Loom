@@ -74,3 +74,7 @@ AudioCacheOwnershipTests, StyleAndSpansCOWTests and UnsafeInventoryTests.
 Compare strict concurrency diagnostics using the same SDK and language mode.
 Run `scripts/unsafe-diff.sh` against the previous pin. Public actor isolation
 changes require a source compatibility check of each host application.
+
+## Editor layout
+
+The side margins of EmptyHintView in LoomEditorWindow.swift yield when a pane is narrower than their combined width. The stack stays centered at zero width. The 24-point margins remain in effect when space permits. This is suitable for upstream. On sync, run the collapse and reopen case in EditorFocusLayoutTests.

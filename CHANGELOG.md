@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2027-01-01 (`b77398604`). The editor can collapse and reopen a pane without conflicting side margins.
+
 - The editor's background compile and the preview's capture no longer inherit the main actor: a debug build stopped at the first
   compile, a release build logged it.
 - `loomAssumeMain` (accessibility overrides and layer updates) no longer ends a release build when it runs off the main thread:
