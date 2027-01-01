@@ -1,6 +1,6 @@
 import AppKit
 import LoomCompiler
-import LoomTools
+@testable import LoomTools
 import LoomUI
 import XCTest
 
@@ -9,6 +9,31 @@ final class EditorFocusLayoutTests: XCTestCase {
     override class func setUp() {
         super.setUp()
         LoomCompilation.useInProcessCompiler()
+    }
+
+    func testEmptyHintStaysCenteredWhileItsPaneCollapses() throws {
+        _ = NSApplication.shared
+        let host = NSView(frame: NSRect(x: 0, y: 0, width: 640, height: 240))
+        let hint = EmptyHintView(icon: "square.dashed", title: "No document", subtitle: "Pick an item.")
+        hint.translatesAutoresizingMaskIntoConstraints = false
+        host.addSubview(hint)
+        let width = hint.widthAnchor.constraint(equalToConstant: 0)
+        NSLayoutConstraint.activate([
+            hint.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+            hint.topAnchor.constraint(equalTo: host.topAnchor),
+            hint.heightAnchor.constraint(equalTo: host.heightAnchor),
+            width
+        ])
+        let stack = try XCTUnwrap(hint.subviews.first { $0 is NSStackView })
+        for size: CGFloat in [0, 20, 48, 320, 640, 0, 320] {
+            width.constant = size
+            host.layoutSubtreeIfNeeded()
+            XCTAssertEqual(stack.frame.midX, hint.bounds.midX, accuracy: 0.5)
+            if size >= 48 {
+                XCTAssertGreaterThanOrEqual(stack.frame.minX, 23.5)
+                XCTAssertLessThanOrEqual(stack.frame.maxX, size - 23.5)
+            }
+        }
     }
 
     func testClosingWhileFocusedKeepsTheNextWindowLayout() throws {
