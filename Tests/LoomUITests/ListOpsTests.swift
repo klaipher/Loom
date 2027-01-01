@@ -908,6 +908,7 @@ final class ListOpsTests: XCTestCase {
         }
 
         let opsView = try makeView(src, initial: ["data": pack()])
+        let publish: @Sendable (String, Value) -> Void = opsView.backgroundPublisher
         let fullView = try makeView(src, initial: ["data": pack()])
         opsView.prefetchBudget = 0
         fullView.prefetchBudget = 0
@@ -950,7 +951,7 @@ final class ListOpsTests: XCTestCase {
                 }
             }
             let payload = pack(extraOuter: extraOuter)
-            deliverSymmetric(on: bgQueue, ops: { opsView.publish("data", payload) }, full: { fullView.runtime.set("data", payload) })
+            deliverSymmetric(on: bgQueue, ops: { publish("data", payload) }, full: { fullView.runtime.set("data", payload) })
             opsView.updateNow()
             fullView.updateNow()
 
@@ -989,6 +990,7 @@ final class ListOpsTests: XCTestCase {
         }
         let initial = (0..<20).map { makeRec($0 % 2 == 0 ? "a" : "b", $0, "T\($0)") }
         let opsView = try makeView(src, initial: ["rows": .list(initial)])
+        let publish: @Sendable (String, Value) -> Void = opsView.backgroundPublisher
         let fullView = try makeView(src, initial: ["rows": .list(initial)])
         opsView.prefetchBudget = 0
         fullView.prefetchBudget = 0
@@ -1004,15 +1006,15 @@ final class ListOpsTests: XCTestCase {
         step3.remove(at: 5)
 
         runOffMain(bgQueue) { [step1, step2] in
-            opsView.publish("rows", .list(step1))
-            opsView.publish("rows", .list(step2))
+            publish("rows", .list(step1))
+            publish("rows", .list(step2))
         }
         let mainOverride = [makeRec("m", 1, "Main1"), makeRec("m", 2, "Main2")]
         opsView.runtime.set("rows", .list(mainOverride))
         fullView.runtime.set("rows", .list(mainOverride))
         opsView.updateNow()
         fullView.updateNow()
-        deliverSymmetric(on: bgQueue, ops: { [step3] in opsView.publish("rows", .list(step3)) }, full: { fullView.runtime.set("rows", .list(step3)) })
+        deliverSymmetric(on: bgQueue, ops: { [step3] in publish("rows", .list(step3)) }, full: { fullView.runtime.set("rows", .list(step3)) })
         opsView.updateNow()
         fullView.updateNow()
 
@@ -1022,7 +1024,7 @@ final class ListOpsTests: XCTestCase {
         LoomListOps.enabled = false
         var step4 = step3
         step4[0] = makeRec("a", 0, "DisabledOpsEdit")
-        deliverSymmetric(on: bgQueue, ops: { [step4] in opsView.publish("rows", .list(step4)) }, full: { fullView.runtime.set("rows", .list(step4)) })
+        deliverSymmetric(on: bgQueue, ops: { [step4] in publish("rows", .list(step4)) }, full: { fullView.runtime.set("rows", .list(step4)) })
         opsView.updateNow()
         fullView.updateNow()
         XCTAssertEqual(opsView.runtime.value(of: "rows"), fullView.runtime.value(of: "rows"))
@@ -1031,7 +1033,7 @@ final class ListOpsTests: XCTestCase {
         LoomListOps.enabled = true
         var step5 = step4
         step5[1] = makeRec("c", 99, "ReEnabledOpsEdit")
-        deliverSymmetric(on: bgQueue, ops: { [step5] in opsView.publish("rows", .list(step5)) }, full: { fullView.runtime.set("rows", .list(step5)) })
+        deliverSymmetric(on: bgQueue, ops: { [step5] in publish("rows", .list(step5)) }, full: { fullView.runtime.set("rows", .list(step5)) })
         opsView.updateNow()
         fullView.updateNow()
         XCTAssertEqual(opsView.runtime.value(of: "rows"), fullView.runtime.value(of: "rows"))
@@ -1100,6 +1102,7 @@ final class ListOpsTests: XCTestCase {
         """
         let doc = try LoomCompiler.compile(src)
         let view = LoomView(document: doc, frame: NSRect(x: 0, y: 0, width: 400, height: 600))
+        let publish: @Sendable (String, Value) -> Void = view.backgroundPublisher
         view.prefetchBudget = 0
         view.updateNow()
 
@@ -1107,14 +1110,14 @@ final class ListOpsTests: XCTestCase {
             .record(["id": .string("r\(i)"), "title": .string("Row \(i)"), "badge": .string("")])
         }
         let initial = Value.record(["ready": .bool(true), "items": .list(rows)])
-        runOffMain(bgQueue) { view.publish("data", initial) }
+        runOffMain(bgQueue) { publish("data", initial) }
         drainMain(after: bgQueue)
         view.updateNow()
 
         rows[1] = .record(["id": .string("r1"), "title": .string("Row 1"), "badge": .string("99")])
         let updated = Value.record(["ready": .bool(true), "items": .list(rows)])
         let evalsBefore = view.runtime.stats.evaluations
-        runOffMain(bgQueue) { view.publish("data", updated) }
+        runOffMain(bgQueue) { publish("data", updated) }
         drainMain(after: bgQueue)
         view.updateNow()
         let evalsDelta = view.runtime.stats.evaluations - evalsBefore
@@ -1145,13 +1148,14 @@ final class ListOpsTests: XCTestCase {
             .list((0..<40).map { .record(["id": .string("r\($0)"), "title": .string("\(tag)\($0)")]) })
         }
         let view = try makeView(src, initial: [:])
+        let publish: @Sendable (String, Value) -> Void = view.backgroundPublisher
         let bgQueue = DispatchQueue(label: "loom.listops.replacement")
-        runOffMain(bgQueue) { view.publish("rows", rows("a")) }
+        runOffMain(bgQueue) { publish("rows", rows("a")) }
         drainMain(after: bgQueue)
         XCTAssertEqual(view.runtime.value(of: "rows"), rows("a"))
 
         let retired = view.runtime
-        runOffMain(bgQueue) { view.publish("rows", rows("b")) }
+        runOffMain(bgQueue) { publish("rows", rows("b")) }
         view.update(context: LoomUIContext(theme: .light, localize: { $0 }), document: try LoomCompiler.compile("state extra = 0\n" + src))
         XCTAssertFalse(retired === view.runtime)
         drainMain(after: bgQueue)
@@ -1159,7 +1163,7 @@ final class ListOpsTests: XCTestCase {
         XCTAssertEqual(view.runtime.value(of: "rows"), rows("b"))
         XCTAssertEqual(view.element(id: "r3")?.style.text, "b3")
 
-        runOffMain(bgQueue) { view.publish("rows", rows("c")) }
+        runOffMain(bgQueue) { publish("rows", rows("c")) }
         drainMain(after: bgQueue)
         view.updateNow()
         XCTAssertEqual(view.runtime.value(of: "rows"), rows("c"))

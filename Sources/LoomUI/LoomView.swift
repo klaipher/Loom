@@ -1195,6 +1195,12 @@ public final class LoomView: NSView, @MainActor LoomRuntimeDelegate, NSTextField
         if Thread.isMainThread {
             loomAssumeMain(self) { $0.runtime.set(name, value) }
         } else {
+            backgroundPublisher(name, value)
+        }
+    }
+
+    nonisolated var backgroundPublisher: @Sendable (String, Value) -> Void {
+        { [publishedRuntime] name, value in
             let current = publishedRuntime.withLock { $0 }
             current.publish(name, value)
         }
