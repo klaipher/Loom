@@ -1,5 +1,11 @@
 # Fork changes
 
+## Frame rates and image requests
+
+- `FrameRates.swift` (`LoomFrameRates`) gives each `CAAnimation` a range by its motion: geometry 80-120 Hz, loops, shaders and
+  progress 30-60 Hz, fades the system's own. New upstream animations need a range as well (`FrameRatesTests`). `LoomImageRequest`
+  has a public initialiser with `priority` and `cancel` (`0a6721c69`).
+
 ## Swift 6 and strict memory safety
 
 - `LoomView.backgroundPublisher` captures the synchronized runtime reference, reads it anew for each update and releases the lock before delivery. Keep the runtime replacement and 5,000-row tests when syncing upstream (`0927f332a`).

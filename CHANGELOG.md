@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2027-01-01 (`0a6721c69`). Springs and morphs ask for 80-120 Hz, loops and shaders for 30-60 Hz (`LoomFrameRates`). `LoomImageRequest` takes a priority and a cancel callback, so a host can order and drop its drawing.
+
 - 2027-01-01 (`0927f332a`). Background list producers deliver through the current runtime without sending an AppKit view to a worker. The same producer follows runtime replacement.
 
 - 2027-01-01 (`f90503fc0`). Set up the tool inspector and library browser at the correct size on the first frame.
