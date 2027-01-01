@@ -50,7 +50,12 @@ extension LoomCurve {
         a.fromValue = from
         if let to = to { a.toValue = to }
         if additive { a.isAdditive = true }
-        return delay > 0 ? LoomCurve.afterCommit(a, delay: delay) : a
+        let moves = LoomFrameRates.movesGeometry(keyPath)
+        if moves { a.loomSetInteractiveRate() }
+        guard delay > 0 else { return a }
+        let delayed = LoomCurve.afterCommit(a, delay: delay)
+        if moves { delayed.loomSetInteractiveRate() }
+        return delayed
     }
 
     static func afterCommit(_ a: CAAnimation, delay: Double) -> CAAnimation {
@@ -191,7 +196,10 @@ extension Renderer {
             a.duration = duration
             a.repeatCount = scrubbed ? 0 : min(k.repeatCount, limits.repeats)
             a.autoreverses = k.autoreverse && !scrubbed
-            if a.repeatCount == .infinity { a.isRemovedOnCompletion = false }
+            if a.repeatCount == .infinity {
+                a.isRemovedOnCompletion = false
+                a.loomSetDecorativeRate()
+            }
             if scrubbed {
                 a.isRemovedOnCompletion = false
                 a.fillMode = .both

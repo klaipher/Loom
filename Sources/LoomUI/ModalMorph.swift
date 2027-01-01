@@ -688,6 +688,7 @@ public final class LoomModalMorph {
         animation.calculationMode = .linear
         animation.isRemovedOnCompletion = false
         animation.fillMode = .forwards
+        animation.loomSetInteractiveRate()
         return animation
     }
 

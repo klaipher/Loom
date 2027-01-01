@@ -1099,6 +1099,7 @@ final class RadialProgressLayer: LoomLayer {
         if w.2.isFinite { a.repeatDuration = max(0, w.2) } else { a.repeatCount = .infinity }
         a.timingFunction = CAMediaTimingFunction(name: .linear)
         a.isRemovedOnCompletion = true
+        a.loomSetDecorativeRate()
         target.add(a, forKey: "rotation")
     }
 }
@@ -1191,6 +1192,7 @@ final class InfiniteProgressLayer: LoomLayer {
         a.repeatCount = .infinity
         a.timingFunction = CAMediaTimingFunction(name: .linear)
         a.beginTime = convertTime(CACurrentMediaTime(), from: nil)
+        a.loomSetDecorativeRate()
         shape.add(a, forKey: "progressRotation")
     }
 
@@ -1234,6 +1236,7 @@ final class InfiniteProgressLayer: LoomLayer {
             group.repeatCount = .infinity
             group.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             group.beginTime = convertTime(CACurrentMediaTime(), from: nil)
+            group.loomSetDecorativeRate()
             shape.add(group, forKey: "progressIndefinite")
         }
     }

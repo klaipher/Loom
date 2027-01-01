@@ -822,6 +822,7 @@ enum PieChartParticles {
             a.duration = total
             a.beginTime = begin
             a.repeatCount = .infinity
+            a.loomSetDecorativeRate()
             layer.add(a, forKey: key)
         }
     }

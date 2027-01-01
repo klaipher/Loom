@@ -6,7 +6,7 @@ public final class LoomImageRequest {
 
     var tracksViewportPriority: Bool { onPriority != nil }
 
-    convenience init(priority: @escaping (Bool) -> Bool, cancel: @escaping () -> Void) {
+    public convenience init(priority: @escaping (Bool) -> Bool, cancel: @escaping () -> Void) {
         self.init(cancel: cancel)
         onPriority = priority
     }

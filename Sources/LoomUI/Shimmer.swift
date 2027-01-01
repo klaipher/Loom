@@ -165,11 +165,13 @@ enum LoomShimmer {
             g.animations = [a]
             g.duration = max(staticPeriod, m.duration)
             g.repeatCount = .infinity
+            g.loomSetDecorativeRate()
             made = g
         } else {
             a.fillMode = .forwards
             a.repeatCount = .infinity
             a.beginTime = 1
+            a.loomSetDecorativeRate()
             made = a
         }
         if motions.count >= 64 { motions.removeAll() }

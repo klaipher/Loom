@@ -320,6 +320,7 @@ private final class StoryRingProgressLayer: CALayer {
                 rotation.toValue = NSNumber(value: Float(Double.pi * 2))
                 rotation.repeatCount = .infinity
                 rotation.timingFunction = CAMediaTimingFunction(name: .linear)
+                rotation.loomSetDecorativeRate()
                 upload.add(rotation, forKey: "rotation")
             }
         case .indefinite:
@@ -332,6 +333,7 @@ private final class StoryRingProgressLayer: CALayer {
                 rotation.toValue = NSNumber(value: -Double.pi / 2 + Double.pi * 2)
                 rotation.repeatCount = .infinity
                 rotation.timingFunction = CAMediaTimingFunction(name: .linear)
+                rotation.loomSetDecorativeRate()
                 replicator.add(rotation, forKey: "rotation")
             }
             if dash.animation(forKey: "dash") == nil {
@@ -341,6 +343,7 @@ private final class StoryRingProgressLayer: CALayer {
                 animation.timingFunction = CAMediaTimingFunction(name: .linear)
                 animation.duration = 2.5
                 animation.repeatCount = .infinity
+                animation.loomSetDecorativeRate()
                 dash.add(animation, forKey: "dash")
             }
         }

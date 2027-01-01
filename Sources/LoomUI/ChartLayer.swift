@@ -1613,6 +1613,7 @@ final class ChartSkeletonLayer: CALayer {
             anim.toValue = [1.0, 1.5, 2.0]
             anim.duration = 1.35
             anim.repeatCount = .infinity
+            anim.loomSetDecorativeRate()
             shimmer.add(anim, forKey: "chartShimmer")
         }
     }

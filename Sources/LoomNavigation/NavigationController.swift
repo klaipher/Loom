@@ -246,6 +246,14 @@ public final class LoomNavigationStage: NSView {
         layer.opacity = value
     }
 
+    private static var motionRange: CAFrameRateRange {
+        let info = ProcessInfo.processInfo
+        if info.isLowPowerModeEnabled || info.thermalState == .serious || info.thermalState == .critical {
+            return CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        }
+        return CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
+    }
+
     private static func animate(_ layer: CALayer, key: String, keyPath: String? = nil, from: Any, to: Any, duration: CFTimeInterval, curve: CAMediaTimingFunctionName?, additive: Bool = false, completion: ((Bool) -> Void)? = nil) {
         let animation: CABasicAnimation
         if let curve {
@@ -268,6 +276,7 @@ public final class LoomNavigationStage: NSView {
         animation.fillMode = .forwards
         animation.delegate = completion.map(AnimationCompletion.init)
         animation.isAdditive = additive
+        if key == positionKey { animation.preferredFrameRateRange = motionRange }
         layer.add(animation, forKey: key)
     }
 }

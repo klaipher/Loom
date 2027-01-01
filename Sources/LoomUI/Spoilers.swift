@@ -139,6 +139,7 @@ final class LoomShimmerMask: CAGradientLayer {
         a.duration = 1.6
         a.repeatCount = .infinity
         a.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        a.loomSetDecorativeRate()
         add(a, forKey: LoomShimmerMask.animationKey)
     }
 }
@@ -341,6 +342,7 @@ final class LoomMediaDustLayer: LoomEmitterLayer {
             falloff.fromValue = -20.0 as NSNumber
             falloff.toValue = 60.0 as NSNumber
             falloff.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            falloff.loomSetDecorativeRate()
             add(falloff, forKey: "\(key).falloff")
             let position = CAKeyframeAnimation(keyPath: "\(key).position")
             position.beginTime = 0
@@ -356,6 +358,7 @@ final class LoomMediaDustLayer: LoomEmitterLayer {
                 NSValue(point: CGPoint(x: dx < size.width - dx ? CGFloat.random(in: dx..<(size.width - dx)) : size.width / 2,
                                        y: dy < size.height - dy ? CGFloat.random(in: dy..<(size.height - dy)) : size.height / 2))
             }
+            position.loomSetDecorativeRate()
             add(position, forKey: "\(key).position")
         }
     }
@@ -410,6 +413,7 @@ final class LoomPendingMask: CAGradientLayer {
         a.duration = max(0.05, min(60, sweep.period))
         a.repeatCount = .infinity
         a.timingFunction = CAMediaTimingFunction(name: sweep.curve)
+        a.loomSetDecorativeRate()
         add(a, forKey: LoomPendingMask.animationKey)
     }
 }

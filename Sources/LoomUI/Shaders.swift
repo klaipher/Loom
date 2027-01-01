@@ -887,6 +887,7 @@ final class LoomShaderTicker: NSObject {
         guard !isRunning, states.all.contains(where: eligible) else { return }
         if #available(macOS 14.0, *), let screen = NSScreen.main {
             let l = screen.displayLink(target: self, selector: #selector(step))
+            l.preferredFrameRateRange = frameRates
             l.add(to: .main, forMode: .common)
             link = l
         } else {
@@ -902,6 +903,15 @@ final class LoomShaderTicker: NSObject {
         timer = nil
         if #available(macOS 14.0, *), let l = link as? CADisplayLink { l.invalidate() }
         link = nil
+    }
+
+    @MainActor private var frameRates: CAFrameRateRange {
+        LoomFrameRates.thermallyConstrained ? LoomFrameRates.constrainedBackdrop : LoomFrameRates.decorative
+    }
+
+    @MainActor private func applyFrameRates() {
+        guard #available(macOS 14.0, *), let l = link as? CADisplayLink else { return }
+        l.preferredFrameRateRange = frameRates
     }
 
     @MainActor @objc private func step() {
@@ -925,7 +935,10 @@ final class LoomShaderTicker: NSObject {
 
     @MainActor private func observe() {
         guard observations.isEmpty, observers.isEmpty else { return }
-        let resume: @MainActor @Sendable () -> Void = { [weak self] in self?.wake() }
+        let resume: @MainActor @Sendable () -> Void = { [weak self] in
+            self?.applyFrameRates()
+            self?.wake()
+        }
         let center = NotificationCenter.default
         if #available(macOS 27.0, *) {
             observations.append(center.addObserver(of: NSWindow.self, for: .didChangeOcclusionState) { _ in resume() })
@@ -935,6 +948,7 @@ final class LoomShaderTicker: NSObject {
         let ws = NSWorkspace.shared.notificationCenter
         if #available(macOS 26.0, *) {
             observations.append(center.addObserver(of: ProcessInfo.self, for: .powerStateDidChange) { _ in await resume() })
+            observations.append(center.addObserver(of: ProcessInfo.self, for: .thermalStateDidChange) { _ in await resume() })
             observations.append(ws.addObserver(of: NSWorkspace.self, for: .accessibilityDisplayOptionsDidChange) { _ in resume() })
         } else {
             observeLegacySystemChanges(center, ws, resume: resume)
@@ -946,6 +960,7 @@ final class LoomShaderTicker: NSObject {
         if #available(macOS 12.0, *) {
             observers.append((center, center.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: nil, using: wakeUp)))
         }
+        observers.append((center, center.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: nil, using: wakeUp)))
         observers.append((ws, ws.addObserver(forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: nil, using: wakeUp)))
     }
 
